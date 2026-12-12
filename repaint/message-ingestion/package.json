@@ -16,6 +16,6 @@
 		"format": "cargo fmt",
 		"compile": "cargo build --release --locked && bun run copy-executable",
 		"typecheck": "cargo check --all-targets --all-features --locked",
-		"copy-executable": "bun -e \"const fs = require('fs'), f = 'repaint-automod' + (process.platform === 'win32' ? '.exe' : ''); fs.mkdirSync('dist', { recursive: true }); fs.copyFileSync('target/release/' + f, 'dist/' + f)\""
+		"copy-executable": "bun -e \"const fs = require('fs'), f = 'repaint-messages' + (process.platform === 'win32' ? '.exe' : ''); fs.mkdirSync('dist', { recursive: true }); fs.copyFileSync('target/release/' + f, 'dist/' + f)\""
 	}
 }

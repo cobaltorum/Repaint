@@ -23,6 +23,7 @@
 		"repaint/pkg/*"
 	],
 	"scripts": {
+		"dev": "bun run scripts/Dev.ts",
 		"lint": "turbo lint",
 		"format": "turbo format",
 		"compile": "turbo compile",
