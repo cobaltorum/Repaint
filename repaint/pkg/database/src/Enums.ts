@@ -206,3 +206,9 @@ export const DetectionDepartureKind = {
 } as const;
 export type DetectionDepartureKind =
 	(typeof DetectionDepartureKind)[keyof typeof DetectionDepartureKind];
+export const ErasureStatus = {
+	Pending: "Pending",
+	Completed: "Completed",
+	Declined: "Declined"
+} as const;
+export type ErasureStatus = (typeof ErasureStatus)[keyof typeof ErasureStatus];

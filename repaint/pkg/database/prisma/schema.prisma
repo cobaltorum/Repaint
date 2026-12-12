@@ -1380,3 +1380,53 @@ model DetectionDeparture {
   @@index([guild_id, kind, at])
   @@index([expires_at])
 }
+
+/// How a data erasure request stands.
+enum ErasureStatus {
+  /// Waiting for a developer.
+  Pending
+  /// The person's data was erased.
+  Completed
+  /// Kept, with the reason given to the person.
+  Declined
+}
+
+/// Someone asking for their data to be erased, sent from repaint.mt after signing in with Discord,
+/// which proves the account is theirs.
+model ErasureRequest {
+  id          String        @id
+  /// The Discord user, as Discord reported them at sign-in.
+  user_id     String
+  username    String
+  /// What they wrote with the request, if anything.
+  note        String?
+  status      ErasureStatus @default(Pending)
+  created_at  DateTime      @default(now()) @db.Timestamptz(3)
+  /// When the law's month to answer runs out.
+  due_at      DateTime      @db.Timestamptz(3)
+  resolved_at DateTime?     @db.Timestamptz(3)
+  /// The developer who resolved it.
+  resolved_by String?
+  /// What was erased, or why it was declined.
+  resolution  String?
+
+  @@index([status, due_at])
+  @@index([user_id])
+}
+
+/// Everything done in the dev panel, by whom, for review. Nothing in the panel edits or deletes it.
+model DevAuditEntry {
+  id         String   @id
+  /// The developer's Discord user ID, or null for a sign-in attempt by someone else.
+  actor_id   String?
+  actor_name String?
+  /// What was done, such as "sql", "tier.set" or "sign_in.failed".
+  action     String
+  /// The query run, or what changed.
+  detail     String
+  ip         String?
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([created_at])
+  @@index([actor_id, created_at])
+}

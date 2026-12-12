@@ -30,7 +30,8 @@ import type {
 	DetectionGapReason,
 	AuditKind,
 	AuditActorType,
-	DetectionDepartureKind
+	DetectionDepartureKind,
+	ErasureStatus
 } from "./Enums.js";
 
 export type AdaptiveSlowmodeTable = {
@@ -853,6 +854,57 @@ export type DetectionWithheldValueTable = {
 export type DetectionWithheldValue = Selectable<DetectionWithheldValueTable>;
 export type NewDetectionWithheldValue = Insertable<DetectionWithheldValueTable>;
 export type DetectionWithheldValueUpdate = Updateable<DetectionWithheldValueTable>;
+export type DevAuditEntryTable = {
+	id: string;
+	/**
+	 * The developer's Discord user ID, or null for a sign-in attempt by someone else.
+	 */
+	actor_id: string | null;
+	actor_name: string | null;
+	/**
+	 * What was done, such as "sql", "tier.set" or "sign_in.failed".
+	 */
+	action: string;
+	/**
+	 * The query run, or what changed.
+	 */
+	detail: string;
+	ip: string | null;
+	created_at: Generated<Date>;
+};
+export type DevAuditEntry = Selectable<DevAuditEntryTable>;
+export type NewDevAuditEntry = Insertable<DevAuditEntryTable>;
+export type DevAuditEntryUpdate = Updateable<DevAuditEntryTable>;
+export type ErasureRequestTable = {
+	id: string;
+	/**
+	 * The Discord user, as Discord reported them at sign-in.
+	 */
+	user_id: string;
+	username: string;
+	/**
+	 * What they wrote with the request, if anything.
+	 */
+	note: string | null;
+	status: Generated<ErasureStatus>;
+	created_at: Generated<Date>;
+	/**
+	 * When the law's month to answer runs out.
+	 */
+	due_at: Date;
+	resolved_at: Date | null;
+	/**
+	 * The developer who resolved it.
+	 */
+	resolved_by: string | null;
+	/**
+	 * What was erased, or why it was declined.
+	 */
+	resolution: string | null;
+};
+export type ErasureRequest = Selectable<ErasureRequestTable>;
+export type NewErasureRequest = Insertable<ErasureRequestTable>;
+export type ErasureRequestUpdate = Updateable<ErasureRequestTable>;
 export type GuildApplicationCommandDeploymentTable = {
 	application_id: string;
 	guild_id: string;
@@ -1352,6 +1404,8 @@ export type DB = {
 	DetectionSkipTotal: DetectionSkipTotalTable;
 	DetectionTokenBudget: DetectionTokenBudgetTable;
 	DetectionWithheldValue: DetectionWithheldValueTable;
+	DevAuditEntry: DevAuditEntryTable;
+	ErasureRequest: ErasureRequestTable;
 	GuildApplicationCommandDeployment: GuildApplicationCommandDeploymentTable;
 	GuildStorageUsage: GuildStorageUsageTable;
 	Highlight: HighlightTable;
