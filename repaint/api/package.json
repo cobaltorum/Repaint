@@ -1,0 +1,27 @@
+{
+	"name": "@repaint/api",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's public Plugin API, which passes apps' calls to the bot.",
+	"type": "module",
+	"main": "./dist/index.js",
+	"scripts": {
+		"lint": "oxlint src -c ../../.oxlintrc.json",
+		"format": "prettier --write src/**/*.ts",
+		"compile": "tsc",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@t3-oss/env-core": "^0.13.11",
+		"@repaint/plugins": "workspace:*",
+		"@repaint/rpc": "workspace:*",
+		"dotenv": "^18.0.8",
+		"ioredis": "^6.0.0",
+		"pino": "^10.4.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.5",
+		"typescript": "6"
+	}
+}

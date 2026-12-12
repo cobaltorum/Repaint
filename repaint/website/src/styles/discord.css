@@ -1,0 +1,35 @@
+/*
+ * Fixes inside Skyra's Discord components, so they sit in the demo client like Discord's own:
+ * no background or border of their own, Discord's padding, and its current dark theme colours.
+ * Adopted into each component's shadow root by applyDiscordTheme.
+ */
+:host(discord-messages) {
+	background: transparent;
+	border: 0;
+	font-size: 16px;
+	line-height: 22px;
+}
+
+:host(discord-message) {
+	font-size: 16px;
+	line-height: 22px;
+	background: transparent;
+}
+
+:host(discord-message) .discord-message-timestamp {
+	color: #949ba4;
+	font-size: 12px;
+}
+
+:host(discord-system-message) {
+	background: transparent;
+}
+
+:host(discord-embed) .discord-embed-wrapper {
+	background: #2b2d31;
+}
+
+:host(discord-mention) {
+	color: #c9cdfb;
+	background: rgb(88 101 242 / 0.3);
+}

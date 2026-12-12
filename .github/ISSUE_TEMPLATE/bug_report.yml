@@ -1,0 +1,54 @@
+name: Bug report
+description: Something isn't working the way it should.
+labels: [bug]
+body:
+     - type: markdown
+       attributes:
+            value: |
+                 Thanks for the report! Please remove tokens, webhook URLs, database credentials and private message content from anything you paste below.
+                 Found a security problem? Please report it privately instead (see SECURITY.md).
+     - type: textarea
+       id: what-happened
+       attributes:
+            label: What happened?
+            description: What did you do, and what did Repaint do?
+       validations:
+            required: true
+     - type: textarea
+       id: expected
+       attributes:
+            label: What did you expect?
+       validations:
+            required: true
+     - type: textarea
+       id: reproduce
+       attributes:
+            label: How can we reproduce it?
+            placeholder: |
+                 1. Run `!purge 10` in a channel with ...
+                 2. ...
+     - type: dropdown
+       id: area
+       attributes:
+            label: Which part of Repaint?
+            options:
+                 - Bot
+                 - Gateway
+                 - Dashboard
+                 - Transcript viewer
+                 - Automod engine
+                 - Message store
+                 - Media service
+                 - Plugin API
+                 - Not sure
+     - type: textarea
+       id: logs
+       attributes:
+            label: Logs
+            description: Anything relevant from the console or Sentry.
+            render: text
+     - type: input
+       id: commit
+       attributes:
+            label: Commit
+            description: Which commit are you running? (`git rev-parse --short HEAD`)

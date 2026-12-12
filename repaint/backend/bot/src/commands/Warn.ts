@@ -1,0 +1,129 @@
+import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
+import { ChatInputCommandInteraction, GuildMessage } from "@repaint/discord-core";
+import {
+	ApplicationCommandOptionType,
+	ApplicationCommandType,
+	ApplicationIntegrationType,
+	InteractionContextType,
+	PermissionFlagsBits,
+	RESTPostAPIApplicationCommandsJSONBody
+} from "@discordjs/core";
+import { ModerationManager } from "@lib/infractions/Punishments.js";
+import { GuildConfig } from "@config/GuildConfig.js";
+import { Args } from "@handlers/Arguments.js";
+import { Command } from "@handlers/Commands.js";
+import { EVIDENCE_FLAG, EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+
+export default class Warn extends Command {
+	public constructor() {
+		super({
+			name: "warn",
+			category: "Moderation",
+			examples: ["@member Please keep the chat on topic"],
+			defaultAliases: ["w"],
+			flags: [EVIDENCE_FLAG],
+			description: "Record a warning for a user."
+		});
+	}
+
+	public registerApplicationCommand(): RESTPostAPIApplicationCommandsJSONBody {
+		return {
+			name: this.name,
+			type: ApplicationCommandType.ChatInput,
+			contexts: [InteractionContextType.Guild],
+			integration_types: [ApplicationIntegrationType.GuildInstall],
+			description: this.description,
+			default_member_permissions: PermissionFlagsBits.ModerateMembers.toString(),
+			options: [
+				{
+					name: "target",
+					type: ApplicationCommandOptionType.User,
+					description: "The target user to warn.",
+					required: true
+				},
+				{
+					name: "expiration",
+					type: ApplicationCommandOptionType.String,
+					description:
+						"The expiration time for the warning (e.g., '7d' for 7 days).",
+					required: false
+				},
+				{
+					name: "reason",
+					type: ApplicationCommandOptionType.String,
+					description: "The reason for the warning.",
+					required: false,
+					min_length: 1,
+					max_length: 1024
+				},
+				EVIDENCE_OPTION
+			]
+		};
+	}
+
+	public async executeInteraction(
+		interaction: ChatInputCommandInteraction<"guild">,
+		config: GuildConfig
+	): Promise<ResponseRenderResult> {
+		const target = interaction.options.getMember("target", true);
+		const expiration = interaction.options.getString("expiration");
+		const reason = interaction.options.getString("reason");
+
+		const evidence = EvidenceManager.read({
+			words: EvidenceManager.words(interaction.options.getString("evidence")),
+			attachments: 0,
+			executor: interaction.member,
+			config
+		});
+		if (evidence.refusal) return evidence.refusal;
+
+		return ModerationManager.warn({
+			target,
+			reason,
+			config,
+			executor: interaction.member,
+			expiration,
+			evidence: evidence.items
+		});
+	}
+
+	public async executeMessage(
+		message: GuildMessage,
+		args: Args,
+		config: GuildConfig
+	): Promise<ResponseRenderResult> {
+		if (args.finished)
+			return config.render(
+				"warn.target_required",
+				createExecutorMemberVariables(message.member!)
+			);
+
+		const target = await args.getMember();
+
+		if (!target)
+			return config.render(
+				"warn.target_not_found",
+				createExecutorMemberVariables(message.member!)
+			);
+
+		const expiration = args.getDuration();
+		const reason = args.restString();
+
+		const evidence = EvidenceManager.read({
+			words: args.getOptions(...EVIDENCE_FLAG.keys),
+			attachments: message.attachments.length,
+			executor: message.member!,
+			config
+		});
+		if (evidence.refusal) return evidence.refusal;
+
+		return ModerationManager.warn({
+			target,
+			reason,
+			config,
+			executor: message.member!,
+			expiration,
+			evidence: evidence.items
+		});
+	}
+}

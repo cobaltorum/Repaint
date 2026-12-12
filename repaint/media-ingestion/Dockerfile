@@ -1,0 +1,38 @@
+ARG RUST_VERSION=1.94.1-slim-bookworm
+
+# Statically linked ffmpeg and ffprobe, pinned by digest. This avoids the many libraries Debian's
+# ffmpeg package installs.
+ARG FFMPEG_IMAGE=mwader/static-ffmpeg:9.0.2-1@sha256:f5d100184884eb3e82b0eb14bb5ebf98da99826ac824989720297fb9ef21c822
+FROM ${FFMPEG_IMAGE} AS ffmpeg
+
+FROM rust:${RUST_VERSION} AS build
+WORKDIR /build/repaint/media-ingestion
+
+COPY repaint/media-ingestion/Cargo.toml repaint/media-ingestion/Cargo.lock ./
+COPY repaint/media-ingestion/src ./src
+
+RUN cargo build --release --locked
+
+FROM debian:bookworm-slim AS runtime
+WORKDIR /app
+
+ENV MEDIA_SOCKET=/run/repaint/media.sock \
+	TMPDIR=/tmp
+
+# Downloads from Discord and uploads to R2 are checked against the system's certificates.
+RUN apt-get update \
+	&& apt-get install --no-install-recommends -y ca-certificates \
+	&& rm -rf /var/lib/apt/lists/*
+
+# The socket is shared with the bot through a volume. Everything else is read-only; downloads go
+# to /tmp, a size-limited tmpfs in Compose.
+RUN useradd --uid 1000 --create-home repaint \
+	&& mkdir -p /run/repaint \
+	&& chown repaint:repaint /run/repaint
+
+COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
+COPY --from=build /build/repaint/media-ingestion/target/release/repaint-media ./repaint-media
+
+USER repaint
+
+ENTRYPOINT ["./repaint-media"]

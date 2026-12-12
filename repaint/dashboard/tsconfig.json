@@ -1,0 +1,57 @@
+{
+	"include": ["src/**/*", "vite.config.ts"],
+	"compilerOptions": {
+		/**
+		 * Strict type checking.
+		 */
+		"strict": true,
+		"alwaysStrict": true,
+
+		/**
+
+		 * Runtime and module resolution.
+
+		 */
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"types": ["node", "vite/client"],
+		"target": "ES2022",
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"moduleDetection": "force",
+
+		/**
+
+		 * React and Vite.
+
+		 */
+		"jsx": "react-jsx",
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+
+		/**
+
+		 * Advanced stuff.
+
+		 */
+		"useDefineForClassFields": true,
+		"skipLibCheck": true,
+		"verbatimModuleSyntax": true,
+		"allowSyntheticDefaultImports": true,
+		"ignoreDeprecations": "6.0",
+		"paths": { "@/*": ["./src/*"] },
+
+		/**
+
+		 * Code quality.
+
+		 */
+		"pretty": true,
+		"removeComments": false,
+		"noUncheckedIndexedAccess": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"allowUnusedLabels": false,
+		"allowUnreachableCode": false,
+		"forceConsistentCasingInFileNames": true
+	}
+}

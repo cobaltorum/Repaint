@@ -1,0 +1,101 @@
+import type { ChannelJSON, RoleJSON } from "@repaint/discord-core";
+
+/**
+ * Minimal native rule metadata required by the dashboard's rule selector.
+ */
+export interface NativeAutomodRuleSummary {
+	/**
+	 * Discord's trigger type, used to show the matching rule icon.
+	 */
+	triggerType: number;
+
+	/**
+	 * The Discord rule ID persisted by the mapping.
+	 */
+	id: string;
+	/**
+	 * The current name displayed in Discord.
+	 */
+	name: string;
+	/**
+	 * Whether Discord currently evaluates this rule.
+	 */
+	enabled: boolean;
+	/**
+	 * Discord action types that can start one follow-up execution.
+	 */
+	actions: number[];
+}
+
+/**
+ * Native guild data returned on demand. Redis does not retain these entity collections.
+ */
+export interface GuildState {
+	/**
+	 * The current retained guild identity and availability reported by Discord.
+	 */
+	guild: {
+		/**
+		 * Discord snowflake identifying the guild.
+		 */
+		id: string;
+		/**
+		 * The guild's current display name.
+		 */
+		name: string;
+		/**
+		 * Discord CDN URL for the guild icon, or null for a guild without an icon.
+		 */
+		iconUrl: string | null;
+		/**
+		 * Whether the retained guild is currently available through the gateway.
+		 */
+		available: boolean;
+	};
+
+	/**
+	 * Guild channels and retained threads serialized using Client's native JSON contract.
+	 */
+	channels: ChannelJSON[];
+
+	/**
+	 * Guild roles serialized using Client's native JSON contract.
+	 */
+	roles: RoleJSON[];
+
+	/**
+	 * ISO timestamp recorded when the worker serialized this response.
+	 */
+	updatedAt: string;
+}
+
+/**
+ * Identity required before returning protected guild data or performing a mutation.
+ */
+export interface GuildRequest {
+	/**
+	 * The guild whose cache or configuration should be accessed.
+	 */
+	guildId: string;
+
+	/**
+	 * Authenticated Discord user ID supplied by the trusted dashboard backend.
+	 * The bot verifies this user's guild membership and configured access.
+	 */
+	actor: string;
+}
+
+/**
+ * A configuration document that consumers validate before editing or persisting.
+ */
+export interface ConfigDocument {
+	/**
+	 * The complete serialized configuration, untrusted until GuildConfigSchema validates it.
+	 */
+	config: unknown;
+
+	/**
+	 * SHA-256 of the saved document used to reject stale browser drafts.
+	 */
+	revision: string;
+}

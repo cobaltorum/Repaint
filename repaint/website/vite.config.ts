@@ -1,0 +1,32 @@
+import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { defineConfig, loadEnv } from "vite";
+
+import react from "@vitejs/plugin-react";
+
+/** The package directory, which holds the site's environment files. */
+const EnvironmentDirectory = fileURLToPath(new URL(".", import.meta.url));
+
+/** The Vite configuration for the public website. */
+export default defineConfig(({ mode }) => {
+	const env = loadEnv(mode, EnvironmentDirectory, "");
+
+	// The server reads these at runtime, so the .env file stands in for the real environment.
+	for (const key of [
+		"DISCORD_CLIENT_ID",
+		"WEBSITE_ORIGIN",
+		"DASHBOARD_ORIGIN",
+		"API_ORIGIN"
+	] as const) {
+		if (!process.env[key] && env[key]) process.env[key] = env[key];
+	}
+
+	return {
+		envDir: EnvironmentDirectory,
+		resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+		server: { host: "127.0.0.1", port: 3_005 },
+		preview: { host: "127.0.0.1", port: 3_005 },
+		plugins: [tailwindcss(), tanstackStart(), react()]
+	};
+});

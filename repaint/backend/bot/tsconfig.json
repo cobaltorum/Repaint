@@ -1,0 +1,26 @@
+{
+	"extends": "../../../tsconfig.json",
+	"include": ["src/**/*"],
+	"compilerOptions": {
+		// Source and output directories.
+		"rootDir": "./src",
+		"outDir": "./dist",
+		"tsBuildInfoFile": "./dist/.tsbuildinfo",
+
+		// Style preferences.
+		"noImplicitOverride": false,
+		"verbatimModuleSyntax": false,
+
+		// Decorators.
+		"experimentalDecorators": true,
+		"emitDecoratorMetadata": true,
+
+		// Repaint-only source aliases.
+		"paths": {
+			"@config/*": ["./src/lib/config/*"],
+			"@handlers/*": ["./src/lib/handlers/*"],
+			"@lib/*": ["./src/lib/*"],
+			"@root/*": ["./src/*"]
+		}
+	}
+}

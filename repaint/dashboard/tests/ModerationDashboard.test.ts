@@ -1,0 +1,63 @@
+import { expect, test } from "bun:test";
+import {
+	formatChannel,
+	formatPerson,
+	parseCaseSearch,
+	parseMemberSearch,
+	describePipeline
+} from "@/lib/ModerationDashboard";
+import { RETURN_PATH_PATTERN } from "@/server/Session";
+
+test("formatPerson shows the username only when it differs", () => {
+	expect(formatPerson({ id: "1", name: "Ann", username: "ann" })).toBe("Ann (@ann)");
+	expect(formatPerson({ id: "1", name: "ann", username: "ann" })).toBe("ann");
+	expect(formatPerson({ id: "1", name: null, username: "ann" })).toBe("@ann");
+	expect(formatPerson({ id: "123", name: null, username: null })).toBe("123");
+});
+
+test("formatChannel hides a channel the viewer can't see", () => {
+	expect(formatChannel({ id: "1234567890", name: null })).toBe("Channel …7890");
+	expect(formatChannel({ id: "1", name: "general" })).toBe("#general");
+});
+
+test("describePipeline says scanning is off without lines about the plan", () => {
+	expect(describePipeline({ state: "off" }).isWorking).toBe(false);
+});
+
+test("a moderation dashboard address survives logging in, and nothing else new does", () => {
+	expect(RETURN_PATH_PATTERN.test("/moderation")).toBe(true);
+	expect(RETURN_PATH_PATTERN.test("/moderation/123456789012345678")).toBe(true);
+	expect(RETURN_PATH_PATTERN.test("/redeem?guild=123456789012345678")).toBe(true);
+	expect(RETURN_PATH_PATTERN.test("/moderation/123456789012345678/x")).toBe(false);
+	expect(RETURN_PATH_PATTERN.test("//evil.example")).toBe(false);
+});
+
+test("parseCaseSearch keeps only valid filters from the address", () => {
+	const search = parseCaseSearch({
+		member: "123456789012345678",
+		page: "3",
+		case: "42",
+		sort: "nonsense",
+		from: "2026-01-01",
+		to: "tomorrow"
+	});
+
+	expect(search.member).toBe("123456789012345678");
+	expect(search.page).toBe(3);
+	expect(search.case).toBe("42");
+	expect(search.sort).toBeUndefined();
+	expect(search.from).toBe("2026-01-01");
+	expect(search.to).toBeUndefined();
+	expect(parseCaseSearch({ page: "1", member: "12" })).toMatchObject({
+		page: undefined,
+		member: undefined
+	});
+});
+
+test("parseMemberSearch drops an ID the router read as a number", () => {
+	expect(parseMemberSearch({ member: 123456789012345680, page: "2" })).toEqual({ page: 2 });
+	expect(parseMemberSearch({ member: "123", section: "notes" })).toEqual({
+		member: "123",
+		section: "notes"
+	});
+});

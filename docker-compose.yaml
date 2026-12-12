@@ -1,0 +1,267 @@
+# Repaint's services. PostgreSQL and Redis are not included: run them separately and point the
+# URLs in .env at them. Copy .env.example to .env and fill it in; Dokploy writes the same file
+# from its Environment tab.
+#
+# Dokploy: deploy this file as a Compose service. Set REPAINT_NETWORK=dokploy-network and
+# REPAINT_NETWORK_EXTERNAL=true so the services can reach databases deployed in Dokploy, leave
+# Isolated Deployments off, and add domains for the web apps in the Domains tab.
+#
+# Locally: docker-compose.override.yaml is loaded automatically and publishes the web apps on
+# localhost. Dokploy runs this file on its own, so it never loads the override.
+
+name: repaint
+
+services:
+     repaint-automod:
+          image: repaint-automod:local
+          build:
+               context: .
+               dockerfile: repaint/automod-engine/Dockerfile
+          environment:
+               AUTOMOD_SOCKET: /run/repaint/automod.sock
+               AUTOMOD_WORKERS: ${AUTOMOD_WORKERS:-}
+               AUTOMOD_QUEUE_CAPACITY: ${AUTOMOD_QUEUE_CAPACITY:-}
+               AUTOMOD_GUILD_QUEUE_CAPACITY: ${AUTOMOD_GUILD_QUEUE_CAPACITY:-}
+          volumes:
+               - automod_socket:/run/repaint
+          healthcheck:
+               test: ["CMD-SHELL", "test -S /run/repaint/automod.sock"]
+               interval: 2s
+               timeout: 1s
+               retries: 10
+          init: true
+          restart: unless-stopped
+
+     # Stores the messages the bot sees, read straight from the gateway streams, and answers the
+     # bot's lookups over a socket.
+     repaint-messages:
+          image: repaint-messages:local
+          build:
+               context: .
+               dockerfile: repaint/message-ingestion/Dockerfile
+          environment:
+               GATEWAY_REDIS_URL: ${GATEWAY_REDIS_URL:?Set GATEWAY_REDIS_URL in .env}
+               GATEWAY_NAMESPACE: ${GATEWAY_NAMESPACE:-repaint}
+               SHARD_COUNT: ${SHARD_COUNT:-1}
+               MESSAGES_SOCKET: /run/repaint/messages.sock
+               MESSAGES_DIRECTORY: /app/data/messages
+               MESSAGES_WORKERS: ${MESSAGES_WORKERS:-}
+               MESSAGES_BATCH_SIZE: ${MESSAGES_BATCH_SIZE:-}
+               MESSAGES_READ_BARRIER_MS: ${MESSAGES_READ_BARRIER_MS:-}
+               MESSAGES_LOG_INTERVAL_SECONDS: ${MESSAGES_LOG_INTERVAL_SECONDS:-}
+          volumes:
+               - messages_socket:/run/repaint
+               # One SQLite file per shard, kept across redeploys.
+               - repaint_messages:/app/data
+          healthcheck:
+               test: ["CMD-SHELL", "test -S /run/repaint/messages.sock"]
+               interval: 2s
+               timeout: 1s
+               retries: 10
+          init: true
+          restart: unless-stopped
+
+     # The only process that connects to Discord's gateway; it publishes events to the bot.
+     repaint-gateway:
+          image: repaint-gateway:local
+          build:
+               context: .
+               dockerfile: repaint/backend/gateway/Dockerfile
+          environment:
+               BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
+               GATEWAY_REDIS_URL: ${GATEWAY_REDIS_URL:?Set GATEWAY_REDIS_URL in .env}
+               GATEWAY_NAMESPACE: ${GATEWAY_NAMESPACE:-repaint}
+               SHARD_COUNT: ${SHARD_COUNT:-1}
+               # Optional: asks for presences, to read custom statuses. Needs the intent.
+               GATEWAY_STATUSES: ${GATEWAY_STATUSES:-false}
+          init: true
+          restart: unless-stopped
+
+     repaint-bot:
+          image: repaint:local
+          build:
+               context: .
+               dockerfile: repaint/backend/bot/Dockerfile
+          environment:
+               BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN in .env}
+               DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+               GATEWAY_REDIS_URL: ${GATEWAY_REDIS_URL:?Set GATEWAY_REDIS_URL in .env}
+               GATEWAY_NAMESPACE: ${GATEWAY_NAMESPACE:-repaint}
+               SHARD_COUNT: ${SHARD_COUNT:-1}
+               SENTRY_DSN: ${SENTRY_DSN:-}
+               SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
+               AXIOM_API_KEY: ${AXIOM_API_KEY:-}
+               AXIOM_DATASET: ${AXIOM_DATASET:-}
+               DEVELOPER_IDS: ${DEVELOPER_IDS:-}
+               DASHBOARD_REDIS_URL: ${DASHBOARD_REDIS_URL:-}
+               TRANSCRIPTS_ORIGIN: ${TRANSCRIPTS_ORIGIN:-}
+               BOT_ERRORS_LOG_TO_CONSOLE: ${BOT_ERRORS_LOG_TO_CONSOLE:-false}
+               AUTOMOD_SOCKET: /run/repaint/automod.sock
+               AUTOMOD_REQUEST_TIMEOUT_MS: ${AUTOMOD_REQUEST_TIMEOUT_MS:-1000}
+               MESSAGES_SOCKET: /run/repaint-messages/messages.sock
+               MESSAGES_REQUEST_TIMEOUT_MS: ${MESSAGES_REQUEST_TIMEOUT_MS:-5000}
+               # Reached only when the media profile runs; without it media goes unchecked.
+               MEDIA_SOCKET: /run/repaint-media/media.sock
+               # Optional: AI Auto Moderation. Without these, nothing is scanned.
+               JEV_API_KEY: ${JEV_API_KEY:-}
+               JEV_BASE_URL: ${JEV_BASE_URL:-}
+               OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+               # Optional: account content. Without it, members' profiles aren't scanned.
+               ACCOUNT_HASH_KEY: ${ACCOUNT_HASH_KEY:-}
+               # Optional: where the Plugin API's calls arrive.
+               PLUGIN_REDIS_URL: ${PLUGIN_REDIS_URL:-}
+               # Encrypts plugin webhooks' signing secrets.
+               PLUGIN_SECRET_KEY: ${PLUGIN_SECRET_KEY:-}
+               # Optional: saves transcript media. Without it, transcripts keep Discord links.
+               R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+               R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+               R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+               R2_BUCKET: ${R2_BUCKET:-}
+          volumes:
+               # Locally ./repaint.config.yml; on Dokploy a File Mount, e.g. ../files/repaint.config.yml.
+               - ${REPAINT_CONFIG_FILE:-./repaint.config.yml}:/app/repaint.config.yml:ro
+               - automod_socket:/run/repaint
+               - messages_socket:/run/repaint-messages
+               - media_socket:/run/repaint-media
+          depends_on:
+               repaint-automod:
+                    condition: service_healthy
+               repaint-messages:
+                    condition: service_healthy
+               # The bot retries its first gateway login while the relay identifies its shards.
+               repaint-gateway:
+                    condition: service_started
+          init: true
+          restart: unless-stopped
+
+     # Optional web apps: enable them with COMPOSE_PROFILES in .env.
+     repaint-dashboard:
+          image: repaint-dashboard:local
+          profiles: [dashboard]
+          build:
+               context: .
+               dockerfile: repaint/dashboard/Dockerfile
+          environment:
+               DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+               # Optional: the Plugin API's public address, shown on the Plugins page.
+               API_ORIGIN: ${API_ORIGIN:-}
+               DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+               DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3002}
+               DASHBOARD_ENABLE_HSTS: ${DASHBOARD_ENABLE_HSTS:-false}
+               DASHBOARD_SESSION_SECRET: ${DASHBOARD_SESSION_SECRET:-}
+               # The dashboard and the bot exchange requests through the same Redis.
+               DASHBOARD_REDIS_URL: ${DASHBOARD_REDIS_URL:-}
+          expose:
+               - 3002
+          init: true
+          restart: unless-stopped
+
+     repaint-transcripts:
+          image: repaint-transcripts:local
+          profiles: [transcripts]
+          build:
+               context: .
+               dockerfile: repaint/transcripts/Dockerfile
+          environment:
+               # A read-only role limited to the Transcript, TranscriptMedia, and
+               # TranscriptMediaReference tables, not the bot's database user.
+               TRANSCRIPTS_DATABASE_URL: ${TRANSCRIPTS_DATABASE_URL:-}
+               # Optional: serves saved transcript media through short-lived signed links.
+               R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+               R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+               R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+               R2_BUCKET: ${R2_BUCKET:-}
+          expose:
+               - 3003
+          init: true
+          restart: unless-stopped
+
+     repaint-website:
+          image: repaint-website:local
+          profiles: [website]
+          build:
+               context: .
+               dockerfile: repaint/website/Dockerfile
+          environment:
+               # The bot's application ID, for the "Add to Discord" link.
+               DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+               WEBSITE_ORIGIN: ${WEBSITE_ORIGIN:-https://repaint.mt}
+               DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-https://dashboard.repaint.mt}
+               API_ORIGIN: ${API_ORIGIN:-https://api.repaint.mt}
+          expose:
+               - 3005
+          init: true
+          restart: unless-stopped
+
+     # Optional: the public Plugin API, on a subdomain of its own. Enable it with the api profile.
+     repaint-api:
+          image: repaint-api:local
+          profiles: [api]
+          build:
+               context: .
+               dockerfile: repaint/api/Dockerfile
+          environment:
+               DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+               # A Redis user limited to the plugin calls' names. See repaint/api/README.md.
+               PLUGIN_REDIS_URL: ${PLUGIN_REDIS_URL:-}
+               API_TRUSTED_PROXIES: ${API_TRUSTED_PROXIES:-1}
+               API_ADDRESS_LIMIT: ${API_ADDRESS_LIMIT:-1200}
+          expose:
+               - 3004
+          init: true
+          restart: unless-stopped
+
+     # Optional: buffers message attachments in R2 so transcripts can keep them, and reads media
+     # into frames for AI Auto Moderation.
+     repaint-media:
+          image: repaint-media:local
+          profiles: [media]
+          build:
+               context: .
+               dockerfile: repaint/media-ingestion/Dockerfile
+          environment:
+               GATEWAY_REDIS_URL: ${GATEWAY_REDIS_URL:?Set GATEWAY_REDIS_URL in .env}
+               GATEWAY_NAMESPACE: ${GATEWAY_NAMESPACE:-repaint}
+               SHARD_COUNT: ${SHARD_COUNT:-1}
+               MEDIA_SOCKET: /run/repaint/media.sock
+               R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+               R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+               R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+               R2_BUCKET: ${R2_BUCKET:-}
+               MEDIA_CONCURRENCY: ${MEDIA_CONCURRENCY:-4}
+               MEDIA_QUEUE_SIZE: ${MEDIA_QUEUE_SIZE:-1000}
+               FRAME_CONCURRENCY: ${FRAME_CONCURRENCY:-4}
+               TRIM_CONCURRENCY: ${TRIM_CONCURRENCY:-1}
+               # Disk reserved for downloads at once; keep it under the /tmp size below.
+               MEDIA_DISK_BYTES: ${MEDIA_DISK_BYTES:-2147483648}
+          volumes:
+               - media_socket:/run/repaint
+          # It reads files anyone can upload, so it gets nothing it doesn't need.
+          read_only: true
+          tmpfs:
+               - /tmp:size=2560m,mode=1777
+          cap_drop: [ALL]
+          security_opt: [no-new-privileges:true]
+          pids_limit: 256
+          healthcheck:
+               test: ["CMD-SHELL", "test -S /run/repaint/media.sock"]
+               interval: 2s
+               timeout: 1s
+               retries: 10
+          depends_on:
+               repaint-gateway:
+                    condition: service_started
+          init: true
+          restart: unless-stopped
+
+volumes:
+     automod_socket:
+     messages_socket:
+     media_socket:
+     repaint_messages:
+
+networks:
+     default:
+          # A private network locally; Dokploy's shared network when deployed there.
+          name: ${REPAINT_NETWORK:-repaint}
+          external: ${REPAINT_NETWORK_EXTERNAL:-false}

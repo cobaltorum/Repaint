@@ -1,0 +1,23 @@
+{
+	"$schema": "https://turborepo.com/schema.json",
+	"tasks": {
+		"lint": {
+			"inputs": ["$TURBO_DEFAULT$"],
+			"outputs": []
+		},
+		"format": {
+			"inputs": ["$TURBO_DEFAULT$"],
+			"outputs": []
+		},
+		"compile": {
+			"dependsOn": ["^compile"],
+			"inputs": ["$TURBO_DEFAULT$"],
+			"outputs": []
+		},
+		"typecheck": {
+			"dependsOn": ["^compile"],
+			"inputs": ["$TURBO_DEFAULT$"],
+			"outputs": []
+		}
+	}
+}

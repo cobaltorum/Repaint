@@ -1,0 +1,338 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/noto-sans";
+
+/*
+ * The dashboard's theme, copied from repaint/dashboard/src/styles/globals.css so the site and the
+ * app look like one product. Keep the two in step when the palette changes.
+ */
+:root {
+	--radius: 0.625rem;
+
+	--background: #1b2027;
+	--foreground: #eef2f7;
+	--card: #232a33;
+	--card-foreground: #eef2f7;
+	--popover: #252c36;
+	--popover-foreground: #eef2f7;
+	--primary: #5865f2;
+	--primary-foreground: #ffffff;
+	--secondary: #2d3743;
+	--secondary-foreground: #eef2f7;
+	--muted: #2d3743;
+	--muted-foreground: #bcc5d2;
+	--accent: #2d3743;
+	--accent-foreground: #eef2f7;
+	--destructive: #f2777a;
+	--border: rgb(220 228 240 / 0.08);
+	--input: #2d3743;
+	--ring: #a5adf8;
+
+	--sidebar: #181d23;
+	--sidebar-foreground: #bcc5d2;
+	--sidebar-primary: #5865f2;
+	--sidebar-primary-foreground: #ffffff;
+	--sidebar-accent: rgb(220 228 240 / 0.07);
+	--sidebar-accent-foreground: #ffffff;
+	--sidebar-border: transparent;
+	--sidebar-ring: #a5adf8;
+
+	--topbar: #15191e;
+	--subtle: #8b97a7;
+	--control-hover: #36414f;
+	--card-hover: #272f3a;
+	--blurple-hover: #6a76f5;
+	--deep: #4752c4;
+	--lilac: #a5adf8;
+	--mist: #d1d5fb;
+	--success: #5fd39a;
+	--warning: #f5c264;
+
+	/* The paint poured along the top of the login and server list, and its darker rim. */
+	--paint: #00ffea;
+	--paint-shadow: #00a99b;
+}
+
+@theme inline {
+	--font-sans: "Figtree Variable", system-ui, sans-serif;
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-topbar: var(--topbar);
+	--color-subtle: var(--subtle);
+	--color-control-hover: var(--control-hover);
+	--color-card-hover: var(--card-hover);
+	--color-blurple-hover: var(--blurple-hover);
+	--color-deep: var(--deep);
+	--color-lilac: var(--lilac);
+	--color-mist: var(--mist);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-paint: var(--paint);
+	--color-paint-shadow: var(--paint-shadow);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/60;
+	}
+	html {
+		background: var(--background);
+		color-scheme: dark;
+		scroll-padding-top: 88px;
+	}
+	body {
+		@apply bg-background font-sans text-base text-foreground antialiased;
+	}
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-ring;
+	}
+	/* Smooth only for jumps to a link on the page, never for restoring the scroll on load. */
+	html:focus-within {
+		scroll-behavior: smooth;
+	}
+	::selection {
+		background: rgb(88 101 242 / 0.4);
+	}
+}
+
+/* A message arriving in a demo channel: it rises a little and fades in. */
+@keyframes message-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* A section's content arriving as it scrolls into view. */
+@keyframes rise-in {
+	from {
+		opacity: 0;
+		transform: translateY(24px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/*
+ * Elements marked to rise wait hidden until they're in view, then rise once. Only once a script has
+ * marked the page, so nothing stays hidden without one.
+ */
+[data-js] .rise {
+	opacity: 0;
+}
+
+[data-js] .rise[data-seen] {
+	animation: rise-in 700ms var(--ease-out-quint) both;
+	animation-delay: var(--rise-delay, 0ms);
+}
+
+/* The top bar on the first render: the bar slides down, then its pieces drop in one by one. */
+@keyframes header-bar-in {
+	from {
+		opacity: 0;
+		transform: translateY(-100%);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes header-item-in {
+	from {
+		opacity: 0;
+		transform: translateY(-12px);
+		filter: blur(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+		filter: blur(0);
+	}
+}
+
+.header-bar {
+	animation: header-bar-in 500ms var(--ease-out-quint) both;
+}
+
+.header-item {
+	animation: header-item-in 500ms var(--ease-out-quint) both;
+}
+
+/*
+ * The opening, Rhenium's entrance repainted. The bucket drops in large and blurred (Rhenium v1's
+ * logo-in), then the words slide up after it.
+ */
+@keyframes logo-in {
+	from {
+		opacity: 0;
+		transform: scale(2) translateY(250px);
+		filter: blur(10px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+		filter: blur(0);
+	}
+}
+
+@keyframes slide-in {
+	from {
+		opacity: 0;
+		translate: 0 50px;
+		filter: blur(10px);
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+		filter: blur(0);
+	}
+}
+
+.hero-logo {
+	animation: logo-in 600ms 200ms both;
+}
+
+.hero-line {
+	animation: slide-in 450ms var(--ease-out-quint) 740ms both;
+}
+
+/*
+ * Discord, drawn 1:1: its dark theme's colours and its type, scoped to the demo clients so the
+ * site's own UI keeps the dashboard's look around them.
+ */
+.discord {
+	--dc-rail: #1e1f22;
+	--dc-side: #2b2d31;
+	--dc-chat: #313338;
+	--dc-panel: #232428;
+	--dc-input: #383a40;
+	--dc-hover: #35373c;
+	--dc-active: #404249;
+	--dc-text: #dbdee1;
+	--dc-muted: #949ba4;
+	--dc-header: #f2f3f5;
+	--dc-link: #00a8fc;
+	--dc-embed: #2b2d31;
+	--dc-green: #23a55a;
+	--dc-red: #f23f43;
+	--dc-yellow: #f0b232;
+	font-family:
+		"gg sans", "Noto Sans Variable", "Noto Sans", "Helvetica Neue", Helvetica, Arial,
+		sans-serif;
+	color: var(--dc-text);
+	-webkit-font-smoothing: antialiased;
+}
+
+/* The base reset clears every element's padding, Skyra's elements included, so it's put back here. */
+.discord discord-message,
+.discord discord-system-message {
+	padding-inline: 16px 48px;
+}
+
+/* The FAQ's answers open and close to their height. */
+@keyframes accordion-down {
+	from {
+		height: 0;
+	}
+	to {
+		height: var(--radix-accordion-content-height);
+	}
+}
+
+@keyframes accordion-up {
+	from {
+		height: var(--radix-accordion-content-height);
+	}
+	to {
+		height: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html:focus-within {
+		scroll-behavior: auto;
+	}
+	[data-js] .rise {
+		opacity: 1;
+	}
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0ms !important;
+		animation-duration: 0ms !important;
+		animation-delay: 0ms !important;
+	}
+}
+
+/* Long-form text on the legal pages. */
+.legal-body {
+	font-size: 17px;
+	line-height: 1.7;
+	color: var(--muted-foreground);
+
+	& p + p,
+	& p + ul,
+	& ul + p,
+	& h3 + p,
+	& h3 + ul {
+		margin-top: 1rem;
+	}
+	& h3 {
+		margin-top: 2rem;
+		font-size: 19px;
+		font-weight: 700;
+		color: var(--foreground);
+	}
+	& ul {
+		list-style: disc;
+		padding-left: 1.4rem;
+	}
+	& li + li {
+		margin-top: 0.5rem;
+	}
+	& strong {
+		color: var(--foreground);
+		font-weight: 600;
+	}
+	& a {
+		color: var(--lilac);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+}

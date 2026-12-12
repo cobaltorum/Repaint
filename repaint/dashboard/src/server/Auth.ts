@@ -1,0 +1,259 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { rpcRequestGuildAccess, rpcRequestGuilds } from "@repaint/dashboard-contracts";
+import { log, getDashboardEnvironment } from "./Environment";
+import {
+	createDiscordAuthorizationURL,
+	exchangeDiscordAuthorizationCode,
+	fetchDiscordUser,
+	fetchDiscordGuilds,
+	revokeDiscordOAuthToken
+} from "./Discord";
+import {
+	consumeOAuthState,
+	createOAuthState,
+	createSession,
+	destroySession,
+	getSession,
+	requireSession,
+	verifyMutation,
+	consumeReturnPath,
+	RETURN_PATH_PATTERN,
+	writeReturnPath,
+	getSessionGuilds
+} from "./Session";
+import { enforceRateLimit, getClientIdentity, bot } from "./Bot";
+import type { Server, SignedIn } from "@/lib/Types";
+
+const OAuthRateLimit = { maximum: 10, window: 10 * 60_000 } as const;
+const OAuthCallbackRateLimit = { maximum: 20, window: 10 * 60_000 } as const;
+const LogoutRateLimit = { maximum: 10, window: 60_000 } as const;
+
+/** Input accepted by the OAuth2 callback operation. */
+interface CompleteOAuthInput {
+	/** The authorization code issued by Discord. */
+	readonly code: string;
+
+	/** The request-bound OAuth2 state returned by Discord. */
+	readonly state: string;
+}
+
+/** Input accepted by the logout operation. */
+interface LogoutInput {
+	/** The CSRF token belonging to the active dashboard session. */
+	readonly csrfToken: string;
+}
+
+/**
+ * Creates a request-bound Discord OAuth2 authorization URL.
+ */
+export const beginDiscordOAuth = createServerFn({ method: "GET" }).handler(
+	async (): Promise<string> => {
+		await enforceRateLimit("oauth-global", "all", { maximum: 120, window: 60_000 });
+		await enforceRateLimit("oauth-start", getClientIdentity(), OAuthRateLimit);
+		return createDiscordAuthorizationURL(createOAuthState());
+	}
+);
+
+/**
+ * Completes Discord OAuth2 authentication and creates a dashboard session.
+ *
+ * @returns Where to go next, or null when the sign-in request is invalid or has expired.
+ */
+export const completeDiscordOAuth = createServerFn({ method: "GET" })
+	.validator(validateCompleteOAuthInput)
+	.handler(async ({ data }): Promise<string | null> => {
+		await enforceRateLimit("oauth-callback-global", "all", { maximum: 240, window: 60_000 });
+		await enforceRateLimit("oauth-callback", getClientIdentity(), OAuthCallbackRateLimit);
+
+		if (!(await consumeOAuthState(data.state))) return null;
+
+		try {
+			const credentials = await exchangeDiscordAuthorizationCode(data.code);
+			const [user, guilds] = await Promise.all([
+				fetchDiscordUser(credentials.accessToken),
+				fetchDiscordGuilds(credentials.accessToken)
+			]);
+
+			await destroySession();
+			await createSession(user, guilds, credentials);
+			log.info({ userId: user.id }, "Signed in.");
+		} catch (error) {
+			log.error({ err: error }, "Discord sign-in failed.");
+			throw error;
+		}
+
+		return consumeReturnPath();
+	});
+
+/**
+ * Gets the currently authenticated Discord user, if one exists.
+ */
+export const getAuthenticatedUser = createServerFn({ method: "GET" }).handler(async () => {
+	return (await getSession())?.user ?? null;
+});
+
+/**
+ * Destroys the active dashboard session and revokes its Discord token.
+ */
+export const logout = createServerFn({ method: "POST" })
+	.validator(validateLogoutInput)
+	.handler(async ({ data }): Promise<void> => {
+		const session = await requireSession();
+		await enforceRateLimit("logout", session.id, LogoutRateLimit);
+		verifyMutation(session, data.csrfToken);
+
+		await destroySession();
+
+		try {
+			await revokeDiscordOAuthToken(session.accessToken);
+		} catch (error) {
+			console.error("Failed to revoke the Discord OAuth2 token.", error);
+		}
+	});
+
+/**
+ * Validates the Discord OAuth2 callback input.
+ *
+ * @param input The untrusted callback input.
+ * @returns The validated callback input.
+ */
+function validateCompleteOAuthInput(input: unknown): CompleteOAuthInput {
+	if (!isObject(input)) throw new Error("The Discord sign-in response is invalid.");
+	if (typeof input.code !== "string" || !input.code || input.code.length > 512) {
+		throw new Error("Discord did not provide an authorization code.");
+	}
+
+	if (typeof input.state !== "string" || !input.state || input.state.length > 128) {
+		throw new Error("Discord did not return the sign-in state.");
+	}
+
+	return {
+		code: input.code,
+		state: input.state
+	};
+}
+
+/**
+ * Validates the logout operation input.
+ *
+ * @param input The untrusted logout input.
+ * @returns The validated logout input.
+ */
+function validateLogoutInput(input: unknown): LogoutInput {
+	if (!isObject(input) || typeof input.csrfToken !== "string" || input.csrfToken.length > 128) {
+		throw new Error("The logout request is invalid.");
+	}
+
+	return { csrfToken: input.csrfToken };
+}
+
+/**
+ * Checks whether a value is a non-array object.
+ *
+ * @param value The value to inspect.
+ * @returns Whether the value can be accessed as a string-keyed object.
+ */
+function isObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Remembers the page to come back to after signing in.
+ */
+export const rememberReturnPath = createServerFn({ method: "POST" })
+	.validator(z.string().max(64).regex(RETURN_PATH_PATTERN))
+	.handler(({ data }): void => {
+		writeReturnPath(data);
+	});
+
+/**
+ * Lists the servers the signed-in user can open: those they manage, and those that gave them
+ * dashboard access. Repaint's servers come first.
+ *
+ * @returns The user and their servers, or null when nobody is signed in.
+ */
+export const loadServers = createServerFn({ method: "GET" }).handler(
+	async (): Promise<
+		| (SignedIn & { readonly servers: readonly Server[]; readonly applicationId: string })
+		| null
+	> => {
+		const session = await getSession();
+		if (!session) return null;
+
+		await enforceRateLimit("servers", session.id, { maximum: 30, window: 60_000 });
+
+		const guilds = await getSessionGuilds(session);
+		const connection = await bot();
+		const installed = new Map<string, boolean>();
+
+		for (let offset = 0; offset < guilds.length; offset += 250) {
+			const replies = await connection.broadcast(rpcRequestGuilds, {
+				guildIds: guilds.slice(offset, offset + 250).map(guild => guild.id)
+			});
+
+			for (const reply of replies)
+				for (const guild of reply) installed.set(guild.id, guild.available);
+		}
+
+		const servers: Server[] = [];
+
+		for (let offset = 0; offset < guilds.length; offset += 20) {
+			const batch = await Promise.all(
+				guilds.slice(offset, offset + 20).map(async (guild): Promise<Server | null> => {
+					const available = installed.get(guild.id) === true;
+					let canEditSettings = guild.manageable;
+
+					if (!guild.manageable) {
+						if (!available) return null;
+
+						const access = await connection
+							.send(
+								rpcRequestGuildAccess,
+								{
+									guildId: guild.id,
+									actor: session.user.id,
+									grantsOnly: true
+								},
+								{ timeout: 2_000 }
+							)
+							.catch((error: unknown) => {
+								log.warn(
+									{ err: error, guildId: guild.id },
+									"Couldn't check access."
+								);
+								return null;
+							});
+
+						if (!access?.canModerate) return null;
+						canEditSettings = access.allowed;
+					}
+
+					return {
+						id: guild.id,
+						name: guild.name,
+						iconUrl: guild.iconUrl,
+						installed: installed.has(guild.id),
+						available,
+						canEditSettings
+					};
+				})
+			);
+
+			servers.push(...batch.filter(server => server !== null));
+		}
+
+		servers.sort(
+			(left, right) =>
+				Number(right.installed) - Number(left.installed) ||
+				left.name.localeCompare(right.name)
+		);
+
+		return {
+			user: session.user,
+			csrfToken: session.csrfToken,
+			servers,
+			applicationId: getDashboardEnvironment().clientId
+		};
+	}
+);

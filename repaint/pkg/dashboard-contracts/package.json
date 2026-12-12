@@ -1,0 +1,26 @@
+{
+	"name": "@repaint/dashboard-contracts",
+	"private": true,
+	"type": "module",
+	"main": "./dist/index.cjs",
+	"module": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"require": "./dist/index.cjs"
+		}
+	},
+	"scripts": {
+		"compile": "tsc --noEmit && tsup",
+		"typecheck": "tsc --noEmit",
+		"lint": "oxlint src -c ../../../.oxlintrc.json",
+		"format": "prettier --write src"
+	},
+	"dependencies": {
+		"@repaint/rpc": "workspace:*",
+		"@repaint/discord-core": "workspace:*",
+		"zod": "^4.6.7"
+	}
+}

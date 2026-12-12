@@ -1,0 +1,757 @@
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	useLayoutEffect,
+	type ReactNode,
+	type ComponentType
+} from "react";
+import { Link, useParams, useRouter, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { House, RefreshCw, Check, ChevronDown, LogOut, Search } from "lucide-react";
+import { toast } from "sonner";
+import { flushSync } from "react-dom";
+import { PAGE_GROUPS, findPage } from "@/lib/Pages";
+import { cn } from "@/lib/Utils";
+import { refreshSnapshot } from "@/server/Settings";
+import { PageHeader } from "@/components/settings/Layout";
+import { AutomodPage } from "@/pages/AutomodPage";
+import { CommandsPage } from "@/pages/CommandsPage";
+import { GeneralPage } from "@/pages/GeneralPage";
+import { ErrorLogPage } from "@/pages/ErrorLogPage";
+import { HighlightsPage } from "@/pages/HighlightsPage";
+import { LoggingPage } from "@/pages/LoggingPage";
+import { ModerationPage } from "@/pages/ModerationPage";
+import { PlanPage } from "@/pages/PlanPage";
+import { ResponsesPage } from "@/pages/ResponsesPage";
+import { ServerHomePage } from "@/pages/ServerHomePage";
+import { ServerIcon } from "@/components/ServerPicker";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
+import {
+	CommandDialog,
+	CommandEmpty,
+	CommandGroup,
+	CommandInput,
+	CommandItem,
+	CommandList
+} from "@/components/ui/Command";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger
+} from "@/components/ui/DropdownMenu";
+import type { Server, SignedIn } from "@/lib/Types";
+import { logout } from "@/server/Auth";
+
+/** How long a refresh button stays disabled after a click, so it can't be used to spam the bot. */
+export const REFRESH_COOLDOWN_MS = 15_000;
+
+/** The slow spin a refresh button's icon shows while its data loads. */
+export const SLOW_SPIN = "animate-[spin_1.4s_linear_infinite]";
+
+/**
+ * Disables something for a while after it's used.
+ *
+ * @returns Whether it's cooling down, and a function that starts the cooldown.
+ */
+export function useCooldown(duration = REFRESH_COOLDOWN_MS): readonly [boolean, () => void] {
+	const [isCooling, setCooling] = useState(false);
+	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+	useEffect(() => () => clearTimeout(timer.current), []);
+
+	const start = useCallback(() => {
+		clearTimeout(timer.current);
+		setCooling(true);
+		timer.current = setTimeout(() => setCooling(false), duration);
+	}, [duration]);
+
+	return [isCooling, start];
+}
+
+/**
+ * The two dashboards a signed-in user moves between.
+ */
+type Dashboard = "settings" | "moderation";
+
+/**
+ * The dashboard shown last in this tab. It's only written in an effect, so the server, which never
+ * runs effects, always reads null and the first render matches on both sides.
+ */
+let lastDashboard: Dashboard | null = null;
+
+/**
+ * Whether the server selector was reached from a dashboard, so it rolls back the other way. It
+ * forgets the dashboard once shown, so opening a server from it doesn't slide that server in too.
+ *
+ * @returns Whether a dashboard was shown last in this tab.
+ */
+export function useReturnFromDashboard(): boolean {
+	const [isReturning] = useState(() => lastDashboard !== null);
+
+	useEffect(() => {
+		lastDashboard = null;
+	}, []);
+
+	return isReturning;
+}
+
+/**
+ * Slides a dashboard in when it's reached from the other one, like the server selector's roller
+ * but shorter: moderation comes in from the right, settings from the left, as going back. The
+ * sidebar leads and the page follows a beat later. Opening a server or reloading shows no slide.
+ *
+ * @param dashboard The dashboard being shown.
+ * @returns Classes for the sidebar's contents and for the page.
+ */
+export function useDashboardEntrance(dashboard: Dashboard): {
+	readonly sidebar: string;
+	readonly page: string;
+} {
+	const [from] = useState(() => lastDashboard);
+
+	useEffect(() => {
+		lastDashboard = dashboard;
+	}, [dashboard]);
+
+	if (!from || from === dashboard) return { sidebar: "", page: "" };
+
+	const slide = `animate-in fade-in duration-[420ms] ease-[cubic-bezier(.22,.61,.36,1)] fill-mode-backwards motion-reduce:animate-none ${dashboard === "moderation" ? "slide-in-from-right-6" : "slide-in-from-left-6"}`;
+
+	return { sidebar: slide, page: `${slide} delay-[60ms]` };
+}
+
+/**
+ * The sidebar's column: full height under the top bar, from the window's left edge, its contents
+ * lined up with the top bar's.
+ */
+export function SidebarColumn({
+	className,
+	children
+}: {
+	/** Classes for its contents, such as an entrance. */
+	readonly className?: string;
+	readonly children: ReactNode;
+}) {
+	return (
+		<div className="bg-sidebar">
+			<aside
+				className={cn(
+					"sticky top-[63px] ml-auto grid w-[304px] content-start gap-[3px] py-5 pr-3 pl-6",
+					className
+				)}
+			>
+				{children}
+			</aside>
+		</div>
+	);
+}
+
+/**
+ * The settings pages, in the current dashboard's groups.
+ */
+export function SettingsNavigation({ guildId }: { readonly guildId: string }) {
+	return (
+		<nav aria-label="Settings" className="grid gap-[3px]">
+			{PAGE_GROUPS.map(group => (
+				<div key={group.label ?? "first"} className="grid gap-[3px]">
+					{group.label ? (
+						<span className="mx-3 mt-[18px] mb-1.5 text-[13.5px] font-bold tracking-[0.06em] text-subtle uppercase">
+							{group.label}
+						</span>
+					) : null}
+					{group.pages.map(page => (
+						<Link
+							key={page.slug}
+							to="/$guildId/$page"
+							params={{ guildId, page: page.slug }}
+							resetScroll={false}
+							className="flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-white/[0.04] hover:text-foreground"
+							activeProps={{
+								className: "bg-sidebar-accent !text-white font-semibold"
+							}}
+						>
+							<page.icon
+								className="size-[21px] text-white"
+								aria-hidden="true"
+							/>
+							{page.title}
+						</Link>
+					))}
+				</div>
+			))}
+		</nav>
+	);
+}
+
+/**
+ * A pill whose label slides open and shut. The label's grid track animates from 0fr to 1fr, so no
+ * width is hard-coded.
+ */
+function pillClass(isOpen: boolean, isCurrent = false): string {
+	return cn(
+		"inline-flex h-[38px] items-center rounded-full border border-transparent bg-white/[0.04] px-[10.5px] text-[14.5px] font-semibold text-muted-foreground transition-[gap,padding,background-color,color,opacity] duration-300 ease-out-quint hover:bg-white/[0.07] hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
+		isOpen && "gap-2 pr-4 pl-[13px]",
+		isCurrent && "border-white/10 bg-white/[0.07] text-foreground"
+	);
+}
+
+function PillLabel({
+	isOpen,
+	children
+}: {
+	readonly isOpen: boolean;
+	readonly children: ReactNode;
+}) {
+	return (
+		<span
+			className={cn(
+				"grid transition-[grid-template-columns,opacity] duration-300 ease-out-quint",
+				isOpen ? "grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0"
+			)}
+		>
+			<span className="overflow-hidden whitespace-nowrap">{children}</span>
+		</span>
+	);
+}
+
+/**
+ * Home and Refresh data, centred above the navigation. Only one shows its label: Home on the
+ * server's home page, Refresh data on its settings pages.
+ */
+export function SidebarPills({
+	server
+}: {
+	readonly server: { readonly id: string; readonly csrfToken: string };
+}) {
+	const isHome = !useParams({ strict: false }).page;
+	const router = useRouter();
+	const refresh = useServerFn(refreshSnapshot);
+	const [isRefreshing, setRefreshing] = useState(false);
+	// Spins on to the end of its turn after the data arrives, so it never stops part-way round.
+	const [isSpinning, setSpinning] = useState(false);
+	const [isCooling, startCooldown] = useCooldown();
+
+	return (
+		<div className="mb-3 flex justify-center gap-1.5">
+			<Link
+				to="/$guildId"
+				params={{ guildId: server.id }}
+				resetScroll={false}
+				aria-label="Home"
+				aria-current={isHome ? "page" : undefined}
+				className={pillClass(isHome, isHome)}
+			>
+				<House className="size-[17px]" />
+				<PillLabel isOpen={isHome}>Home</PillLabel>
+			</Link>
+			<button
+				type="button"
+				aria-label="Refresh channels & roles"
+				disabled={isRefreshing || isCooling}
+				aria-busy={isRefreshing}
+				className={pillClass(!isHome)}
+				onClick={async () => {
+					setRefreshing(true);
+					setSpinning(true);
+					startCooldown();
+
+					try {
+						await refresh({
+							data: { guildId: server.id, csrfToken: server.csrfToken }
+						});
+						await router.invalidate();
+					} catch (error) {
+						toast.error("Couldn't refresh", {
+							description: error instanceof Error ? error.message : undefined
+						});
+					} finally {
+						setRefreshing(false);
+					}
+				}}
+			>
+				{/* An even-sized box on its own layer turns about its true centre without jitter. */}
+				<span
+					aria-hidden="true"
+					className={cn(
+						"grid size-[18px] shrink-0 place-items-center will-change-transform",
+						isSpinning && SLOW_SPIN
+					)}
+					onAnimationIteration={() => {
+						if (!isRefreshing) setSpinning(false);
+					}}
+				>
+					<RefreshCw className="size-[17px]" />
+				</span>
+				{/* The label stays the same, so the pill doesn't resize and shift the icon. */}
+				<PillLabel isOpen={!isHome}>Reload data</PillLabel>
+			</button>
+		</div>
+	);
+}
+
+/**
+ * What a switch shows: the view's address, and what it was given with it.
+ */
+interface Shown<Data> {
+	readonly view: string;
+	readonly data: Data;
+}
+
+/**
+ * Switches pages as the old dashboard did: the page fades out over 115 ms, moving the way you're
+ * heading through the sidebar, and the next one rises or drops in over 215 ms. The old page stays
+ * where you scrolled it, with what it was given, while it leaves; the jump to the top happens in the
+ * one frame where nothing is showing, so it's never seen. The links that switch pages don't reset
+ * scroll themselves.
+ */
+export function ViewSwitch<Data>({
+	view,
+	data,
+	order,
+	isSameView = (left, right) => left === right,
+	children
+}: {
+	/** The address to show, such as "commands/custom": its first part is a page of `order`. */
+	readonly view: string;
+	/** What the view is shown with, kept with the old view while it leaves. */
+	readonly data: Data;
+	/** The pages in the sidebar's order, so a switch knows which way it's going. */
+	readonly order: readonly string[];
+	/** Whether two addresses are one view, which swaps in place without moving. */
+	readonly isSameView?: (left: string, right: string) => boolean;
+	readonly children: (shown: Shown<Data>) => ReactNode;
+}) {
+	const [shown, setShown] = useState<Shown<Data>>({ view, data });
+	const rendered = useRef(view);
+	const ref = useRef<HTMLDivElement>(null);
+
+	useLayoutEffect(() => {
+		const element = ref.current;
+		const previous = rendered.current;
+
+		if (!element) return;
+
+		if (isSameView(previous, view)) {
+			rendered.current = view;
+			setShown(current =>
+				current.view === view && current.data === data ? current : { view, data }
+			);
+
+			return;
+		}
+
+		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		// Along the sidebar's order between pages; deeper into a page is onward, back out is back.
+		const [page, depth] = [order.indexOf(view.split("/")[0]!), view.split("/").length];
+		const [before, previousDepth] = [
+			order.indexOf(previous.split("/")[0]!),
+			previous.split("/").length
+		];
+		const direction =
+			page === before ? (depth < previousDepth ? -1 : 1) : page < before ? -1 : 1;
+		// Between pages it moves up and down, like the sidebar; within a page, into and out of
+		// subpages, it moves sideways.
+		const axis = page === before ? "X" : "Y";
+		let cancelled = false;
+		let animation: Animation | undefined;
+
+		const run = async () => {
+			if (!still) {
+				animation = element.animate(
+					[
+						{ opacity: 1, transform: `translate${axis}(0)` },
+						{ opacity: 0, transform: `translate${axis}(${-direction * 16}px)` }
+					],
+					{ duration: 115, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" }
+				);
+				await animation.finished.catch(() => undefined);
+			}
+
+			if (cancelled) return;
+
+			rendered.current = view;
+			flushSync(() => setShown({ view, data }));
+			window.scrollTo({ top: 0, behavior: "instant" });
+			animation?.cancel();
+
+			if (!still)
+				animation = element.animate(
+					[
+						{ opacity: 0, transform: `translate${axis}(${direction * 22}px)` },
+						{ opacity: 1, transform: `translate${axis}(0)` }
+					],
+					{ duration: 215, easing: "cubic-bezier(.16, 1, .3, 1)" }
+				);
+		};
+
+		void run();
+
+		return () => {
+			cancelled = true;
+			animation?.cancel();
+		};
+	}, [view, data]);
+
+	return (
+		<div
+			ref={ref}
+			className="animate-in duration-[215ms] ease-[cubic-bezier(.16,1,.3,1)] fade-in slide-in-from-bottom-3"
+		>
+			{children(shown)}
+		</div>
+	);
+}
+
+/**
+ * Home's place among the pages: the server's address with no page after it.
+ */
+const HOME = "home";
+
+/**
+ * Each page's own component, given the parts of the address after it for its subpages. A page not
+ * built yet shows its heading and says so.
+ */
+const PAGES: Readonly<Record<string, ComponentType<{ readonly path: readonly string[] }>>> = {
+	general: GeneralPage,
+	plan: PlanPage,
+	commands: CommandsPage,
+	responses: ResponsesPage,
+	errors: ErrorLogPage,
+	automod: AutomodPage,
+	highlights: HighlightsPage,
+	moderation: ModerationPage,
+	logging: LoggingPage
+};
+
+/**
+ * The pages in the sidebar's order, Home first above them, so a switch knows which way it's going.
+ */
+const ORDER = [HOME, ...PAGE_GROUPS.flatMap(group => group.pages.map(page => page.slug))];
+
+/**
+ * Shows the open settings page, switching between pages with the shared page motion.
+ */
+export function PageView() {
+	const params = useParams({ strict: false });
+	// The page and any subpage, such as "commands/custom": each address is its own view.
+	const slug = [params.page ?? HOME, params._splat].filter(Boolean).join("/");
+
+	return (
+		<ViewSwitch
+			view={slug}
+			data={null}
+			order={ORDER}
+			// A renamed command is the same view under a new address, so it swaps in place.
+			isSameView={(left, right) => viewOf(left) === viewOf(right)}
+		>
+			{shown => <SettingsPageContent key={viewOf(shown.view)} slug={shown.view} />}
+		</ViewSwitch>
+	);
+}
+
+/**
+ * The view an address shows: a named subpage, such as one custom command, is one view whatever its
+ * name, so renaming it doesn't remount it.
+ */
+function viewOf(address: string): string {
+	return address.split("/").length > 2 ? address.replace(/[^/]+$/, "*") : address;
+}
+
+/**
+ * One page's content: Home, a page's own component, or its heading and a note while it's being
+ * rebuilt.
+ */
+function SettingsPageContent({ slug: address }: { readonly slug: string }) {
+	if (address === HOME) return <ServerHomePage />;
+
+	const [slug = "", ...path] = address.split("/");
+	const page = findPage(slug);
+	const Page = PAGES[slug];
+
+	if (!page) return null;
+	if (Page) return <Page path={path} />;
+
+	return (
+		<>
+			<PageHeader icon={page.icon} title={page.title} description={page.description} />
+			<p className="rounded-[10px] bg-card px-5 py-4 text-muted-foreground">
+				This page is being rebuilt for Repaint.
+			</p>
+		</>
+	);
+}
+
+/**
+ * The top bar: Repaint, the open server in a squircle, search, and the signed-in user.
+ */
+export function TopBar({
+	signedIn,
+	servers,
+	current,
+	isModeration
+}: {
+	readonly signedIn: SignedIn;
+	readonly servers: readonly Server[];
+	/** The open server, or null on the home page. */
+	readonly current: Server | null;
+	/** Whether the moderation dashboard is open, rather than the settings. */
+	readonly isModeration: boolean;
+}) {
+	return (
+		<header className="sticky top-0 z-20 bg-topbar/80 backdrop-blur-[18px] backdrop-saturate-150">
+			<div className="mx-auto flex max-w-[1320px] items-center gap-3 px-6 py-2.5">
+				<Link
+					to="/"
+					className="mr-1.5 flex items-center gap-2.5 text-[22px] font-bold tracking-tight"
+				>
+					<img src="/branding/repaint.png" alt="" className="size-[34px]" />
+					Repaint
+				</Link>
+				<ServerSwitcher
+					servers={servers}
+					current={current}
+					isModeration={isModeration}
+				/>
+				{/* Search finds settings, which the moderation dashboard doesn't have. */}
+				{isModeration ? (
+					<div className="mx-auto" />
+				) : (
+					<SearchCommand current={current} servers={servers} />
+				)}
+				<UserMenu signedIn={signedIn} />
+			</div>
+		</header>
+	);
+}
+
+/**
+ * The open server in a squircle, which opens a list of the user's other servers.
+ */
+function ServerSwitcher({
+	servers,
+	current,
+	isModeration
+}: {
+	readonly servers: readonly Server[];
+	readonly current: Server | null;
+	readonly isModeration: boolean;
+}) {
+	const navigate = useNavigate();
+
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger className="group flex items-center gap-2.5 rounded-2xl bg-card py-[5px] pr-3.5 pl-[5px] text-[15.5px] font-semibold transition-colors hover:bg-secondary data-[state=open]:bg-secondary">
+				{current ? (
+					<ServerIcon name={current.name} iconUrl={current.iconUrl} />
+				) : (
+					<span className="size-8 rounded-[10px] bg-secondary" aria-hidden="true" />
+				)}
+				<span className="max-w-[220px] truncate">
+					{current?.name ?? "Choose a server"}
+				</span>
+				<ChevronDown className="size-4 text-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent
+				align="start"
+				sideOffset={8}
+				className="max-h-[60vh] w-72 overflow-y-auto"
+			>
+				<DropdownMenuLabel>Your servers</DropdownMenuLabel>
+				{servers
+					.filter(server => server.installed)
+					.map(server => (
+						<DropdownMenuItem
+							key={server.id}
+							className="gap-2.5 py-2 text-[15.5px]"
+							onSelect={() =>
+								void navigate({
+									// Moderation access alone opens only the moderation dashboard.
+									to:
+										isModeration || !server.canEditSettings
+											? "/moderation/$guildId"
+											: "/$guildId",
+									params: { guildId: server.id }
+								})
+							}
+						>
+							<ServerIcon
+								name={server.name}
+								iconUrl={server.iconUrl}
+								className="size-7"
+							/>
+							<span className="truncate">{server.name}</span>
+							{server.id === current?.id ? (
+								<Check className="ml-auto size-4" />
+							) : null}
+						</DropdownMenuItem>
+					))}
+				<DropdownMenuSeparator />
+				<DropdownMenuItem
+					className="py-2 text-[15.5px]"
+					onSelect={() => void navigate({ to: isModeration ? "/moderation" : "/" })}
+				>
+					All servers
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
+/**
+ * Search: inside a server, its pages; on the home page, the servers. Ctrl K or ⌘K opens it.
+ */
+function SearchCommand({
+	current,
+	servers
+}: {
+	readonly current: Server | null;
+	readonly servers: readonly Server[];
+}) {
+	const [isOpen, setOpen] = useState(false);
+	const navigate = useNavigate();
+
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) {
+				event.preventDefault();
+				setOpen(open => !open);
+			}
+		};
+
+		window.addEventListener("keydown", onKey);
+
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
+
+	return (
+		<>
+			<button
+				type="button"
+				onClick={() => setOpen(true)}
+				className="mx-auto flex h-[42px] w-full max-w-[480px] items-center gap-2.5 rounded-[13px] bg-card px-3.5 text-[15.5px] text-subtle transition-colors hover:bg-secondary max-md:hidden"
+			>
+				<Search className="size-[18px]" />
+				{current ? "Search settings" : "Search servers"}
+				<kbd className="ml-auto rounded-md border border-white/15 px-1.5 py-0.5 text-[11.5px] font-semibold">
+					Ctrl K
+				</kbd>
+			</button>
+			<CommandDialog open={isOpen} onOpenChange={setOpen}>
+				<CommandInput placeholder={current ? "Search settings" : "Search servers"} />
+				<CommandList>
+					<CommandEmpty>Nothing matches.</CommandEmpty>
+					{current ? (
+						PAGE_GROUPS.map(group => (
+							<CommandGroup
+								key={group.label ?? "first"}
+								heading={group.label ?? "Settings"}
+							>
+								{group.pages.map(page => (
+									<CommandItem
+										key={page.slug}
+										value={`${page.title} ${page.description}`}
+										onSelect={() => {
+											setOpen(false);
+											void navigate({
+												to: "/$guildId/$page",
+												params: {
+													guildId: current.id,
+													page: page.slug
+												},
+												// The page's own switch scrolls up once the old page is gone.
+												resetScroll: false
+											});
+										}}
+									>
+										<page.icon />
+										{page.title}
+									</CommandItem>
+								))}
+							</CommandGroup>
+						))
+					) : (
+						<CommandGroup heading="Servers">
+							{servers
+								.filter(server => server.installed)
+								.map(server => (
+									<CommandItem
+										key={server.id}
+										value={server.name}
+										onSelect={() => {
+											setOpen(false);
+											void navigate(
+												server.canEditSettings
+													? {
+															to: "/$guildId/$page",
+															params: {
+																guildId: server.id,
+																page: "general"
+															}
+														}
+													: {
+															to: "/moderation/$guildId",
+															params: {
+																guildId: server.id
+															}
+														}
+											);
+										}}
+									>
+										<ServerIcon
+											name={server.name}
+											iconUrl={server.iconUrl}
+											className="size-6"
+										/>
+										{server.name}
+									</CommandItem>
+								))}
+						</CommandGroup>
+					)}
+				</CommandList>
+			</CommandDialog>
+		</>
+	);
+}
+
+/**
+ * The signed-in user, which opens a menu to sign out.
+ */
+function UserMenu({ signedIn }: { readonly signedIn: SignedIn }) {
+	const signOut = useServerFn(logout);
+	const navigate = useNavigate();
+	const { user } = signedIn;
+
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger className="group flex items-center gap-2.5 rounded-2xl py-[5px] pr-2.5 pl-[5px] text-[15.5px] font-semibold transition-colors hover:bg-card data-[state=open]:bg-card">
+				<Avatar className="size-8">
+					{user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}
+					<AvatarFallback>{user.displayName.slice(0, 1)}</AvatarFallback>
+				</Avatar>
+				{user.displayName}
+				<ChevronDown className="size-4 text-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" sideOffset={8} className="w-48">
+				<DropdownMenuItem
+					className="py-2 text-[15.5px]"
+					onSelect={async () => {
+						try {
+							await signOut({ data: { csrfToken: signedIn.csrfToken } });
+							await navigate({ to: "/login" });
+						} catch {
+							toast.error("Couldn't log out. Try again.");
+						}
+					}}
+				>
+					<LogOut />
+					Log out
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}

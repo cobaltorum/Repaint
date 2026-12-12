@@ -1,0 +1,48 @@
+{
+	"name": "@repaint/config",
+	"private": true,
+	"type": "module",
+	"main": "./dist/index.cjs",
+	"types": "./dist/index.d.ts",
+	"module": "./dist/index.js",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"require": "./dist/index.cjs"
+		},
+		"./expressions": {
+			"types": "./dist/expressions.d.ts",
+			"import": "./dist/expressions.js",
+			"require": "./dist/expressions.cjs"
+		},
+		"./tiers": {
+			"types": "./dist/tiers.d.ts",
+			"import": "./dist/tiers.js",
+			"require": "./dist/tiers.cjs"
+		},
+		"./dictionaries": {
+			"types": "./dist/dictionaries.d.ts",
+			"import": "./dist/dictionaries.js",
+			"require": "./dist/dictionaries.cjs"
+		},
+		"./detection": {
+			"types": "./dist/detection.d.ts",
+			"import": "./dist/detection.js",
+			"require": "./dist/detection.cjs"
+		}
+	},
+	"scripts": {
+		"lint": "oxlint src tests -c ../../../.oxlintrc.json",
+		"format": "prettier --write src/**/*.ts tests/**/*.ts",
+		"compile": "tsc --noEmit && tsup",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+		"test": "bun test"
+	},
+	"dependencies": {
+		"@repaint/database": "workspace:*",
+		"@repaint/responses": "workspace:*",
+		"@repaint/utils": "workspace:*",
+		"zod": "^4.6.7"
+	}
+}

@@ -1,0 +1,5 @@
+dist
+node_modules
+.tanstack
+.turbo
+src/routeTree.gen.ts

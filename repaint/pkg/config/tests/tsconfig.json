@@ -1,0 +1,12 @@
+{
+	"extends": "../tsconfig.json",
+	"include": ["./**/*", "../src/**/*"],
+	"compilerOptions": {
+		"rootDir": "..",
+		"noEmit": true,
+		"types": ["node", "bun"],
+		// Bun reads TypeScript directly, so test files may import without emitted extensions.
+		"module": "preserve",
+		"moduleResolution": "bundler"
+	}
+}

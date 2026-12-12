@@ -1,0 +1,1382 @@
+generator kysely {
+  provider             = "prisma-kysely"
+  output               = "../src"
+  fileName             = "Schema.ts"
+  enumFileName         = "Enums.ts"
+  importExtension      = ".js"
+  exportWrappedTypes   = true
+  dateTimeTypeOverride = "Date"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model BotError {
+  /// A deterministic identifier grouping the same failure within one UTC day.
+  id String @id
+  /// The guild that can view this failure.
+  guild_id String
+  /// A short explanation of what failed.
+  title String
+  /// The cause, without raw exception bodies or credentials.
+  description String
+  /// Suggested steps for the server administrator.
+  solution String
+  /// The operation Repaint was attempting.
+  operation String
+  /// The Discord error code or a known configuration failure code.
+  code String
+  /// The affected channel, when known.
+  channel_id String?
+  /// The affected member or user, when known.
+  target_id String?
+  /// The configured response that could not be delivered.
+  response_key String?
+  /// The automod rule that triggered the operation.
+  rule_id String?
+  /// Number of occurrences aggregated into this entry.
+  occurrences Int @default(1)
+  /// Time of the first occurrence in this group.
+  first_seen_at DateTime @db.Timestamptz(3)
+  /// Time of the most recent occurrence.
+  last_seen_at DateTime @db.Timestamptz(3)
+
+  @@index([guild_id, last_seen_at(sort: Desc), id(sort: Desc)])
+  @@index([last_seen_at])
+}
+
+enum InfractionAction {
+  Warn
+  Mute
+  Kick
+  Ban
+  Unmute
+  Unban
+}
+
+enum InfractionFlag {
+  Automatic
+  Native
+  Quick
+}
+
+enum BanRequestStatus {
+  Pending
+  Accepted
+  Denied
+  Disregarded
+  Resolved
+}
+
+/// Who or what deleted a message that a report is about.
+enum MessageDeletionSource {
+  /// Repaint, by itself.
+  Repaint
+  /// A moderator, through Repaint.
+  Reviewer
+  /// A moderator in Discord, found through the audit log.
+  Moderator
+  /// Another bot, found through the audit log.
+  Bot
+  /// A ban's purge of the author's messages.
+  Ban
+  /// Discord logged nothing: the author, or a bot deleting one message.
+  Author
+  /// Repaint couldn't tell.
+  Unknown
+}
+
+/// A feature whose waiting items a reminder counts.
+enum ReviewReminderKind {
+  /// Message reports.
+  MessageReports
+  /// Ban requests.
+  BanRequests
+}
+
+/// Why Repaint closed a report by itself.
+enum MessageReportAutoReason {
+  /// Its author was banned.
+  AuthorBanned
+  /// Its message was deleted, and a rule closes reports for that.
+  MessageDeleted
+  /// Nobody reviewed it in time.
+  Expired
+}
+
+enum MessageReportStatus {
+  Pending
+  Resolved
+  Disregarded
+  AutoResolved
+  AutoDisregarded
+}
+
+model Config {
+  // The ID of the guild this config belongs to.
+  id String @id
+
+  // The json blob of the config.
+  data Json
+}
+
+/// A viewer's own confirmation that they're 18 or older, which the dashboard asks for before it
+/// shows flagged content. It's the one record that counts in every server, so it names none. No date
+/// of birth is kept.
+model AgeConfirmation {
+  user_id      String   @id
+  confirmed_at DateTime @db.Timestamptz(3)
+  /// How it was given, such as "dashboard".
+  method       String
+  /// The version of the wording confirmed. Changed wording asks again.
+  wording_version Int
+}
+
+model UserConfig {
+  // The ID of the user this config belongs to.
+  id String @id
+
+  // The json blob of the config.
+  data Json
+}
+
+model ApplicationCommandDeployment {
+  application_id String   @id
+  command_hash   String
+  command_ids    Json
+  deployed_at    DateTime @default(now()) @db.Timestamptz(3)
+  commands       Json
+}
+
+model GuildApplicationCommandDeployment {
+  application_id String
+  guild_id       String
+  command_hash   String
+  command_ids    Json
+  deployed_at    DateTime @default(now()) @db.Timestamptz(3)
+  commands       Json
+
+  @@id([application_id, guild_id])
+}
+
+model Transcript {
+  /// A random identifier; the decryption key is never stored here.
+  id String @id
+  /// The guild that created this encrypted transcript.
+  guild_id String
+  /// Nonce, encrypted compressed JSON, and authentication tag.
+  payload Bytes
+  /// When the snapshot was generated.
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  /// Retrieval stops at this time even before the cleanup job runs. Null means the transcript has no time
+  /// limit and stays until storage cleanup removes it.
+  expires_at DateTime? @db.Timestamptz(3)
+  /// The payload's size in bytes, counted toward the guild's transcript storage quota.
+  size Int @default(0)
+  /// The saved media this transcript shows.
+  media TranscriptMediaReference[]
+
+  @@index([expires_at])
+  @@index([guild_id, created_at])
+}
+
+/// A transcript attachment saved in R2, shared by every transcript that shows it.
+model TranscriptMedia {
+  /// The guild ID and attachment ID, joined by a colon.
+  id String @id
+  /// The guild whose media quota this counts toward.
+  guild_id String
+  /// The object's key in R2.
+  r2_key String @unique
+  /// The object's size in bytes.
+  size BigInt
+  /// The object's media type, when Discord gave one.
+  content_type String?
+  /// The attachment's size before it was cut down to fit the guild's limit, or null when it wasn't.
+  original_size BigInt?
+  /// How many seconds of a trimmed video or audio file were kept.
+  kept_seconds Float?
+  /// How long the trimmed video or audio file was, in seconds, when known.
+  duration_seconds Float?
+  /// When the media was saved.
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  /// The transcripts that show this media.
+  references TranscriptMediaReference[]
+
+  @@index([guild_id, created_at])
+}
+
+/// Links a transcript to a saved attachment it shows.
+model TranscriptMediaReference {
+  transcript_id String
+  media_id      String
+  transcript    Transcript      @relation(fields: [transcript_id], references: [id], onDelete: Cascade)
+  media         TranscriptMedia @relation(fields: [media_id], references: [id], onDelete: Cascade)
+
+  @@id([transcript_id, media_id])
+  @@index([media_id])
+}
+
+/// A store whose usage is tracked in PostgreSQL. Cached message usage lives in each shard file.
+enum UsageKind {
+  Transcripts
+  Media
+  Detection
+}
+
+/// How many bytes a guild stores in one store, updated with every write and delete.
+model GuildStorageUsage {
+  guild_id String
+  kind     UsageKind
+  bytes    BigInt      @default(0)
+
+  @@id([guild_id, kind])
+}
+
+/// Where a tier grant came from.
+enum TierGrantSource {
+  /// A member redeemed a key.
+  Key
+  /// A developer set the tier.
+  Manual
+}
+
+/// One grant of a tier to a guild. A guild's tier is its highest grant that is neither expired nor revoked.
+model TierGrant {
+  id         String          @id
+  guild_id   String
+  /// The tier's ID.
+  tier       Int
+  source     TierGrantSource
+  /// The key redeemed, when the grant came from one.
+  key_id     String?
+  /// The developer who set the tier, or the member who redeemed the key.
+  granted_by String
+  note       String?
+  created_at DateTime        @default(now()) @db.Timestamptz(3)
+  /// When the grant ends, or null when it's permanent.
+  expires_at DateTime?       @db.Timestamptz(3)
+  revoked_at DateTime?       @db.Timestamptz(3)
+
+  @@index([guild_id])
+}
+
+/// A key that grants a tier when redeemed. Only a hash of the key is stored.
+model TierKey {
+  id                String    @id
+  /// SHA-256 of the normalized key, as hex.
+  code_hash         String    @unique
+  /// The tier's ID.
+  tier              Int
+  /// How long the grant lasts after redemption, or null for a permanent grant.
+  grant_duration_ms BigInt?
+  max_redemptions   Int       @default(1)
+  redemption_count  Int       @default(0)
+  created_by        String
+  note              String?
+  created_at        DateTime  @default(now()) @db.Timestamptz(3)
+  /// After this time the key can no longer be redeemed.
+  redeemable_until  DateTime? @db.Timestamptz(3)
+  revoked_at        DateTime? @db.Timestamptz(3)
+}
+
+/// A role's permission overwrite changed by a channel lock, kept so unlocking can restore it.
+model ChannelLock {
+  /// The locked channel.
+  channel_id String
+  /// The role whose overwrite the lock changed.
+  role_id String
+  /// The guild that owns the channel.
+  guild_id String
+  /// The permissions the lock denied that the overwrite did not already deny.
+  denied BigInt
+  /// The permissions the overwrite allowed before the lock removed them.
+  allowed BigInt
+  /// Whether the lock created the overwrite, so unlocking can delete it once it is empty.
+  created Boolean
+  /// When the channel was locked.
+  locked_at DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([channel_id, role_id])
+  @@index([guild_id])
+}
+
+/// When a server's review reminder for a feature last went, so it waits before the next.
+model ReviewReminder {
+  /// The server.
+  guild_id String
+  /// The feature the reminder is for.
+  kind ReviewReminderKind
+  /// When the last reminder was claimed for sending.
+  sent_at DateTime @db.Timestamptz(3)
+
+  @@id([guild_id, kind])
+}
+
+/// A channel whose slowmode adaptive slowmode raised, so it can lower it again after a restart.
+model AdaptiveSlowmode {
+  /// The raised channel.
+  channel_id String @id
+  /// The guild that owns the channel.
+  guild_id String
+  /// The slowmode before it was raised, in seconds.
+  original_seconds Int
+  /// The slowmode Repaint last set, in seconds.
+  current_seconds Int
+  /// When the channel was first raised.
+  raised_at DateTime @default(now()) @db.Timestamptz(3)
+  /// When the slowmode last changed, raised or lowered.
+  changed_at DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([guild_id])
+}
+
+/// When a timed channel lock ends on its own.
+model ChannelLockExpiration {
+  /// The locked channel.
+  channel_id String @id
+  /// The guild that owns the channel.
+  guild_id String
+  /// When the channel is unlocked.
+  expires_at DateTime @db.Timestamptz(3)
+
+  @@index([expires_at])
+}
+
+/// When a timed server lockdown ends on its own.
+model LockdownExpiration {
+  /// The guild in lockdown.
+  guild_id String @id
+  /// The channel the lockdown was started from, where its end is announced.
+  starting_channel_id String
+  /// When the lockdown ends.
+  expires_at DateTime @db.Timestamptz(3)
+
+  @@index([expires_at])
+}
+
+model Highlight {
+  user_id        String
+  guild_id       String
+  patterns       String[] @default([])
+  user_blacklist String[] @default([])
+
+  channel_scopes HighlightChannelScope[]
+
+  @@id([user_id, guild_id])
+  @@index([guild_id])
+}
+
+model HighlightChannelScope {
+  user_id    String
+  guild_id   String
+  channel_id String
+  type       Int
+
+  highlight Highlight @relation(fields: [user_id, guild_id], references: [user_id, guild_id], onDelete: Cascade)
+
+  @@id([user_id, guild_id, channel_id])
+  @@index([guild_id])
+}
+
+model QuickMute {
+  user_id  String
+  guild_id String
+  reaction String
+
+  duration_ms  BigInt
+  reason       String
+  purge_amount Int    @default(0)
+
+  @@id([user_id, guild_id, reaction])
+}
+
+model QuickPurge {
+  user_id      String
+  guild_id     String
+  reaction     String
+  purge_amount Int
+
+  @@id([user_id, guild_id, reaction])
+}
+
+model Infraction {
+  id           String    @id
+  audit_log_id String?   @unique
+  guild_id     String
+  target_id    String
+  executor_id  String
+  created_at   DateTime  @default(now()) @db.Timestamptz(3)
+  expires_at   DateTime? @db.Timestamptz(3)
+
+  action InfractionAction @default(Warn)
+  flag   InfractionFlag?
+  reason String?
+
+  // The configuration identity of the threshold that created this infraction.
+  threshold_key   String?
+  // What that threshold counted, so removing one of those can undo this punishment.
+  threshold_basis Json?
+
+  // The infraction's log message, edited when evidence is added or removed.
+  log_message_url String?
+
+  evidence InfractionEvidence[]
+
+  @@index([guild_id, target_id, action, created_at(sort: Desc)])
+  @@index([guild_id, target_id, threshold_key, created_at(sort: Desc)])
+}
+
+enum EvidenceKind {
+  Link
+  Text
+}
+
+/// One piece of evidence attached to an infraction. Deleted with its infraction.
+model InfractionEvidence {
+  /// A snowflake generated when the evidence is added.
+  id            String       @id
+  guild_id      String
+  infraction_id String
+  /// The moderator who added it.
+  author_id     String
+  kind          EvidenceKind
+  /// An http(s) URL for a link, or the text itself.
+  content       String
+  created_at    DateTime     @default(now()) @db.Timestamptz(3)
+
+  infraction Infraction @relation(fields: [infraction_id], references: [id], onDelete: Cascade)
+
+  @@index([infraction_id, created_at])
+  @@index([guild_id, created_at(sort: Desc)])
+}
+
+model InfractionRemovalJob {
+  id                String           @id
+  guild_id          String
+  target_id         String
+  expires_at        DateTime         @db.Timestamptz(3)
+  infraction_id     String           @unique
+  infraction_action InfractionAction
+}
+
+/// A private note a moderator left on a user. Notes are not infractions and never count
+/// toward thresholds.
+model ModeratorNote {
+  /// A snowflake generated when the note is created.
+  id String @id
+  /// The guild the note belongs to.
+  guild_id String
+  /// The user the note is about.
+  target_id String
+  /// The moderator who wrote the note.
+  author_id String
+  /// The note's text.
+  content String
+  /// When the note was written.
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+  /// When the note was last edited, or null when it never was.
+  updated_at DateTime? @db.Timestamptz(3)
+
+  @@index([guild_id, target_id, created_at(sort: Desc)])
+}
+
+model BanRequest {
+  id                String           @id
+  guild_id          String
+  target_id         String
+  requested_by      String
+  requested_at      DateTime         @default(now()) @db.Timestamptz(3)
+  expires_at        DateTime?        @db.Timestamptz(3)
+  reason            String?
+  status            BanRequestStatus @default(Pending)
+  review_message_id String?          @unique
+  review_reason     String?
+  resolved_by       String?
+  resolved_at       DateTime?        @db.Timestamptz(3)
+  target_timed_out  Boolean          @default(false)
+  infraction_id     String?          @unique
+
+  @@index([guild_id, target_id, status])
+  @@index([guild_id, status, requested_at(sort: Desc)])
+}
+
+model MessageReport {
+  id                 String   @id
+  guild_id           String
+  message_id         String
+  channel_id         String
+  author_id          String
+  message_url        String
+  message_content    String?
+  attachment_urls    String[] @default([])
+  message_created_at DateTime @db.Timestamptz(3)
+  /// The latest edit while the report waited. message_content keeps what was reported.
+  message_edited_content String?
+  message_edited_at      DateTime? @db.Timestamptz(3)
+
+  reference_id              String?
+  reference_channel_id      String?
+  reference_author_id       String?
+  reference_url             String?
+  reference_content         String?
+  reference_attachment_urls String[]  @default([])
+  reference_created_at      DateTime? @db.Timestamptz(3)
+
+  reported_by          String
+  additional_reporters String[]  @default([])
+  report_reason        String?
+  reported_at          DateTime  @default(now()) @db.Timestamptz(3)
+  auto_disregard_at    DateTime? @db.Timestamptz(3)
+  /// Why Repaint closed it by itself. Null for a moderator's review, and for reports from before this.
+  auto_reason          MessageReportAutoReason?
+
+  status               MessageReportStatus @default(Pending)
+  review_message_id    String?             @unique
+  review_channel_id    String?
+  message_deleted      Boolean             @default(false)
+  message_deleted_by   String?
+  /// How the reported message was deleted. Null for reports from before this was recorded.
+  message_deleted_source MessageDeletionSource?
+  reference_deleted    Boolean             @default(false)
+  reference_deleted_by String?
+  /// How the message it replies to was deleted. Null for reports from before this was recorded.
+  reference_deleted_source MessageDeletionSource?
+  resolved_by          String?
+  resolved_at          DateTime?           @db.Timestamptz(3)
+
+  @@index([guild_id, message_id, status])
+  @@index([guild_id, reference_id, status])
+  @@index([guild_id, author_id, status, reported_at(sort: Desc)])
+  @@index([guild_id, status, reported_at(sort: Desc)])
+  @@index([guild_id, reported_at])
+  @@index([status, auto_disregard_at])
+}
+
+/// How a custom command run ended.
+enum CustomCommandRunStatus {
+  /// Every step ran, or a Stop step ended it.
+  Completed
+  /// A Fail step or a failing action ended it.
+  Failed
+  /// The command was on cooldown.
+  CooledDown
+  /// The member lacked the command's permissions.
+  Denied
+  /// The arguments were missing or invalid.
+  InvalidArguments
+  /// An unexpected error or a run limit ended it.
+  Errored
+  /// A prompt is waiting for a button.
+  Paused
+}
+
+/// What a saved custom command session continues.
+enum CustomCommandSessionKind {
+  /// A prompt waiting for one of its buttons.
+  Prompt
+  /// Steps scheduled to run later.
+  Schedule
+}
+
+/// A custom command run saved to continue later: a prompt waiting for a button, or scheduled steps.
+model CustomCommandSession {
+  id              String                   @id
+  guild_id        String
+  command_name    String
+  /// A hash of the command's definition; a changed command can't continue an old session.
+  definition_hash String
+  kind            CustomCommandSessionKind
+  /// The path of the step that paused, such as "steps.4".
+  step_path       String
+  /// Every variable value at the time it paused.
+  values          Json
+  executor_id     String
+  channel_id      String
+  /// The prompt message, when it was sent to a channel.
+  message_id      String?
+  /// The only member who may press the prompt's buttons, or null for anyone with access.
+  allowed_user_id String?
+  /// The members who pressed a prompt that takes one press per member.
+  pressed_by      String[]                 @default([])
+  /// When the prompt expires, or when the scheduled steps run.
+  due_at          DateTime                 @db.Timestamptz(3)
+  created_at      DateTime                 @default(now()) @db.Timestamptz(3)
+
+  @@index([kind, due_at])
+  @@index([guild_id])
+}
+
+/// A value custom commands stored for a server or one of its members.
+model CustomCommandValue {
+  guild_id   String
+  /// The member's ID, or "server" for server-wide values.
+  scope_id   String
+  key        String
+  value      String
+  updated_at DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([guild_id, scope_id, key])
+}
+
+/// One run of a custom command, kept to explain what happened.
+model CustomCommandRun {
+  id           String                 @id
+  guild_id     String
+  command_name String
+  executor_id  String
+  /// The member's username when it ran.
+  executor_name String?
+  channel_id   String
+  status       CustomCommandRunStatus
+  /// Why the run ended early, when it did.
+  message      String?
+  /// The path of the step that ended the run, such as "steps.2.then.0".
+  step_path    String?
+  steps_run    Int
+  duration_ms  Int
+  created_at   DateTime               @default(now()) @db.Timestamptz(3)
+
+  @@index([guild_id, created_at(sort: Desc), id(sort: Desc)])
+  @@index([created_at])
+}
+
+/// Which part of Repaint, or which kind of outside producer, observed a signal.
+enum SignalSource {
+  /// Content Analysis.
+  Content
+  /// Risk Analysis.
+  Risk
+  /// A member's report.
+  Report
+  /// An external app, through the Plugin API.
+  Plugin
+}
+
+/// What a signal or case is about.
+enum DetectionSubjectType {
+  Member
+  Message
+  Channel
+  Server
+}
+
+enum DetectionCaseStatus {
+  /// Waiting for a moderator.
+  Open
+  /// A moderator confirmed it.
+  Confirmed
+  /// A moderator marked it as a false positive.
+  Dismissed
+  /// A flow closed it without review.
+  AutoResolved
+  /// It passed the case age limit, or made room under a flow's overflow rule.
+  Expired
+}
+
+/// Why a case stopped being open.
+enum DetectionCloseReason {
+  /// A moderator reviewed it.
+  Reviewed
+  /// Its flow acts at this level without review.
+  FlowPolicy
+  /// The queue was full and its flow closes new cases automatically.
+  OverflowClosed
+  /// The queue was full and its flow expires its oldest case to make room.
+  OverflowExpired
+  /// It passed the tier's case age limit.
+  AgeLimit
+  /// A step of its flow closed it, doing nothing to the member.
+  ClosedByStep
+  /// It moved to another flow.
+  Routed
+}
+
+/// Who or what did something to a case or action.
+enum DetectionActorType {
+  Moderator
+  Flow
+  Plugin
+  System
+}
+
+/// One kind of entry in a case's history.
+enum DetectionCaseEventType {
+  Opened
+  SignalAttached
+  SignalsExpired
+  BandRaised
+  CoverageGap
+  ActionsDecided
+  ActionCompleted
+  ActionUndone
+  StatusChanged
+  /// A moderator deleted messages or punished from the case's alert.
+  ModeratorAction
+  /// A step escalated it.
+  Escalated
+  /// It moved to another flow, or arrived from one.
+  Moved
+  /// It couldn't move to another flow.
+  MoveRefused
+}
+
+enum DetectionActionType {
+  DeleteContent
+  Infraction
+  /// Hand the case to moderators.
+  Escalate
+  /// Move the case to another flow or category.
+  Route
+  Notify
+  Log
+  /// Ask Jev one custom signal about the case's messages.
+  AskJev
+}
+
+enum DetectionActionStatus {
+  /// Waiting for a moderator to confirm the case.
+  Proposed
+  /// Waiting to run.
+  Pending
+  Running
+  Succeeded
+  Failed
+  /// Dropped before it ran.
+  Cancelled
+}
+
+/// How far undoing a completed action has got.
+enum DetectionUndoStatus {
+  Pending
+  Running
+  Succeeded
+  /// Nothing needed undoing, such as when a moderator punished the member again.
+  Skipped
+  Failed
+}
+
+/// Why an input could not be checked.
+enum DetectionGapReason {
+  Timeout
+  Unavailable
+  MissingPermission
+  OverBudget
+  Unsupported
+  StorageFull
+  Failed
+  /// Left unchecked by one of the server's own conditions.
+  Conditional
+  /// OpenAI's check didn't pass a message on while the server was behind.
+  NotEscalated
+  /// Sampling picked other messages to scan.
+  SampledOut
+}
+
+/// One observation about one subject.
+model DetectionSignal {
+  guild_id String
+  id       String
+  source   SignalSource
+  /// "content", "risk", "report", or "plugin:" and the app's ID. Retry keys are unique per producer.
+  producer      String
+  plugin_app_id String?
+  /// The namespaced kind, such as "repaint.content.category".
+  kind         String
+  subject_type DetectionSubjectType
+  subject_id   String
+  /// The member the subject is or belongs to, such as a message's author.
+  member_id String?
+  /// The channel a message subject is in.
+  channel_id String?
+  /// Other subjects the signal points at.
+  related    Json
+  confidence Float
+  /// Whether a fallback model produced the result.
+  fallback Boolean @default(false)
+  /// Structured details that hold no member content.
+  evidence Json
+  /// Content-bearing evidence, such as message text. It follows the age-gate rule.
+  content            Json?
+  content_removed_at DateTime? @db.Timestamptz(3)
+  observed_at        DateTime  @db.Timestamptz(3)
+  /// When the signal stops counting toward a score.
+  expires_at      DateTime @db.Timestamptz(3)
+  idempotency_key String?
+  /// The version of a plugin's kind the signal was made for.
+  plugin_kind_version Int?
+  /// The flows that attached this signal to a case. It never counts for them again.
+  used_by_flows String[] @default([])
+  /// What conditions can read about its member and channel, as they were. Null where nothing
+  /// asked.
+  facts         Json?
+  /// Flows it was routed to, which receive it whatever they listen to.
+  routed_to     String[] @default([])
+  /// How many times it has been routed.
+  route_hops    Int      @default(0)
+  created_at    DateTime @db.Timestamptz(3)
+  /// The bytes this signal counts toward the guild's detection storage, content included.
+  size Int
+  /// How many of those bytes are content, freed when the content is removed.
+  content_size Int @default(0)
+
+  cases DetectionCaseSignal[]
+
+  @@id([guild_id, id])
+  @@unique([guild_id, producer, idempotency_key])
+  @@index([guild_id, subject_type, subject_id, expires_at])
+  @@index([guild_id, member_id, expires_at])
+  @@index([guild_id, created_at])
+  @@index([created_at])
+  @@index([observed_at])
+}
+
+/// The open question "is something wrong with this subject?", for one flow.
+model DetectionCase {
+  guild_id String
+  id       String
+  flow_id  String
+  /// The flow's name when the case opened.
+  flow_name    String
+  subject_type DetectionSubjectType
+  subject_id   String
+  /// The member the case is about, or whose message it is about.
+  member_id  String?
+  status     DetectionCaseStatus @default(Open)
+  score      Int
+  peak_score Int
+  /// The alert band of the current score.
+  band Int
+  /// The highest band already alerted, so a score that dips and recovers does not alert again.
+  alerted_band Int
+  /// The minimum score of the highest action level decided, or 0 when none applied.
+  level_score Int       @default(0)
+  /// A level whose conditions couldn't all be read, which never acts by itself.
+  held_level  Int?
+  /// Whether it never acts or closes by itself: a moderator moved or flagged it, or a step
+  /// escalated it.
+  waits_for_review Boolean   @default(false)
+  /// When a flow's step escalated it.
+  escalated_at     DateTime? @db.Timestamptz(3)
+  opened_at   DateTime  @db.Timestamptz(3)
+  updated_at  DateTime  @db.Timestamptz(3)
+  /// When the next counted signal expires and the score must be worked out again.
+  next_expiry_at DateTime?             @db.Timestamptz(3)
+  closed_at      DateTime?             @db.Timestamptz(3)
+  closed_by_type DetectionActorType?
+  closed_by_id   String?
+  close_reason   DetectionCloseReason?
+  size           Int
+
+  signals DetectionCaseSignal[]
+  events  DetectionCaseEvent[]
+  actions DetectionAction[]
+
+  @@id([guild_id, id])
+  @@index([guild_id, status, opened_at])
+  @@index([guild_id, flow_id, subject_type, subject_id, status])
+  @@index([guild_id, member_id, opened_at])
+  @@index([guild_id, status, closed_at])
+  @@index([status, next_expiry_at])
+  @@index([status, opened_at])
+}
+
+/// A signal attached to a case, with the weight it had when it attached.
+model DetectionCaseSignal {
+  guild_id    String
+  case_id     String
+  signal_id   String
+  flow_id     String
+  weight      Int
+  attached_at DateTime        @db.Timestamptz(3)
+  case        DetectionCase   @relation(fields: [guild_id, case_id], references: [guild_id, id], onDelete: Cascade)
+  signal      DetectionSignal @relation(fields: [guild_id, signal_id], references: [guild_id, id], onDelete: Cascade)
+
+  @@id([guild_id, case_id, signal_id])
+  @@unique([guild_id, flow_id, signal_id])
+  @@index([guild_id, signal_id])
+}
+
+/// One entry in a case's history. It never holds member content.
+model DetectionCaseEvent {
+  guild_id   String
+  id         String
+  case_id    String
+  type       DetectionCaseEventType
+  actor_type DetectionActorType
+  actor_id   String?
+  /// The case's status after the entry.
+  status DetectionCaseStatus
+  /// The case's score after the entry.
+  score      Int
+  band       Int
+  data       Json
+  created_at DateTime      @db.Timestamptz(3)
+  size       Int
+  case       DetectionCase @relation(fields: [guild_id, case_id], references: [guild_id, id], onDelete: Cascade)
+
+  @@id([guild_id, id])
+  @@index([guild_id, case_id, created_at])
+}
+
+/// Something a flow does about a case.
+model DetectionAction {
+  guild_id String
+  id       String
+  case_id  String
+  flow_id  String
+  /// The minimum score of the level that decided it.
+  level_score Int
+  /// Its place in the level's action list, which is the order actions run in.
+  position    Int
+  type        DetectionActionType
+  params      Json
+  status      DetectionActionStatus
+  undo_status DetectionUndoStatus?
+  /// The signals that caused it.
+  signal_ids      String[]
+  decided_by_type DetectionActorType
+  decided_by_id   String?
+  /// The infraction the action issued.
+  infraction_id String?
+  /// Why the action or its undo failed, as a short code without raw exception text.
+  error_code   String?
+  created_at   DateTime  @db.Timestamptz(3)
+  started_at   DateTime? @db.Timestamptz(3)
+  completed_at DateTime? @db.Timestamptz(3)
+  /// The moderator whose review asked for the undo.
+  undo_requested_by String?
+  undo_started_at   DateTime?     @db.Timestamptz(3)
+  undone_at         DateTime?     @db.Timestamptz(3)
+  size              Int
+  case              DetectionCase @relation(fields: [guild_id, case_id], references: [guild_id, id], onDelete: Cascade)
+
+  @@id([guild_id, id])
+  @@index([guild_id, case_id])
+  @@index([status, created_at])
+  @@index([undo_status, created_at])
+}
+
+/// An input that could not be checked. A gap is never evidence that nothing was wrong.
+model DetectionGap {
+  guild_id String
+  id       String
+  /// The signal that reported the gap, when one did.
+  signal_id    String?
+  producer     String
+  subject_type DetectionSubjectType
+  subject_id   String
+  member_id    String?
+  /// What could not be read, such as "message_media".
+  input       String
+  reason      DetectionGapReason
+  observed_at DateTime           @db.Timestamptz(3)
+  created_at  DateTime           @db.Timestamptz(3)
+  size        Int
+
+  @@id([guild_id, id])
+  @@index([guild_id, subject_type, subject_id, observed_at])
+  @@index([guild_id, member_id, observed_at])
+  @@index([guild_id, created_at])
+  @@index([created_at])
+}
+
+/// How many Jev scans a server has used on one UTC day, so a restart doesn't give the budget back.
+model DetectionScanBudget {
+  guild_id String
+  /// The UTC day, such as "2026-11-29".
+  day           String
+  scans         Int
+  /// How many of them read members' profiles.
+  account_scans Int    @default(0)
+
+  @@id([guild_id, day])
+  @@index([day])
+}
+
+/// How many Jev input tokens a server has used in one UTC month, so its monthly AI budget holds
+/// across restarts.
+model DetectionTokenBudget {
+  guild_id String
+  /// The UTC month, such as "2026-12".
+  month    String
+  tokens   Int    @default(0)
+  /// How many Jev requests used them, for each server's average cost a scan.
+  scans    Int    @default(0)
+  /// The highest share of the budget the server has been told about: 0, 80 or 100 (percent).
+  notified Int    @default(0)
+
+  @@id([guild_id, month])
+  @@index([month])
+}
+
+/// A case's alert in the server's alert channel. It outlives its case, so that whatever removes a
+/// case's data can't leave the alert's copy of it behind.
+model DetectionAlert {
+  guild_id      String
+  case_id       String
+  channel_id    String
+  /// The webhook that posted it, which is the only one that can edit it.
+  webhook_id    String
+  message_id    String
+  /// The band it was posted for. A higher one posts a new alert, with its mentions.
+  band          Int
+  /// Whether it was posted after the case was escalated.
+  is_escalated  Boolean  @default(false)
+  /// Whether the message holds flagged text.
+  shows_content Boolean  @default(false)
+  /// Whether its content was removed because its channel stopped being age-restricted.
+  is_redacted   Boolean  @default(false)
+  updated_at    DateTime @db.Timestamptz(3)
+
+  @@id([guild_id, case_id])
+}
+
+/// A server whose alerts are paused, because its alert channel can't be used.
+model DetectionAlertPause {
+  guild_id        String   @id
+  problem         String
+  paused_at       DateTime @db.Timestamptz(3)
+  /// Whether the channel was told.
+  is_noticed      Boolean  @default(false)
+  /// The cases whose alerts were missed, each counted once.
+  missed_case_ids String[] @default([])
+}
+
+/// What an audit log entry is about.
+enum AuditKind {
+  Punishment
+  Deletion
+  Review
+  Lock
+  /// Settings changed outside a save's own record, such as plugin keys.
+  Change
+}
+
+/// Who or what took an action in the audit log.
+enum AuditActorType {
+  /// A person, through Repaint or, for a punishment Discord recorded, in Discord.
+  Moderator
+  /// An AI Auto Moderation flow.
+  Flow
+  Automod
+  /// A punishment threshold.
+  Threshold
+  JoinProtection
+  /// A timer or a rule of Repaint's own.
+  Repaint
+}
+
+/// One action in a server's audit log. It never holds what a message or a report said: a case,
+/// report, ban request, or infraction is pointed to by its ID.
+model AuditEntry {
+  guild_id   String
+  id         String
+  at         DateTime       @db.Timestamptz(3)
+  kind       AuditKind
+  /// A code naming the action, which the bot knows and the dashboard words.
+  action     String
+  actor_type AuditActorType
+  /// The moderator, flow, or rule, where the actor has an ID.
+  actor_id   String?
+  /// The flow's or rule's name as it was then, or the custom command's.
+  actor_name String?
+  /// The member or user it was done to.
+  target_id  String?
+  channel_id String?
+  /// What it's about: "infraction", "case", "report", or "ban_request", with its ID.
+  reference_type String?
+  reference_id   String?
+  /// A reason a moderator or the server's settings gave. Never one built from a message.
+  reason String?
+  /// How many messages, channels, or records it covered.
+  count  Int?
+  /// When what it did ends.
+  until  DateTime? @db.Timestamptz(3)
+  /// A few words of Repaint's own that the action alone doesn't say.
+  note   String?
+
+  @@id([guild_id, id])
+  @@index([guild_id, at])
+  @@index([guild_id, kind, at])
+  @@index([guild_id, actor_type, at])
+  @@index([guild_id, actor_id, at])
+  @@index([guild_id, target_id, at])
+  @@index([at])
+}
+
+/// How someone stopped being barred from or a member of a server, kept for Risk Analysis.
+enum DetectionDepartureKind {
+  Banned
+  Unbanned
+  Kicked
+}
+
+/// What a member's profile was last seen to hold, as keyed hashes, so that a change is noticed.
+model DetectionProfile {
+  guild_id   String
+  member_id  String
+  /// Which key the hashes were made under. Under another they count as none.
+  key_id     String
+  /// Each switched-on surface's hash.
+  hashes     Json
+  updated_at DateTime @db.Timestamptz(3)
+  size       Int
+
+  @@id([guild_id, member_id])
+}
+
+/// How far reading a server's member list for fingerprints has come.
+model DetectionProfileSweep {
+  guild_id    String    @id
+  key_id      String
+  /// The surfaces already taken of every member.
+  taken       String[]
+  /// The surfaces this read takes.
+  reading     String[]
+  /// The last member read.
+  cursor      String
+  started_at  DateTime  @db.Timestamptz(3)
+  finished_at DateTime? @db.Timestamptz(3)
+}
+
+/// A name a member took, from when Repaint began keeping them.
+model DetectionName {
+  guild_id      String
+  id            String
+  member_id     String
+  surface       String
+  value         String
+  value_hash    String
+  first_seen_at DateTime @db.Timestamptz(3)
+  size          Int
+
+  @@id([guild_id, id])
+  @@index([guild_id, member_id, surface, first_seen_at])
+  @@index([guild_id, value_hash])
+  @@index([first_seen_at])
+}
+
+/// The keyed hash of a profile value that was withheld, which is never sent again.
+model DetectionWithheldValue {
+  guild_id   String
+  value_hash String
+  created_at DateTime @db.Timestamptz(3)
+
+  @@id([guild_id, value_hash])
+  @@index([guild_id, created_at])
+}
+
+/// Messages that weren't scanned, one row for each member, channel, hour, and reason.
+model DetectionSkip {
+  guild_id    String
+  id          String
+  member_id   String
+  channel_id  String
+  /// The hour the listed messages were posted in.
+  hour        DateTime           @db.Timestamptz(3)
+  reason      DetectionGapReason
+  /// Which of those rows this is, as each lists a limited number of messages.
+  part        Int
+  message_ids String[]
+  created_at  DateTime           @db.Timestamptz(3)
+  size        Int
+
+  @@id([guild_id, id])
+  @@unique([guild_id, member_id, channel_id, hour, reason, part])
+  @@index([guild_id, member_id, hour])
+  @@index([guild_id, channel_id, hour])
+  @@index([guild_id, created_at])
+  @@index([created_at])
+}
+
+/// A key one plugin app sends signals to one server with. Only a hash of its secret is kept.
+model PluginKey {
+  guild_id            String
+  id                  String
+  app_id              String
+  name                String
+  secret_hash         String
+  /// The only kinds it may send. Empty allows all the app declares.
+  kinds               String[]  @default([])
+  /// Its own limit, no higher than the server's. Null takes the server's.
+  requests_per_minute Int?
+  created_at          DateTime  @db.Timestamptz(3)
+  created_by          String
+  /// When it stops working, as set when it was rotated.
+  expires_at          DateTime? @db.Timestamptz(3)
+  revoked_at          DateTime? @db.Timestamptz(3)
+  last_used_at        DateTime? @db.Timestamptz(3)
+  last_ip             String?
+
+  @@id([guild_id, id])
+  @@index([guild_id, app_id])
+}
+
+/// A version of a kind an app declared with a server's key.
+model PluginKindVersion {
+  guild_id      String
+  app_id        String
+  kind          String
+  version       Int
+  /// The declaration: its label, display line, fields, and suggestions.
+  declaration   Json
+  declared_at   DateTime  @db.Timestamptz(3)
+  /// When a newer version or a manifest without the kind replaced it. Signals made for it are
+  /// still accepted for a while.
+  superseded_at DateTime? @db.Timestamptz(3)
+
+  @@id([guild_id, app_id, kind, version])
+}
+
+/// When each plugin app was last heard from in a server, and what it sent that day.
+model PluginAppState {
+  guild_id  String
+  app_id    String
+  heard_at  DateTime  @db.Timestamptz(3)
+  signal_at DateTime? @db.Timestamptz(3)
+  /// The UTC day the counts are for, such as "2026-12-05".
+  day       String
+  accepted  Int       @default(0)
+  refused   Int       @default(0)
+
+  @@id([guild_id, app_id])
+}
+
+/// Where a server has word of an app's cases sent, and the secret, encrypted, that signs it.
+model PluginWebhook {
+  guild_id     String
+  app_id       String
+  url          String
+  secret       String
+  set_at       DateTime  @db.Timestamptz(3)
+  set_by       String
+  delivered_at DateTime? @db.Timestamptz(3)
+  failed_at    DateTime? @db.Timestamptz(3)
+  /// A short code of why the last delivery failed.
+  failure      String?
+  /// Whether its failing is in the Error Log since the last success.
+  is_reported  Boolean   @default(false)
+
+  @@id([guild_id, app_id])
+}
+
+/// Word of a case's change waiting to be sent to a plugin app.
+model PluginNotice {
+  guild_id   String
+  app_id     String
+  /// The history entry's ID, which later changes' come after.
+  id         String
+  payload    Json
+  attempts   Int
+  next_at    DateTime @db.Timestamptz(3)
+  created_at DateTime @db.Timestamptz(3)
+
+  @@id([guild_id, app_id, id])
+  @@index([next_at])
+  @@index([guild_id, created_at])
+  @@index([created_at])
+}
+
+/// A flow's cases on one UTC day, kept after the cases are cleaned up. Counted in detection
+/// storage.
+model DetectionFlowDay {
+  guild_id         String
+  flow_id          String
+  day              String
+  /// The flow's name when last counted, for one since renamed or deleted.
+  flow_name        String
+  /// Cases opened that day.
+  opened           Int    @default(0)
+  /// Cases closed that day, by how.
+  closed_by_itself Int    @default(0)
+  confirmed        Int    @default(0)
+  false_positive   Int    @default(0)
+  expired          Int    @default(0)
+  moved            Int    @default(0)
+  /// Moderators' verdicts on waiting cases, by how long after opening.
+  reviewed_15m     Int    @default(0)
+  reviewed_1h      Int    @default(0)
+  reviewed_6h      Int    @default(0)
+  reviewed_1d      Int    @default(0)
+  reviewed_3d      Int    @default(0)
+  reviewed_later   Int    @default(0)
+  size             Int
+
+  @@id([guild_id, flow_id, day])
+  @@index([guild_id, day])
+  @@index([day])
+}
+
+/// The cases of one UTC day that held a signal kind and that a moderator decided on.
+model DetectionKindDay {
+  guild_id       String
+  kind           String
+  day            String
+  confirmed      Int    @default(0)
+  false_positive Int    @default(0)
+  size           Int
+
+  @@id([guild_id, kind, day])
+  @@index([guild_id, day])
+}
+
+/// How many skipped messages of a day are counted without being listed.
+model DetectionSkipDay {
+  guild_id String
+  /// The UTC day, such as "2026-11-29".
+  day      String
+  reason   DetectionGapReason
+  messages Int
+
+  @@id([guild_id, day, reason])
+  @@index([day])
+}
+
+/// What a server's listed skipped messages take of detection storage, which has a share for them.
+model DetectionSkipTotal {
+  guild_id String @id
+  bytes    Int
+}
+
+/// Two accounts a server's alt pattern linked, kept until a moderator removes the link. It holds
+/// no text: the pattern, and where the message that named them is. Counted in detection storage.
+model DetectionAccountLink {
+  guild_id     String
+  id           String
+  /// The two accounts, the lower ID first, so a pair is kept once.
+  first_id     String
+  second_id    String
+  pattern_id   String
+  pattern_name String
+  channel_id   String
+  message_id   String
+  created_at   DateTime @db.Timestamptz(3)
+  size         Int
+
+  @@id([guild_id, id])
+  @@unique([guild_id, first_id, second_id])
+  @@index([guild_id, second_id])
+  @@index([guild_id, pattern_id])
+}
+
+/// A banned account's names while a server compares them with joiners', and when someone was
+/// kicked or let back while it tells of quick returns. Rows count in detection storage.
+model DetectionDeparture {
+  guild_id   String
+  user_id    String
+  kind       DetectionDepartureKind
+  /// A banned account's username, display name, and nickname.
+  names      String[]               @default([])
+  avatar     String?
+  /// A banned account's avatar reduced to a fingerprint, where avatars are compared.
+  avatar_print String?
+  at         DateTime               @db.Timestamptz(3)
+  expires_at DateTime               @db.Timestamptz(3)
+  size       Int
+
+  @@id([guild_id, user_id, kind])
+  @@index([guild_id, kind, at])
+  @@index([expires_at])
+}

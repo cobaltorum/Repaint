@@ -1,0 +1,10 @@
+{
+	"extends": "../../../tsconfig.json",
+	"include": ["src/**/*"],
+	"compilerOptions": {
+		/** Source and declaration output directories. */
+		"rootDir": "./src",
+		"outDir": "./dist",
+		"emitDecoratorMetadata": false
+	}
+}

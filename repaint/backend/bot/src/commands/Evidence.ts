@@ -1,0 +1,244 @@
+import {
+	ResponseRenderResult,
+	createEvidenceListVariables,
+	createExecutorMemberVariables,
+	createInfractionVariables,
+	createTargetMemberVariables
+} from "@repaint/responses";
+import { ChatInputCommandInteraction, GuildMessage, Member } from "@repaint/discord-core";
+import { SnowflakeRegex } from "@sapphire/discord-utilities";
+import {
+	ApplicationCommandOptionType,
+	ApplicationCommandType,
+	ApplicationIntegrationType,
+	InteractionContextType,
+	PermissionFlagsBits,
+	RESTPostAPIApplicationCommandsJSONBody
+} from "@discordjs/core";
+import { GuildConfig } from "@config/GuildConfig.js";
+import { Args } from "@handlers/Arguments.js";
+import { Command } from "@handlers/Commands.js";
+import { InfractionManager, resolveInfractionUsers } from "@lib/infractions/Infractions.js";
+import { EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+
+/**
+ * The words that pick a mode. Without one, the command adds evidence.
+ */
+const ADD = new Set(["add"]);
+const DELETE = new Set(["delete", "remove"]);
+
+/**
+ * Attaches evidence to infractions, and deletes it for members allowed to manage evidence.
+ * There's no editing: a mistake is deleted and added again.
+ */
+export default class Evidence extends Command {
+	public constructor() {
+		super({
+			name: "evidence",
+			category: "Moderation",
+			examples: [
+				"https://discord.com/channels/1/2/3",
+				"123456789012345678 https://discord.com/channels/1/2/3",
+				"add 123456789012345678 https://example.com/a.png Spammed in general",
+				"delete 223456789012345678 323456789012345678"
+			],
+			defaultAliases: ["proof"],
+			description: "Add evidence to an infraction, or delete evidence."
+		});
+	}
+
+	public registerApplicationCommand(): RESTPostAPIApplicationCommandsJSONBody {
+		return {
+			name: this.name,
+			type: ApplicationCommandType.ChatInput,
+			contexts: [InteractionContextType.Guild],
+			integration_types: [ApplicationIntegrationType.GuildInstall],
+			default_member_permissions: PermissionFlagsBits.ModerateMembers.toString(),
+			description: this.description,
+			options: [
+				{
+					name: "add",
+					description: "Add links or text to an infraction.",
+					type: ApplicationCommandOptionType.Subcommand,
+					options: [
+						{ ...EVIDENCE_OPTION, required: true },
+						{
+							name: "infraction",
+							description:
+								"The infraction's ID. Defaults to your last infraction.",
+							type: ApplicationCommandOptionType.String,
+							required: false,
+							max_length: 20
+						}
+					]
+				},
+				{
+					name: "delete",
+					description:
+						"Delete evidence by its ID, shown when inspecting an infraction.",
+					type: ApplicationCommandOptionType.Subcommand,
+					options: [
+						{
+							name: "ids",
+							description: "The evidence IDs, separated by spaces.",
+							type: ApplicationCommandOptionType.String,
+							required: true,
+							max_length: 1_000
+						}
+					]
+				}
+			]
+		};
+	}
+
+	public executeInteraction(
+		interaction: ChatInputCommandInteraction<"guild">,
+		config: GuildConfig
+	): Promise<ResponseRenderResult> | ResponseRenderResult {
+		const executor = interaction.member;
+
+		if (interaction.options.getSubcommand() === "delete")
+			return Evidence._delete(
+				interaction.options.getString("ids", true).split(/\s+/),
+				executor,
+				config
+			);
+
+		return Evidence._add({
+			id: interaction.options.getString("infraction"),
+			words: EvidenceManager.words(interaction.options.getString("evidence", true)),
+			attachments: 0,
+			executor,
+			config
+		});
+	}
+
+	public executeMessage(
+		message: GuildMessage,
+		args: Args,
+		config: GuildConfig
+	): Promise<ResponseRenderResult> | ResponseRenderResult {
+		const executor = message.member!;
+		const mode = args.getParsed(value => {
+			const word = value.toLowerCase();
+			return ADD.has(word) || DELETE.has(word) ? word : null;
+		});
+		const words = Evidence._rest(args);
+
+		if (mode && DELETE.has(mode)) return Evidence._delete(words, executor, config);
+
+		// A leading infraction ID is optional; without one, the evidence starts right away.
+		const id = words[0] && SnowflakeRegex.test(words[0]) ? words[0] : null;
+
+		return Evidence._add({
+			id,
+			words: id ? words.slice(1) : words,
+			attachments: message.attachments.length,
+			executor,
+			config
+		});
+	}
+
+	/**
+	 * Takes the remaining arguments one by one, keeping a quoted argument's spaces.
+	 *
+	 * @param args The arguments.
+	 * @returns The remaining words.
+	 */
+	private static _rest(args: Args): string[] {
+		const words: string[] = [];
+
+		for (let word = args.getString(); word !== null; word = args.getString())
+			words.push(word);
+		return words;
+	}
+
+	/**
+	 * Adds evidence to one of the server's infractions.
+	 *
+	 * @param data The infraction ID, the evidence's words, how many files the command's message
+	 * has, who's adding it, and the config.
+	 * @returns The response.
+	 */
+	private static async _add(data: {
+		readonly id: string | null;
+		readonly words: readonly string[];
+		readonly attachments: number;
+		readonly executor: Member;
+		readonly config: GuildConfig;
+	}): Promise<ResponseRenderResult> {
+		const { id, executor, config } = data;
+		const variables = createExecutorMemberVariables(executor);
+
+		if (id !== null && !SnowflakeRegex.test(id))
+			return config.render("evidence.not_found", { ...variables, infraction_id: id });
+
+		const read = EvidenceManager.read(data);
+		if (read.refusal) return read.refusal;
+
+		if (!read.items.length) return config.render("evidence.items_required", variables);
+
+		const infraction = id
+			? await InfractionManager.getGuildInfraction(executor.guildId, id)
+			: await InfractionManager.getLatestExecutorInfraction(executor.guildId, executor.id);
+
+		if (!infraction)
+			return id
+				? config.render("evidence.not_found", { ...variables, infraction_id: id })
+				: config.render("evidence.id_required", variables);
+
+		const added = await EvidenceManager.add({
+			infraction,
+			executor,
+			items: read.items,
+			config
+		});
+		const [users, evidence] = await Promise.all([
+			resolveInfractionUsers(infraction),
+			EvidenceManager.list(infraction.id)
+		]);
+
+		return config.render("evidence.added", {
+			...variables,
+			...createTargetMemberVariables(users.target),
+			...createInfractionVariables(infraction),
+			...createEvidenceListVariables("infraction_evidence", evidence),
+			...createEvidenceListVariables(
+				"evidence_added",
+				added,
+				evidence.length - added.length + 1
+			)
+		});
+	}
+
+	/**
+	 * Deletes evidence, for members allowed to manage it.
+	 *
+	 * @param ids The evidence IDs.
+	 * @param executor Who's deleting it.
+	 * @param config The server's configuration.
+	 * @returns The response.
+	 */
+	private static async _delete(
+		ids: readonly string[],
+		executor: Member,
+		config: GuildConfig
+	): Promise<ResponseRenderResult> {
+		const variables = createExecutorMemberVariables(executor);
+
+		if (!EvidenceManager.canManage(executor, config))
+			return config.render("evidence.delete_forbidden", variables);
+
+		const valid = ids.filter(id => SnowflakeRegex.test(id));
+		if (!valid.length) return config.render("evidence.ids_required", variables);
+
+		const deleted = await EvidenceManager.delete({ ids: valid, executor, config });
+
+		return deleted.length
+			? config.render("evidence.deleted", {
+					...variables,
+					evidence_deleted_count: deleted.length
+				})
+			: config.render("evidence.delete_not_found", variables);
+	}
+}

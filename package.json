@@ -1,0 +1,44 @@
+{
+	"name": "repaint",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "An open-source and fully customizable Discord bot.",
+	"homepage": "https://github.com/cobaltorum/Repaint#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git"
+	},
+	"contributors": [
+		{
+			"name": "Eddy <@cobaltorum>"
+		}
+	],
+	"packageManager": "bun@1.4.2",
+	"workspaces": [
+		"repaint/*",
+		"repaint/backend/*",
+		"repaint/pkg/*"
+	],
+	"scripts": {
+		"lint": "turbo lint",
+		"format": "turbo format",
+		"compile": "turbo compile",
+		"typecheck": "turbo typecheck",
+		"prisma:validate": "bun run --cwd repaint/pkg/database prisma:validate",
+		"prisma:generate": "bun run --cwd repaint/pkg/database prisma:generate",
+		"prisma:push": "bun run --cwd repaint/pkg/database prisma:push",
+		"prisma:migrate": "bun run --cwd repaint/pkg/database prisma:migrate"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.4.2",
+		"@types/node": "^26.6.5",
+		"oxlint": "^1.89.0",
+		"prettier": "^3.9.10",
+		"tsup": "^8.5.1",
+		"turbo": "^2.11.10",
+		"typescript": "6"
+	}
+}

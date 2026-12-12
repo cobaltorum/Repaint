@@ -1,0 +1,17 @@
+{
+	"extends": "../../../tsconfig.json",
+	"include": ["src/**/*"],
+	"exclude": [],
+	"compilerOptions": {
+		// Source and output directories.
+		"rootDir": "./src",
+		"outDir": "./dist",
+		"tsBuildInfoFile": "./dist/.tsbuildinfo",
+		// This package does not use decorators, so tsup does not need its optional
+		// SWC transform for TypeScript decorator metadata.
+		"emitDecoratorMetadata": false,
+
+		// Prevent the compiler from emitting declarations for internal members.
+		"stripInternal": true
+	}
+}

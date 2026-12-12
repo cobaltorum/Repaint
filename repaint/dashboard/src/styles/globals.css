@@ -1,0 +1,288 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/figtree";
+
+/*
+ * Repaint's one theme: semi-dark grey-blue grounds from #212831, a step darker, with the logo's
+ * blurple, deep blurple, lilac and mist as accents. Components use shadcn's tokens; the extra
+ * Repaint tokens below cover what shadcn has no name for. See .claude/design/repaint/DESIGN.md.
+ */
+:root {
+	--radius: 0.625rem;
+
+	--background: #1b2027;
+	--foreground: #eef2f7;
+	--card: #232a33;
+	--card-foreground: #eef2f7;
+	--popover: #252c36;
+	--popover-foreground: #eef2f7;
+	--primary: #5865f2;
+	--primary-foreground: #ffffff;
+	--secondary: #2d3743;
+	--secondary-foreground: #eef2f7;
+	--muted: #2d3743;
+	--muted-foreground: #bcc5d2;
+	--accent: #2d3743;
+	--accent-foreground: #eef2f7;
+	--destructive: #f2777a;
+	--border: rgb(220 228 240 / 0.08);
+	--input: #2d3743;
+	--ring: #a5adf8;
+
+	--sidebar: #181d23;
+	--sidebar-foreground: #bcc5d2;
+	--sidebar-primary: #5865f2;
+	--sidebar-primary-foreground: #ffffff;
+	--sidebar-accent: rgb(220 228 240 / 0.07);
+	--sidebar-accent-foreground: #ffffff;
+	--sidebar-border: transparent;
+	--sidebar-ring: #a5adf8;
+
+	--topbar: #15191e;
+	--subtle: #8b97a7;
+	--control-hover: #36414f;
+	--card-hover: #272f3a;
+	--blurple-hover: #6a76f5;
+	--deep: #4752c4;
+	--lilac: #a5adf8;
+	--mist: #d1d5fb;
+	--success: #5fd39a;
+	--warning: #f5c264;
+
+	/* The paint poured along the top of the login and server list, and its darker rim. */
+	--paint: #00ffea;
+	--paint-shadow: #00a99b;
+}
+
+@theme inline {
+	--font-sans: "Figtree Variable", system-ui, sans-serif;
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-topbar: var(--topbar);
+	--color-subtle: var(--subtle);
+	--color-control-hover: var(--control-hover);
+	--color-card-hover: var(--card-hover);
+	--color-blurple-hover: var(--blurple-hover);
+	--color-deep: var(--deep);
+	--color-lilac: var(--lilac);
+	--color-mist: var(--mist);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-paint: var(--paint);
+	--color-paint-shadow: var(--paint-shadow);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/60;
+	}
+	html {
+		background: var(--background);
+		color-scheme: dark;
+	}
+	body {
+		@apply bg-background font-sans text-base text-foreground antialiased;
+	}
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-ring;
+	}
+}
+
+/* The paint loader: a drop swells at the brush's tip, falls faster and faster, and splashes. */
+@keyframes paint-brush-drop {
+	0% {
+		opacity: 1;
+		transform: translateY(0) scale(0);
+	}
+	25% {
+		transform: translateY(0) scale(1);
+		animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+	}
+	48% {
+		opacity: 1;
+		transform: translateY(16px) scale(0.9, 1.15);
+	}
+	49%,
+	100% {
+		opacity: 0;
+		transform: translateY(16px) scale(0.9, 1.15);
+	}
+}
+
+@keyframes paint-splash {
+	0%,
+	48% {
+		opacity: 0;
+		transform: scale(0.2, 0.6);
+	}
+	50% {
+		opacity: 1;
+	}
+	85%,
+	100% {
+		opacity: 0;
+		transform: scale(1.5, 1);
+	}
+}
+
+@keyframes paint-spray {
+	0%,
+	48% {
+		opacity: 0;
+		transform: translate(0, 0);
+	}
+	50% {
+		opacity: 1;
+	}
+	62% {
+		transform: translate(calc(var(--spray) * 0.6), -6px);
+	}
+	78%,
+	100% {
+		opacity: 0;
+		transform: translate(var(--spray), 0);
+	}
+}
+
+/*
+ * Opening a server: the roller crosses the screen from the bottom-left corner to the top-right, and
+ * the server's pages appear behind it while the old page holds still underneath.
+ *
+ * Measured from the bottom-left corner, the paint's edge is the line x + (height - y) = D, with D
+ * running from -500px to the full width plus height plus 500px, so the roller starts and ends
+ * off-screen. The roller's centre stays on that line at the point nearest the screen's centre:
+ * (D / 2 + (100vw - 100vh) / 4, 75vh + 25vw - D / 2), less 320px for the middle of its box.
+ */
+html:active-view-transition-type(paint-roll) {
+	&::view-transition-old(root) {
+		animation: none;
+	}
+	&::view-transition-new(root) {
+		animation: paint-reveal 1300ms cubic-bezier(0.55, 0, 0.3, 1) both;
+	}
+	&::view-transition-group(paint-roller) {
+		animation: paint-roller-cross 1300ms cubic-bezier(0.55, 0, 0.3, 1) both;
+	}
+}
+
+@keyframes paint-reveal {
+	from {
+		clip-path: polygon(0 100%, -500px 100%, 0 calc(100% + 500px));
+	}
+	to {
+		clip-path: polygon(
+			0 100%,
+			calc(100vw + 100vh + 500px) 100%,
+			0 calc(100% - 100vw - 100vh - 500px)
+		);
+	}
+}
+
+@keyframes paint-roller-cross {
+	from {
+		transform: translate(calc(25vw - 25vh - 570px), calc(25vw + 75vh - 70px));
+	}
+	to {
+		transform: translate(calc(75vw + 25vh - 70px), calc(25vh - 25vw - 570px));
+	}
+}
+
+/*
+ * Dropdown menus unroll down from their button, and roll back up faster as they close. The clip
+ * reaches past the menu by its shadow's spread, so the shadow unrolls with it from the start.
+ */
+@keyframes dropdown-in {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+		clip-path: inset(-24px -36px 100% -36px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+		clip-path: inset(-24px -36px -48px -36px);
+	}
+}
+
+@keyframes dropdown-out {
+	from {
+		opacity: 1;
+		transform: translateY(0);
+		clip-path: inset(-24px -36px -48px -36px);
+	}
+	to {
+		opacity: 0;
+		transform: translateY(-4px);
+		clip-path: inset(-24px -36px 100% -36px);
+	}
+}
+
+/* The same, for a menu that opens above its button: it unrolls upward, from the edge by the button. */
+@keyframes dropdown-in-up {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+		clip-path: inset(100% -36px -48px -36px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+		clip-path: inset(-24px -36px -48px -36px);
+	}
+}
+
+@keyframes dropdown-out-up {
+	from {
+		opacity: 1;
+		transform: translateY(0);
+		clip-path: inset(-24px -36px -48px -36px);
+	}
+	to {
+		opacity: 0;
+		transform: translateY(4px);
+		clip-path: inset(100% -36px -48px -36px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0ms !important;
+		animation-duration: 0ms !important;
+	}
+}

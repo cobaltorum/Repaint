@@ -1,0 +1,12 @@
+{
+	"extends": "../tsconfig.json",
+	"include": ["./**/*"],
+	"compilerOptions": {
+		"rootDir": "..",
+		"noEmit": true,
+		"types": ["node", "bun"],
+		// Bun runs the tests, so they resolve modules the way it does.
+		"module": "preserve",
+		"moduleResolution": "bundler"
+	}
+}

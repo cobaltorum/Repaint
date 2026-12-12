@@ -1,0 +1,11 @@
+{
+	"rust-analyzer.linkedProjects": [
+		"repaint/automod-engine/Cargo.toml",
+		"repaint/message-ingestion/Cargo.toml",
+		"repaint/media-ingestion/Cargo.toml",
+		"repaint/pkg/regex/Cargo.toml"
+	],
+	"[rust]": {
+		"editor.defaultFormatter": "rust-lang.rust-analyzer"
+	}
+}
