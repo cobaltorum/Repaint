@@ -49,7 +49,7 @@ export const Route = createRootRoute({
  */
 function Root() {
 	const links = Route.useLoaderData();
-	useRiseOnScroll(useLocation({ select: location => location.pathname }));
+	useRiseOnScroll();
 
 	return (
 		<html lang="en">

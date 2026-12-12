@@ -50,10 +50,8 @@ export function usePrefersReducedMotion(): boolean {
 
 /**
  * Marks every `.rise` element with `data-seen` once it scrolls into view, so it rises in once.
- *
- * @param page The current path, so a new page's elements are watched too.
  */
-export function useRiseOnScroll(page: string): void {
+export function useRiseOnScroll(): void {
 	useEffect(() => {
 		const observer = new IntersectionObserver(
 			entries => {
@@ -66,10 +64,20 @@ export function useRiseOnScroll(page: string): void {
 			{ threshold: 0.15 }
 		);
 
-		for (const element of document.querySelectorAll(".rise:not([data-seen])")) {
-			observer.observe(element);
-		}
+		const watch = () => {
+			for (const element of document.querySelectorAll(".rise:not([data-seen])")) {
+				observer.observe(element);
+			}
+		};
+		// A page reached by a link can mount after its URL changes, so watch for elements added later.
+		const additions = new MutationObserver(watch);
 
-		return () => observer.disconnect();
-	}, [page]);
+		watch();
+		additions.observe(document.body, { childList: true, subtree: true });
+
+		return () => {
+			additions.disconnect();
+			observer.disconnect();
+		};
+	}, []);
 }
