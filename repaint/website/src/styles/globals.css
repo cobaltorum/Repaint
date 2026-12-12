@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* Scan only src. Without .gitignore, as in Docker builds, Tailwind would also scan dist and the
+   server build would generate a different stylesheet from the client's, linking a missing file. */
+@import "tailwindcss" source("..");
 @import "@fontsource-variable/figtree";
 @import "@fontsource-variable/noto-sans";
 
