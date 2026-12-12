@@ -27,13 +27,19 @@ export function DiscordFrame({
 	readonly className?: string;
 }) {
 	return (
-		<div className={cn("flex gap-4 rounded-[8px] px-4 py-4", DISCORD.message, className)}>
+		<div
+			className={cn(
+				"flex min-w-0 gap-4 rounded-[8px] px-4 py-4 max-sm:gap-3 max-sm:px-3",
+				DISCORD.message,
+				className
+			)}
+		>
 			<img
 				src="/branding/repaint.png"
 				alt=""
-				className="mt-0.5 size-10 shrink-0 rounded-full"
+				className="mt-0.5 size-10 shrink-0 rounded-full max-[359px]:hidden"
 			/>
-			<div className="grid min-w-0 flex-1 content-start gap-1">
+			<div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-1">
 				<div className="flex items-center gap-1.5">
 					<span className="text-[16px] font-semibold text-white">Repaint</span>
 					<span className="rounded-[3px] bg-[#5865f2] px-1 py-px text-[11px] leading-[15px] font-semibold text-white">
@@ -349,7 +355,7 @@ function Embed({ embed }: { readonly embed: Record<string, unknown> }) {
 	return (
 		<article
 			className={cn(
-				"grid max-w-[520px] gap-2 rounded-[4px] border-l-4 py-3 pr-4 pl-3",
+				"grid max-w-[520px] min-w-0 grid-cols-[minmax(0,1fr)] gap-2 [overflow-wrap:anywhere] rounded-[4px] border-l-4 py-3 pr-4 pl-3",
 				DISCORD.embed
 			)}
 			style={{ borderLeftColor: colorToHex(embed.color) ?? "#1e1f22" }}
@@ -541,7 +547,7 @@ function Component({ value, depth = 0 }: { readonly value: unknown; readonly dep
 			return (
 				<div
 					className={cn(
-						"grid max-w-[520px] gap-2 rounded-[8px] border border-white/[0.06] p-4",
+						"grid max-w-[520px] min-w-0 grid-cols-[minmax(0,1fr)] gap-2 [overflow-wrap:anywhere] rounded-[8px] border border-white/[0.06] p-4",
 						DISCORD.embed
 					)}
 					style={

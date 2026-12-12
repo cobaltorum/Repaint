@@ -218,7 +218,7 @@ function TextCanvas({ context }: { readonly context: CanvasContext }) {
 								{
 									$each: name,
 									$as: "item",
-									$template: `\${item.${  property  }}`,
+									$template: `\${item.${property}}`,
 									$separator: "\n"
 								}
 							]);
@@ -337,13 +337,14 @@ function EmbedEditor({
 		<article
 			aria-label={name}
 			className={cn(
-				"group/embed grid max-w-[560px] gap-1.5 rounded-[4px] border-l-4 py-3 pr-2 pl-3",
+				"group/embed grid max-w-[560px] min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 [overflow-wrap:anywhere] rounded-[4px] border-l-4 py-3 pr-2 pl-3",
 				DISCORD.embed
 			)}
 			style={{ borderLeftColor: color ?? "#1e1f22" }}
 		>
-			<div className="flex items-start gap-1">
-				<div className="grid min-w-0 flex-1 gap-1">
+			{/* On phones the embed's controls move above its text, so the text gets the width. */}
+			<div className="flex items-start gap-1 max-sm:flex-col-reverse max-sm:items-stretch">
+				<div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1">
 					<div className="flex items-center gap-1">
 						<div className="min-w-0 flex-1">
 							<CanvasText
@@ -393,7 +394,7 @@ function EmbedEditor({
 						className="text-[14px]"
 					/>
 				</div>
-				<div className="flex shrink-0 items-center">
+				<div className="flex shrink-0 items-center max-sm:justify-end">
 					<PartSettings
 						label={`${name} thumbnail`}
 						title="Thumbnail"

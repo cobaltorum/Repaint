@@ -476,7 +476,7 @@ function ComponentView({
 					type="button"
 					aria-label="Edit Media Gallery"
 					className={cn(
-						"grid w-full max-w-[520px] gap-1 rounded-[8px] text-left",
+						"grid w-full max-w-[520px] min-w-0 grid-cols-[minmax(0,1fr)] gap-1 rounded-[8px] text-left [overflow-wrap:anywhere]",
 						items.length > 1 && "grid-cols-2"
 					)}
 					onClick={onOpenSettings}
@@ -536,7 +536,7 @@ function ComponentView({
 			return (
 				<div
 					className={cn(
-						"grid max-w-[560px] gap-2 rounded-[8px] border border-white/[0.06] p-3",
+						"grid max-w-[560px] min-w-0 grid-cols-[minmax(0,1fr)] gap-2 [overflow-wrap:anywhere] rounded-[8px] border border-white/[0.06] p-3",
 						DISCORD.embed
 					)}
 					style={accent ? { borderLeft: `4px solid ${accent}` } : undefined}
@@ -1563,7 +1563,7 @@ function ActionSettings({
 						variables={variables}
 						placeholder={
 							suggestions[0]
-								? `\${${  suggestions[0]  }}`
+								? `\${${suggestions[0]}}`
 								: action.targetDefaultsToClicker
 									? "Whoever clicked"
 									: "An ID or a variable"
@@ -1587,14 +1587,14 @@ function ActionSettings({
 								<button
 									key={name}
 									type="button"
-									aria-pressed={target === `\${${  name  }}`}
+									aria-pressed={target === `\${${name}}`}
 									className="rounded-[4px] bg-secondary px-2 py-1 font-mono text-[13px] text-lilac transition-colors hover:bg-control-hover aria-pressed:bg-primary/20"
 									onClick={() =>
 										onChange(
 											setAt(
 												template,
 												[...path, "$target"],
-												`\${${  name  }}`
+												`\${${name}}`
 											) as Template
 										)
 									}
@@ -2385,8 +2385,8 @@ function OptionsEditor({
 								$each: collection,
 								$as: "item",
 								$template: {
-									label: `\${item.${  shown  }}`,
-									value: `\${item.${  id  }}`
+									label: `\${item.${shown}}`,
+									value: `\${item.${id}}`
 								}
 							}) as Template
 						);

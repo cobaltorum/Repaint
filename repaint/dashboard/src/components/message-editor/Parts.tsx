@@ -712,7 +712,7 @@ export function LogicControls({
 						<span className="text-[14px] text-muted-foreground sm:col-span-2">
 							Use{" "}
 							<code className="font-mono text-lilac">
-								{`\${${  String(value.$as)  }.…}`}
+								{`\${${String(value.$as)}.…}`}
 							</code>{" "}
 							in {noun} for each item's details.
 						</span>
@@ -757,7 +757,7 @@ export function LogicEntry({
 	return (
 		<div
 			className={cn(
-				"grid rounded-[6px] border border-dashed transition-[border-color,padding] duration-200 ease-out-quint",
+				"grid grid-cols-[minmax(0,1fr)] rounded-[6px] border border-dashed transition-[border-color,padding] duration-200 ease-out-quint",
 				isLogic ? "border-white/15 px-1.5 pb-1.5" : "border-transparent p-0"
 			)}
 		>
@@ -837,7 +837,7 @@ export function Reveal({
 			inert={!isOpen}
 			style={{ marginTop: isOpen ? 0 : -gap }}
 			className={cn(
-				"grid transition-[grid-template-rows,opacity,margin-top] duration-200 ease-out-quint",
+				"grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,opacity,margin-top] duration-200 ease-out-quint",
 				isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
 			)}
 			onTransitionEnd={event => {
