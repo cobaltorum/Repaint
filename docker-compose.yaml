@@ -156,6 +156,30 @@ services:
           init: true
           restart: unless-stopped
 
+     repaint-devpanel:
+          image: repaint-devpanel:local
+          profiles: [devpanel]
+          build:
+               context: .
+               dockerfile: repaint/devpanel/Dockerfile
+          environment:
+               DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+               DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+               DEVPANEL_ORIGIN: ${DEVPANEL_ORIGIN:-http://localhost:3007}
+               # Discord user IDs, comma-separated. Nobody else can sign in.
+               DEVPANEL_DEVELOPERS: ${DEVPANEL_DEVELOPERS:-}
+               # id:secret pairs from `bun run --cwd repaint/devpanel totp <id>`.
+               DEVPANEL_TOTP_SECRETS: ${DEVPANEL_TOTP_SECRETS:-}
+               # Full access by design. Use a login of its own, so it can be revoked on its own.
+               DEVPANEL_DATABASE_URL: ${DEVPANEL_DATABASE_URL:-}
+               DEVPANEL_REDIS_URL: ${DEVPANEL_REDIS_URL:-}
+               # Only behind a reverse proxy that sets X-Forwarded-For itself.
+               DEVPANEL_TRUST_PROXY: ${DEVPANEL_TRUST_PROXY:-false}
+          expose:
+               - 3007
+          init: true
+          restart: unless-stopped
+
      repaint-transcripts:
           image: repaint-transcripts:local
           profiles: [transcripts]

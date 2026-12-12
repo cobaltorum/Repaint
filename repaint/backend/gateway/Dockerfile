@@ -27,6 +27,7 @@ COPY repaint/pkg/database/package.json ./repaint/pkg/database/package.json
 COPY repaint/pkg/transcripts/package.json ./repaint/pkg/transcripts/package.json
 COPY repaint/transcripts/package.json ./repaint/transcripts/package.json
 COPY repaint/website/package.json ./repaint/website/package.json
+COPY repaint/devpanel/package.json ./repaint/devpanel/package.json
 COPY repaint/pkg/regex/package.json ./repaint/pkg/regex/package.json
 COPY repaint/pkg/responses/package.json ./repaint/pkg/responses/package.json
 COPY repaint/pkg/utils/package.json ./repaint/pkg/utils/package.json

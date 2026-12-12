@@ -16,6 +16,7 @@ Read these before changing code:
 | `repaint/dashboard`       | The dashboard, dashboard.repaint.mt (`@repaint/repaint-mt`)           |
 | `repaint/website`         | The public site, repaint.mt                                           |
 | `repaint/transcripts`     | The transcript viewer                                                 |
+| `repaint/devpanel`        | The developer panel (`@repaint/devpanel`); read its README first      |
 | `repaint/api`             | The Plugin API                                                        |
 | `repaint/pkg/*`           | Shared packages: config, database, responses, discord-core and others |
 

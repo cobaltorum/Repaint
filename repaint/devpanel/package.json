@@ -1,0 +1,52 @@
+{
+	"name": "@repaint/devpanel",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Repaint's developer panel, for the people who run Repaint. Not for server owners.",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"compile": "vite build",
+		"start": "srvx --prod --static=../client --entry=dist/server/server.js",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+		"lint": "oxlint src tests scripts -c ../../.oxlintrc.json",
+		"format": "prettier --write src tests scripts",
+		"test": "bun test",
+		"totp": "bun scripts/NewTotpSecret.ts"
+	},
+	"dependencies": {
+		"@fontsource-variable/figtree": "^5.3.1",
+		"@repaint/config": "workspace:*",
+		"@repaint/database": "workspace:*",
+		"@tailwindcss/vite": "^4.3.5",
+		"@tanstack/react-router": "1.170.44",
+		"@tanstack/react-start": "1.169.2",
+		"class-variance-authority": "^0.7.1",
+		"clsx": "^2.1.1",
+		"ioredis": "^6.0.0",
+		"kysely": "^0.29.7",
+		"kysely-postgres-js": "^5.0.1",
+		"lucide-react": "^1.61.0",
+		"pino": "^10.4.0",
+		"postgres": "^3.4.9",
+		"radix-ui": "^1.8.1",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"srvx": "1.0.5",
+		"tailwind-merge": "^3.7.3",
+		"tailwindcss": "^4.3.5",
+		"tw-animate-css": "^1.4.0",
+		"zod": "^4.6.5"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.5",
+		"@types/react": "19.3.0",
+		"@types/react-dom": "19.3.0",
+		"@vitejs/plugin-react": "6.1.2",
+		"oxlint": "1.88.0",
+		"prettier": "3.9.10",
+		"typescript": "6",
+		"vite": "8.3.4"
+	}
+}
