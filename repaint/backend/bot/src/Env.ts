@@ -81,6 +81,17 @@ export const env = createEnv({
 		 */
 		MEDIA_SOCKET: z.string().nonempty().optional(),
 		/**
+		 * The services' TCP addresses, as host:port, for hosts where the bot can't share a socket
+		 * file with them, such as Railway. Each one set wins over its socket and needs SERVICE_TOKEN.
+		 */
+		AUTOMOD_TCP: z.string().nonempty().optional(),
+		MESSAGES_TCP: z.string().nonempty().optional(),
+		MEDIA_TCP: z.string().nonempty().optional(),
+		/**
+		 * The secret every TCP connection to the services opens with. It must match theirs.
+		 */
+		SERVICE_TOKEN: z.string().min(32).max(1_024).optional(),
+		/**
 		 * How long most message store requests may take. Lookups can wait up to the service's
 		 * MESSAGES_READ_BARRIER_MS for the gateway stream to catch up.
 		 */

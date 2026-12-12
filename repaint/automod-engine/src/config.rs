@@ -1,5 +1,5 @@
-use serde::Deserialize;
 use repaint_regex::disguises::Disguises;
+use serde::Deserialize;
 
 /// Serialized portion of a validated guild automod configuration.
 #[derive(Deserialize)]

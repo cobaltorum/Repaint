@@ -65,14 +65,27 @@ export class ServiceTimeoutError extends Error {
 }
 
 /**
+ * The longest token the services accept in a TCP handshake.
+ */
+const MAXIMUM_TOKEN_SIZE = 1_024;
+
+/**
+ * Where a service listens: a Unix socket or Windows named pipe, or a TCP address that needs the
+ * shared token, for hosts where the bot can't share a socket file with it.
+ */
+export type ServiceAddress =
+	| { readonly path: string }
+	| { readonly host: string; readonly port: number; readonly token: string };
+
+/**
  * How to reach a service.
  */
 export interface ServiceSocketOptions {
 	/** The service's name, for errors. */
 	readonly name: string;
 
-	/** The Unix socket path or Windows named pipe. */
-	readonly path: string;
+	/** Where the service listens. */
+	readonly address: ServiceAddress;
 
 	/** The protocol version the bot speaks. */
 	readonly protocolVersion: number;
@@ -212,7 +225,9 @@ export class ServiceSocket {
 		const size = encoded.length + 5;
 
 		if (size > MAXIMUM_FRAME_SIZE) {
-			throw new RangeError(`The ${this._options.name} request exceeds the maximum frame size.`);
+			throw new RangeError(
+				`The ${this._options.name} request exceeds the maximum frame size.`
+			);
 		}
 
 		const socket = await this._getSocket();
@@ -260,7 +275,7 @@ export class ServiceSocket {
 		if (Date.now() < this._retryAfter) throw this._connectionError;
 
 		this._connecting = new Promise<Socket>((resolve, reject) => {
-			const socket = createConnection(this._options.path);
+			const socket = openServiceConnection(this._options.address);
 
 			const fail = (error: Error): void => {
 				this._connectionError = error;
@@ -335,7 +350,9 @@ export class ServiceSocket {
 				pending.reject(new ServiceError(code, message));
 			} else if (opcode !== pending.response) {
 				pending.reject(
-					new Error(`The ${this._options.name} service sent unexpected opcode ${opcode}.`)
+					new Error(
+						`The ${this._options.name} service sent unexpected opcode ${opcode}.`
+					)
 				);
 			} else {
 				pending.resolve(payload);
@@ -389,12 +406,66 @@ export class ServiceSocket {
 }
 
 /**
+ * Works out where a service listens from its settings. A TCP address wins over the socket path.
+ *
+ * @param name The service's name, such as "media".
+ * @param socketPath The service's socket setting, such as MEDIA_SOCKET.
+ * @param tcp The service's TCP setting, such as MEDIA_TCP: `host:port`, or `[ipv6]:port`.
+ * @param token The shared SERVICE_TOKEN.
+ * @returns Where to connect.
+ * @throws Error If the TCP address is invalid, or set without a token of at least 32 bytes.
+ */
+export function resolveServiceAddress(
+	name: string,
+	socketPath: string | undefined,
+	tcp: string | undefined,
+	token: string | undefined
+): ServiceAddress {
+	if (!tcp) return { path: socketPath ?? defaultSocketPath(name) };
+
+	const match = /^(?:\[([^\]]+)\]|([^:[\]]+)):(\d{1,5})$/.exec(tcp.trim());
+	const port = Number(match?.[3]);
+
+	if (!match || port < 1 || port > 65_535)
+		throw new Error(`The ${name} TCP address must be host:port, not "${tcp}".`);
+	if (!token || Buffer.byteLength(token) < 32 || Buffer.byteLength(token) > MAXIMUM_TOKEN_SIZE)
+		throw new Error(
+			`Connecting to the ${name} service over TCP needs SERVICE_TOKEN, 32 to 1024 bytes long.`
+		);
+
+	return { host: match[1] ?? match[2]!, port, token };
+}
+
+/**
+ * Opens a connection to a service. Over TCP the token goes first, before any request, since the
+ * service drops connections that don't start with it.
+ *
+ * @param address Where the service listens.
+ * @returns The connecting socket.
+ */
+export function openServiceConnection(address: ServiceAddress): Socket {
+	if ("path" in address) return createConnection(address.path);
+
+	const socket = createConnection({ host: address.host, port: address.port });
+	const token = Buffer.from(address.token);
+	const handshake = Buffer.allocUnsafe(4 + token.length);
+
+	handshake.writeUInt32BE(token.length, 0);
+	handshake.set(token, 4);
+	socket.setNoDelay(true);
+	// Writes made before the connection opens are queued, so this still goes first.
+	socket.write(handshake);
+
+	return socket;
+}
+
+/**
  * Gets a service's default socket path on this platform.
  *
  * @param name The service's name, such as "media".
  * @returns The Unix socket path, or the Windows named pipe.
  */
-export function defaultSocketPath(name: string): string {
+function defaultSocketPath(name: string): string {
 	return process.platform === "win32"
 		? String.raw`\\.\pipe\repaint-` + name
 		: `/run/repaint/${name}.sock`;

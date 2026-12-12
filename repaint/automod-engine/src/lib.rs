@@ -15,12 +15,12 @@ use config::{
 pub use context::AutomodMessageInput;
 use context::{MessageContext, ViewKey};
 use matcher::{RegexGroup, RegexGroupKey, WordGroup, WordGroupKey};
-use serde::Serialize;
-use state::{Cooldowns, SlidingWindow};
 use repaint_regex::{
     automod::{WorkBudget, WorkLimit},
     disguises::{Disguises, read_entry},
 };
+use serde::Serialize;
+use state::{Cooldowns, SlidingWindow};
 use unicode_normalization::UnicodeNormalization;
 
 /// Maximum matcher operations spent on one message across all rules.

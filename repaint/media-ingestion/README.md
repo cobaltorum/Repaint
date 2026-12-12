@@ -42,18 +42,20 @@ cargo run --release --locked
 
 ffmpeg and ffprobe need to be on your `PATH` (the Docker image has them). Without the `R2_*` variables, the service skips the transcript side and only serves frames.
 
-| Variable                                                                 | Default                                                           |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| `GATEWAY_REDIS_URL`                                                      | required                                                          |
-| `GATEWAY_NAMESPACE`                                                      | `repaint`                                                         |
-| `SHARD_COUNT`                                                            | `1`                                                               |
-| `MEDIA_SOCKET`                                                           | `/run/repaint/media.sock`, or `\\.\pipe\repaint-media` on Windows |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | The R2 bucket; the bot and viewer need the same                   |
-| `MEDIA_CONCURRENCY`                                                      | `4` uploads at once                                               |
-| `MEDIA_QUEUE_SIZE`                                                       | `1000` waiting; past that, attachments are skipped                |
-| `TRIM_CONCURRENCY`                                                       | `1` oversized file trimmed at once                                |
-| `MEDIA_DISK_BYTES`                                                       | `2147483648` (2 GiB) reserved for downloads                       |
-| `FRAME_CONCURRENCY`                                                      | `4` media items read into frames at once                          |
+| Variable                                                                 | Default                                                                                                  |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `GATEWAY_REDIS_URL`                                                      | required                                                                                                 |
+| `GATEWAY_NAMESPACE`                                                      | `repaint`                                                                                                |
+| `SHARD_COUNT`                                                            | `1`                                                                                                      |
+| `MEDIA_SOCKET`                                                           | `/run/repaint/media.sock`, or `\\.\pipe\repaint-media` on Windows                                        |
+| `MEDIA_TCP`                                                              | Unset. Listen over TCP on this address instead of the socket, such as `[::]:7102`; needs `SERVICE_TOKEN` |
+| `SERVICE_TOKEN`                                                          | Unset. The secret, 32 to 1024 bytes, every TCP connection must open with; it must match the bot's        |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | The R2 bucket; the bot and viewer need the same                                                          |
+| `MEDIA_CONCURRENCY`                                                      | `4` uploads at once                                                                                      |
+| `MEDIA_QUEUE_SIZE`                                                       | `1000` waiting; past that, attachments are skipped                                                       |
+| `TRIM_CONCURRENCY`                                                       | `1` oversized file trimmed at once                                                                       |
+| `MEDIA_DISK_BYTES`                                                       | `2147483648` (2 GiB) reserved for downloads                                                              |
+| `FRAME_CONCURRENCY`                                                      | `4` media items read into frames at once                                                                 |
 
 ## Checks
 

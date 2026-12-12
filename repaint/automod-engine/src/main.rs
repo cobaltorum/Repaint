@@ -4,6 +4,9 @@
 //! compiled engine and stateful windows, so message inspection requires no shared matcher lock.
 
 use crossbeam_channel::{Receiver, Sender, TrySendError};
+mod tcp;
+
+use repaint_automod::{AutomodEngine, AutomodMessageInput};
 use serde::Serialize;
 use std::{
     collections::HashMap,
@@ -15,7 +18,6 @@ use std::{
     thread,
     time::{SystemTime, UNIX_EPOCH},
 };
-use repaint_automod::{AutomodEngine, AutomodMessageInput};
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     sync::mpsc,
@@ -254,7 +256,20 @@ async fn main() -> io::Result<()> {
     let dispatcher = Dispatcher::new(worker_count, queue_capacity);
 
     eprintln!("Repaint automod engine started with {worker_count} inspection workers.");
-    listen(dispatcher).await
+    match env::var("AUTOMOD_TCP") {
+        Ok(address) if !address.is_empty() => {
+            tcp::listen(&address, move |stream| {
+                let dispatcher = dispatcher.clone();
+                async move {
+                    if let Err(error) = handle_connection(stream, dispatcher).await {
+                        eprintln!("Automod client disconnected with an error: {error}");
+                    }
+                }
+            })
+            .await
+        }
+        _ => listen(dispatcher).await,
+    }
 }
 
 /// Owns and mutates every engine assigned to one worker partition.
@@ -600,7 +615,8 @@ async fn listen(dispatcher: Dispatcher) -> io::Result<()> {
     use std::os::unix::fs::{FileTypeExt, PermissionsExt};
     use tokio::net::UnixListener;
 
-    let path = env::var("AUTOMOD_SOCKET").unwrap_or_else(|_| "/run/repaint/automod.sock".to_owned());
+    let path =
+        env::var("AUTOMOD_SOCKET").unwrap_or_else(|_| "/run/repaint/automod.sock".to_owned());
     let path = std::path::Path::new(&path);
 
     if let Some(parent) = path.parent() {
@@ -638,7 +654,8 @@ async fn listen(dispatcher: Dispatcher) -> io::Result<()> {
 async fn listen(dispatcher: Dispatcher) -> io::Result<()> {
     use tokio::net::windows::named_pipe::ServerOptions;
 
-    let path = env::var("AUTOMOD_SOCKET").unwrap_or_else(|_| r"\\.\pipe\repaint-automod".to_owned());
+    let path =
+        env::var("AUTOMOD_SOCKET").unwrap_or_else(|_| r"\\.\pipe\repaint-automod".to_owned());
     eprintln!("Listening on {path}.");
 
     loop {

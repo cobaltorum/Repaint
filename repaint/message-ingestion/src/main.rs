@@ -6,6 +6,7 @@ mod ingest;
 mod log;
 mod server;
 mod store;
+mod tcp;
 mod workers;
 
 use std::{env, io, path::PathBuf, sync::Arc, time::Duration};
@@ -187,7 +188,7 @@ async fn run() -> io::Result<()> {
     }
 
     tokio::select! {
-        result = listen(context) => {
+        result = listen_for_bot(context) => {
             if let Err(error) = &result {
                 log::error!("The socket stopped accepting bots ({error}); shutting down.");
             }
@@ -285,12 +286,26 @@ async fn shutdown_signal() {
     let _ = tokio::signal::ctrl_c().await;
 }
 
+/// Listens for the bot over TCP when MESSAGES_TCP is set, otherwise on the local socket.
+async fn listen_for_bot(context: Context) -> io::Result<()> {
+    match env::var("MESSAGES_TCP") {
+        Ok(address) if !address.is_empty() => {
+            tcp::listen(&address, move |stream| {
+                server::serve(stream, context.clone())
+            })
+            .await
+        }
+        _ => listen(context).await,
+    }
+}
+
 #[cfg(unix)]
 async fn listen(context: Context) -> io::Result<()> {
     use std::os::unix::fs::{FileTypeExt, PermissionsExt};
     use tokio::net::UnixListener;
 
-    let path = env::var("MESSAGES_SOCKET").unwrap_or_else(|_| "/run/repaint/messages.sock".to_owned());
+    let path =
+        env::var("MESSAGES_SOCKET").unwrap_or_else(|_| "/run/repaint/messages.sock".to_owned());
     let path = std::path::Path::new(&path);
 
     if let Some(parent) = path.parent() {
@@ -324,7 +339,8 @@ async fn listen(context: Context) -> io::Result<()> {
 async fn listen(context: Context) -> io::Result<()> {
     use tokio::net::windows::named_pipe::ServerOptions;
 
-    let path = env::var("MESSAGES_SOCKET").unwrap_or_else(|_| r"\\.\pipe\repaint-messages".to_owned());
+    let path =
+        env::var("MESSAGES_SOCKET").unwrap_or_else(|_| r"\\.\pipe\repaint-messages".to_owned());
     info!("Listening for the bot on {path}.");
 
     let mut server = ServerOptions::new()

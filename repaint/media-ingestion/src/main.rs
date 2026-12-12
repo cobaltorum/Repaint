@@ -13,6 +13,7 @@ mod log;
 mod r2;
 mod sandbox;
 mod server;
+mod tcp;
 mod trim;
 
 use std::{env, io, path::PathBuf, process::ExitCode, sync::Arc, time::Duration};
@@ -230,7 +231,7 @@ async fn run() -> io::Result<()> {
     let context = Context::new(deps, settings.frame_concurrency);
 
     tokio::select! {
-        result = listen(context) => {
+        result = listen_for_bot(context) => {
             result?;
         }
         () = shutdown_signal() => info!("Stopping: finishing the uploads in progress."),
@@ -280,6 +281,19 @@ fn socket_path() -> PathBuf {
             .filter(|value| !value.is_empty())
             .unwrap_or_else(|| default.to_owned()),
     )
+}
+
+/// Listens for the bot over TCP when MEDIA_TCP is set, otherwise on the local socket.
+async fn listen_for_bot(context: Context) -> io::Result<()> {
+    match env::var("MEDIA_TCP") {
+        Ok(address) if !address.is_empty() => {
+            tcp::listen(&address, move |stream| {
+                server::serve(stream, context.clone())
+            })
+            .await
+        }
+        _ => listen(context).await,
+    }
 }
 
 #[cfg(unix)]

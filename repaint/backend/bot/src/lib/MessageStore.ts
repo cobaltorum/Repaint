@@ -1,6 +1,6 @@
 import { EmbedJSON, MessageComponentJSON } from "@repaint/discord-core";
 import { env } from "@root/Env.js";
-import { defaultSocketPath, ServiceSocket } from "@lib/ServiceSocket.js";
+import { resolveServiceAddress, ServiceSocket } from "@lib/ServiceSocket.js";
 
 /**
  * A stored message snapshot.
@@ -284,7 +284,12 @@ export class MessageStoreClient {
 	 */
 	private readonly _socket = new ServiceSocket({
 		name: "message store",
-		path: env.MESSAGES_SOCKET ?? defaultSocketPath("messages"),
+		address: resolveServiceAddress(
+			"messages",
+			env.MESSAGES_SOCKET,
+			env.MESSAGES_TCP,
+			env.SERVICE_TOKEN
+		),
 		protocolVersion: PROTOCOL_VERSION,
 		timeoutMs: env.MESSAGES_REQUEST_TIMEOUT_MS
 	});

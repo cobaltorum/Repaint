@@ -1,9 +1,9 @@
 use ahash::AHashSet;
-use serde::{Deserialize, Serialize};
 use repaint_regex::{
     automod::{WorkBudget, WorkLimit},
     disguises::{Disguises, Reading, readings},
 };
+use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 use url::Url;
 

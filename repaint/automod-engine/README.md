@@ -28,12 +28,14 @@ cargo run --release --locked
 
 The service reads its settings from the environment (it doesn't load a `.env` itself). [`.env.example`](.env.example) lists them all:
 
-| Variable                       | Default                                                               |
-| ------------------------------ | --------------------------------------------------------------------- |
-| `AUTOMOD_SOCKET`               | `/run/repaint/automod.sock`, or `\\.\pipe\repaint-automod` on Windows |
-| `AUTOMOD_WORKERS`              | The machine's available parallelism (1–64)                            |
-| `AUTOMOD_QUEUE_CAPACITY`       | 1,024 operations per worker                                           |
-| `AUTOMOD_GUILD_QUEUE_CAPACITY` | 32 per guild, so one busy server can't fill a worker                  |
+| Variable                       | Default                                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `AUTOMOD_SOCKET`               | `/run/repaint/automod.sock`, or `\\.\pipe\repaint-automod` on Windows                                    |
+| `AUTOMOD_TCP`                  | Unset. Listen over TCP on this address instead of the socket, such as `[::]:7103`; needs `SERVICE_TOKEN` |
+| `SERVICE_TOKEN`                | Unset. The secret, 32 to 1024 bytes, every TCP connection must open with; it must match the bot's        |
+| `AUTOMOD_WORKERS`              | The machine's available parallelism (1–64)                                                               |
+| `AUTOMOD_QUEUE_CAPACITY`       | 1,024 operations per worker                                                                              |
+| `AUTOMOD_GUILD_QUEUE_CAPACITY` | 32 per guild, so one busy server can't fill a worker                                                     |
 
 On a big host, start `AUTOMOD_WORKERS` at about the number of physical cores, and leave room for the bot and the other services.
 

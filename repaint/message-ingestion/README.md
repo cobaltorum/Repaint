@@ -52,18 +52,20 @@ cargo run --release --locked
 
 Start it after the gateway and before the bot, which won't start without it. Run exactly one per deployment, since it owns every shard's file.
 
-| Variable                        | Default                                                                 |
-| ------------------------------- | ----------------------------------------------------------------------- |
-| `GATEWAY_REDIS_URL`             | required                                                                |
-| `GATEWAY_NAMESPACE`             | `repaint`                                                               |
-| `SHARD_COUNT`                   | `1`                                                                     |
-| `MESSAGES_SOCKET`               | `/run/repaint/messages.sock`, or `\\.\pipe\repaint-messages` on Windows |
-| `MESSAGES_DIRECTORY`            | `data/messages`                                                         |
-| `MESSAGES_WORKERS`              | The smaller of 4 and the shard count (1–64)                             |
-| `MESSAGES_BATCH_SIZE`           | `500` (1–5,000)                                                         |
-| `MESSAGES_READ_BARRIER_MS`      | `1000` (0–10,000)                                                       |
-| `MESSAGES_QUEUE_CAPACITY`       | `4096` requests per SQLite thread                                       |
-| `MESSAGES_LOG_INTERVAL_SECONDS` | `300`; `0` turns the summary off                                        |
+| Variable                        | Default                                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GATEWAY_REDIS_URL`             | required                                                                                                 |
+| `GATEWAY_NAMESPACE`             | `repaint`                                                                                                |
+| `SHARD_COUNT`                   | `1`                                                                                                      |
+| `MESSAGES_SOCKET`               | `/run/repaint/messages.sock`, or `\\.\pipe\repaint-messages` on Windows                                  |
+| `MESSAGES_TCP`                  | Unset. Listen over TCP on this address instead of the socket, such as `[::]:7101`; needs `SERVICE_TOKEN` |
+| `SERVICE_TOKEN`                 | Unset. The secret, 32 to 1024 bytes, every TCP connection must open with; it must match the bot's        |
+| `MESSAGES_DIRECTORY`            | `data/messages`                                                                                          |
+| `MESSAGES_WORKERS`              | The smaller of 4 and the shard count (1–64)                                                              |
+| `MESSAGES_BATCH_SIZE`           | `500` (1–5,000)                                                                                          |
+| `MESSAGES_READ_BARRIER_MS`      | `1000` (0–10,000)                                                                                        |
+| `MESSAGES_QUEUE_CAPACITY`       | `4096` requests per SQLite thread                                                                        |
+| `MESSAGES_LOG_INTERVAL_SECONDS` | `300`; `0` turns the summary off                                                                         |
 
 Files live at `MESSAGES_DIRECTORY/shards-<count>/<shard>.db`. Changing the shard count starts a fresh set of files, and the old folder is removed once its messages expire. The store is a cache, so losing it only means older messages can't show up in logs or transcripts.
 

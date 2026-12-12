@@ -5,7 +5,7 @@ import { Attachment, Embed, StickerItem } from "@repaint/discord-core";
 import { DetectionGapReason } from "@repaint/database";
 import { env } from "@root/Env.js";
 import {
-	defaultSocketPath,
+	resolveServiceAddress,
 	ServiceError,
 	ServiceSocket,
 	ServiceTimeoutError
@@ -116,7 +116,12 @@ export class MediaClient {
 	 */
 	private readonly _socket = new ServiceSocket({
 		name: "media",
-		path: env.MEDIA_SOCKET ?? defaultSocketPath("media"),
+		address: resolveServiceAddress(
+			"media",
+			env.MEDIA_SOCKET,
+			env.MEDIA_TCP,
+			env.SERVICE_TOKEN
+		),
 		protocolVersion: MEDIA_PROTOCOL_VERSION,
 		timeoutMs: FRAMES_TIMEOUT_MS
 	});

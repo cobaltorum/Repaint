@@ -1,8 +1,9 @@
-import { createConnection, Socket } from "node:net";
+import { Socket } from "node:net";
 import { GuildMessage } from "@repaint/discord-core";
 import { AutomodAction, AutomodNameAction } from "@repaint/config";
 import { decode, encode } from "@msgpack/msgpack";
 import { DeepReadonly } from "@config/ConfigManager.js";
+import { openServiceConnection, resolveServiceAddress } from "@lib/ServiceSocket.js";
 
 /**
  * An automod action as held by an immutable guild configuration snapshot.
@@ -629,7 +630,14 @@ export class AutomodClient {
 		if (Date.now() < this._retryAfter) throw this._connectionError;
 
 		this._connecting = new Promise<Socket>((resolve, reject) => {
-			const socket = createConnection(process.env.AUTOMOD_SOCKET ?? defaultSocketPath());
+			const socket = openServiceConnection(
+				resolveServiceAddress(
+					"automod",
+					process.env.AUTOMOD_SOCKET,
+					process.env.AUTOMOD_TCP,
+					process.env.SERVICE_TOKEN
+				)
+			);
 
 			const fail = (error: Error) => {
 				this._connectionError = error;
@@ -763,13 +771,4 @@ export class AutomodClient {
 
 		return this._nextRequestId;
 	}
-}
-
-/**
- * Returns the platform's default local automod endpoint.
- */
-function defaultSocketPath(): string {
-	return process.platform === "win32"
-		? String.raw`\\.\pipe\repaint-automod`
-		: "/run/repaint/automod.sock";
 }
