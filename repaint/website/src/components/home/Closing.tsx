@@ -40,7 +40,7 @@ export function Closing({ links }: { readonly links: SiteLinks }) {
 						<Button
 							asChild
 							size="lg"
-							className="bg-white text-primary shadow-[0_3px_0_rgb(0_0_0/0.2)] hover:bg-mist"
+							className="bg-white text-primary hover:bg-mist"
 						>
 							<a href={links.invite}>Add to Discord</a>
 						</Button>
