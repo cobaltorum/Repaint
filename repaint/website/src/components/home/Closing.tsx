@@ -47,7 +47,10 @@ export function Closing({ links }: { readonly links: SiteLinks }) {
 					)}
 				</div>
 			</div>
-			<div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full">
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute inset-x-0 top-full h-[120px] overflow-hidden"
+			>
 				{DRIPS.map(([left, width, length]) => (
 					<span
 						key={left}

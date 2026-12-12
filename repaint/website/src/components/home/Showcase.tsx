@@ -112,13 +112,18 @@ export function Showcase() {
 						<div
 							aria-hidden="true"
 							className={cn(
-								"rise h-[600px] overflow-hidden rounded-[12px] shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_30px_80px_rgb(0_0_0/0.55),0_8px_24px_rgb(0_0_0/0.3)]",
+								"rise overflow-hidden rounded-[12px] lg:h-[600px] shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_30px_80px_rgb(0_0_0/0.55),0_8px_24px_rgb(0_0_0/0.3)]",
 								index % 2 === 1 && "lg:order-2"
 							)}
 						>
 							{feature.scene}
 						</div>
-						<div className={cn("rise", index % 2 === 1 && "lg:order-1")}>
+						<div
+							className={cn(
+								"rise max-lg:-order-1",
+								index % 2 === 1 && "lg:order-1"
+							)}
+						>
 							<h3 className="text-[32px] leading-[1.06] font-extrabold tracking-[-0.04em] text-balance sm:text-[42px]">
 								{feature.title}
 							</h3>

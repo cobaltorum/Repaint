@@ -194,6 +194,23 @@
 	animation: header-item-in 500ms var(--ease-out-quint) both;
 }
 
+/* The phone menu unfolds from under the bar, and folds back faster than it opens. */
+.site-menu {
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition:
+		grid-template-rows 200ms var(--ease-out-quint),
+		opacity 150ms ease-out;
+}
+
+.site-menu[data-open="true"] {
+	grid-template-rows: 1fr;
+	opacity: 1;
+	transition:
+		grid-template-rows 320ms var(--ease-out-quint),
+		opacity 220ms ease-out;
+}
+
 /*
  * The opening, Rhenium's entrance repainted. The bucket drops in large and blurred (Rhenium v1's
  * logo-in), then the words slide up after it.

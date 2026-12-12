@@ -35,19 +35,19 @@ export function Plans() {
 					</p>
 				</div>
 				<div className="rise mt-12 overflow-x-auto rounded-[14px] bg-card shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_12px_32px_rgb(0_0_0/0.4)]">
-					<table className="w-full min-w-[560px] text-left">
+					<table className="w-full text-left sm:min-w-[560px]">
 						<thead>
 							<tr className="border-b">
-								<th scope="col" className="px-6 py-5">
+								<th scope="col" className="px-3 py-5 sm:px-6">
 									<span className="sr-only">Limit</span>
 								</th>
-								<th scope="col" className="px-6 py-5">
+								<th scope="col" className="px-3 py-5 sm:px-6">
 									<span className="text-[22px] font-bold">Free</span>
 									<span className="mt-1 block text-[14.5px] font-normal text-muted-foreground">
 										Free, for good
 									</span>
 								</th>
-								<th scope="col" className="bg-primary/10 px-6 py-5">
+								<th scope="col" className="bg-primary/10 px-3 py-5 sm:px-6">
 									<span className="text-[22px] font-bold">Go</span>
 									<span className="mt-1 block text-[14.5px] font-normal text-muted-foreground">
 										Pricing coming soon
@@ -60,14 +60,14 @@ export function Plans() {
 								<tr key={label}>
 									<th
 										scope="row"
-										className="px-6 py-4 text-[15.5px] font-medium"
+										className="px-3 py-4 sm:px-6 text-[15.5px] font-medium"
 									>
 										{label}
 									</th>
-									<td className="px-6 py-4 text-[15.5px] text-muted-foreground">
+									<td className="px-3 py-4 sm:px-6 text-[15.5px] text-muted-foreground">
 										{free}
 									</td>
-									<td className="bg-primary/10 px-6 py-4 text-[15.5px] font-semibold">
+									<td className="bg-primary/10 px-3 py-4 sm:px-6 text-[15.5px] font-semibold">
 										{go}
 									</td>
 								</tr>

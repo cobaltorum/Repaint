@@ -7,7 +7,8 @@ import {
 	useLocation
 } from "@tanstack/react-router";
 
-import type { ReactNode } from "react";
+import { Menu, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { useRiseOnScroll } from "@/hooks/InView";
 import { PRIVACY_EMAIL, getSiteLinks, type SiteLinks } from "@/lib/Site";
@@ -85,10 +86,26 @@ function TopBar({ links }: { readonly links: SiteLinks }) {
 		"header-item rounded-xl px-3.5 py-2 text-[15.5px] font-semibold text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground";
 	/** When each piece of the bar drops in, left to right, on the first render. */
 	const at = (ms: number) => ({ animationDelay: `${ms}ms` });
+	const [isMenuOpen, setMenuOpen] = useState(false);
+	const location = useLocation();
+
+	// Any navigation, including a tap on one of the menu's own links, closes it.
+	useEffect(() => setMenuOpen(false), [location.href]);
+
+	useEffect(() => {
+		if (!isMenuOpen) return;
+
+		const close = (event: KeyboardEvent) => {
+			if (event.key === "Escape") setMenuOpen(false);
+		};
+
+		window.addEventListener("keydown", close);
+		return () => window.removeEventListener("keydown", close);
+	}, [isMenuOpen]);
 
 	return (
 		<header className="header-bar sticky top-0 z-40 bg-topbar/80 backdrop-blur-[18px] backdrop-saturate-150">
-			<div className="mx-auto flex max-w-[1320px] items-center gap-3 px-6 py-2.5">
+			<div className="mx-auto flex max-w-[1320px] items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6">
 				<Link
 					to="/"
 					aria-label="Repaint home"
@@ -96,7 +113,7 @@ function TopBar({ links }: { readonly links: SiteLinks }) {
 					style={at(80)}
 				>
 					<img src="/branding/repaint.png" alt="" width={34} height={34} />
-					Repaint
+					<span className="max-[359px]:hidden">Repaint</span>
 				</Link>
 				<nav className="hidden items-center gap-1 md:flex">
 					<Link to="/" hash="features" className={pill} style={at(150)}>
@@ -126,7 +143,55 @@ function TopBar({ links }: { readonly links: SiteLinks }) {
 							</Button>
 						</span>
 					)}
+					<span className="header-item block md:hidden" style={at(460)}>
+						<Button
+							variant="ghost"
+							size="icon"
+							className="size-11 [&_svg:not([class*='size-'])]:size-6"
+							aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+							aria-expanded={isMenuOpen}
+							aria-controls="site-menu"
+							onClick={() => setMenuOpen(open => !open)}
+						>
+							{isMenuOpen ? <X /> : <Menu />}
+						</Button>
+					</span>
 				</div>
+			</div>
+			<div
+				id="site-menu"
+				data-open={isMenuOpen}
+				inert={!isMenuOpen}
+				className="site-menu grid md:hidden"
+			>
+				<nav aria-label="Pages" className="overflow-hidden">
+					<div className="mx-auto flex max-w-[1320px] flex-col gap-1 px-4 pt-1 pb-4">
+						{[
+							{ to: "/", hash: "features", label: "Features" },
+							{ to: "/", hash: "plans", label: "Plans" },
+							{ to: "/privacy", label: "Privacy" },
+							{ to: "/terms", label: "Terms" }
+						].map(item => (
+							<Link
+								key={item.label}
+								to={item.to}
+								hash={item.hash}
+								onClick={() => setMenuOpen(false)}
+								className="rounded-xl px-3.5 py-3 text-[17px] font-semibold text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+							>
+								{item.label}
+							</Link>
+						))}
+						<Button
+							asChild
+							variant="secondary"
+							size="lg"
+							className="mt-2 sm:hidden"
+						>
+							<a href={links.dashboard}>Open dashboard</a>
+						</Button>
+					</div>
+				</nav>
 			</div>
 		</header>
 	);
