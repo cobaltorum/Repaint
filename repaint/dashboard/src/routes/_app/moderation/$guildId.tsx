@@ -174,7 +174,7 @@ function ModerationLayout() {
 	return (
 		<AgeConfirmationContext.Provider value={{ confirmedAt, setConfirmedAt }}>
 			<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[max(304px,calc((100%-1320px)/2+304px))_minmax(0,1fr)] max-md:grid-cols-1">
-				<SidebarColumn className={entrance.sidebar}>
+				<SidebarColumn title={page.title} className={entrance.sidebar}>
 					<span className="mx-3 mb-1.5 text-[13.5px] font-bold tracking-[0.06em] text-subtle uppercase">
 						Moderation
 					</span>
@@ -223,7 +223,10 @@ function ModerationLayout() {
 					) : null}
 				</SidebarColumn>
 				<main
-					className={cn("w-full max-w-[1060px] px-8 pt-[22px] pb-28", entrance.page)}
+					className={cn(
+						"w-full max-w-[1060px] px-4 pt-[22px] pb-28 sm:px-8",
+						entrance.page
+					)}
 				>
 					<ViewSwitch view={page.slug || "overview"} data={search} order={ORDER}>
 						{shown => (

@@ -7,9 +7,9 @@ import {
 	type ReactNode,
 	type ComponentType
 } from "react";
-import { Link, useParams, useRouter, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useParams, useRouter, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { House, RefreshCw, Check, ChevronDown, LogOut, Search } from "lucide-react";
+import { House, RefreshCw, Check, ChevronDown, LogOut, Menu, Search } from "lucide-react";
 import { toast } from "sonner";
 import { flushSync } from "react-dom";
 import { PAGE_GROUPS, findPage } from "@/lib/Pages";
@@ -28,6 +28,7 @@ import { ResponsesPage } from "@/pages/ResponsesPage";
 import { ServerHomePage } from "@/pages/ServerHomePage";
 import { ServerIcon } from "@/components/ServerPicker";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/Sheet";
 import {
 	CommandDialog,
 	CommandEmpty,
@@ -127,27 +128,57 @@ export function useDashboardEntrance(dashboard: Dashboard): {
 
 /**
  * The sidebar's column: full height under the top bar, from the window's left edge, its contents
- * lined up with the top bar's.
+ * lined up with the top bar's. On phones it folds into a strip under the top bar that names the open
+ * page and slides the same sidebar in from the left.
  */
 export function SidebarColumn({
+	title,
 	className,
 	children
 }: {
+	/** The open page, shown on the phone strip. */
+	readonly title: string;
 	/** Classes for its contents, such as an entrance. */
 	readonly className?: string;
 	readonly children: ReactNode;
 }) {
+	const [isOpen, setOpen] = useState(false);
+	const location = useLocation();
+
+	// Picking a page in the drawer closes it.
+	useEffect(() => setOpen(false), [location.pathname]);
+
 	return (
-		<div className="bg-sidebar">
-			<aside
-				className={cn(
-					"sticky top-[63px] ml-auto grid w-[304px] content-start gap-[3px] py-5 pr-3 pl-6",
-					className
-				)}
-			>
-				{children}
-			</aside>
-		</div>
+		<>
+			<div className="bg-sidebar max-md:hidden">
+				<aside
+					className={cn(
+						"sticky top-[63px] ml-auto grid w-[304px] content-start gap-[3px] py-5 pr-3 pl-6",
+						className
+					)}
+				>
+					{children}
+				</aside>
+			</div>
+			<div className="sticky top-[63px] z-10 bg-topbar/80 px-4 pb-2.5 backdrop-blur-[18px] backdrop-saturate-150 md:hidden">
+				<Sheet open={isOpen} onOpenChange={setOpen}>
+					<SheetTrigger className="flex h-11 w-full items-center gap-3 rounded-xl bg-card px-3.5 text-left text-[16.5px] font-semibold transition-colors active:bg-secondary">
+						<Menu className="size-5 text-subtle" aria-hidden="true" />
+						<span className="truncate">{title}</span>
+						<span className="sr-only">, open the menu</span>
+					</SheetTrigger>
+					<SheetContent
+						side="left"
+						className="w-[min(320px,86vw)] gap-0 overflow-y-auto border-none bg-sidebar pt-[max(env(safe-area-inset-top),0px)]"
+					>
+						<SheetTitle className="sr-only">Menu</SheetTitle>
+						<div className="grid content-start gap-[3px] py-5 pr-3 pl-4">
+							{children}
+						</div>
+					</SheetContent>
+				</Sheet>
+			</div>
+		</>
 	);
 }
 
@@ -504,13 +535,14 @@ export function TopBar({
 }) {
 	return (
 		<header className="sticky top-0 z-20 bg-topbar/80 backdrop-blur-[18px] backdrop-saturate-150">
-			<div className="mx-auto flex max-w-[1320px] items-center gap-3 px-6 py-2.5">
+			<div className="mx-auto flex max-w-[1320px] items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6">
 				<Link
 					to="/"
-					className="mr-1.5 flex items-center gap-2.5 text-[22px] font-bold tracking-tight"
+					aria-label="Repaint home"
+					className="mr-1.5 flex shrink-0 items-center gap-2.5 text-[22px] font-bold tracking-tight"
 				>
 					<img src="/branding/repaint.png" alt="" className="size-[34px]" />
-					Repaint
+					<span className="max-sm:hidden">Repaint</span>
 				</Link>
 				<ServerSwitcher
 					servers={servers}
@@ -545,13 +577,13 @@ function ServerSwitcher({
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger className="group flex items-center gap-2.5 rounded-2xl bg-card py-[5px] pr-3.5 pl-[5px] text-[15.5px] font-semibold transition-colors hover:bg-secondary data-[state=open]:bg-secondary">
+			<DropdownMenuTrigger className="group flex min-w-0 items-center gap-2.5 rounded-2xl bg-card py-[5px] pr-3 pl-[5px] text-[15.5px] font-semibold sm:pr-3.5 transition-colors hover:bg-secondary data-[state=open]:bg-secondary">
 				{current ? (
 					<ServerIcon name={current.name} iconUrl={current.iconUrl} />
 				) : (
 					<span className="size-8 rounded-[10px] bg-secondary" aria-hidden="true" />
 				)}
-				<span className="max-w-[220px] truncate">
+				<span className="max-w-[220px] min-w-0 truncate">
 					{current?.name ?? "Choose a server"}
 				</span>
 				<ChevronDown className="size-4 text-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" />
@@ -641,6 +673,14 @@ function SearchCommand({
 					Ctrl K
 				</kbd>
 			</button>
+			<button
+				type="button"
+				aria-label={current ? "Search settings" : "Search servers"}
+				onClick={() => setOpen(true)}
+				className="ml-auto grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors active:bg-card md:hidden"
+			>
+				<Search className="size-5" />
+			</button>
 			<CommandDialog open={isOpen} onOpenChange={setOpen}>
 				<CommandInput placeholder={current ? "Search settings" : "Search servers"} />
 				<CommandList>
@@ -728,13 +768,16 @@ function UserMenu({ signedIn }: { readonly signedIn: SignedIn }) {
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger className="group flex items-center gap-2.5 rounded-2xl py-[5px] pr-2.5 pl-[5px] text-[15.5px] font-semibold transition-colors hover:bg-card data-[state=open]:bg-card">
+			<DropdownMenuTrigger
+				aria-label={user.displayName}
+				className="group flex shrink-0 items-center gap-2.5 rounded-2xl py-[5px] pr-[5px] pl-[5px] text-[15.5px] font-semibold transition-colors hover:bg-card data-[state=open]:bg-card sm:pr-2.5"
+			>
 				<Avatar className="size-8">
 					{user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}
 					<AvatarFallback>{user.displayName.slice(0, 1)}</AvatarFallback>
 				</Avatar>
-				{user.displayName}
-				<ChevronDown className="size-4 text-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" />
+				<span className="max-sm:hidden">{user.displayName}</span>
+				<ChevronDown className="size-4 max-sm:hidden text-subtle transition-transform duration-200 group-data-[state=open]:rotate-180" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" sideOffset={8} className="w-48">
 				<DropdownMenuItem

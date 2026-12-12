@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useParams } from "@tanstack/react-router";
 import { SaveBar, ModerationLink } from "@/components/settings/Layout";
 import {
 	PageView,
@@ -9,6 +9,7 @@ import {
 } from "@/components/Shell";
 import { cn } from "@/lib/Utils";
 import { DraftProvider } from "@/lib/Draft";
+import { findPage } from "@/lib/Pages";
 import { loadWorkspace } from "@/server/Settings";
 
 /**
@@ -22,12 +23,16 @@ export const Route = createFileRoute("/_app/$guildId")({
 function ServerLayout() {
 	const workspace = Route.useLoaderData();
 	const entrance = useDashboardEntrance("settings");
+	const { page } = useParams({ strict: false });
 
 	return (
 		// A new key per server and save revision starts the draft afresh.
 		<DraftProvider key={`${workspace.server.id}:${workspace.revision}`} workspace={workspace}>
 			<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[max(304px,calc((100%-1320px)/2+304px))_minmax(0,1fr)] max-md:grid-cols-1">
-				<SidebarColumn className={entrance.sidebar}>
+				<SidebarColumn
+					title={(page && findPage(page)?.title) ?? "Home"}
+					className={entrance.sidebar}
+				>
 					<SidebarPills
 						server={{ id: workspace.server.id, csrfToken: workspace.csrfToken }}
 					/>
@@ -37,7 +42,10 @@ function ServerLayout() {
 					</ModerationLink>
 				</SidebarColumn>
 				<main
-					className={cn("w-full max-w-[1060px] px-8 pt-[22px] pb-28", entrance.page)}
+					className={cn(
+						"w-full max-w-[1060px] px-4 pt-[22px] pb-28 sm:px-8",
+						entrance.page
+					)}
 				>
 					<PageView />
 					{/* Only an unknown page's not-found shows here; the routes draw nothing. */}
