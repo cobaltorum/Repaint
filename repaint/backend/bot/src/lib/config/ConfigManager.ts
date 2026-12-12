@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import YAML from "yaml";
 import { Snowflake } from "@discordjs/core";
 import {
 	RawUserConfig,
@@ -238,13 +239,16 @@ export class ConfigManager {
 		log.info({ component: "config" }, "Loading global configuration...");
 
 		// prettier-ignore
-		if (!fs.existsSync("repaint.config.yml"))
+		if (!env.REPAINT_CONFIG && !fs.existsSync("repaint.config.yml"))
 			throw new Error("Repaint's global configuration file is missing.");
 
 		let rawConfig: GlobalConfig;
 
 		try {
-			rawConfig = readYamlFile<GlobalConfig>("repaint.config.yml");
+			// Hosts that can't mount the file, such as Railway, pass its contents in REPAINT_CONFIG.
+			rawConfig = env.REPAINT_CONFIG
+				? (YAML.parse(env.REPAINT_CONFIG) as GlobalConfig)
+				: readYamlFile<GlobalConfig>("repaint.config.yml");
 		} catch (error) {
 			throw new Error("Repaint's global configuration file could not be parsed.", {
 				cause: error

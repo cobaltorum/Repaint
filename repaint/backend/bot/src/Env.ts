@@ -68,6 +68,11 @@ export const env = createEnv({
 		 */
 		AXIOM_API_KEY: z.string().nonempty().optional(),
 		AXIOM_DATASET: z.string().nonempty().optional(),
+		/**
+		 * The contents of repaint.config.yml, for hosts that can't mount the file, such as Railway.
+		 * When set, the file is ignored.
+		 */
+		REPAINT_CONFIG: z.string().nonempty().optional(),
 		AUTOMOD_SOCKET: z.string().nonempty().optional(),
 		AUTOMOD_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(10).default(1_000),
 		/**
