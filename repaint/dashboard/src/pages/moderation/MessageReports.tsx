@@ -273,7 +273,7 @@ export function MessageReports() {
 					title="When a reported message is deleted"
 					description="What happens to its waiting report, by who deleted it."
 					details={
-						<div className="mt-4 grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-2 border-t border-white/[0.06] pt-4">
+						<div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-white/[0.06] pt-4 sm:gap-x-5">
 							{REPORT_DELETERS.map(([key, label]) => (
 								<div key={key} className="contents">
 									<span className="text-[15.5px]">{label}</span>
@@ -286,7 +286,7 @@ export function MessageReports() {
 											value,
 											label: name
 										}))}
-										className="w-48"
+										className="w-40 sm:w-48"
 										onChange={value =>
 											change(
 												reports =>

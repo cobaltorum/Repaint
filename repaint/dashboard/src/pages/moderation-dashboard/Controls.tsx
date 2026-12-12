@@ -179,7 +179,7 @@ export function Section({
 				{counter ? <span className="text-[15px] text-subtle">{counter}</span> : null}
 				{action ? <div className="ml-auto flex flex-wrap gap-2">{action}</div> : null}
 			</header>
-			<div className="grid gap-2">{children}</div>
+			<div className="grid grid-cols-[minmax(0,1fr)] gap-2">{children}</div>
 		</section>
 	);
 }

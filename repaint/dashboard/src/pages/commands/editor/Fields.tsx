@@ -99,8 +99,8 @@ interface SettingProps {
  */
 export function InlineSetting({ label, description, issue, children }: SettingProps) {
 	return (
-		<div className="flex items-center gap-4">
-			<div className="grid min-w-0 flex-1 gap-0.5">
+		<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+			<div className="grid min-w-0 flex-1 basis-48 gap-0.5">
 				<span className="text-[16px] font-semibold">{label}</span>
 				{description ? (
 					<span className="text-[15px] text-muted-foreground">{description}</span>
@@ -534,7 +534,7 @@ export function ExpressionField(props: CodeFieldProps) {
  * Edits text with `${variable}` placeholders, such as a reason or a message.
  */
 export function TemplateTextField(props: CodeFieldProps) {
-	return <CodeField {...props} isCode={false} format={name => `\${${  name  }}`} />;
+	return <CodeField {...props} isCode={false} format={name => `\${${name}}`} />;
 }
 
 /**

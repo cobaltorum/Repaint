@@ -79,7 +79,7 @@ export function LoggingPage() {
 
 			{LOG_SECTIONS.map(section => (
 				<SettingSection key={section.label} label={section.label}>
-					<div className="grid gap-2">
+					<div className="grid grid-cols-[minmax(0,1fr)] gap-2">
 						{section.categories.map(category => (
 							<LogCard
 								key={category.key}
@@ -193,7 +193,7 @@ function LogCard({
 						<button
 							type="button"
 							aria-expanded={isOpen}
-							className="flex min-w-0 flex-1 items-center gap-2 rounded-[6px] px-2 py-2 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
+							className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-[6px] px-2 py-2 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
 							onClick={() => setOpen(!isOpen)}
 						>
 							<ChevronRight

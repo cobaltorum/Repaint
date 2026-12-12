@@ -1094,10 +1094,10 @@ function PlanTable() {
 
 	return (
 		<div className="overflow-x-auto rounded-[10px] bg-card">
-			<table className="w-full min-w-[520px] border-collapse text-[15.5px]">
+			<table className="w-full sm:min-w-[520px] border-collapse text-[15.5px]">
 				<thead>
 					<tr>
-						<th className="px-5 pt-4 pb-3 text-left font-normal text-muted-foreground">
+						<th className="px-3 pt-4 pb-3 text-left sm:px-5 font-normal text-muted-foreground">
 							<span className="sr-only">Limit</span>
 						</th>
 						{TIERS.map(tier => (
@@ -1105,7 +1105,7 @@ function PlanTable() {
 								key={tier.id}
 								scope="col"
 								className={cn(
-									"w-36 px-5 pt-4 pb-3 text-right text-lg font-bold",
+									"px-3 pt-4 sm:w-36 sm:px-5 pb-3 text-right text-lg font-bold",
 									tier.id === workspace.tier && "bg-primary/10"
 								)}
 							>
@@ -1124,7 +1124,7 @@ function PlanTable() {
 							<th
 								colSpan={TIERS.length + 1}
 								scope="colgroup"
-								className="border-t border-white/[0.06] px-5 pt-4 pb-1.5 text-left text-[13.5px] font-bold tracking-[0.05em] text-muted-foreground uppercase"
+								className="border-t border-white/[0.06] px-3 pt-4 pb-1.5 text-left sm:px-5 text-[13.5px] font-bold tracking-[0.05em] text-muted-foreground uppercase"
 							>
 								{group.title}
 							</th>
@@ -1133,7 +1133,7 @@ function PlanTable() {
 							<tr key={key}>
 								<th
 									scope="row"
-									className="px-5 py-1.5 text-left font-normal"
+									className="px-3 py-1.5 text-left font-normal sm:px-5"
 								>
 									{label}
 								</th>
@@ -1141,7 +1141,7 @@ function PlanTable() {
 									<td
 										key={tier.id}
 										className={cn(
-											"px-5 py-1.5 text-right tabular-nums",
+											"px-3 py-1.5 text-right tabular-nums sm:px-5",
 											tier.id === workspace.tier && "bg-primary/10"
 										)}
 									>

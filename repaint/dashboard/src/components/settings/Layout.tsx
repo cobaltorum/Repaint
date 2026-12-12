@@ -86,10 +86,14 @@ export function SubpageHeader({
 }) {
 	const { guildId = "", page = "" } = useParams({ strict: false });
 	const settingsPage = findPage(page);
+	// On phones the trail shrinks to a line above the title, which gets a line of its own.
 	const crumbClass =
-		"rounded-[5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring outline-none";
+		"rounded-[5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring outline-none max-sm:text-[17px] max-sm:font-semibold max-sm:tracking-normal";
 	const separator = (
-		<ChevronRight aria-hidden="true" className="size-7 shrink-0 self-center text-subtle" />
+		<ChevronRight
+			aria-hidden="true"
+			className="size-7 shrink-0 self-center text-subtle max-sm:size-5"
+		/>
 	);
 
 	return (
@@ -101,7 +105,7 @@ export function SubpageHeader({
 							<>
 								<settingsPage.icon
 									aria-hidden="true"
-									className="mr-1 size-8 shrink-0 text-white"
+									className="mr-1 size-8 shrink-0 text-white max-sm:size-5"
 								/>
 								<Link
 									to="/$guildId/$page"
@@ -127,7 +131,10 @@ export function SubpageHeader({
 								{separator}
 							</Fragment>
 						))}
-						<span aria-current="page" className="min-w-0 break-words">
+						<span
+							aria-current="page"
+							className="min-w-0 break-words max-sm:basis-full max-sm:text-[32px] max-sm:leading-[1.15]"
+						>
 							{title}
 						</span>
 					</h1>
@@ -163,7 +170,7 @@ export function SettingSection({
 					{help ? <HelpTip label={label}>{help}</HelpTip> : null}
 				</h2>
 			) : null}
-			<div className="grid gap-2">{children}</div>
+			<div className="grid grid-cols-[minmax(0,1fr)] gap-2">{children}</div>
 			{note ? <p className="mt-2 ml-1 text-sm text-subtle">{note}</p> : null}
 		</section>
 	);
@@ -221,22 +228,31 @@ export function SaveBar() {
 			role="status"
 			aria-hidden={!isDirty}
 			className={cn(
-				"fixed bottom-6 left-1/2 z-30 flex items-center gap-3.5 rounded-2xl bg-popover py-2.5 pr-2.5 pl-5 text-[15.5px] font-semibold shadow-[0_16px_40px_rgb(0_0_0/0.5)] transition-[translate,opacity] duration-300 ease-out-quint",
+				"fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex items-center gap-3.5 rounded-2xl bg-popover py-2.5 pr-2.5 pl-5 text-[15.5px] font-semibold shadow-[0_16px_40px_rgb(0_0_0/0.5)] transition-[translate,opacity] duration-300 ease-out-quint max-sm:inset-x-3 max-sm:translate-x-0 max-sm:gap-2 max-sm:pl-4 max-[379px]:pl-2.5",
 				isDirty
 					? "-translate-x-1/2 translate-y-0 opacity-100"
 					: "pointer-events-none -translate-x-1/2 translate-y-[140%] opacity-0"
 			)}
 		>
-			You have unsaved changes
+			<span className="min-w-0 flex-1 max-[379px]:sr-only">
+				<span className="sm:hidden">Unsaved changes</span>
+				<span className="max-sm:hidden">You have unsaved changes</span>
+			</span>
 			<Button
 				variant="secondary"
 				onClick={discard}
 				disabled={isSaving}
 				tabIndex={isDirty ? 0 : -1}
+				className="max-[379px]:flex-1"
 			>
 				Discard
 			</Button>
-			<Button onClick={() => void save()} disabled={isSaving} tabIndex={isDirty ? 0 : -1}>
+			<Button
+				onClick={() => void save()}
+				disabled={isSaving}
+				tabIndex={isDirty ? 0 : -1}
+				className="max-[379px]:flex-1"
+			>
 				{isSaving ? "Saving…" : "Save changes"}
 			</Button>
 		</div>
