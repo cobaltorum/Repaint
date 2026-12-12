@@ -210,6 +210,11 @@ services:
                # The bot's application ID, for the "Add to Discord" link.
                DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
                WEBSITE_ORIGIN: ${WEBSITE_ORIGIN:-https://repaint.mt}
+               # The erasure request form. Without all three, the page asks people to email instead.
+               DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+               WEBSITE_ERASURE_SECRET: ${WEBSITE_ERASURE_SECRET:-}
+               # A login that can only INSERT and SELECT on "ErasureRequest", since the site is public.
+               WEBSITE_DATABASE_URL: ${WEBSITE_DATABASE_URL:-}
                DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-https://dashboard.repaint.mt}
                API_ORIGIN: ${API_ORIGIN:-https://api.repaint.mt}
           expose:

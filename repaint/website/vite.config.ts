@@ -17,7 +17,10 @@ export default defineConfig(({ mode }) => {
 		"DISCORD_CLIENT_ID",
 		"WEBSITE_ORIGIN",
 		"DASHBOARD_ORIGIN",
-		"API_ORIGIN"
+		"API_ORIGIN",
+		"DISCORD_CLIENT_SECRET",
+		"WEBSITE_ERASURE_SECRET",
+		"WEBSITE_DATABASE_URL"
 	] as const) {
 		if (!process.env[key] && env[key]) process.env[key] = env[key];
 	}

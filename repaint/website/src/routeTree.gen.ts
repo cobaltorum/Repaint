@@ -10,12 +10,19 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ErasureRouteImport } from './routes/erasure'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ErasureCallbackRouteImport } from './routes/erasure.callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ErasureRoute = ErasureRouteImport.update({
+  id: '/erasure',
+  path: '/erasure',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -28,33 +35,46 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ErasureCallbackRoute = ErasureCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => ErasureRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/erasure': typeof ErasureRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/erasure/callback': typeof ErasureCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/erasure': typeof ErasureRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/erasure/callback': typeof ErasureCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/erasure': typeof ErasureRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/erasure/callback': typeof ErasureCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/privacy' | '/terms'
+  fullPaths: '/' | '/erasure' | '/privacy' | '/terms' | '/erasure/callback'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/privacy' | '/terms'
-  id: '__root__' | '/' | '/privacy' | '/terms'
+  to: '/' | '/erasure' | '/privacy' | '/terms' | '/erasure/callback'
+  id:
+    '__root__' | '/' | '/erasure' | '/privacy' | '/terms' | '/erasure/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ErasureRoute: typeof ErasureRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
 }
@@ -66,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/erasure': {
+      id: '/erasure'
+      path: '/erasure'
+      fullPath: '/erasure'
+      preLoaderRoute: typeof ErasureRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -82,11 +109,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/erasure/callback': {
+      id: '/erasure/callback'
+      path: '/callback'
+      fullPath: '/erasure/callback'
+      preLoaderRoute: typeof ErasureCallbackRouteImport
+      parentRoute: typeof ErasureRoute
+    }
   }
 }
 
+interface ErasureRouteChildren {
+  ErasureCallbackRoute: typeof ErasureCallbackRoute
+}
+
+const ErasureRouteChildren: ErasureRouteChildren = {
+  ErasureCallbackRoute: ErasureCallbackRoute,
+}
+
+const ErasureRouteWithChildren =
+  ErasureRoute._addFileChildren(ErasureRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ErasureRoute: ErasureRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
 }
@@ -95,10 +141,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

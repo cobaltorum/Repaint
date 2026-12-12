@@ -560,10 +560,13 @@ const SECTIONS: readonly LegalSection[] = [
 
 				<h3>How to ask</h3>
 				<p>
-					Email <Mail /> from any address, with your Discord user ID and what you'd
-					like. We'll need to check the Discord account is yours before we share or
-					delete anything, for example by asking you to send a code from that
-					account. We don't charge for requests.
+					To have your data erased, use the{" "}
+					<Link to="/erasure">erasure request form</Link>, which has you sign in with
+					Discord so we know the account is yours. For anything else, email <Mail />{" "}
+					from any address, with your Discord user ID and what you'd like. We'll need
+					to check the Discord account is yours before we share or delete anything,
+					for example by asking you to send a code from that account. We don't charge
+					for requests.
 				</p>
 				<p>
 					We'll answer within 30 days. If a request is complex or we get many, we can
