@@ -145,7 +145,7 @@ export type DashboardPipeline =
  */
 export interface DashboardLiveSignal {
 	/** The signal's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** When it was observed. */
 	readonly at: number;
@@ -169,7 +169,7 @@ export interface DashboardLiveSignal {
 	readonly channel: DashboardChannelName | null;
 
 	/** The case it counts towards, where it has one. */
-	readonly case: { readonly id: string; readonly status: DashboardCaseStatus } | null;
+	readonly case: { readonly id: number; readonly status: DashboardCaseStatus } | null;
 }
 
 /**

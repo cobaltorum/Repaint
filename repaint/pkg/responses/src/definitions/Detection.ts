@@ -8,9 +8,9 @@ import { CARD_FLAGS, actionButton, card, divider, row, text } from "./Cards.js";
  */
 const AlertVariableDefinitions = {
 	detection_case_id: {
-		type: "string",
+		type: "number",
 		description: "The case's ID.",
-		example: "1234567890123456789"
+		example: 42
 	},
 	detection_flow_name: {
 		type: "string",

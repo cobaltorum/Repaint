@@ -15,9 +15,9 @@ export const LISTED_EVIDENCE_LIMIT = 10;
  */
 export const EvidenceItemVariableDefinitions = {
 	id: {
-		type: "string",
+		type: "number",
 		description: "The evidence's ID, which deleting it takes.",
-		example: "123456789012345678"
+		example: 42
 	},
 	position: {
 		type: "number",

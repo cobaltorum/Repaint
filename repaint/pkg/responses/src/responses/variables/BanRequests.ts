@@ -6,9 +6,9 @@ import { breakNullableMassMentions } from "./Utils.js";
 /** Variables describing one persisted ban request and its review state. */
 export const BanRequestVariableDefinitions = {
 	ban_request_id: {
-		type: "string",
+		type: "number",
 		description: "The database ID of the ban request.",
-		example: "123456789012345678"
+		example: 42
 	},
 	ban_request_status: {
 		type: "string",
@@ -105,9 +105,9 @@ export const BanRequestVariableDefinitions = {
 		nullable: true
 	},
 	ban_request_infraction_id: {
-		type: "string",
+		type: "number",
 		description: "The infraction created by an accepted request.",
-		example: "123456789012345678",
+		example: 42,
 		nullable: true
 	}
 } as const satisfies ResponseVariableDefinitions;

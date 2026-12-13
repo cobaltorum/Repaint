@@ -513,9 +513,9 @@ export const BanRequestResponseDefinitions = defineResponses({
 				example: 2
 			},
 			ban_request_oldest_id: {
-				type: "string",
+				type: "number",
 				description: "The ID of the ban request that has waited longest.",
-				example: "1234567890123456789"
+				example: 42
 			},
 			ban_request_oldest_timestamp: {
 				type: "number",

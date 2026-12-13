@@ -17,8 +17,8 @@ export type PluginNoticeEvent = "opened" | Exclude<PluginCaseStatus, "open">;
  * anything of anyone else's signals.
  */
 export interface PluginCase {
-	/** The case's ID. */
-	readonly case: string;
+	/** The case's ID, counted per server. */
+	readonly case: number;
 
 	/** The member it's about. */
 	readonly member: string | null;
@@ -30,7 +30,7 @@ export interface PluginCase {
 	readonly updated_at: string;
 
 	/** The case it moved to, where it moved. */
-	readonly to?: string;
+	readonly to?: number;
 
 	/** The retry keys of the app's signals in it, up to 50. */
 	readonly keys: readonly string[];
@@ -55,10 +55,10 @@ export interface PluginCasePage {
  */
 export interface PluginNoticePayload extends Omit<PluginCase, "updated_at"> {
 	/**
-	 * A number that grows with each change, written as text. Notices can arrive out of order, so
+	 * A number that grows with each change in the server. Notices can arrive out of order, so
 	 * apply one only where it's the newest seen for its case.
 	 */
-	readonly id: string;
+	readonly id: number;
 
 	/** What happened. */
 	readonly event: PluginNoticeEvent;
