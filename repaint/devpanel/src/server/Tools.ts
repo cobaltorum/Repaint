@@ -5,7 +5,7 @@ import { sql as kyselySql } from "kysely";
 import { z } from "zod";
 
 import { callerIp, requireDeveloper, requireWriting, type PanelSession } from "./Session";
-import { audit, db, sql } from "./Database";
+import { audit, db, readSql, sql } from "./Database";
 
 import type postgres from "postgres";
 
@@ -159,7 +159,8 @@ export const runQuery = createServerFn({ method: "POST" })
 		let result: QueryResult;
 
 		try {
-			const results = await sql().begin(mode, transaction =>
+			const connection = session.canWrite ? sql() : readSql();
+			const results = await connection.begin(mode, transaction =>
 				transaction.unsafe(data.query).simple()
 			);
 			// Several statements give several results; the last one is shown.

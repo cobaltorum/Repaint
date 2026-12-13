@@ -172,6 +172,7 @@ services:
                DEVPANEL_TOTP_SECRETS: ${DEVPANEL_TOTP_SECRETS:-}
                # Full access by design. Use a login of its own, so it can be revoked on its own.
                DEVPANEL_DATABASE_URL: ${DEVPANEL_DATABASE_URL:-}
+               DEVPANEL_READ_DATABASE_URL: ${DEVPANEL_READ_DATABASE_URL:-}
                DEVPANEL_REDIS_URL: ${DEVPANEL_REDIS_URL:-}
                # Only behind a reverse proxy that sets X-Forwarded-For itself.
                DEVPANEL_TRUST_PROXY: ${DEVPANEL_TRUST_PROXY:-false}

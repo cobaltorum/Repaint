@@ -28,6 +28,12 @@ export interface PanelEnvironment {
 	/** The database connection, with full access. */
 	readonly databaseUrl: string;
 
+	/**
+	 * A login that can only read, which the SQL console uses until writing is unlocked. A
+	 * read-only transaction alone isn't enough: a query can end it with COMMIT and go on writing.
+	 */
+	readonly readDatabaseUrl: string;
+
 	/** Redis, for sessions and rate limits. */
 	readonly redisUrl: string;
 
@@ -65,6 +71,7 @@ export function getPanelEnvironment(): PanelEnvironment {
 		redirectUri: `${origin}/callback`,
 		developers: readDevelopers(),
 		databaseUrl: required("DEVPANEL_DATABASE_URL"),
+		readDatabaseUrl: required("DEVPANEL_READ_DATABASE_URL"),
 		redisUrl: required("DEVPANEL_REDIS_URL"),
 		isLocal,
 		trustProxy: process.env.DEVPANEL_TRUST_PROXY === "true"

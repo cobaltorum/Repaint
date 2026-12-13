@@ -10,23 +10,46 @@ import postgres from "postgres";
 const STATEMENT_TIMEOUT_MS = 30_000;
 
 let connection: postgres.Sql | null = null;
+let readConnection: postgres.Sql | null = null;
 let database: Kysely<DB> | null = null;
 
 /**
- * Gets the raw Postgres connection, which the SQL console runs queries on.
+ * Connects to Postgres.
  *
+ * @param url The login to connect as.
  * @returns The connection.
  */
-export function sql(): postgres.Sql {
-	connection ??= postgres(getPanelEnvironment().databaseUrl, {
+function connect(url: string): postgres.Sql {
+	return postgres(url, {
 		max: 4,
 		connection: {
 			application_name: "repaint-devpanel",
 			statement_timeout: STATEMENT_TIMEOUT_MS
 		}
 	});
+}
+
+/**
+ * Gets the raw Postgres connection with full access, which the SQL console writes on.
+ *
+ * @returns The connection.
+ */
+export function sql(): postgres.Sql {
+	connection ??= connect(getPanelEnvironment().databaseUrl);
 
 	return connection;
+}
+
+/**
+ * Gets the raw Postgres connection whose login can only read, which the SQL console runs queries
+ * on until writing is unlocked.
+ *
+ * @returns The connection.
+ */
+export function readSql(): postgres.Sql {
+	readConnection ??= connect(getPanelEnvironment().readDatabaseUrl);
+
+	return readConnection;
 }
 
 /**
