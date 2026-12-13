@@ -22,6 +22,11 @@ export interface Message {
 	author_id: string;
 
 	/**
+	 * Whether a bot or a webhook sent it.
+	 */
+	author_bot: boolean;
+
+	/**
 	 * The channel the message was sent in.
 	 */
 	channel_id: string;
@@ -252,6 +257,11 @@ export interface StoredRow {
 	 * 1 when the embeds and components are Discord's raw JSON, 0 when they're Client's.
 	 */
 	readonly format: number;
+
+	/**
+	 * Whether a bot or a webhook sent it. Missing from a store that hasn't recorded it yet.
+	 */
+	readonly author_bot?: boolean;
 }
 
 /**

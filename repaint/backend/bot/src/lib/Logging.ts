@@ -117,8 +117,11 @@ export function isLogIgnored(data: {
 	channel?: Channel;
 	userId?: string;
 	roles?: readonly string[];
+	/** Whether a bot or a webhook is who the log is about. Bulk deletes and purges leave it out. */
+	bot?: boolean;
 }): boolean {
 	const settings = data.config.data.logging[data.category];
+	if ("ignore_bots" in settings && settings.ignore_bots && data.bot) return true;
 	if ("ignored_users" in settings && data.userId && settings.ignored_users.includes(data.userId))
 		return true;
 
@@ -196,7 +199,8 @@ export class Logging {
 				config,
 				category: "messages",
 				channelId: data.channelId,
-				userId: message?.author_id
+				userId: message?.author_id,
+				bot: message?.author_bot
 			})
 		)
 			return;
@@ -269,12 +273,16 @@ export class Logging {
 			return;
 
 		const userId = message.author?.id ?? stored?.author_id;
+		const bot = message.author
+			? message.author.bot || Boolean(message.webhookId)
+			: stored?.author_bot;
 		if (
 			isLogIgnored({
 				config,
 				category: "messages",
 				channelId: message.channelId,
-				userId
+				userId,
+				bot
 			})
 		)
 			return;
@@ -503,9 +511,18 @@ export class Logging {
 		if (!settings.webhook || !settings.events.includes(data.event)) return;
 
 		const roles = [...(data.member?.roles ?? []), ...(data.before?.roles ?? [])];
-		if (isLogIgnored({ config, category: "members", userId: data.userId, roles })) return;
-
 		const user = data.member?.user ?? client.state.users.get(data.userId);
+		if (
+			isLogIgnored({
+				config,
+				category: "members",
+				userId: data.userId,
+				roles,
+				bot: user?.bot
+			})
+		)
+			return;
+
 		const before = data.before ? this._memberValues(data.before) : null;
 		const after = data.member ? this._memberValues(data.member) : null;
 		if (

@@ -88,6 +88,11 @@ export const LoggingConfigSchema = z.object({
 			.default(["Delete", "Update", "BulkDelete"]),
 
 		/**
+		 * Whether bots' and webhooks' logs are excluded.
+		 */
+		ignore_bots: z.boolean().default(false),
+
+		/**
 		 * Channels and categories whose descendant channels and threads are excluded.
 		 */
 		ignored_channels: z.array(DiscordId).max(500).default([]),
@@ -108,6 +113,11 @@ export const LoggingConfigSchema = z.object({
 		 * The event types recorded by this category. An empty list disables it.
 		 */
 		events: z.array(z.enum(["Join", "Leave", "Update"])).default(["Join", "Leave", "Update"]),
+
+		/**
+		 * Whether bots' and webhooks' logs are excluded.
+		 */
+		ignore_bots: z.boolean().default(false),
 
 		/**
 		 * The target member IDs whose logs are excluded.
