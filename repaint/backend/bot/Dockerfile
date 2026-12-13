@@ -98,10 +98,13 @@ ENV NODE_ENV=production \
 
 # Use jemalloc and return unused pages after 60 seconds.
 RUN apt-get update \
-	&& apt-get install --no-install-recommends -y libjemalloc2 \
+	&& apt-get install --no-install-recommends -y libjemalloc2 openssl \
 	&& rm -rf /var/lib/apt/lists/*
 ENV LD_PRELOAD=libjemalloc.so.2 \
 	MALLOC_CONF=dirty_decay_ms:60000,muzzy_decay_ms:60000,background_thread:true
+
+# Applies migrations before the bot starts. Keep the version in step with bun.lock.
+RUN npm install --global prisma@7.10.1 && npm cache clean --force
 
 COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=production-dependencies --chown=node:node /app/repaint ./repaint
@@ -118,7 +121,10 @@ COPY --from=build --chown=node:node /app/repaint/pkg/discord-core/dist ./repaint
 COPY --from=build --chown=node:node /app/repaint/backend/bot/package.json ./repaint/backend/bot/package.json
 COPY --from=build --chown=node:node /app/repaint/backend/bot/dist ./repaint/backend/bot/dist
 COPY --from=build --chown=node:node /app/repaint/pkg/regex ./repaint/pkg/regex
+COPY --chown=node:node repaint/pkg/database/prisma ./repaint/pkg/database/prisma
+COPY --chown=node:node repaint/pkg/database/prisma.deploy.config.mjs ./repaint/pkg/database/
 
 USER node
 
-ENTRYPOINT ["node", "repaint/backend/bot/dist/index.js"]
+# A migration that fails stops the bot from starting on a database it doesn't match.
+ENTRYPOINT ["sh", "-c", "cd repaint/pkg/database && prisma migrate deploy --config prisma.deploy.config.mjs && cd /app && exec node repaint/backend/bot/dist/index.js"]

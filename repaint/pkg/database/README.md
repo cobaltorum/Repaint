@@ -23,7 +23,7 @@ The Prisma config reads `DATABASE_URL` from `repaint/backend/bot/.env`. **`prism
 
 ## Migrations
 
-`prisma/migrations` holds every change to the database, oldest first. Deploy them before the code that needs them, with `bun run prisma:deploy`. Never edit a migration that has been applied anywhere; write a new one.
+`prisma/migrations` holds every change to the database, oldest first. The bot's image applies any it hasn't had each time it starts, before the bot runs (`prisma.deploy.config.mjs`), and doesn't start if one fails. Other services can deploy before the bot does, so a migration must still work with the code already running. `bun run prisma:deploy` applies them by hand, for a database the bot doesn't start against. Never edit a migration that has been applied anywhere; write a new one.
 
 ## Record IDs
 
