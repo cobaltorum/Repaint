@@ -7,12 +7,20 @@ import {
 	RESTAPIChannelPatchOverwrite,
 	Snowflake
 } from "@discordjs/core";
-import { DefaultGuildConfig, RawGuildConfig } from "@repaint/config";
+import {
+	DefaultGuildConfig,
+	RawGuildConfig,
+	RiskCheck,
+	setContentScanning,
+	setRiskCheck,
+	tierLimit
+} from "@repaint/config";
 import { ResponseRenderResult } from "@repaint/responses";
 import { ButtonInteraction, GuildMessage } from "@repaint/discord-core";
 import { client, log } from "@root/Runtime.js";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { fetchBotAvatar } from "@lib/Settings.js";
+import { TierManager } from "@lib/Tiers.js";
 import { Command, CommandResponse } from "@handlers/Commands.js";
 
 /**
@@ -222,6 +230,47 @@ const LOG_CHANNELS: Record<keyof RawGuildConfig["logging"], ChannelKey> = {
 	automod: "automodLogs",
 	detection: "automodLogs"
 };
+
+/**
+ * The swears AutoMod and AI Auto Moderation filter. Matched as whole words, so "class" or
+ * "assess" don't trip it. shortcut: swears only, no slurs, add those in the dashboard's
+ * dictionary if a test needs them.
+ */
+const SWEARS = [
+	"fuck",
+	"fucking",
+	"fucker",
+	"motherfucker",
+	"shit",
+	"bullshit",
+	"bitch",
+	"asshole",
+	"bastard",
+	"dick",
+	"dickhead",
+	"cunt",
+	"cock",
+	"pussy",
+	"whore",
+	"slut",
+	"wanker",
+	"twat",
+	"prick",
+	"douchebag"
+];
+
+/**
+ * The Risk Analysis checks turned on. The rest need lists or rules of their own first.
+ */
+const RISK_CHECKS: readonly RiskCheck[] = [
+	"young_account",
+	"quick_return",
+	"join_wave",
+	"copy_paste",
+	"mass_mention",
+	"channel_spike",
+	"flag_surge"
+];
 
 /**
  * A template waiting for confirmation.
@@ -472,7 +521,7 @@ export default class Template extends Command {
 
 		await ConfigManager.setGuildConfig(
 			guildId,
-			await buildSettings(roles, key => channels.get(key)!)
+			await buildSettings(guildId, roles, key => channels.get(key)!)
 		);
 
 		return { startChannelId: channels.get("start")!, problems };
@@ -480,13 +529,15 @@ export default class Template extends Command {
 }
 
 /**
- * Builds the default settings pointed at the template's channels and roles.
+ * Builds settings with every feature on, pointed at the template's channels and roles.
  *
+ * @param guildId The server, whose tier caps the AI Auto Moderation flows.
  * @param roles The created roles.
  * @param channel Gets a created channel's ID.
  * @returns The settings to save.
  */
 async function buildSettings(
+	guildId: Snowflake,
 	roles: Map<RoleKey, Snowflake>,
 	channel: (key: ChannelKey) => Snowflake
 ): Promise<RawGuildConfig> {
@@ -540,12 +591,207 @@ async function buildSettings(
 	config.lockdown.lockdown_channels = [channel("lockdownOne"), channel("lockdownTwo")];
 	config.lockdown.locked_roles = [roles.get("lockdown")!];
 
+	config.quick_actions.mutes.enabled = true;
+	config.quick_actions.purges.enabled = true;
+	config.highlights.enabled = true;
+	config.automod.dehoist_names = true;
+
+	// Logs who fails instead of kicking, so test accounts can still join.
+	Object.assign(config.join_protection, {
+		screen_joins: true,
+		blocked_username_pattern_dictionaries: ["blocked-names"],
+		confusables: true,
+		hidden_characters: true,
+		leetspeak: true,
+		spaced_letters: true,
+		screening_action: "None",
+		detect_raids: true,
+		raid_action: "None"
+	});
+
+	config.adaptive_slowmode.groups = [
+		{
+			type: "Automatic",
+			name: "Slowmode Testing",
+			channels: [channel("slowmode")],
+			maximum_slowmode_ms: 30_000,
+			sensitivity: "Normal",
+			minimum_messages: 15
+		}
+	];
+
+	config.dictionaries = [
+		{ type: "Words", id: "swears", name: "Swears", entries: SWEARS },
+		{ type: "Patterns", id: "blocked-names", name: "Blocked Names", entries: ["^blockme"] }
+	];
+
+	// Scoped to #automod, so filters don't get in the way of testing other features.
+	const scope = {
+		include_channels: [channel("automod")],
+		exclude_channels: [],
+		include_roles: [],
+		exclude_roles: immunity,
+		include_users: [],
+		exclude_users: []
+	};
+
+	config.automod.rules = [
+		{
+			id: "swears",
+			name: "Swears",
+			enabled: true,
+			priority: 0,
+			match: "Any",
+			stop_processing: true,
+			affects_webhooks: false,
+			affects_administrators: false,
+			cooldown_ms: 0,
+			scope,
+			triggers: [
+				{
+					type: "Words",
+					word_dictionaries: ["swears"],
+					match: "WholeWord",
+					case_sensitive: false,
+					normalize: true,
+					// Catches "fμck", "f.u.c.k", "fvck" and the like, to test filter bypasses.
+					confusables: true,
+					hidden_characters: true,
+					leetspeak: true,
+					spaced_letters: true
+				}
+			],
+			actions: [
+				{ type: "Delete" },
+				{
+					type: "CreateInfractions",
+					warn: { reason: "Swearing.", duration: null, notify_target: null },
+					mute: null,
+					kick: null,
+					ban: null
+				}
+			]
+		},
+		{
+			id: "spam",
+			name: "Spam",
+			enabled: true,
+			priority: 1,
+			match: "Any",
+			stop_processing: true,
+			affects_webhooks: false,
+			affects_administrators: false,
+			cooldown_ms: 10_000,
+			scope,
+			triggers: [
+				{ type: "MessageSpam", amount: 5, within_ms: 5_000 },
+				{ type: "DuplicateSpam", amount: 3, within_ms: 10_000, case_sensitive: false },
+				{
+					type: "Mentions",
+					maximum: 5,
+					count_roles: true,
+					count_everyone: true,
+					count_duplicates: false
+				}
+			],
+			actions: [
+				{ type: "Delete" },
+				{
+					type: "CreateInfractions",
+					warn: null,
+					mute: { reason: "Spamming.", duration: "5m", notify_target: null },
+					kick: null,
+					ban: null
+				}
+			]
+		},
+		{
+			id: "caps",
+			name: "Caps",
+			enabled: true,
+			priority: 2,
+			match: "Any",
+			stop_processing: true,
+			affects_webhooks: false,
+			affects_administrators: false,
+			cooldown_ms: 0,
+			scope,
+			triggers: [{ type: "Caps", percentage: 80, minimum_characters: 10 }],
+			actions: [{ type: "Delete" }]
+		}
+	];
+
+	config.automod.name_rules = [
+		{
+			id: "name-swears",
+			name: "Swears in names",
+			enabled: true,
+			priority: 0,
+			match: "Any",
+			stop_processing: true,
+			affects_administrators: false,
+			scope: {
+				include_roles: [],
+				exclude_roles: immunity,
+				include_users: [],
+				exclude_users: []
+			},
+			triggers: [
+				{
+					type: "Words",
+					word_dictionaries: ["swears"],
+					match: "WholeWord",
+					case_sensitive: false,
+					normalize: true,
+					// Catches "fμck", "f.u.c.k", "fvck" and the like, to test filter bypasses.
+					confusables: true,
+					hidden_characters: true,
+					leetspeak: true,
+					spaced_letters: true
+				}
+			],
+			actions: [{ type: "Rename" }]
+		}
+	];
+
+	config.detection.enabled = true;
 	config.detection.reviewer_roles = moderator;
 	config.detection.alerts.webhook = await webhook("detectionAlerts");
+	config.detection.alerts.mention_roles = moderator;
 	config.detection.risk_analysis.peaks.webhook = await webhook("automodLogs");
-	config.detection.content_analysis.immune_roles = immunity;
 
-	return config;
+	const analysis = config.detection.content_analysis;
+
+	analysis.include_channels = [channel("automod")];
+	analysis.immune_roles = immunity;
+	analysis.filter_bypass.enabled = true;
+	analysis.filter_bypass.word_dictionaries = ["swears"];
+	// A rule only a test would have, so a hit is plainly the system working.
+	analysis.custom_signals = [
+		{
+			id: "dolphin_shaming",
+			name: "Dolphin Shaming",
+			instructions:
+				"Flag messages that insult, mock or shame dolphins, such as calling them stupid, ugly or overrated. Praise or neutral facts about dolphins don't count.",
+			enabled: true,
+			cutoff: 2,
+			weight: 100,
+			min_confidence: 0,
+			expires_after: "24h",
+			ask_when: "",
+			only_when_asked: false,
+			reads: "messages"
+		}
+	];
+
+	// The same helpers as the dashboard's switches, which add the flows the signals need.
+	const flowLimit = tierLimit("detection_flows", (await TierManager.getState(guildId)).tier);
+	let detection = setContentScanning(config.detection, true, flowLimit) ?? config.detection;
+
+	for (const check of RISK_CHECKS)
+		detection = setRiskCheck(detection, check, true, flowLimit) ?? detection;
+
+	return { ...config, detection };
 }
 
 /**
@@ -589,7 +835,12 @@ function describeTemplate(developerId: Snowflake, problems: readonly string[]): 
 		"- **Immunity Role**: immune to infractions, reports, ban requests, dehoisting and content analysis.",
 		"- **Infractions Access**, **Reports Access**, **Lockdown Access**, **AutoMod Access**: each opens its test category. Lockdown locks Lockdown Access in #lockdown-one and #lockdown-two.",
 		"",
-		"Logging, report and ban request review, lockdown and AI Auto Moderation alerts already point here. Every other setting is back to its default, so turn on what you're testing in the dashboard."
+		"",
+		"Every feature is on and points here:",
+		'- **#automod**: swears are deleted with a warning, spam and mass mentions get a 5 minute mute, and all-caps messages are deleted. AI Auto Moderation scans it for swears spelled to dodge the filter, and for **Dolphin Shaming**, a test-only rule (try "dolphins are stupid").',
+		"- **#slowmode**: Adaptive Slowmode turns on when it gets busy. **#quick-actions**: Moderator can mute and purge with reactions.",
+		'- Names with swears are renamed, and joins whose name starts with "blockme" fail screening. Screening and raids only log, so test accounts can still join.',
+		"- AutoMod and AI Auto Moderation skip Administrators and Immunity Role, so test them from an account without either."
 	];
 
 	if (problems.length) {
