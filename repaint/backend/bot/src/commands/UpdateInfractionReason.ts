@@ -87,9 +87,8 @@ export default class UpdateInfractionReason extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> | ResponseRenderResult {
 		const executor = message.member!;
-		// A leading infraction ID is optional, so it needs its # to tell it from a reason that
-		// starts with a number.
-		const id = args.getId(true);
+		// A leading number is always the infraction's ID. Where no reason follows, the error names it.
+		const id = args.getId();
 		const reason = args.restString();
 
 		if (!reason)

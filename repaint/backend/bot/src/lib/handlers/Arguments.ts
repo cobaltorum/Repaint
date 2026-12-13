@@ -224,18 +224,16 @@ export class Args {
 	}
 
 	/**
-	 * Attempts to retrieve a record ID, such as an infraction's, from the argument stream.
+	 * Attempts to retrieve a record ID, such as an infraction's, with or without its `#`, from the
+	 * argument stream.
 	 *
-	 * @param needsHash Whether the ID must start with `#`, for an optional ID followed by free
-	 * text, which could itself start with a number.
 	 * @returns The ID, or null if the stream is finished or the next argument isn't one, which
 	 * is then left for another argument.
 	 */
-	public getId(needsHash = false): number | null {
+	public getId(): number | null {
 		return this._stream
 			.singleParse(parameter => {
-				const id =
-					needsHash && !parameter.startsWith("#") ? null : parseRecordId(parameter);
+				const id = parseRecordId(parameter);
 				return id === null ? Result.err(parameter) : Result.ok(id);
 			})
 			.unwrapOr(null);

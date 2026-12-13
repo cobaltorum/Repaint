@@ -103,8 +103,9 @@ export default class UpdateInfractionExpiration extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> | ResponseRenderResult {
 		const executor = message.member!;
-		// A leading infraction ID is optional, so it needs its # to tell it from an expiration.
-		const id = args.getId(true);
+		// A leading number is always the infraction's ID. Where no expiration follows, the error
+		// names it.
+		const id = args.getId();
 		const expiration = args.getString();
 
 		if (!expiration)

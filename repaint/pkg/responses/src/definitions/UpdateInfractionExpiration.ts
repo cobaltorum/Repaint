@@ -97,7 +97,9 @@ export const UpdateInfractionExpirationResponseDefinitions = defineResponses({
 			components: [
 				card(
 					[
-						text("**Missing Argument**\nYou must provide a new expiration."),
+						text(
+							"**Missing Argument**\nYou must provide a new expiration{{#if infraction_id}} for infraction #${infraction_id}{{/if}}."
+						),
 						...usage
 					],
 					0xed4245

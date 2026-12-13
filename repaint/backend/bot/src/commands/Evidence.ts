@@ -128,9 +128,8 @@ export default class Evidence extends Command {
 
 		if (mode && DELETE.has(mode)) return Evidence._delete(words, executor, config);
 
-		// A leading infraction ID is optional, so it needs its # to tell it from evidence that
-		// starts with a number.
-		const id = words[0]?.startsWith("#") ? parseRecordId(words[0]) : null;
+		// A leading number is always the infraction's ID. Where no evidence follows, the error names it.
+		const id = words[0] === undefined ? null : parseRecordId(words[0]);
 
 		return Evidence._add({
 			id,
@@ -175,7 +174,8 @@ export default class Evidence extends Command {
 		const read = EvidenceManager.read(data);
 		if (read.refusal) return read.refusal;
 
-		if (!read.items.length) return config.render("evidence.items_required", variables);
+		if (!read.items.length)
+			return config.render("evidence.items_required", { ...variables, infraction_id: id });
 
 		const infraction =
 			id !== null
