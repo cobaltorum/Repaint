@@ -38,7 +38,7 @@ export default class DeleteInfraction extends Command {
 				"di"
 			],
 			description: "Delete a stored infraction.",
-			flags: [{ keys: ["undo-punishment", "undo"], parseValue: false }]
+			flags: [{ keys: ["undo-punishment", "undo", "u"], parseValue: false }]
 		});
 	}
 
