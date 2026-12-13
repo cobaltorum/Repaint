@@ -199,7 +199,8 @@ export function SettingBox({
 	readonly className?: string;
 }) {
 	return (
-		<div className={cn("rounded-[10px] bg-card px-5 py-4", className)}>
+		// The settings search finds a row by its title.
+		<div data-setting={title} className={cn("rounded-[10px] bg-card px-5 py-4", className)}>
 			<div className="flex items-center gap-5">
 				<div className="grid min-w-0 flex-1 gap-0.5">
 					<span className="text-lg font-semibold tracking-[-0.01em]">{title}</span>

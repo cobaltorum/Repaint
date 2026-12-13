@@ -13,6 +13,7 @@ import { House, RefreshCw, Check, ChevronDown, LogOut, Menu, Search } from "luci
 import { toast } from "sonner";
 import { flushSync } from "react-dom";
 import { PAGE_GROUPS, PAGE_SECTIONS, findPage } from "@/lib/Pages";
+import { SETTINGS_INDEX } from "@/lib/SettingsIndex";
 import { cn } from "@/lib/Utils";
 import { refreshSnapshot } from "@/server/Settings";
 import { PageHeader } from "@/components/settings/Layout";
@@ -334,6 +335,37 @@ interface Shown<Data> {
 }
 
 /**
+ * Scrolls to the setting the address names, such as `#setting=Reviewers~0` for the first setting
+ * titled Reviewers, and flashes it so it's easy to spot.
+ *
+ * @param behavior How to scroll there.
+ * @returns Whether the address named a setting that's showing.
+ */
+function revealSetting(behavior: ScrollBehavior): boolean {
+	const match = /^#setting=(.+)~(\d+)$/.exec(window.location.hash);
+	if (!match) return false;
+
+	const title = decodeURIComponent(match[1]!);
+	const target = [...document.querySelectorAll<HTMLElement>("[data-setting]")].filter(
+		element => element.dataset.setting === title
+	)[Number(match[2])];
+	if (!target) return false;
+
+	target.scrollIntoView({ block: "center", behavior });
+
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+		target.animate(
+			[
+				{ boxShadow: "0 0 0 2px rgb(88 101 242 / 0.9)" },
+				{ boxShadow: "0 0 0 2px rgb(88 101 242 / 0)" }
+			],
+			{ duration: 1600, delay: 150, easing: "ease-out" }
+		);
+
+	return true;
+}
+
+/**
  * Switches pages as the old dashboard did: the page fades out over 115 ms, moving the way you're
  * heading through the sidebar, and the next one rises or drops in over 215 ms. The old page stays
  * where you scrolled it, with what it was given, while it leaves; the jump to the top happens in the
@@ -407,7 +439,7 @@ export function ViewSwitch<Data>({
 
 			rendered.current = view;
 			flushSync(() => setShown({ view, data }));
-			window.scrollTo({ top: 0, behavior: "instant" });
+			if (!revealSetting("instant")) window.scrollTo({ top: 0, behavior: "instant" });
 			animation?.cancel();
 
 			if (!still)
@@ -645,6 +677,12 @@ function SearchCommand({
 	readonly servers: readonly Server[];
 }) {
 	const [isOpen, setOpen] = useState(false);
+	const [query, setQuery] = useState("");
+	// The search starts empty each time it opens.
+	const close = () => {
+		setOpen(false);
+		setQuery("");
+	};
 	const navigate = useNavigate();
 
 	useEffect(() => {
@@ -681,65 +719,118 @@ function SearchCommand({
 			>
 				<Search className="size-5" />
 			</button>
-			<CommandDialog open={isOpen} onOpenChange={setOpen}>
-				<CommandInput placeholder={current ? "Search settings" : "Search servers"} />
+			<CommandDialog open={isOpen} onOpenChange={next => (next ? setOpen(true) : close())}>
+				<CommandInput
+					placeholder={current ? "Search settings" : "Search servers"}
+					value={query}
+					onValueChange={setQuery}
+				/>
 				<CommandList>
 					<CommandEmpty>Nothing matches.</CommandEmpty>
-					{current ? (
-						PAGE_GROUPS.map(group => (
-							<CommandGroup
-								key={group.label ?? "first"}
-								heading={group.label ?? "Settings"}
-							>
-								{group.pages.map(page => (
-									<CommandItem
-										key={page.slug}
-										value={`${page.title} ${page.description}`}
-										onSelect={() => {
-											setOpen(false);
-											void navigate({
-												to: "/$guildId/$page",
-												params: {
-													guildId: current.id,
-													page: page.slug
-												},
-												// The page's own switch scrolls up once the old page is gone.
-												resetScroll: false
-											});
-										}}
-									>
-										<page.icon />
-										{page.title}
-									</CommandItem>
-								))}
-								{group.pages.flatMap(page =>
-									(PAGE_SECTIONS[page.slug] ?? []).map(section => (
+					{current
+						? PAGE_GROUPS.map(group => (
+								<CommandGroup
+									key={group.label ?? "first"}
+									heading={group.label ?? "Settings"}
+								>
+									{group.pages.map(page => (
 										<CommandItem
-											key={`${page.slug}/${section.path}`}
-											value={`${section.title} ${page.title}`}
+											key={page.slug}
+											value={`${page.title} ${page.description}`}
 											onSelect={() => {
-												setOpen(false);
+												close();
 												void navigate({
-													to: "/$guildId/$page/$",
+													to: "/$guildId/$page",
 													params: {
 														guildId: current.id,
-														page: page.slug,
-														_splat: section.path
+														page: page.slug
 													},
+													// The page's own switch scrolls up once the old page is gone.
 													resetScroll: false
 												});
 											}}
 										>
 											<page.icon />
-											{section.title}
-											<span className="ml-auto text-[13px] text-muted-foreground">
-												{page.title}
-											</span>
+											{page.title}
 										</CommandItem>
-									))
-								)}
-							</CommandGroup>
-						))
+									))}
+									{group.pages.flatMap(page =>
+										(PAGE_SECTIONS[page.slug] ?? []).map(section => (
+											<CommandItem
+												key={`${page.slug}/${section.path}`}
+												value={`${section.title} ${page.title}`}
+												onSelect={() => {
+													close();
+													void navigate({
+														to: "/$guildId/$page/$",
+														params: {
+															guildId: current.id,
+															page: page.slug,
+															_splat: section.path
+														},
+														resetScroll: false
+													});
+												}}
+											>
+												<page.icon />
+												{section.title}
+												<span className="ml-auto text-[13px] text-muted-foreground">
+													{page.title}
+												</span>
+											</CommandItem>
+										))
+									)}
+								</CommandGroup>
+							))
+						: null}
+					{/* Settings only show once something is typed, so the list starts with the pages. */}
+					{current && query.trim() ? (
+						<CommandGroup heading="Individual settings">
+							{SETTINGS_INDEX.map(setting => {
+								const page = findPage(setting.page)!;
+								const address = `/${current.id}/${setting.page}${setting.path ? `/${setting.path}` : ""}`;
+
+								return (
+									<CommandItem
+										key={`${address}/${setting.title}/${setting.occurrence}`}
+										value={`${setting.title} ${setting.where} ${address} ${setting.occurrence}`}
+										keywords={[setting.description]}
+										onSelect={() => {
+											const isHere =
+												window.location.pathname === address;
+
+											close();
+											void navigate({
+												to: setting.path
+													? "/$guildId/$page/$"
+													: "/$guildId/$page",
+												params: {
+													guildId: current.id,
+													page: setting.page,
+													_splat: setting.path
+												},
+												hash: `setting=${encodeURIComponent(setting.title)}~${setting.occurrence}`,
+												resetScroll: false
+											}).then(() => {
+												// A new page scrolls to it as it comes in; this one is already showing.
+												if (isHere)
+													requestAnimationFrame(() =>
+														revealSetting("smooth")
+													);
+											});
+										}}
+									>
+										<page.icon />
+										<span className="min-w-0 truncate">
+											{setting.title}
+										</span>
+										<span className="ml-auto shrink-0 text-[13px] text-muted-foreground">
+											{setting.where}
+										</span>
+									</CommandItem>
+								);
+							})}
+						</CommandGroup>
 					) : (
 						<CommandGroup heading="Servers">
 							{servers
@@ -749,7 +840,7 @@ function SearchCommand({
 										key={server.id}
 										value={server.name}
 										onSelect={() => {
-											setOpen(false);
+											close();
 											void navigate(
 												server.canEditSettings
 													? {
