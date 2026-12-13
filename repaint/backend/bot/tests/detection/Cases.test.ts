@@ -49,10 +49,10 @@ describe.skipIf(!TEST_DATABASE_URL)("detection cases", () => {
 		return result.cases[0]!;
 	};
 
-	const detail = async (guildId: string, caseId: string) =>
+	const detail = async (guildId: string, caseId: number) =>
 		(await harness.store.getCase(guildId, caseId))!;
 
-	const actionStatuses = async (guildId: string, caseId: string) =>
+	const actionStatuses = async (guildId: string, caseId: number) =>
 		Object.fromEntries(
 			(await detail(guildId, caseId)).actions.map(action => [action.type, action.status])
 		);
@@ -211,7 +211,7 @@ describe.skipIf(!TEST_DATABASE_URL)("detection cases", () => {
 
 			expect(second.signals[0]).toEqual({
 				status: "duplicate",
-				signalId: (first.signals[0] as { signalId: string }).signalId
+				signalId: (first.signals[0] as { signalId: number }).signalId
 			});
 			expect(second.cases).toHaveLength(0);
 			expect((await detail(GUILD_A, first.cases[0]!.caseId)).case.score).toBe(100);
@@ -443,7 +443,7 @@ describe.skipIf(!TEST_DATABASE_URL)("detection cases", () => {
 
 		/** Opens two cases, a minute apart, so the queue is full. */
 		const fill = async (server: ReturnType<typeof full>) => {
-			const ids: string[] = [];
+			const ids: number[] = [];
 
 			for (const id of subjects.slice(0, 2)) {
 				ids.push(
@@ -861,8 +861,12 @@ describe.skipIf(!TEST_DATABASE_URL)("detection cases", () => {
 		test("the database rejects a link between two servers", async () => {
 			const a = harness.server(GUILD_A);
 			const { caseId } = onlyCase(await harness.submit(a, { signals: [memberSignal()] }));
+			// IDs count from 1 in each server, so take one of B's that A has no signal with.
 			const other = await harness.submit(harness.server(GUILD_B), {
-				signals: [memberSignal({ kind: "test.content.weak" })]
+				signals: [
+					memberSignal({ kind: "test.content.weak" }),
+					memberSignal({ kind: "test.content.weak", idempotencyKey: "second" })
+				]
 			});
 
 			await expect(
@@ -871,7 +875,7 @@ describe.skipIf(!TEST_DATABASE_URL)("detection cases", () => {
 					.values({
 						guild_id: GUILD_A,
 						case_id: caseId,
-						signal_id: (other.signals[0] as { signalId: string }).signalId,
+						signal_id: (other.signals[1] as { signalId: number }).signalId,
 						flow_id: "main",
 						weight: 40,
 						attached_at: harness.now()

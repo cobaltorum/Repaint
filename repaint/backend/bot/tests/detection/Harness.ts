@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	DetectionConfigSchema,
@@ -81,7 +83,8 @@ const DETECTION_TABLES = [
 	"DetectionGap",
 	"DetectionFlowDay",
 	"DetectionKindDay",
-	"GuildStorageUsage"
+	"GuildStorageUsage",
+	"IdCounter"
 ];
 
 /**
@@ -295,38 +298,21 @@ export interface Harness {
 }
 
 /**
- * Builds the schema's SQL without connecting to any database.
+ * Reads the migrations, oldest first, so tests build the database the way a deploy does.
  *
  * @returns The statements.
  */
 function schemaStatements(): string {
-	const result = Bun.spawnSync(
-		[
-			process.execPath,
-			"x",
-			"prisma",
-			"migrate",
-			"diff",
-			"--from-empty",
-			"--to-schema",
-			"prisma/schema.prisma",
-			"--script"
-		],
-		{
-			cwd: fileURLToPath(new URL("../../../../pkg/database", import.meta.url)),
-			// The Prisma config requires a URL. This one leads nowhere: diffing from empty never
-			// connects.
-			env: {
-				...process.env,
-				DATABASE_URL: "postgresql://unused:unused@127.0.0.1:1/unused"
-			}
-		}
+	const folder = fileURLToPath(
+		new URL("../../../../pkg/database/prisma/migrations", import.meta.url)
 	);
 
-	if (result.exitCode !== 0)
-		throw new Error(`Could not build the schema: ${result.stderr.toString()}`);
-
-	return result.stdout.toString();
+	return readdirSync(folder, { withFileTypes: true })
+		.filter(entry => entry.isDirectory())
+		.map(entry => entry.name)
+		.sort()
+		.map(name => readFileSync(join(folder, name, "migration.sql"), "utf8"))
+		.join("\n");
 }
 
 /**
@@ -359,11 +345,9 @@ export async function createHarness(): Promise<Harness> {
 	);
 
 	let now = START_TIME;
-	let nextId = 1_000_000_000_000_000_000n;
 	const dependencies = (client: Kysely<DB>): DetectionDependencies => ({
 		database: client,
 		kinds: KINDS,
-		createId: () => String(nextId++),
 		now: () => new Date(now)
 	});
 	const store = new DetectionStore(dependencies(database));
