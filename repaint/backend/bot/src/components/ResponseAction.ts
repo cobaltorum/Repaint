@@ -9,7 +9,7 @@ import {
 import { ButtonInteraction, StringSelectMenuInteraction } from "@repaint/discord-core";
 import { executeBanRequestAction } from "@root/components/BanRequestButton.js";
 import { executeMessageReportAction } from "@root/components/MessageReportActionSelect.js";
-import { renderUserInfo } from "@root/components/UserInfo.js";
+import { renderUserInfo } from "@root/commands/UserInfo.js";
 import { BanRequestReviewAction } from "@lib/BanRequests.js";
 import { executeDetectionCaseAction } from "@lib/detection/managers/Dashboard.js";
 import { client } from "@root/Runtime.js";
@@ -88,7 +88,13 @@ const Handlers: Readonly<Record<string, ActionHandler>> = {
 		await client.deferInteractionReply(interaction, {
 			flags: MessageFlags.Ephemeral
 		});
-		return renderUserInfo(interaction.guildId, target || interaction.user.id, config);
+
+		return renderUserInfo(
+			interaction.guildId,
+			target || interaction.user.id,
+			config,
+			interaction.member
+		);
 	}
 };
 

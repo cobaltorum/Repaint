@@ -12,7 +12,7 @@ import {
 	MessageReportReviewAction as MessageReportReviewActionValue,
 	MessageReportDeletionTarget
 } from "@lib/reports/Reports.js";
-import { renderUserInfo } from "@root/components/UserInfo.js";
+import { renderUserInfo } from "@root/commands/UserInfo.js";
 import { client } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Component } from "@handlers/Components.js";
@@ -85,7 +85,7 @@ export async function executeMessageReportAction(
 			flags: MessageFlags.Ephemeral
 		});
 
-		return renderUserInfo(interaction.guildId, value, config);
+		return renderUserInfo(interaction.guildId, value, config, interaction.member);
 	}
 
 	if (
