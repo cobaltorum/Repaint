@@ -674,6 +674,25 @@ export async function saveConfig(
 }
 
 /**
+ * Downloads the bot's avatar for a new webhook, so Repaint's webhooks look like the bot.
+ *
+ * @returns The avatar as a data URI, or null when Discord's CDN doesn't return it.
+ */
+export async function fetchBotAvatar(): Promise<string | null> {
+	const user = client.user!;
+	// A large PNG: the CDN's default WebP loses the avatar's transparency and detail.
+	const avatarURL = user.avatar
+		? client.rest.cdn.avatar(user.id, user.avatar, { extension: "png", size: 512 })
+		: user.displayAvatarURL();
+	const avatar = await fetch(avatarURL, { signal: AbortSignal.timeout(5_000) });
+
+	if (!avatar.ok) return null;
+
+	const image = Buffer.from(await avatar.arrayBuffer()).toString("base64");
+	return `data:${avatar.headers.get("content-type")};base64,${image}`;
+}
+
+/**
  * Reuses the bot's channel webhook or creates one with its avatar, subject to Discord's limit.
  *
  * @param context The authorized guild, worker clients, and request deadline.
@@ -742,30 +761,16 @@ export async function createWebhook(
 					"This channel already has 15 webhooks. Remove an unused webhook or choose another channel."
 				);
 
-			const user = client.user!;
-			// A large PNG: the CDN's default WebP loses the avatar's transparency and detail.
-			const avatarURL = user.avatar
-				? client.rest.cdn.avatar(user.id, user.avatar, { extension: "png", size: 512 })
-				: user.displayAvatarURL();
-			const avatar = await fetch(avatarURL, {
-				signal: AbortSignal.timeout(5_000)
-			});
+			const avatar = await fetchBotAvatar();
 
-			if (!avatar.ok)
-				throw new DashboardError("The bot's avatar could not be downloaded.");
-
-			const contentType = avatar.headers.get("content-type");
-			const image = Buffer.from(await avatar.arrayBuffer()).toString("base64");
+			if (!avatar) throw new DashboardError("The bot's avatar could not be downloaded.");
 
 			if (context.expiresAt <= Date.now())
 				throw new DashboardError(
 					"The webhook request expired. Reload before retrying."
 				);
 
-			webhook = await client.createChannelWebhook(channel.id, {
-				name: "Repaint",
-				avatar: `data:${contentType};base64,${image}`
-			});
+			webhook = await client.createChannelWebhook(channel.id, { name: "Repaint", avatar });
 		}
 
 		if (!webhook.token) throw new DashboardError("Discord did not provide a webhook token.");
