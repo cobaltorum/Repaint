@@ -346,7 +346,7 @@ export interface BuiltAlert {
  * The variables of a case alert's response.
  */
 export interface AlertVariables {
-	readonly detection_case_id: string;
+	readonly detection_case_id: number;
 	readonly detection_flow_name: string;
 	readonly detection_target: string;
 	readonly detection_content: string | null;
@@ -371,7 +371,7 @@ export interface AlertVariables {
  * One flagged signal, as far as an alert needs it.
  */
 interface AlertSignal {
-	readonly id: string;
+	readonly id: number;
 	readonly kind: string;
 	readonly subject_type: DetectionSubjectType;
 	readonly subject_id: string;

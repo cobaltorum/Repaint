@@ -26,10 +26,10 @@ export const MAX_WAITING_NOTICES = 1_000;
  */
 export interface CaseChange {
 	/** The case. */
-	readonly caseId: string;
+	readonly caseId: number;
 
 	/** The history entry's ID. */
-	readonly eventId: string;
+	readonly eventId: number;
 
 	/** What happened. */
 	readonly type: DetectionCaseEventType;
@@ -149,10 +149,10 @@ export async function writeNotices(
 	const attached = new Set(
 		changes
 			.filter(change => change.type === DetectionCaseEventType.SignalAttached)
-			.map(change => `${change.caseId} ${textOf(change.data.signal_id)}`)
+			.map(change => `${change.caseId} ${idOf(change.data.signal_id)}`)
 	);
 	const moves = changes.flatMap(change => {
-		const to = textOf(change.data.to_case);
+		const to = idOf(change.data.to_case);
 
 		return change.type === DetectionCaseEventType.Moved && to ? [{ change, to }] : [];
 	});
@@ -250,13 +250,13 @@ export async function writeNotices(
 }
 
 /**
- * Reads a history detail as text.
+ * Reads a history detail that holds a record's ID.
  *
  * @param value The detail.
- * @returns The text, or null.
+ * @returns The ID, or null.
  */
-function textOf(value: unknown): string | null {
-	return typeof value === "string" ? value : null;
+function idOf(value: unknown): number | null {
+	return typeof value === "number" && Number.isInteger(value) ? value : null;
 }
 
 /**
@@ -268,8 +268,8 @@ function textOf(value: unknown): string | null {
  * @returns Whether it did.
  */
 function arrivedWith(
-	links: readonly { case_id: string; plugin_app_id: string | null }[],
-	from: string | undefined,
+	links: readonly { case_id: number; plugin_app_id: string | null }[],
+	from: number | undefined,
 	app: string
 ): boolean {
 	return (

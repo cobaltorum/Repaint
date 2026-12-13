@@ -27,13 +27,13 @@ const PUBLISHING_ACTIONS: ReadonlySet<string> = new Set([
  */
 export interface CaseChanges {
 	/** The cases that changed. */
-	readonly changed?: Iterable<string>;
+	readonly changed?: Iterable<number>;
 
 	/** The cases that reached a new highest band. */
-	readonly banded?: Iterable<string>;
+	readonly banded?: Iterable<number>;
 
 	/** The cases a step just escalated, which are alerted afresh whatever their flow notifies. */
-	readonly escalated?: Iterable<string>;
+	readonly escalated?: Iterable<number>;
 }
 
 /**
@@ -47,7 +47,7 @@ export interface SettlementPublisher {
 	 * @param caseId The case.
 	 * @returns How it went.
 	 */
-	publish(guildId: string, caseId: string): Promise<ActionOutcome>;
+	publish(guildId: string, caseId: number): Promise<ActionOutcome>;
 
 	/**
 	 * Brings a case's alert up to date.
@@ -56,7 +56,7 @@ export interface SettlementPublisher {
 	 * @param caseId The case.
 	 * @returns How it went.
 	 */
-	update(guildId: string, caseId: string): Promise<ActionOutcome>;
+	update(guildId: string, caseId: number): Promise<ActionOutcome>;
 
 	/**
 	 * Brings a server's out-of-date alerts in line.
@@ -105,13 +105,13 @@ export interface SettlementDependencies {
  */
 interface Waiting {
 	/** The cases that changed. */
-	readonly changed: Set<string>;
+	readonly changed: Set<number>;
 
 	/** The cases that reached a new highest band. */
-	readonly banded: Set<string>;
+	readonly banded: Set<number>;
 
 	/** The cases a step just escalated. */
-	readonly escalated: Set<string>;
+	readonly escalated: Set<number>;
 
 	/** Resolves once the run that covers them finishes. */
 	readonly done: Promise<void>;
@@ -176,7 +176,7 @@ export default class Settlement {
 	 * @returns A promise that resolves once their alerts are settled.
 	 */
 	public async messagesDeleted(guildId: string, messageIds: readonly string[]): Promise<void> {
-		const caseIds = new Set<string>();
+		const caseIds = new Set<number>();
 
 		for (let start = 0; start < messageIds.length; start += MESSAGE_BATCH) {
 			const rows = await this._dependencies.database
@@ -251,9 +251,9 @@ export default class Settlement {
 	 * @returns The run's waiting changes.
 	 */
 	private _queueRun(guildId: string): Waiting {
-		const changed = new Set<string>();
-		const banded = new Set<string>();
-		const escalated = new Set<string>();
+		const changed = new Set<number>();
+		const banded = new Set<number>();
+		const escalated = new Set<number>();
 		const done = (this._running.get(guildId) ?? Promise.resolve())
 			.catch(() => undefined)
 			.then(() => {
@@ -284,9 +284,9 @@ export default class Settlement {
 	private async _run(
 		guildId: string,
 		cases: {
-			readonly changed: ReadonlySet<string>;
-			readonly banded: ReadonlySet<string>;
-			readonly escalated: ReadonlySet<string>;
+			readonly changed: ReadonlySet<number>;
+			readonly banded: ReadonlySet<number>;
+			readonly escalated: ReadonlySet<number>;
 		}
 	): Promise<void> {
 		const { changed, banded, escalated } = cases;
@@ -295,10 +295,10 @@ export default class Settlement {
 		// Checked on every run, so nothing a flow left waiting runs while the module is off, not
 		// even after a restart.
 		const cancelled = isEnabled
-			? new Set<string>()
+			? new Set<number>()
 			: await actions.cancelFlowActions(guildId);
 		const ran = await actions.run(guildId, executor, error => onError(error, guildId));
-		const published = new Set<string>();
+		const published = new Set<number>();
 
 		// Escalating alerts a case afresh, whether or not its flow notifies.
 		for (const caseId of isEnabled ? escalated : []) {
@@ -339,7 +339,7 @@ export default class Settlement {
 	 * @param caseId The case.
 	 * @returns Whether it did.
 	 */
-	private async _notifies(guildId: string, caseId: string): Promise<boolean> {
+	private async _notifies(guildId: string, caseId: number): Promise<boolean> {
 		const action = await this._dependencies.database
 			.selectFrom("DetectionAction")
 			.select("id")

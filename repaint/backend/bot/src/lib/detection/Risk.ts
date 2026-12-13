@@ -315,7 +315,7 @@ export class Priorities {
 			.orderBy("case.closed_at", "desc")
 			.limit(MAX_ROWS)
 			.execute();
-		const cases = new Map<string, ReviewedCase>();
+		const cases = new Map<number, ReviewedCase>();
 
 		for (const row of rows) {
 			if (!row.closed_at) continue;

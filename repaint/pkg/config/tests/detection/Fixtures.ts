@@ -76,7 +76,7 @@ export function signal(overrides: Partial<WeightedSignal> = {}): WeightedSignal 
 	nextId += 1;
 
 	return {
-		id: String(nextId),
+		id: nextId,
 		kind: STRONG_KIND.kind,
 		source: SignalSource.Content,
 		confidence: 0.9,

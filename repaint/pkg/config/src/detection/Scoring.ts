@@ -11,7 +11,7 @@ import type { SignalContext } from "./Variables.js";
  */
 export interface WeightedSignal {
 	/** Its ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Its namespaced kind. */
 	readonly kind: string;

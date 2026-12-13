@@ -227,7 +227,7 @@ const MINUTE_MS = 60_000;
  */
 export interface FeedRow {
 	/** The signal's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Where it came from. */
 	readonly source: SignalSource;
@@ -254,7 +254,7 @@ export interface FeedRow {
 	readonly created_at: Date;
 
 	/** The case it counts towards: an open one where there is one. */
-	readonly case: { readonly id: string; readonly status: DashboardCaseStatus } | null;
+	readonly case: { readonly id: number; readonly status: DashboardCaseStatus } | null;
 }
 
 /**
@@ -375,9 +375,9 @@ export async function readLiveFeed(
 export async function readSignalCases(
 	database: Kysely<DB>,
 	guildId: string,
-	signalIds: readonly string[]
-): Promise<Map<string, NonNullable<FeedRow["case"]>>> {
-	const found = new Map<string, NonNullable<FeedRow["case"]>>();
+	signalIds: readonly number[]
+): Promise<Map<number, NonNullable<FeedRow["case"]>>> {
+	const found = new Map<number, NonNullable<FeedRow["case"]>>();
 
 	if (!signalIds.length) return found;
 

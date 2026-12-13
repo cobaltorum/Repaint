@@ -30,7 +30,7 @@ const MAX_CANDIDATES = 200;
  */
 export interface StoredForSimulation {
 	/** The signal's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Its kind. */
 	readonly kind: string;
@@ -213,7 +213,7 @@ class FlowSimulation {
 	/**
 	 * The signals each flow has used.
 	 */
-	private readonly _used: Map<string, Set<string>>;
+	private readonly _used: Map<string, Set<number>>;
 
 	/**
 	 * The signals each flow was given about each case subject.
@@ -228,7 +228,7 @@ class FlowSimulation {
 	/**
 	 * The signals, by ID.
 	 */
-	private readonly _stored: Map<string, StoredForSimulation>;
+	private readonly _stored: Map<number, StoredForSimulation>;
 
 	/**
 	 * How many signals were ignored, passed on, and turned away.
@@ -246,7 +246,7 @@ class FlowSimulation {
 	public constructor(data: Parameters<typeof simulateFlows>[0]) {
 		this._data = data;
 		this._byId = new Map(data.flows.map(flow => [flow.id, flow]));
-		this._used = new Map(data.flows.map(flow => [flow.id, new Set<string>()]));
+		this._used = new Map(data.flows.map(flow => [flow.id, new Set<number>()]));
 		this._stored = new Map(data.signals.map(signal => [signal.id, signal]));
 	}
 
@@ -297,8 +297,8 @@ class FlowSimulation {
 	 * @param flowId The flow.
 	 * @returns Its used signals.
 	 */
-	private _usedBy(flowId: string): Set<string> {
-		const used = this._used.get(flowId) ?? new Set<string>();
+	private _usedBy(flowId: string): Set<number> {
+		const used = this._used.get(flowId) ?? new Set<number>();
 
 		this._used.set(flowId, used);
 

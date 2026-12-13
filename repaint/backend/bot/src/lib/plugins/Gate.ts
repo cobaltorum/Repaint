@@ -342,7 +342,7 @@ export interface PluginGateDependencies {
 	/** Reads the cases an app's signals are in. */
 	readonly cases: {
 		list(guildId: string, appId: string, after: string | null): Promise<PluginCasePage>;
-		read(guildId: string, appId: string, caseId: string): Promise<PluginCase | null>;
+		read(guildId: string, appId: string, caseId: number): Promise<PluginCase | null>;
 	};
 
 	/** Reports a problem to the server's Error Log. */
@@ -491,7 +491,7 @@ export class PluginGate {
 	public async cases(
 		call: PluginCallRequest & {
 			readonly after: string | null;
-			readonly caseId: string | null;
+			readonly caseId: number | null;
 		}
 	): Promise<PluginReply<CasesOutcome>> {
 		const admitted = await this.admit(call);

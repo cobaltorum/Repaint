@@ -29,7 +29,9 @@ import {
 	DetectionCloseReason,
 	DetectionGapReason,
 	DetectionSubjectType,
-	SignalSource
+	SignalSource,
+	nextId,
+	nextIds
 } from "@repaint/database";
 import { sql } from "kysely";
 import {
@@ -275,7 +277,7 @@ export async function flagCase(
 	data: {
 		readonly flow: DetectionFlow;
 		readonly subject: CaseSubject;
-		readonly signalId: string;
+		readonly signalId: number;
 	}
 ): Promise<EvaluationPass> {
 	return commitPlan(
@@ -412,7 +414,7 @@ async function planCase(
 	flow: DetectionFlow,
 	subject: CaseSubject,
 	move: {
-		readonly arriving?: readonly string[];
+		readonly arriving?: readonly number[];
 		readonly mustWait?: boolean;
 		readonly freesPlace?: boolean;
 		readonly isFlag?: boolean;
@@ -634,7 +636,7 @@ async function routeCase(
 async function markRouted(
 	transaction: GuildTransaction,
 	flowId: string,
-	signalIds: readonly string[]
+	signalIds: readonly number[]
 ): Promise<void> {
 	if (!signalIds.length) return;
 
@@ -849,7 +851,7 @@ async function findUnusedSignals(
 	context: DetectionGuildContext,
 	flow: DetectionFlow,
 	subject: CaseSubject,
-	arriving: readonly string[] = []
+	arriving: readonly number[] = []
 ): Promise<Candidate[]> {
 	const gathersMessages =
 		subject.type === DetectionSubjectType.Member && flow.case_subject === "member";
@@ -1072,7 +1074,7 @@ async function applyChange(
 async function expireOldestCase(
 	transaction: GuildTransaction,
 	flow: DetectionFlow
-): Promise<string> {
+): Promise<number> {
 	const oldest = await transaction.trx
 		.selectFrom("DetectionCase")
 		.selectAll()
@@ -1116,7 +1118,7 @@ async function openCase(
 		.values({
 			...state,
 			guild_id: transaction.guildId,
-			id: transaction.dependencies.createId(),
+			id: await nextId(transaction.trx, transaction.guildId, "DetectionCase"),
 			flow_id: flow.id,
 			flow_name: flow.name,
 			subject_type: subject.type,
@@ -1185,7 +1187,7 @@ async function openCase(
  * @param caseId The case.
  * @returns The signals' IDs.
  */
-async function askedSignals(transaction: GuildTransaction, caseId: string): Promise<string[]> {
+async function askedSignals(transaction: GuildTransaction, caseId: number): Promise<string[]> {
 	const rows = await transaction.trx
 		.selectFrom("DetectionAction")
 		.select("params")
@@ -1293,9 +1295,15 @@ async function applyDecision(
 				.returning("id")
 				.execute()
 		: [];
-	const actions = decision.actions.map(action => ({
+	const actionIds = await nextIds(
+		transaction.trx,
+		guildId,
+		"DetectionAction",
+		decision.actions.length
+	);
+	const actions = decision.actions.map((action, index) => ({
 		...action,
-		id: transaction.dependencies.createId(),
+		id: actionIds[index]!,
 		size: actionBytes(action.params)
 	}));
 
@@ -1377,7 +1385,7 @@ async function noteOnce(
 async function markUsed(
 	transaction: GuildTransaction,
 	flow: DetectionFlow,
-	signalIds: readonly string[]
+	signalIds: readonly number[]
 ): Promise<void> {
 	if (!signalIds.length) return;
 

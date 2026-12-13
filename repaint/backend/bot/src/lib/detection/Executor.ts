@@ -143,7 +143,7 @@ export interface Punishment {
  * - `already_banned`: someone who left is banned already, so there's nothing of Repaint's to undo.
  */
 export type PunishResult =
-	| { readonly status: "issued"; readonly infractionId: string }
+	| { readonly status: "issued"; readonly infractionId: number }
 	| { readonly status: "immune" | "member_left" | "already_banned" };
 
 /**
@@ -702,7 +702,7 @@ export class DetectionExecutor implements DetectionActionExecutor {
 	 * @param id The infraction.
 	 * @returns The infraction, if it still exists.
 	 */
-	private _findInfraction(guildId: string, id: string): Promise<Infraction | undefined> {
+	private _findInfraction(guildId: string, id: number): Promise<Infraction | undefined> {
 		return this._dependencies.database
 			.selectFrom("Infraction")
 			.selectAll()
@@ -721,6 +721,7 @@ export class DetectionExecutor implements DetectionActionExecutor {
 		await this._dependencies.database.transaction().execute(async transaction => {
 			await transaction
 				.deleteFrom("InfractionRemovalJob")
+				.where("guild_id", "=", infraction.guild_id)
 				.where("infraction_id", "=", infraction.id)
 				.execute();
 			await transaction

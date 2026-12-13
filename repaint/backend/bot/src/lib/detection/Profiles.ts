@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { AccountSurface } from "@repaint/config";
-import { DB, DetectionProfileSweep } from "@repaint/database";
+import { DB, DetectionProfileSweep, nextId } from "@repaint/database";
 import { Kysely, sql } from "kysely";
 import { GuildTransaction, json, runForGuild } from "@lib/detection/Transaction.js";
 import { DetectionDependencies, DetectionGuildContext } from "@lib/detection/Types.js";
@@ -835,7 +835,7 @@ export class ProfileStore {
 			.insertInto("DetectionName")
 			.values({
 				guild_id: guildId,
-				id: this._dependencies.createId(),
+				id: await nextId(transaction.trx, guildId, "DetectionName"),
 				member_id: name.memberId,
 				surface: name.surface,
 				value: name.value,

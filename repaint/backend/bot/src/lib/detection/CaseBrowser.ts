@@ -101,7 +101,7 @@ export interface CaseLookups {
 	kindLabel(kind: string): Promise<string>;
 
 	/** Writes plugin signals' lines, free text hidden. */
-	pluginLines?(signals: readonly LineSignal[]): Promise<ReadonlyMap<string, PluginLine>>;
+	pluginLines?(signals: readonly LineSignal[]): Promise<ReadonlyMap<number, PluginLine>>;
 
 	/**
 	 * Gets a member's or former member's names.
@@ -163,10 +163,10 @@ interface EntryContext {
 	readonly data: Readonly<Record<string, unknown>>;
 
 	/** Each of the case's signals' source. */
-	readonly marks: ReadonlyMap<string, DashboardSourceMark>;
+	readonly marks: ReadonlyMap<number, DashboardSourceMark>;
 
 	/** Each of the case's actions' name. */
-	readonly actionNames: ReadonlyMap<string, string>;
+	readonly actionNames: ReadonlyMap<number, string>;
 }
 
 /**
@@ -421,9 +421,9 @@ export async function describeCase(
 export async function readSourceMarks(
 	database: Kysely<DB>,
 	guildId: string,
-	caseIds: readonly string[]
-): Promise<Map<string, DashboardSourceMark[]>> {
-	const marks = new Map<string, DashboardSourceMark[]>();
+	caseIds: readonly number[]
+): Promise<Map<number, DashboardSourceMark[]>> {
+	const marks = new Map<number, DashboardSourceMark[]>();
 
 	if (!caseIds.length) return marks;
 
@@ -680,11 +680,11 @@ async function describeEntry(
 	context: EntryContext
 ): Promise<DashboardCaseEntry> {
 	const { event, data, lookups } = context;
-	const signalId = readText(data, "signal_id");
+	const signalId = readId(data, "signal_id");
 	const source = readText(data, "source");
 	const mark =
 		event.type === DetectionCaseEventType.SignalAttached
-			? (context.marks.get(signalId ?? "") ??
+			? ((signalId === null ? undefined : context.marks.get(signalId)) ??
 				(isSource(source) ? { source, app: null } : null))
 			: null;
 
@@ -776,8 +776,8 @@ function decidedText({ data, actionNames }: EntryContext): string {
 	const named = (ids: unknown): string =>
 		(Array.isArray(ids) ? ids : [])
 			.flatMap(entry => {
-				const id = typeof entry === "string" ? entry : readText(readData(entry), "id");
-				const name = id ? actionNames.get(id) : undefined;
+				const id = typeof entry === "number" ? entry : readId(readData(entry), "id");
+				const name = id === null ? undefined : actionNames.get(id);
 
 				return name ? [name] : [];
 			})
@@ -800,7 +800,9 @@ function decidedText({ data, actionNames }: EntryContext): string {
  * @returns The words, such as "Delete messages: done".
  */
 function actionResultText({ event, data, actionNames }: EntryContext): string {
-	const name = actionNames.get(readText(data, "action_id") ?? "") ?? readText(data, "type");
+	const actionId = readId(data, "action_id");
+	const name =
+		(actionId === null ? undefined : actionNames.get(actionId)) ?? readText(data, "type");
 	// An undo's entry holds how the undo went, and any other the action's own status.
 	const isUndo = event.type === DetectionCaseEventType.ActionUndone;
 	const status = readText(data, "status");
@@ -879,6 +881,19 @@ function readText(data: Readonly<Record<string, unknown>>, key: string): string 
 	const value = data[key];
 
 	return typeof value === "string" ? value : null;
+}
+
+/**
+ * Reads a record ID field.
+ *
+ * @param data The data.
+ * @param key The field.
+ * @returns The ID, or null.
+ */
+function readId(data: Readonly<Record<string, unknown>>, key: string): number | null {
+	const value = data[key];
+
+	return typeof value === "number" && Number.isInteger(value) ? value : null;
 }
 
 /**
