@@ -475,7 +475,7 @@ function Entries({
 					key={signal.id}
 					className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
 				>
-					<SignalRow guildId={guildId} signal={signal} />
+					<SignalRow signal={signal} />
 				</div>
 			));
 		case "infractions":
@@ -503,7 +503,7 @@ function Entries({
 								params={{ guildId }}
 								search={{ infraction: infraction.id }}
 							>
-								Open on the Evidence page
+								See on the Evidence page
 							</Link>
 						</div>
 					) : null}
@@ -562,7 +562,7 @@ function Entries({
 							rel="noreferrer"
 							target="_blank"
 						>
-							Named in {formatChannel(link.channel)}
+							Matched in {formatChannel(link.channel)}
 						</a>
 					]}
 					at={link.linkedAt}

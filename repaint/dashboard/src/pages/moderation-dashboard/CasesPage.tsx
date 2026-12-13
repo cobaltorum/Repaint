@@ -32,8 +32,7 @@ import {
 	type CaseSearch,
 	type CaseView
 } from "@/lib/ModerationDashboard";
-import { CaseDialog } from "./CaseView";
-import { BanRequestDialog, ReportDialog } from "./RecordViews";
+import { NOTHING_OPEN, OPEN_KEYS, OpenRecordDialogs, openRecord } from "./OpenRecord";
 
 /** The moderation dashboard's route, whose loader holds the sign-in's token for changes. */
 const MODERATION_ROUTE = getRouteApi("/_app/moderation/$guildId");
@@ -61,9 +60,9 @@ export function FlagDialog({
 
 	return (
 		<ActionDialog
-			title="Flag to a flow"
-			description="Opens or joins a case in the flow you choose, which waits for review. Nothing is done to the member until a moderator confirms it."
-			confirmLabel="Flag"
+			title="Flag a member for review"
+			description="Opens a case about them in the flow you choose, or adds to the one they have, and puts it in the Queue. Nothing happens to the member until a moderator confirms the case."
+			confirmLabel="Flag for review"
 			busyLabel="Flagging…"
 			reason={{ label: "Reason", isRequired: false }}
 			onRun={reason => flag({ data: { guildId, csrfToken, flowId, target, reason } })}
@@ -92,20 +91,6 @@ export function FlagDialog({
 		</ActionDialog>
 	);
 }
-
-/**
- * Where an open row of each kind is kept in the page's address.
- */
-export const OPEN_KEYS = { case: "case", report: "report", ban_request: "request" } as const;
-
-/**
- * Nothing open, as the page's address holds it.
- */
-const NOTHING_OPEN: Partial<CaseSearch> = {
-	case: undefined,
-	report: undefined,
-	request: undefined
-};
 
 /** Properties for a page of cases. */
 interface CasesPageProps {
@@ -174,8 +159,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 	/**
 	 * Opens a row in its dialog.
 	 */
-	const open = (item: DashboardQueueItem) =>
-		update({ ...NOTHING_OPEN, [OPEN_KEYS[item.kind]]: item.id }, true);
+	const open = (item: DashboardQueueItem) => update(openRecord(item.kind, item.id), true);
 
 	/**
 	 * Opens the next or previous row on the page, or the first when none is open.
@@ -219,7 +203,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 							className="rounded-[6px]"
 							onClick={() => setFlagging(true)}
 						>
-							Flag
+							Flag a member
 						</Button>
 					) : null}
 					<Button
@@ -233,7 +217,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 							aria-hidden="true"
 							className={cn("size-4", loading && "animate-spin")}
 						/>
-						{loading ? "Loading…" : "Refresh"}
+						Refresh
 					</Button>
 				</div>
 			}
@@ -346,9 +330,10 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 			</div>
 			{isQueue && list ? (
 				<p className="text-[15px] text-muted-foreground">
-					{list.queue.reports.open} of {list.queue.reports.limit} member reports and{" "}
-					{list.queue.banRequests.open} of {list.queue.banRequests.limit} ban
-					requests wait. Each has its own limit, apart from cases.
+					Also waiting: {list.queue.reports.open} member{" "}
+					{list.queue.reports.open === 1 ? "report" : "reports"} and{" "}
+					{list.queue.banRequests.open} ban{" "}
+					{list.queue.banRequests.open === 1 ? "request" : "requests"}.
 				</p>
 			) : null}
 			<Fold>
@@ -415,36 +400,18 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 					</Button>
 				</nav>
 			) : null}
-			{search.case ? (
-				<CaseDialog
-					guildId={guildId}
-					caseId={search.case}
-					onMember={memberId =>
-						void navigate({
-							params: { guildId, view: "cases" },
-							search: { member: memberId }
-						})
-					}
-					onChanged={() => setReloads(count => count + 1)}
-					onClose={() => update({ case: undefined }, true)}
-				/>
-			) : null}
-			{search.report ? (
-				<ReportDialog
-					guildId={guildId}
-					id={search.report}
-					onChanged={() => setReloads(count => count + 1)}
-					onClose={() => update({ report: undefined }, true)}
-				/>
-			) : null}
-			{search.request ? (
-				<BanRequestDialog
-					guildId={guildId}
-					id={search.request}
-					onChanged={() => setReloads(count => count + 1)}
-					onClose={() => update({ request: undefined }, true)}
-				/>
-			) : null}
+			<OpenRecordDialogs
+				guildId={guildId}
+				search={search}
+				onMember={memberId =>
+					void navigate({
+						params: { guildId, view: "cases" },
+						search: { member: memberId }
+					})
+				}
+				onChanged={() => setReloads(count => count + 1)}
+				onClose={() => update(NOTHING_OPEN, true)}
+			/>
 		</Section>
 	);
 }

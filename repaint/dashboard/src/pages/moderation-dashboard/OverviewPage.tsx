@@ -9,6 +9,7 @@ import {
 } from "@repaint/dashboard-contracts";
 import type { ReactNode } from "react";
 import { SettingSection } from "@/components/settings/Layout";
+import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
 	describeAuditDetails,
@@ -23,7 +24,7 @@ import {
 	usePolled
 } from "@/lib/ModerationDashboard";
 import { cn } from "@/lib/Utils";
-import { OPEN_KEYS } from "./CasesPage";
+import { openRecord } from "./OpenRecord";
 import { loadOverview } from "@/server/ModerationDashboard";
 import { Fold } from "./Controls";
 
@@ -92,9 +93,14 @@ function Overview({
 					overview.waiting.map(item => (
 						<Link
 							key={`${item.kind}:${item.id}`}
-							to="/moderation/$guildId/$view"
-							params={{ guildId, view: "queue" }}
-							search={{ [OPEN_KEYS[item.kind]]: item.id }}
+							from="/moderation/$guildId/"
+							to="."
+							search={previous => ({
+								...previous,
+								...openRecord(item.kind, item.id)
+							})}
+							resetScroll={false}
+							aria-haspopup="dialog"
 							className="block rounded-[10px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>div]:transition-colors [&>div]:duration-150 hover:[&>div]:bg-secondary"
 						>
 							<WaitingRow item={item} />
@@ -104,24 +110,15 @@ function Overview({
 					<Empty>Nothing is waiting for review.</Empty>
 				)}
 				{overview.waitingTotal > overview.waiting.length ? (
-					<p className="ml-1 text-[15px] text-muted-foreground">
-						And {overview.waitingTotal - overview.waiting.length} more.
-					</p>
+					<PageLink to="/moderation/$guildId/$view" guildId={guildId} view="queue">
+						See all {overview.waitingTotal} in the Queue
+					</PageLink>
 				) : null}
 			</SettingSection>
 
 			<SettingSection
 				label="Last minute"
-				note={
-					<Link
-						to="/moderation/$guildId/live"
-						params={{ guildId }}
-						search={{}}
-						className="underline decoration-white/25 underline-offset-4 transition-colors hover:text-foreground"
-					>
-						Open Live for the busiest channels and newest signals
-					</Link>
-				}
+				note="What AI Auto Moderation counted over the last minute. Hover a number for what it counts."
 			>
 				{overview.lastMinute ? (
 					<>
@@ -151,6 +148,9 @@ function Overview({
 				) : (
 					<Empty>Nothing is counted while AI Auto Moderation is off.</Empty>
 				)}
+				<PageLink to="/moderation/$guildId/live" guildId={guildId}>
+					See busiest channels and newest signals on Live
+				</PageLink>
 			</SettingSection>
 
 			<SettingSection label="Content scanning">
@@ -183,8 +183,8 @@ function Overview({
 								app.heardAt === null
 									? "Not heard from yet"
 									: app.isQuiet
-										? "Quiet, so new cases say it wasn't checked"
-										: "Heard from lately",
+										? "Nothing sent lately, so new cases are marked as not checked by it"
+										: "Sending signals",
 								`${app.accepted} signals stored today, ${app.refused} refused`,
 								app.isWebhookFailing ? "its notices are failing" : null
 							]}
@@ -193,22 +193,17 @@ function Overview({
 				</SettingSection>
 			) : null}
 
-			<SettingSection label="What Repaint did by itself">
+			<SettingSection label="Recent automatic actions">
 				{overview.automatic.length ? (
 					overview.automatic.map(entry => (
-						<Link
-							key={entry.id}
-							to="/moderation/$guildId/audit"
-							params={{ guildId }}
-							search={{}}
-							className="block rounded-[10px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>div]:transition-colors [&>div]:duration-150 hover:[&>div]:bg-secondary"
-						>
-							<AutomaticRow entry={entry} />
-						</Link>
+						<AutomaticRow key={entry.id} entry={entry} />
 					))
 				) : (
 					<Empty>No automatic actions were recorded lately.</Empty>
 				)}
+				<PageLink to="/moderation/$guildId/audit" guildId={guildId}>
+					See everything in the audit log
+				</PageLink>
 			</SettingSection>
 		</>
 	);
@@ -305,6 +300,30 @@ function Row({
 				</time>
 			)}
 		</div>
+	);
+}
+
+/**
+ * A link under one of the Overview's lists, to the page with all of it.
+ */
+function PageLink({
+	to,
+	guildId,
+	view,
+	children
+}: {
+	readonly to:
+		"/moderation/$guildId/$view" | "/moderation/$guildId/live" | "/moderation/$guildId/audit";
+	readonly guildId: string;
+	readonly view?: string;
+	readonly children: ReactNode;
+}) {
+	return (
+		<Button asChild variant="secondary" className="justify-self-start rounded-[6px]">
+			<Link to={to} params={{ guildId, view: view ?? "" }} search={{}}>
+				{children}
+			</Link>
+		</Button>
 	);
 }
 

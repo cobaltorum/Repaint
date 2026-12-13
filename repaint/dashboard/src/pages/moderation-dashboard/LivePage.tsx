@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { loadLive } from "@/server/ModerationDashboard";
 import { Section, Select, Fold } from "./Controls";
+import { openRecord } from "./OpenRecord";
 
 /**
  * Shows what was counted in the last minute, or why nothing is.
@@ -433,6 +434,10 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					onPick={channel => update({ channel: channel ?? undefined })}
 					picked={search.channel}
 				/>
+				<p className="text-[15px] text-muted-foreground">
+					Hot channels are busier than usual. Show its signals limits Newest signals,
+					below, to that channel.
+				</p>
 			</Section>
 			<Section title="Content scanning">
 				<PipelineStatus pipeline={live.pipeline} />
@@ -470,7 +475,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 							className="rounded-[6px]"
 							onClick={() => update({ channel: undefined })}
 						>
-							Show every channel
+							Show signals from every channel
 						</Button>
 					) : null}
 				</div>
@@ -490,7 +495,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 							key={signal.id}
 							className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
 						>
-							<SignalRow guildId={guildId} signal={signal} />
+							<SignalRow signal={signal} />
 						</div>
 					))}
 				</div>
@@ -634,9 +639,12 @@ function ChannelBoard({
 						<th scope="col">Signals, 15 minutes</th>
 						{isSampled ? (
 							<th scope="col" title="The share of its messages sampling scans">
-								Picked
+								Sampled
 							</th>
 						) : null}
+						<th scope="col">
+							<span className="sr-only">Filter Newest signals</span>
+						</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -645,21 +653,8 @@ function ChannelBoard({
 							key={row.channel.id}
 							className={row.isHot ? "bg-amber-400/[0.06]" : undefined}
 						>
-							<th scope="row">
-								<button
-									type="button"
-									className="font-semibold text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
-									aria-pressed={picked === row.channel.id}
-									onClick={() =>
-										onPick(
-											picked === row.channel.id
-												? null
-												: row.channel.id
-										)
-									}
-								>
-									{formatChannel(row.channel)}
-								</button>
+							<th scope="row" className="!font-semibold !text-foreground">
+								{formatChannel(row.channel)}
 								{row.isHot ? (
 									<span className="ml-2 rounded-[5px] bg-amber-400/15 px-1.5 py-0.5 text-[13px] font-bold text-amber-300">
 										Hot
@@ -677,6 +672,29 @@ function ChannelBoard({
 										: `${row.sampledPercent}%`}
 								</td>
 							) : null}
+							<td className="text-right">
+								<Button
+									size="sm"
+									variant={
+										picked === row.channel.id
+											? "default"
+											: "secondary"
+									}
+									className="rounded-[6px]"
+									aria-pressed={picked === row.channel.id}
+									onClick={() =>
+										onPick(
+											picked === row.channel.id
+												? null
+												: row.channel.id
+										)
+									}
+								>
+									{picked === row.channel.id
+										? "Showing its signals"
+										: "Show its signals"}
+								</Button>
+							</td>
 						</tr>
 					))}
 				</tbody>
@@ -689,13 +707,8 @@ function ChannelBoard({
  * One signal of the feed: its kind, who and where, how sure, and its case.
  */
 export function SignalRow({
-	guildId,
 	signal
 }: {
-	/**
-	 * The server.
-	 */
-	readonly guildId: string;
 	/**
 	 * The signal.
 	 */
@@ -717,11 +730,15 @@ export function SignalRow({
 					<span>
 						<Link
 							className="font-semibold text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
-							to="/moderation/$guildId/$view"
-							params={{ guildId, view: "cases" }}
-							search={{ case: signal.case.id }}
+							to="."
+							search={(previous: Record<string, unknown>) => ({
+								...previous,
+								...openRecord("case", signal.case!.id)
+							})}
+							resetScroll={false}
+							aria-haspopup="dialog"
 						>
-							Open case
+							View case
 						</Link>{" "}
 						({STATUS_NAMES[signal.case.status]})
 					</span>

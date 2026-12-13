@@ -79,9 +79,39 @@ export const SORT_NAMES: Record<DashboardCaseQuery["sort"], string> = {
 export const DAY_MS = 86_400_000;
 
 /**
- * A case list's filters, page, and open case, as the page's address holds them.
+ * Which case, member report, or ban request a page shows in a dialog, as its address holds it.
  */
-export interface CaseSearch {
+export interface OpenRecordSearch {
+	/** The open case. */
+	readonly case?: string;
+
+	/** The open member report. */
+	readonly report?: string;
+
+	/** The open ban request. */
+	readonly request?: string;
+}
+
+/**
+ * Reads which case, member report, or ban request a page has open, keeping only what's valid.
+ *
+ * @param search The address's search parameters.
+ * @returns The open record, if any.
+ */
+export function parseOpenRecordSearch(search: Record<string, unknown>): OpenRecordSearch {
+	const id = (key: string): string | undefined => {
+		const value = search[key];
+
+		return typeof value === "string" && /^\d{1,20}$/.test(value) ? value : undefined;
+	};
+
+	return { case: id("case"), report: id("report"), request: id("request") };
+}
+
+/**
+ * The Queue's and Cases' filters, page, and open record, as the page's address holds them.
+ */
+export interface CaseSearch extends OpenRecordSearch {
 	/** Only this kind, in the Queue. */
 	readonly show?: DashboardQueueKind;
 
@@ -108,15 +138,6 @@ export interface CaseSearch {
 
 	/** The page, from 1. */
 	readonly page?: number;
-
-	/** The open case. */
-	readonly case?: string;
-
-	/** The open member report. */
-	readonly report?: string;
-
-	/** The open ban request. */
-	readonly request?: string;
 }
 
 /**
@@ -145,9 +166,7 @@ export function parseCaseSearch(search: Record<string, unknown>): CaseSearch {
 		to: text("to", /^\d{4}-\d{2}-\d{2}$/),
 		sort: oneOf("sort", DASHBOARD_CASE_SORTS),
 		page: Number.isInteger(page) && page > 1 && page <= 100_000 ? page : undefined,
-		case: text("case", /^\d{1,20}$/),
-		report: text("report", /^\d{1,20}$/),
-		request: text("request", /^\d{1,20}$/)
+		...parseOpenRecordSearch(search)
 	};
 }
 
@@ -267,7 +286,7 @@ export function parseDay(day: string | undefined): number | undefined {
 /**
  * The audit log's filters and page, as the page's address holds them.
  */
-export interface AuditSearch {
+export interface AuditSearch extends OpenRecordSearch {
 	/** Only entries of this kind. */
 	readonly kind?: DashboardAuditKind;
 
@@ -306,9 +325,9 @@ export const ACTOR_FILTER_NAMES: Record<DashboardAuditActorType, string> = {
  * Where an entry's record opens, by its type.
  */
 export const RECORD_LINKS = {
-	case: { view: "cases", key: "case", label: "Open case" },
-	report: { view: "queue", key: "report", label: "Open report" },
-	ban_request: { view: "queue", key: "request", label: "Open ban request" }
+	case: { key: "case", label: "View case" },
+	report: { key: "report", label: "View report" },
+	ban_request: { key: "request", label: "View ban request" }
 } as const;
 
 /**
@@ -332,7 +351,8 @@ export function parseAuditSearch(search: Record<string, unknown>): AuditSearch {
 		member: text("member", /^\d{17,20}$/),
 		from: text("from", /^\d{4}-\d{2}-\d{2}$/),
 		to: text("to", /^\d{4}-\d{2}-\d{2}$/),
-		page: Number.isInteger(page) && page > 1 && page <= 100_000 ? page : undefined
+		page: Number.isInteger(page) && page > 1 && page <= 100_000 ? page : undefined,
+		...parseOpenRecordSearch(search)
 	};
 }
 
@@ -484,7 +504,7 @@ export const RANGE_INFO: Record<
 /**
  * The Live page's choices, as its address holds them.
  */
-export interface LiveSearch {
+export interface LiveSearch extends OpenRecordSearch {
 	/** Only signals from one source. */
 	readonly source?: DashboardCaseSource;
 
@@ -516,7 +536,8 @@ export function parseLiveSearch(search: Record<string, unknown>): LiveSearch {
 		channel: typeof channel === "string" && /^\d{17,20}$/.test(channel) ? channel : undefined,
 		page: Number.isInteger(page) && page > 1 && page <= 1_000 ? page : undefined,
 		range: LIVE_RANGES.find(range => range === search.range),
-		show: LIVE_COUNTERS.find(counter => counter === search.show)
+		show: LIVE_COUNTERS.find(counter => counter === search.show),
+		...parseOpenRecordSearch(search)
 	};
 }
 

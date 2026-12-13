@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useLocation, useSearch } from "@tanstack/react-router";
+import { Link, createFileRoute, useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
 	Activity,
@@ -23,13 +23,15 @@ import type {
 	CaseSearch,
 	EvidenceSearch,
 	LiveSearch,
-	MemberSearch
+	MemberSearch,
+	OpenRecordSearch
 } from "@/lib/ModerationDashboard";
 import { AuditLogPage } from "@/pages/moderation-dashboard/AuditLogPage";
 import { CasesPage } from "@/pages/moderation-dashboard/CasesPage";
 import { EvidencePage } from "@/pages/moderation-dashboard/EvidencePage";
 import { LivePage } from "@/pages/moderation-dashboard/LivePage";
 import { MembersPage } from "@/pages/moderation-dashboard/MembersPage";
+import { NOTHING_OPEN, OpenRecordDialogs } from "@/pages/moderation-dashboard/OpenRecord";
 import { OverviewPage } from "@/pages/moderation-dashboard/OverviewPage";
 import { StatisticsPage } from "@/pages/moderation-dashboard/StatisticsPage";
 import { AgeConfirmationContext } from "@/pages/moderation-dashboard/AgeConfirmation";
@@ -258,9 +260,36 @@ function ModerationPageContent({
 	readonly search: Record<string, unknown>;
 }) {
 	const page = PAGES.find(entry => (entry.slug || "overview") === view) ?? PAGES[0]!;
+	const navigate = useNavigate();
+	// The Queue and Cases show their own, since they list what's opened.
+	const opensInPlace = view === "overview" || view === "live" || view === "audit";
 
 	return (
 		<>
+			{opensInPlace ? (
+				<OpenRecordDialogs
+					guildId={guildId}
+					search={search as OpenRecordSearch}
+					onMember={memberId =>
+						void navigate({
+							to: "/moderation/$guildId/$view",
+							params: { guildId, view: "cases" },
+							search: { member: memberId }
+						})
+					}
+					onClose={() =>
+						void navigate({
+							to: ".",
+							search: (previous: Record<string, unknown>) => ({
+								...previous,
+								...NOTHING_OPEN
+							}),
+							replace: true,
+							resetScroll: false
+						})
+					}
+				/>
+			) : null}
 			<PageHeader icon={page.icon} title={page.title} description={page.description} />
 			{view === "queue" || view === "cases" ? (
 				<CasesPage guildId={guildId} view={view} search={search as CaseSearch} />

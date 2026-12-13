@@ -21,6 +21,7 @@ import {
 	formatTime
 } from "@/lib/ModerationDashboard";
 import { exportAuditLog, loadAuditLog } from "@/server/ModerationDashboard";
+import { NOTHING_OPEN } from "./OpenRecord";
 import { Section, Select, Fold, IdFilter } from "./Controls";
 
 /** Properties for the audit log page. */
@@ -155,7 +156,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 							aria-hidden="true"
 							className={cn("size-4", loading && "animate-spin")}
 						/>
-						{loading ? "Loading…" : "Refresh"}
+						Refresh
 					</Button>
 				</div>
 			}
@@ -258,7 +259,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 						className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
 						style={{ animationDelay: `${Math.min(index, 5) * 20}ms` }}
 					>
-						<AuditRow guildId={guildId} entry={entry} />
+						<AuditRow entry={entry} />
 					</div>
 				))}
 			</div>
@@ -296,13 +297,8 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
  * One entry: what was done, by whom, to whom and where, its reason, and a link to its record.
  */
 export function AuditRow({
-	guildId,
 	entry
 }: {
-	/**
-	 * The server.
-	 */
-	readonly guildId: string;
 	/**
 	 * The entry.
 	 */
@@ -323,9 +319,14 @@ export function AuditRow({
 					<span>
 						<Link
 							className="font-semibold text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
-							to="/moderation/$guildId/$view"
-							params={{ guildId, view: record.view }}
-							search={{ [record.key]: reference.id }}
+							to="."
+							search={(previous: Record<string, unknown>) => ({
+								...previous,
+								...NOTHING_OPEN,
+								[record.key]: reference.id
+							})}
+							resetScroll={false}
+							aria-haspopup="dialog"
 						>
 							{record.label}
 						</Link>
