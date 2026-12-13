@@ -323,8 +323,8 @@ export function transformApplicationRoleConnection(
 	data: APIApplicationRoleConnection
 ): ApplicationRoleConnection {
 	return {
-		platformName: data.platform_name,
-		platformUsername: data.platform_username,
+		platformName: data.platform_name ?? null,
+		platformUsername: data.platform_username ?? null,
 		metadata: { ...data.metadata }
 	};
 }
