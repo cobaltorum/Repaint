@@ -44,6 +44,9 @@ const ERROR_CONFIG_MISS: u16 = 2;
 const ERROR_OVERLOADED: u16 = 3;
 const ERROR_INTERNAL: u16 = 4;
 const DEFAULT_GUILD_QUEUE_CAPACITY: usize = 32;
+// How long an inspection may wait and run, timed from when it arrives here. The bot's own deadline
+// is read on another machine's clock, so comparing it with this one fails whenever they drift apart.
+const INSPECTION_BUDGET_MS: f64 = 1_000.0;
 
 // Per-worker backpressure and protocol allocation bounds.
 const DEFAULT_QUEUE_CAPACITY: usize = 1_024;
@@ -527,7 +530,7 @@ fn decode_job(
             Ok(Job::Inspect {
                 guild_id,
                 revision,
-                deadline,
+                deadline: unix_time_millis() + INSPECTION_BUDGET_MS,
                 message,
                 request_id,
                 responses,
