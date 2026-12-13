@@ -13,6 +13,7 @@ import {
 	GuildResponseKey,
 	ResponseRenderVariables,
 	createExecutorMemberVariables,
+	createEvidenceListVariables,
 	createInfractionVariables,
 	createTargetMemberVariables
 } from "@repaint/responses";
@@ -793,18 +794,21 @@ export async function executeQuickMute(
 		title: "Quick mute purge"
 	});
 
-	if (transcriptUrl && settings.purge_evidence)
-		await EvidenceManager.store({
-			infraction,
-			authorId: executor.id,
-			items: [{ kind: EvidenceKind.Link, content: transcriptUrl }]
-		}).catch(error => {
-			captureError(error, "Add a quick mute's purge to its evidence.", {
-				component: "quick-actions",
-				guildId: target.guildId,
-				infractionId: infraction.id
-			});
-		});
+	const evidence =
+		transcriptUrl && settings.purge_evidence
+			? await EvidenceManager.store({
+					infraction,
+					authorId: executor.id,
+					items: [{ kind: EvidenceKind.Link, content: transcriptUrl }]
+				}).catch(error => {
+					captureError(error, "Add a quick mute's purge to its evidence.", {
+						component: "quick-actions",
+						guildId: target.guildId,
+						infractionId: infraction.id
+					});
+					return [];
+				})
+			: [];
 
 	const completeVariables = {
 		...variables,
@@ -821,13 +825,23 @@ export async function executeQuickMute(
 		sendQuickActionLog(config, "logging.quick_mute_done", completeVariables)
 	]);
 
-	InfractionActions.runInBackground(target.guildId, target.id, () =>
-		InfractionActions.sendNotification("mute.user_notify", config, infraction, {
+	// Logged like any other mute, so it shows with the server's infractions.
+	InfractionActions.runInBackground(target.guildId, target.id, async () => {
+		const infractionVariables = {
 			...createExecutorMemberVariables(executor),
 			...createTargetMemberVariables(target),
-			...createInfractionVariables(infraction)
-		})
-	);
+			...createInfractionVariables(infraction),
+			...createEvidenceListVariables("infraction_evidence", evidence)
+		};
+
+		await InfractionActions.sendNotification(
+			"mute.user_notify",
+			config,
+			infraction,
+			infractionVariables
+		);
+		await InfractionActions.logInfraction("logging.mute_done", config, infractionVariables);
+	});
 
 	void InfractionActions.runCustomActions({ infraction, target, executor, config });
 	void AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
