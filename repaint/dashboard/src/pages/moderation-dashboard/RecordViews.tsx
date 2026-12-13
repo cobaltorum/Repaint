@@ -13,7 +13,7 @@ import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatChannel, formatPerson, formatTime } from "@/lib/ModerationDashboard";
 import { loadBanRequest, loadReport } from "@/server/ModerationDashboard";
-import { Modal, Fold } from "./Controls";
+import { BusyLabel, Modal, Fold } from "./Controls";
 import { DialogLoading } from "./CaseView";
 import { BanRequestReview, ReportReview, useReportText } from "./RecordReview";
 
@@ -229,16 +229,19 @@ function ReportDetails({
 		<div className="grid gap-6">
 			<ReviewLink url={detail.reviewUrl} label="View report in Discord" />
 			<ReportReview guildId={guildId} detail={detail} onChanged={onChanged} />
-			{isWaiting && !shown ? (
+			{isWaiting ? (
 				<p>
+					{/* Stays in place once the text shows, so nothing below jumps. */}
 					<Button
 						variant="secondary"
 						className="rounded-[6px]"
 						disabled={text.state.status === "loading"}
 						aria-busy={text.state.status === "loading"}
-						onClick={text.show}
+						onClick={shown ? text.hide : text.show}
 					>
-						{text.state.status === "loading" ? "Loading…" : "Show reported text"}
+						<BusyLabel isBusy={text.state.status === "loading"}>
+							{shown ? "Hide reported text" : "Show reported text"}
+						</BusyLabel>
 					</Button>
 				</p>
 			) : null}

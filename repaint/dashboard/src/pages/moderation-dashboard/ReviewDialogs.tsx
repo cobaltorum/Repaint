@@ -7,7 +7,16 @@ import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 
-import { Field, INPUT, Modal, ModalCancel, ModalFooter, Select, TEXTAREA } from "./Controls";
+import {
+	BusyLabel,
+	Field,
+	INPUT,
+	Modal,
+	ModalCancel,
+	ModalFooter,
+	Select,
+	TEXTAREA
+} from "./Controls";
 
 /**
  * Runs a change, turning a failure into a reply.
@@ -37,7 +46,6 @@ export function ActionDialog({
 	description,
 	children,
 	confirmLabel,
-	busyLabel,
 	reason,
 	onRun,
 	onDone,
@@ -49,8 +57,8 @@ export function ActionDialog({
 	readonly description?: string;
 	/** Anything else to show, such as what runs. */
 	readonly children?: ReactNode;
+	/** The button's label, kept while it works so the footer doesn't shift. */
 	readonly confirmLabel: string;
-	readonly busyLabel: string;
 	/** A reason to ask for, if any. */
 	readonly reason?: { readonly label: string; readonly isRequired: boolean };
 	/** Does the thing, with the reason given. */
@@ -88,7 +96,7 @@ export function ActionDialog({
 						void attempt(() => onRun(text.trim() || null)).then(onDone);
 					}}
 				>
-					{isSending ? busyLabel : confirmLabel}
+					<BusyLabel isBusy={isSending}>{confirmLabel}</BusyLabel>
 				</Button>
 			</ModalFooter>
 		</Modal>
@@ -195,7 +203,7 @@ export function PunishDialog({
 					aria-busy={isSending}
 					onClick={() => void submit()}
 				>
-					{isSending ? "Punishing…" : (choice?.action ?? "Punish")}
+					<BusyLabel isBusy={isSending}>{choice?.action ?? "Punish"}</BusyLabel>
 				</Button>
 			</ModalFooter>
 		</Modal>

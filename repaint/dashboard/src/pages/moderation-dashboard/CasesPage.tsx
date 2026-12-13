@@ -63,7 +63,6 @@ export function FlagDialog({
 			title="Flag a member for review"
 			description="Opens a case about them in the flow you choose, or adds to the one they have, and puts it in the Queue. Nothing happens to the member until a moderator confirms the case."
 			confirmLabel="Flag for review"
-			busyLabel="Flagging…"
 			reason={{ label: "Reason", isRequired: false }}
 			onRun={reason => flag({ data: { guildId, csrfToken, flowId, target, reason } })}
 			onDone={onDone}

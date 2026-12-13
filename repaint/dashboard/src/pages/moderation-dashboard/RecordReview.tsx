@@ -190,7 +190,6 @@ export function ReportReview({
 							: "Disregarding closes the report without action."
 					}
 					confirmLabel={dialog === "resolve" ? "Resolve" : "Disregard"}
-					busyLabel="Saving…"
 					onRun={() => review({ data: { ...change, action: dialog } })}
 					onDone={finish}
 					onClose={() => setDialog(null)}
@@ -205,7 +204,6 @@ export function ReportReview({
 					}
 					description="Repaint deletes it where you and Repaint can manage messages. The report stays waiting."
 					confirmLabel="Delete message"
-					busyLabel="Deleting…"
 					onRun={() => remove({ data: { ...change, which: dialog } })}
 					onDone={finish}
 					onClose={() => setDialog(null)}
@@ -298,7 +296,6 @@ export function BanRequestReview({
 					title={`Ban ${member}?`}
 					description="Accepting bans them as requested, through the ban request's own checks."
 					confirmLabel="Accept and ban"
-					busyLabel="Banning…"
 					onRun={run("accept")}
 					onDone={finish}
 					onClose={() => setDialog(null)}
@@ -309,7 +306,6 @@ export function BanRequestReview({
 					title="Deny this ban request?"
 					description="Denying closes it without a ban, and lifts a timeout Repaint gave while it waited."
 					confirmLabel="Deny"
-					busyLabel="Saving…"
 					reason={{ label: "Why it's denied", isRequired: false }}
 					onRun={run("deny")}
 					onDone={finish}
@@ -321,7 +317,6 @@ export function BanRequestReview({
 					title="Disregard this ban request?"
 					description="Disregarding closes it without a ban, and lifts a timeout Repaint gave while it waited."
 					confirmLabel="Disregard"
-					busyLabel="Saving…"
 					onRun={run("disregard")}
 					onDone={finish}
 					onClose={() => setDialog(null)}
@@ -345,6 +340,7 @@ export function useReportText(
 ): {
 	readonly state: ReportTextState;
 	readonly show: () => void;
+	readonly hide: () => void;
 	readonly dialog: ReactElement | null;
 } {
 	const { csrfToken } = MODERATION_ROUTE.useLoaderData();
@@ -394,5 +390,5 @@ export function useReportText(
 			/>
 		) : null;
 
-	return { state, show: () => void show(), dialog };
+	return { state, show: () => void show(), hide: () => setState({ status: "hidden" }), dialog };
 }

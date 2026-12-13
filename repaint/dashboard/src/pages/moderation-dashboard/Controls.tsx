@@ -1,3 +1,4 @@
+import { LoaderCircle } from "lucide-react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
@@ -348,6 +349,27 @@ export function Pager({
 				Next
 			</Button>
 		</nav>
+	);
+}
+
+/**
+ * A button's label that turns into a spinner while it works, keeping its width so nothing beside
+ * it moves.
+ */
+export function BusyLabel({
+	isBusy,
+	children
+}: {
+	readonly isBusy: boolean;
+	readonly children: ReactNode;
+}) {
+	return (
+		<span className="relative inline-flex items-center justify-center">
+			<span className={isBusy ? "invisible" : undefined}>{children}</span>
+			{isBusy ? (
+				<LoaderCircle aria-hidden="true" className="absolute size-4 animate-spin" />
+			) : null}
+		</span>
 	);
 }
 

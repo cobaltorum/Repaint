@@ -5,7 +5,7 @@ import { createContext, useContext, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { confirmAge } from "@/server/ModerationDashboard";
 
-import { Modal, ModalCancel, ModalFooter } from "./Controls";
+import { BusyLabel, Modal, ModalCancel, ModalFooter } from "./Controls";
 
 /**
  * The signed-in viewer's age confirmation, shared by the moderation dashboard's pages.
@@ -94,7 +94,7 @@ export function AgeConfirmationDialog({
 					aria-busy={isSaving}
 					onClick={() => void submit()}
 				>
-					{isSaving ? "Saving…" : AGE_CONFIRMATION_WORDING.confirm}
+					<BusyLabel isBusy={isSaving}>{AGE_CONFIRMATION_WORDING.confirm}</BusyLabel>
 				</Button>
 			</ModalFooter>
 		</Modal>
