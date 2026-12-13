@@ -57,7 +57,6 @@ export default class Nickname extends Command {
 	public constructor() {
 		super({
 			name: "nickname",
-			category: "Moderation",
 			defaultAliases: ["nick"],
 			examples: ["set @member New Name", "censor @member", "clear @member"],
 			description: "Set, censor, or clear a member's nickname."

@@ -79,7 +79,6 @@ export default class Lockdown extends Command {
 	public constructor() {
 		super({
 			name: "lockdown",
-			category: "Moderation",
 			examples: ["start Raid in progress", "start 2h Raid in progress", "end --silent"],
 			description: "Lock or unlock every channel configured for lockdown at once.",
 			flags: [

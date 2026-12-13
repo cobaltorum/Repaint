@@ -228,7 +228,6 @@ export default class Lock extends Command {
 	public constructor() {
 		super({
 			name: "lock",
-			category: "Moderation",
 			examples: ["", "#general Raid in progress", "#general 30m Raid in progress"],
 			description: "Lock a channel so the configured roles can't send messages in it."
 		});

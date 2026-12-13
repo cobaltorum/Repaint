@@ -72,7 +72,6 @@ export default class Unlock extends Command {
 	public constructor() {
 		super({
 			name: "unlock",
-			category: "Moderation",
 			examples: ["", "#general Raid is over"],
 			description: "Unlock a channel, restoring the permissions its lock removed."
 		});

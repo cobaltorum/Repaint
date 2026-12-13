@@ -165,7 +165,6 @@ export default class SearchMessages extends Command {
 	public constructor() {
 		super({
 			name: "search-messages",
-			category: "Moderation",
 			defaultAliases: ["search", "find-messages"],
 			examples: [
 				"50 @member",
