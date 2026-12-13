@@ -105,6 +105,35 @@ export const PAGE_GROUPS: readonly {
 ];
 
 /**
+ * The sections inside each page that the settings search finds, by the page's address, with
+ * each section's address under it and its title as the page shows it.
+ */
+export const PAGE_SECTIONS: Readonly<
+	Record<string, readonly { readonly path: string; readonly title: string }[]>
+> = {
+	commands: [
+		{ path: "built-in", title: "Built-in commands" },
+		{ path: "custom", title: "Custom commands" }
+	],
+	automod: [
+		{ path: "native", title: "Discord Native Auto Moderation" },
+		{ path: "advanced", title: "Advanced Auto Moderation" },
+		{ path: "ai", title: "AI Auto Moderation" },
+		{ path: "plugins", title: "Plugins" },
+		{ path: "join-protection", title: "Join Protection" },
+		{ path: "slowmode", title: "Adaptive Slowmode" },
+		{ path: "dictionaries", title: "Dictionaries" }
+	],
+	moderation: [
+		{ path: "punishments", title: "Punishments" },
+		{ path: "reports", title: "Message reports" },
+		{ path: "bans", title: "Ban requests" },
+		{ path: "quick", title: "Quick actions" },
+		{ path: "lockdown", title: "Lockdown" }
+	]
+};
+
+/**
  * Finds a page by its address.
  *
  * @param slug The page's address.

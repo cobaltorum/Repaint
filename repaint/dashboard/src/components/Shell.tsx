@@ -12,7 +12,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { House, RefreshCw, Check, ChevronDown, LogOut, Menu, Search } from "lucide-react";
 import { toast } from "sonner";
 import { flushSync } from "react-dom";
-import { PAGE_GROUPS, findPage } from "@/lib/Pages";
+import { PAGE_GROUPS, PAGE_SECTIONS, findPage } from "@/lib/Pages";
 import { cn } from "@/lib/Utils";
 import { refreshSnapshot } from "@/server/Settings";
 import { PageHeader } from "@/components/settings/Layout";
@@ -712,6 +712,32 @@ function SearchCommand({
 										{page.title}
 									</CommandItem>
 								))}
+								{group.pages.flatMap(page =>
+									(PAGE_SECTIONS[page.slug] ?? []).map(section => (
+										<CommandItem
+											key={`${page.slug}/${section.path}`}
+											value={`${section.title} ${page.title}`}
+											onSelect={() => {
+												setOpen(false);
+												void navigate({
+													to: "/$guildId/$page/$",
+													params: {
+														guildId: current.id,
+														page: page.slug,
+														_splat: section.path
+													},
+													resetScroll: false
+												});
+											}}
+										>
+											<page.icon />
+											{section.title}
+											<span className="ml-auto text-[13px] text-muted-foreground">
+												{page.title}
+											</span>
+										</CommandItem>
+									))
+								)}
 							</CommandGroup>
 						))
 					) : (
