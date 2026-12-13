@@ -667,12 +667,12 @@ function compileResponseRoot(
 	variableIndexes: VariableIndexResolver
 ): CompiledResponseRoot {
 	return {
-		allowedMentions:
-			template.allowed_mentions === undefined
-				? undefined
-				: compileValue(template.allowed_mentions, variableIndexes, [
-						"allowed_mentions"
-					]),
+		// Left out, Discord would ping everything mentioned, so a message pings nobody until it says.
+		allowedMentions: compileValue(
+			template.allowed_mentions ?? { parse: [] },
+			variableIndexes,
+			["allowed_mentions"]
+		),
 		components:
 			template.components === undefined
 				? undefined

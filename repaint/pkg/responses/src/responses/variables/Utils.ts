@@ -44,15 +44,15 @@ export function prefixVariableDefinitions<
 }
 
 /**
- * Keeps `@everyone` and `@here` in text a person wrote from pinging, by putting an invisible
- * character after the `@`. Other mentions are left alone, since a message's allowed mentions decide
- * who they ping.
+ * Keeps `@everyone`, `@here` and role mentions in text a person wrote from pinging, by putting an
+ * invisible character after the `@`. Messages that ping their notify roles allow role pings, so a
+ * role mention left whole would ping too. User mentions are left alone.
  *
  * @param text Text a person wrote.
- * @returns The text, unable to ping everyone.
+ * @returns The text, unable to ping everyone or a role.
  */
 export function breakMassMentions(text: string): string {
-	return text.replace(/@(?=everyone|here)/g, "@​");
+	return text.replace(/@(?=everyone|here|&\d)/g, "@​");
 }
 
 /**
