@@ -471,12 +471,10 @@ export function startIntervalJob({
 		timer.unref();
 	};
 
+	// Only failures are logged: a job that runs every second would flood the logs otherwise.
 	const run = async (): Promise<void> => {
-		log.info({ component: monitorSlug, interval }, "Running interval job.");
-
 		try {
 			await onTick();
-			log.info({ component: monitorSlug }, "Successfully ran interval job.");
 		} catch (error) {
 			captureError(error, "An interval job failed.", {
 				component: monitorSlug,
