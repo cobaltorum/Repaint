@@ -125,7 +125,7 @@ export const InspectInfractionResponseDefinitions = defineResponses({
 									$each: "infraction_evidence",
 									$as: "evidence",
 									$template:
-										"${evidence.position}. ${evidence.content|truncate:300}\n-# `${evidence.id}` by ${evidence.author_mention} <t:${evidence.created_timestamp}:R>",
+										"${evidence.position}. ${evidence.content|truncate:300} (ID: `#${evidence.id}`)",
 									$separator: "\n"
 								}
 							}
