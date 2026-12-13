@@ -194,8 +194,11 @@ export type DeletionOutcome =
 	| {
 			readonly status: "done";
 
-			/** Messages now gone, whoever deleted them. */
+			/** Messages Repaint deleted. */
 			readonly deleted: number;
+
+			/** Messages someone else had already deleted. */
+			readonly gone: number;
 
 			/** Messages in channels where the member or Repaint may not delete. */
 			readonly notAllowed: number;
@@ -304,6 +307,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 
 		const { discord } = this._dependencies;
 		const deletedIds: string[] = [];
+		let gone = 0;
 		let notAllowed = 0;
 		let failed = 0;
 
@@ -322,8 +326,10 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 
 				const status = statusOf(error);
 
-				if (status === 404) deletedIds.push(messageId);
-				else if (status === 403) notAllowed++;
+				if (status === 404) {
+					gone++;
+					deletedIds.push(messageId);
+				} else if (status === 403) notAllowed++;
 				else {
 					failed++;
 					this._dependencies.onError(error, guildId);
@@ -357,7 +363,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 		});
 		await this._settle(guildId, caseId);
 
-		return { status: "done", deleted: deletedIds.length, notAllowed, failed };
+		return { status: "done", deleted: deletedIds.length - gone, gone, notAllowed, failed };
 	}
 
 	/**
@@ -608,8 +614,11 @@ export function describeVerdict(outcome: VerdictOutcome, verdict: ReviewVerdict)
 export function describeDeletion(outcome: DeletionOutcome): Reply {
 	if (outcome.status === "refused") return describeRefusal(outcome.reason);
 
-	const { deleted, notAllowed, failed } = outcome;
-	const lines = [`${count(deleted)} deleted or already gone.`];
+	const { deleted, gone, notAllowed, failed } = outcome;
+	const lines: string[] = [];
+
+	if (deleted) lines.push(`Deleted ${count(deleted)}.`);
+	if (gone) lines.push(`${count(gone)} had already been deleted.`);
 
 	if (notAllowed)
 		lines.push(
