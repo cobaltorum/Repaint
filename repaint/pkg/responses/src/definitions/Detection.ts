@@ -1,4 +1,4 @@
-import { ButtonStyle, ComponentType } from "@discordjs/core";
+import { ButtonStyle, ComponentType, MessageFlags } from "@discordjs/core";
 
 import { defineResponses } from "../responses/Define.js";
 import { CARD_FLAGS, actionButton, card, divider, row, text } from "./Cards.js";
@@ -328,6 +328,30 @@ export const DetectionResponseDefinitions = defineResponses({
 					],
 					0x9b59b6
 				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"detection.close_offer": {
+		label: "Case Close Offer",
+		type: "normal",
+		variables: { detection_case_id: AlertVariableDefinitions.detection_case_id },
+		default: {
+			flags: CARD_FLAGS | MessageFlags.Ephemeral,
+			components: [
+				text(
+					"Confirm the case too, or keep it open?\n-# Confirming also runs anything its flow is still waiting to do."
+				),
+				row([
+					actionButton(
+						ButtonStyle.Success,
+						"Confirm case",
+						"case.confirm",
+						"${detection_case_id}"
+					),
+					actionButton(ButtonStyle.Secondary, "Keep open", "message.dismiss", "")
+				])
 			],
 			allowed_mentions: { parse: [] }
 		}

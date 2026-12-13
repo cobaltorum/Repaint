@@ -76,6 +76,14 @@ const Handlers: Readonly<Record<string, ActionHandler>> = {
 			kind: "punish",
 			action: "Ban"
 		}),
+	"message.dismiss": async interaction => {
+		await client.deferInteractionUpdate(interaction);
+		// Only a message only the clicker sees can go; anything else stays as it was.
+		if (interaction.message.flags.has(MessageFlags.Ephemeral))
+			await client.deleteInteractionReply(interaction.applicationId, interaction.token);
+
+		return null;
+	},
 	"user.info": async (interaction, config, target) => {
 		await client.deferInteractionReply(interaction, {
 			flags: MessageFlags.Ephemeral

@@ -278,6 +278,30 @@ const ReviewVariables = {
 
 /** Configurable responses used by message-report submission, management, and review. */
 export const MessageReportResponseDefinitions = defineResponses({
+	"message_report.close_offer": {
+		label: "Message Report Close Offer",
+		type: "normal",
+		variables: {
+			message_report_id: MessageReportVariableDefinitions.message_report_id
+		},
+		default: {
+			flags: CARD_FLAGS | MessageFlags.Ephemeral,
+			components: [
+				text("Resolve the report too, or keep it open?"),
+				row([
+					actionButton(
+						ButtonStyle.Success,
+						"Resolve report",
+						"report.resolve",
+						"${message_report_id}"
+					),
+					actionButton(ButtonStyle.Secondary, "Keep open", "message.dismiss", "")
+				])
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
 	"message_report.not_configured": {
 		label: "Message Report Not Configured",
 		type: "error",

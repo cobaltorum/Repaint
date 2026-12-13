@@ -232,3 +232,40 @@ export function ActionList({
 		</section>
 	);
 }
+
+/**
+ * Offers to close a report or case after a punishment, so it's one click away, without closing it
+ * on its own: a moderator may want to keep watching.
+ */
+export function CloseOffer({
+	question,
+	closeLabel,
+	onClose,
+	onKeep
+}: {
+	/** What closing does, asked as a question. */
+	readonly question: string;
+	/** The close button's label. */
+	readonly closeLabel: string;
+	/** Closes it, through its usual confirmation. */
+	readonly onClose: () => void;
+	/** Dismisses the offer. */
+	readonly onKeep: () => void;
+}) {
+	return (
+		<div
+			role="status"
+			className="flex flex-wrap items-center gap-3 rounded-[10px] bg-card px-5 py-3.5"
+		>
+			<p className="flex-1 text-[15.5px]">{question}</p>
+			<div className="flex gap-2">
+				<Button className="rounded-[6px]" onClick={onClose}>
+					{closeLabel}
+				</Button>
+				<Button variant="secondary" className="rounded-[6px]" onClick={onKeep}>
+					Keep open
+				</Button>
+			</div>
+		</div>
+	);
+}

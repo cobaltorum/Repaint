@@ -184,6 +184,15 @@ export const RESPONSE_ACTIONS = [
 		group: "AI Auto Moderation"
 	},
 	{
+		id: "message.dismiss",
+		label: "Dismiss",
+		description:
+			"Removes the message it's on. Only works on a message only the clicker can see, such as a reply to them.",
+		target: null,
+		placements: ["button"],
+		group: "Messages"
+	},
+	{
 		id: "user.info",
 		label: "User info",
 		description: "Shows details about a user. Without a user, shows whoever clicked.",

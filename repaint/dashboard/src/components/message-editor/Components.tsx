@@ -1513,7 +1513,8 @@ function ActionSettings({
 					options={[
 						{ value: "", label: "Nothing built in" },
 						...RESPONSE_ACTIONS.filter(entry =>
-							entry.placements.includes(placement)
+							// Widened, since some actions can only be buttons.
+							(entry.placements as readonly string[]).includes(placement)
 						).map(entry => ({
 							value: entry.id,
 							label: `${entry.group}: ${entry.label}`

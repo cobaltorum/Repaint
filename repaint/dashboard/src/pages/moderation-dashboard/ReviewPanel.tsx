@@ -11,7 +11,7 @@ import {
 	reviewCase
 } from "@/server/ModerationDashboard";
 import { Select, Fold } from "./Controls";
-import { ActionDialog, ActionList, PunishDialog } from "./ReviewDialogs";
+import { ActionDialog, ActionList, CloseOffer, PunishDialog } from "./ReviewDialogs";
 
 /**
  * Which of the panel's dialogs is open.
@@ -50,6 +50,8 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 	const [reply, setReply] = useState<DashboardReviewReply | null>(null);
 	const [dialog, setDialog] = useState<OpenDialog>(null);
 	const [reads, setReads] = useState(0);
+	// After a punishment, whether to offer confirming the case too.
+	const [isOffering, setOffering] = useState(false);
 	const ready = plan?.status === "ready" ? plan : null;
 	const change = { guildId, caseId, csrfToken };
 
@@ -89,6 +91,7 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 	 */
 	const finish = (result: DashboardReviewReply) => {
 		setDialog(null);
+		setOffering(false);
 		setReply(result);
 		setReads(count => count + 1);
 		onChanged();
@@ -183,6 +186,16 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 				<p className="text-[15px] text-muted-foreground">{confirm.note}</p>
 			) : null}
 			<Fold>{outcome}</Fold>
+			<Fold>
+				{isOffering && !isDiscordOnly ? (
+					<CloseOffer
+						question="Confirm the case too, or keep it open?"
+						closeLabel="Confirm case"
+						onClose={() => setDialog("confirm")}
+						onKeep={() => setOffering(false)}
+					/>
+				) : null}
+			</Fold>
 			{dialog === "confirm" ? (
 				<ActionDialog
 					title="Confirm this case?"
@@ -267,9 +280,12 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 			{dialog === "punish" ? (
 				<PunishDialog
 					choices={ready.punishments}
-					description="The punishment's own checks apply, as they would for its command. The case stays open for review."
+					description="The punishment's own checks apply, as they would for its command. You can confirm the case afterwards."
 					onPunish={data => punish({ data: { ...change, ...data } })}
-					onDone={finish}
+					onDone={result => {
+						finish(result);
+						setOffering(result.done);
+					}}
 					onClose={() => setDialog(null)}
 				/>
 			) : null}

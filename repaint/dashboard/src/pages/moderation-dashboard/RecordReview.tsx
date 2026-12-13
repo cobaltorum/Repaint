@@ -17,7 +17,8 @@ import {
 	reviewReport
 } from "@/server/ModerationDashboard";
 import { AgeConfirmationDialog, useAgeConfirmation } from "./AgeConfirmation";
-import { ActionDialog, PunishDialog } from "./ReviewDialogs";
+import { Fold } from "./Controls";
+import { ActionDialog, CloseOffer, PunishDialog } from "./ReviewDialogs";
 
 /**
  * The moderation dashboard's route, which holds the session's token for changes.
@@ -100,6 +101,8 @@ export function ReportReview({
 	const punish = useServerFn(punishReportedMember);
 	const [dialog, setDialog] = useState<ReportDialogKind>(null);
 	const [reply, setReply] = useState<DashboardReviewReply | null>(null);
+	// After a punishment, whether to offer resolving the report too.
+	const [isOffering, setOffering] = useState(false);
 	const change = { guildId, csrfToken, reportId: detail.id };
 	const original = detail.messages.find(message => message.which === "original");
 	const reference = detail.messages.find(message => message.which === "reference");
@@ -114,6 +117,7 @@ export function ReportReview({
 
 	const finish = (result: DashboardReviewReply) => {
 		setDialog(null);
+		setOffering(false);
 		setReply(result);
 		onChanged();
 	};
@@ -163,6 +167,16 @@ export function ReportReview({
 				) : null}
 			</div>
 			<ReplyLine reply={reply} />
+			<Fold>
+				{isOffering ? (
+					<CloseOffer
+						question="Resolve the report too, or keep it open?"
+						closeLabel="Resolve report"
+						onClose={() => setDialog("resolve")}
+						onKeep={() => setOffering(false)}
+					/>
+				) : null}
+			</Fold>
 			{dialog === "resolve" || dialog === "disregard" ? (
 				<ActionDialog
 					title={
@@ -200,9 +214,12 @@ export function ReportReview({
 			{dialog === "punish" ? (
 				<PunishDialog
 					choices={detail.punishments}
-					description="The punishment's own checks apply, as they would for its command. The report stays waiting."
+					description="The punishment's own checks apply, as they would for its command. You can resolve the report afterwards."
 					onPunish={data => punish({ data: { ...change, ...data } })}
-					onDone={finish}
+					onDone={result => {
+						finish(result);
+						setOffering(result.done);
+					}}
 					onClose={() => setDialog(null)}
 				/>
 			) : null}

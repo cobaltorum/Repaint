@@ -1,12 +1,9 @@
-import {
-	ResponseRenderResult,
-	createRequesterUserVariables,
-	withControlRows
-} from "@repaint/responses";
+import { ResponseRenderResult, createRequesterUserVariables } from "@repaint/responses";
 import { ModalSubmitInteraction } from "@repaint/discord-core";
-import { ButtonStyle, ComponentType, MessageFlags } from "@discordjs/core";
+import { MessageFlags } from "@discordjs/core";
 import { InfractionAction } from "@repaint/database";
 import { ReportPunishment } from "@lib/reports/Reports.js";
+import { offerToClose } from "@lib/CloseOffer.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Component } from "@handlers/Components.js";
 import { MessageReportManager } from "@lib/reports/MessageReports.js";
@@ -24,7 +21,7 @@ export default class MessageReportPunishmentModal extends Component {
 	public async execute(
 		interaction: ModalSubmitInteraction<"guild">,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> {
+	): Promise<ResponseRenderResult | null> {
 		if (!MessageReportManager.isConfigured(config))
 			return config.render(
 				"message_report.not_configured",
@@ -55,36 +52,10 @@ export default class MessageReportPunishmentModal extends Component {
 			surface: "discord"
 		});
 
-		return addResolvePrompt(response, reportId);
+		return offerToClose(
+			interaction,
+			response,
+			config.render("message_report.close_offer", { message_report_id: reportId })
+		);
 	}
-}
-
-/**
- * Adds a built-in resolution prompt after a successful punishment.
- *
- * @param response The rendered punishment response.
- * @param reportId The pending report to resolve.
- * @returns The response with the resolution prompt attached.
- */
-function addResolvePrompt(response: ResponseRenderResult, reportId: string): ResponseRenderResult {
-	if (response.type === "error" || response.status === "invalid") return response;
-
-	return {
-		status: "ready",
-		type: "normal",
-		// Appended, since replacing the components would erase a card response.
-		body: withControlRows(response.status === "ready" ? response.body : {}, [
-			{
-				type: ComponentType.ActionRow,
-				components: [
-					{
-						type: ComponentType.Button,
-						style: ButtonStyle.Success,
-						custom_id: `message-report-resolve:${reportId}`,
-						label: "Resolve Report"
-					}
-				]
-			}
-		])
-	};
 }

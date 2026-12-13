@@ -7,6 +7,7 @@ import {
 	punishCaseMember,
 	renderDetectionReply
 } from "@lib/detection/managers/Dashboard.js";
+import { offerToClose } from "@lib/CloseOffer.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Component } from "@handlers/Components.js";
 
@@ -29,12 +30,13 @@ export default class DetectionPunishmentModal extends Component {
 	 *
 	 * @param interaction The form's submission.
 	 * @param config The configuration for the interaction's guild.
-	 * @returns The punishment's own reply, or why it wasn't given.
+	 * @returns The punishment's own reply, or why it wasn't given, or null once it and the offer to
+	 * confirm the case are sent.
 	 */
 	public async execute(
 		interaction: ModalSubmitInteraction<"guild">,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> {
+	): Promise<ResponseRenderResult | null> {
 		const [, actionValue = "", caseId = ""] = interaction.customId.split(":");
 		const action = PUNISHMENTS.find(punishment => punishment === actionValue);
 
@@ -60,8 +62,12 @@ export default class DetectionPunishmentModal extends Component {
 			surface: "alert"
 		});
 
-		return outcome.status === "refused"
-			? renderDetectionReply(config, outcome.reply)
-			: outcome.response;
+		if (outcome.status === "refused") return renderDetectionReply(config, outcome.reply);
+
+		return offerToClose(
+			interaction,
+			outcome.response,
+			config.render("detection.close_offer", { detection_case_id: caseId })
+		);
 	}
 }
