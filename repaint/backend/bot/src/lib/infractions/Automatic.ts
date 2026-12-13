@@ -49,7 +49,7 @@ export const ThresholdBasisSchema = z.object({
 	since: z.iso.datetime(),
 
 	/** The infractions it counted. */
-	counted: z.array(z.string()).min(1)
+	counted: z.array(z.number().int().positive()).min(1)
 });
 
 /**
@@ -72,7 +72,7 @@ export function describeBasis(
 		readonly time_window?: number;
 	},
 	action: InfractionAction,
-	counted: readonly { readonly id: string; readonly created_at: Date }[]
+	counted: readonly { readonly id: number; readonly created_at: Date }[]
 ): ThresholdBasis {
 	return {
 		action,
@@ -131,7 +131,7 @@ interface ReachedThreshold {
 	readonly threshold: InfractionThreshold;
 
 	/** The infractions it counted, newest first. */
-	readonly counted: readonly { readonly id: string; readonly created_at: Date }[];
+	readonly counted: readonly { readonly id: number; readonly created_at: Date }[];
 }
 
 export class AutomaticInfractions {
@@ -211,7 +211,7 @@ export class AutomaticInfractions {
 				deleteMessageSeconds
 			});
 		} catch (error) {
-			await InfractionManager.deleteInfraction(infraction.id);
+			await InfractionManager.deleteInfraction(infraction);
 			throw error;
 		}
 

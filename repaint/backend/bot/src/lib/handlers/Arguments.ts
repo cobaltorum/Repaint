@@ -1,5 +1,6 @@
 import { Snowflake } from "@discordjs/core";
 import { GuildChannel, GuildMessage, Member, User } from "@repaint/discord-core";
+import { parseRecordId } from "@repaint/database";
 import {
 	ChannelMentionRegex,
 	SnowflakeRegex,
@@ -218,6 +219,24 @@ export class Args {
 			.singleParse(parameter => {
 				const value = Number(parameter);
 				return Number.isFinite(value) ? Result.ok(value) : Result.err(parameter);
+			})
+			.unwrapOr(null);
+	}
+
+	/**
+	 * Attempts to retrieve a record ID, such as an infraction's, from the argument stream.
+	 *
+	 * @param needsHash Whether the ID must start with `#`, for an optional ID followed by free
+	 * text, which could itself start with a number.
+	 * @returns The ID, or null if the stream is finished or the next argument isn't one, which
+	 * is then left for another argument.
+	 */
+	public getId(needsHash = false): number | null {
+		return this._stream
+			.singleParse(parameter => {
+				const id =
+					needsHash && !parameter.startsWith("#") ? null : parseRecordId(parameter);
+				return id === null ? Result.err(parameter) : Result.ok(id);
 			})
 			.unwrapOr(null);
 	}

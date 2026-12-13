@@ -10,8 +10,7 @@ import {
 	PermissionFlagsBits,
 	Snowflake
 } from "@discordjs/core";
-import { DiscordSnowflake } from "@sapphire/snowflake";
-import { ModeratorNote } from "@repaint/database";
+import { MAX_RECORD_ID, ModeratorNote, nextId } from "@repaint/database";
 import {
 	ResponseBody,
 	ResponseRenderResult,
@@ -107,9 +106,10 @@ export default class Note extends Command {
 		const idOption = {
 			name: "id",
 			description: "The ID of the note.",
-			type: ApplicationCommandOptionType.String,
+			type: ApplicationCommandOptionType.Integer,
 			required: true,
-			max_length: 20
+			min_value: 1,
+			max_value: MAX_RECORD_ID
 		} as const;
 
 		return {
@@ -186,14 +186,14 @@ export default class Note extends Command {
 				});
 			case "edit":
 				return Note._edit(
-					interaction.options.getString("id", true),
+					interaction.options.getInteger("id", true),
 					interaction.options.getString("content", true),
 					executor,
 					config
 				);
 			case "remove":
 				return Note._remove(
-					interaction.options.getString("id", true),
+					interaction.options.getInteger("id", true),
 					executor,
 					config
 				);
@@ -222,8 +222,8 @@ export default class Note extends Command {
 				: Note.renderList({ target, controller: executor, page: 1, config });
 		}
 
-		const id = args.getString();
-		if (!id) return config.render("note.id_required", executorVariables);
+		const id = args.getId();
+		if (id === null) return config.render("note.id_required", executorVariables);
 
 		return action === "edit"
 			? Note._edit(id, args.restString(), executor, config)
@@ -339,7 +339,7 @@ export default class Note extends Command {
 		const note = await database
 			.insertInto("ModeratorNote")
 			.values({
-				id: DiscordSnowflake.generate().toString(),
+				id: await nextId(database, executor.guildId, "ModeratorNote"),
 				guild_id: executor.guildId,
 				target_id: target.id,
 				author_id: executor.id,
@@ -369,7 +369,7 @@ export default class Note extends Command {
 	 * @returns The rendered command response.
 	 */
 	private static async _edit(
-		id: string,
+		id: number,
 		content: string | null,
 		executor: Member,
 		config: GuildConfig
@@ -403,7 +403,7 @@ export default class Note extends Command {
 	 * @returns The rendered command response.
 	 */
 	private static async _remove(
-		id: string,
+		id: number,
 		executor: Member,
 		config: GuildConfig
 	): Promise<ResponseRenderResult> {
@@ -453,7 +453,7 @@ export default class Note extends Command {
 	 * @returns The response variables.
 	 */
 	private static _noteVariables(note: ModeratorNote): {
-		note_id: string;
+		note_id: number;
 		note_content: string;
 		note_author_id: string;
 	} {

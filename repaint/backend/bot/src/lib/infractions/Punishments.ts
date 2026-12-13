@@ -5,9 +5,9 @@ import {
 	InfractionFlag,
 	InfractionAction as InfractionActionValue,
 	InfractionRemovalJob,
-	NewInfractionRemovalJob
+	NewInfractionRemovalJob,
+	nextId
 } from "@repaint/database";
-import { DiscordSnowflake } from "@sapphire/snowflake";
 import { Member } from "@repaint/discord-core";
 import {
 	ResponseRenderResult,
@@ -104,13 +104,14 @@ export async function updateInfractionExpiration(
 		if (expiresAt === null) {
 			await transaction
 				.deleteFrom("InfractionRemovalJob")
+				.where("guild_id", "=", infraction.guild_id)
 				.where("infraction_id", "=", infraction.id)
 				.execute();
 		} else {
 			await transaction
 				.insertInto("InfractionRemovalJob")
 				.values({
-					id: String(DiscordSnowflake.generate()),
+					id: await nextId(transaction, infraction.guild_id, "InfractionRemovalJob"),
 					guild_id: infraction.guild_id,
 					target_id: infraction.target_id,
 					expires_at: expiresAt,
@@ -118,7 +119,9 @@ export async function updateInfractionExpiration(
 					infraction_action: InfractionAction.Ban
 				})
 				.onConflict(conflict =>
-					conflict.column("infraction_id").doUpdateSet({ expires_at: expiresAt })
+					conflict
+						.columns(["guild_id", "infraction_id"])
+						.doUpdateSet({ expires_at: expiresAt })
 				)
 				.executeTakeFirstOrThrow();
 		}
@@ -236,7 +239,7 @@ export async function isCurrentPunishment(infraction: Infraction): Promise<boole
 export async function scheduleInfractionRemoval(
 	data: Omit<NewInfractionRemovalJob, "id">
 ): Promise<InfractionRemovalJob> {
-	const id = String(DiscordSnowflake.generate());
+	const id = await nextId(database, data.guild_id, "InfractionRemovalJob");
 
 	return database
 		.insertInto("InfractionRemovalJob")
@@ -322,6 +325,7 @@ export async function processRemovalJobs(): Promise<void> {
 		const unban = await database.transaction().execute(async transaction => {
 			const claimed = await transaction
 				.deleteFrom("InfractionRemovalJob")
+				.where("guild_id", "=", job.guild_id)
 				.where("id", "=", job.id)
 				.returning("id")
 				.executeTakeFirst();
@@ -331,7 +335,7 @@ export async function processRemovalJobs(): Promise<void> {
 			return transaction
 				.insertInto("Infraction")
 				.values({
-					id: String(DiscordSnowflake.generate()),
+					id: await nextId(transaction, job.guild_id, "Infraction"),
 					guild_id: job.guild_id,
 					target_id: job.target_id,
 					executor_id: client.user.id,
@@ -492,7 +496,7 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction.id);
+		InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("ban.failed", variables));
 	}
 
@@ -612,7 +616,7 @@ export async function kick(data: KickOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction.id);
+		InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("kick.failed", variables));
 	}
 
@@ -730,7 +734,7 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction.id);
+		InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("mute.failed", variables));
 	}
 
@@ -829,7 +833,7 @@ export async function unban(data: UnbanOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction.id);
+		InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("unban.failed", variables));
 	}
 
@@ -942,7 +946,7 @@ export async function unmute(data: UnmuteOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction.id);
+		InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("unmute.failed", variables));
 	}
 

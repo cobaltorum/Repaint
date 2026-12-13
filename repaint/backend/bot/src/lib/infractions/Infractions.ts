@@ -2,13 +2,13 @@ import {
 	InfractionAction,
 	Infraction,
 	InfractionAction as InfractionActionValue,
-	NewInfraction
+	NewInfraction,
+	nextId
 } from "@repaint/database";
 import { Member, User } from "@repaint/discord-core";
 import { Snowflake } from "@discordjs/core";
 import { InfractionManagementNotification } from "@repaint/config";
 import { GuildResponseKey, ResponseRenderVariables } from "@repaint/responses";
-import { DiscordSnowflake } from "@sapphire/snowflake";
 import { truncate } from "@lib/Utils.js";
 import { client, database } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
@@ -717,7 +717,7 @@ export class InfractionManager {
 	public static async storeInfraction(
 		infraction: Omit<NewInfraction, "id">
 	): Promise<Infraction> {
-		const id = String(DiscordSnowflake.generate({ timestamp: new Date().getTime() }));
+		const id = await nextId(database, infraction.guild_id, "Infraction");
 
 		return database
 			.insertInto("Infraction")
@@ -738,7 +738,8 @@ export class InfractionManager {
 		auditLogId: Snowflake,
 		infraction: Omit<NewInfraction, "audit_log_id" | "id">
 	): Promise<Infraction | null> {
-		const id = String(DiscordSnowflake.generate({ timestamp: new Date().getTime() }));
+		// A replayed entry skips the ID it was given, which only leaves a gap.
+		const id = await nextId(database, infraction.guild_id, "Infraction");
 		const stored = await database
 			.insertInto("Infraction")
 			.values({ ...infraction, id, audit_log_id: auditLogId })
@@ -750,29 +751,18 @@ export class InfractionManager {
 	}
 
 	/**
-	 * Fetches an infraction from the database by its ID.
-	 *
-	 * @param id The ID of the infraction to fetch.
-	 * @returns The fetched infraction, or undefined if the infraction was not found.
-	 */
-	public static async getInfraction(id: Snowflake): Promise<Infraction | undefined> {
-		return database
-			.selectFrom("Infraction")
-			.selectAll()
-			.where("id", "=", id)
-			.executeTakeFirst();
-	}
-
-	/**
 	 * Deletes an infraction from the database.
 	 *
-	 * @param id The ID of the infraction to delete.
+	 * @param infraction The infraction to delete.
 	 * @returns The deleted infraction, or undefined if the infraction was not found.
 	 */
-	public static async deleteInfraction(id: Snowflake): Promise<Infraction | undefined> {
+	public static async deleteInfraction(
+		infraction: Pick<Infraction, "guild_id" | "id">
+	): Promise<Infraction | undefined> {
 		return database
 			.deleteFrom("Infraction")
-			.where("id", "=", id)
+			.where("guild_id", "=", infraction.guild_id)
+			.where("id", "=", infraction.id)
 			.returningAll()
 			.executeTakeFirst();
 	}
@@ -786,7 +776,7 @@ export class InfractionManager {
 	 */
 	public static async getGuildInfraction(
 		guildId: Snowflake,
-		id: Snowflake
+		id: number
 	): Promise<Infraction | undefined> {
 		return database
 			.selectFrom("Infraction")
@@ -828,7 +818,7 @@ export class InfractionManager {
 	 */
 	public static async updateInfractionReason(
 		guildId: Snowflake,
-		id: Snowflake,
+		id: number,
 		reason: string
 	): Promise<Infraction | undefined> {
 		return database
@@ -850,7 +840,7 @@ export class InfractionManager {
 	 */
 	public static async deleteGuildInfraction(
 		guildId: Snowflake,
-		id: Snowflake
+		id: number
 	): Promise<Infraction | undefined> {
 		return database
 			.deleteFrom("Infraction")
@@ -917,7 +907,7 @@ export class InfractionManager {
 	 */
 	public static async deleteGuildInfractions(
 		guildId: Snowflake,
-		ids: readonly Snowflake[]
+		ids: readonly number[]
 	): Promise<Infraction[]> {
 		if (!ids.length) return [];
 
