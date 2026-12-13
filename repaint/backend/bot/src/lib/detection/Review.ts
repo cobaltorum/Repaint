@@ -8,7 +8,8 @@ import {
 	DB,
 	DetectionAction,
 	DetectionActionStatus,
-	DetectionActionType
+	DetectionActionType,
+	MessageDeletionSource
 } from "@repaint/database";
 import { DashboardConfirmKind } from "@repaint/dashboard-contracts";
 import { Kysely } from "kysely";
@@ -18,7 +19,11 @@ import {
 	Confirmation,
 	actionName,
 	confirmBlocker,
-	readCaseCover
+	readCaseCover,
+	Actor,
+	MESSAGES_DELETED_CODE,
+	OUTSIDE_DELETION,
+	readDeletedIds
 } from "@lib/detection/Cases.js";
 import { ReviewResult, CaseDetail } from "@lib/detection/DetectionStore.js";
 import { runForGuild } from "@lib/detection/Transaction.js";
@@ -178,6 +183,17 @@ export interface ReviewDependencies<Reviewer extends { readonly id: string }> {
  * Why something a moderator asked for wasn't done.
  */
 export type Refusal = "not_reviewer" | "not_found" | "closed" | "changed";
+
+/**
+ * Who deleted a message, as far as Repaint can tell.
+ */
+export interface OutsideDeletion {
+	/** How it was deleted. */
+	readonly source: MessageDeletionSource;
+
+	/** The member or bot who deleted it, when known. */
+	readonly actorId: string | null;
+}
 
 /**
  * How a verdict went.
@@ -354,7 +370,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 				count: deletedIds.length
 			});
 
-		await this._record(guildId, caseId, reviewer.id, {
+		await this._record(guildId, caseId, moderator(reviewer.id), {
 			action: "delete",
 			through: surface,
 			message_ids: deletedIds,
@@ -414,7 +430,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 		action: InfractionAction,
 		surface: ReviewSurface = "alert"
 	): Promise<void> {
-		await this._record(guildId, caseId, moderatorId, {
+		await this._record(guildId, caseId, moderator(moderatorId), {
 			action: "punish",
 			through: surface,
 			punishment: action
@@ -477,18 +493,98 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	}
 
 	/**
-	 * Records what a moderator did in the case's history.
+	 * Records flagged messages of open cases that were deleted in Discord, not through Repaint, and
+	 * brings their alerts up to date.
+	 *
+	 * @param guildId The server.
+	 * @param channelId The channel the messages were in.
+	 * @param messageIds The deleted messages.
+	 * @param attribute Works out who deleted a message, from its author when known.
+	 * @returns A promise that resolves once they're recorded.
+	 */
+	public async recordOutsideDeletions(
+		guildId: string,
+		channelId: string,
+		messageIds: readonly string[],
+		attribute: (messageId: string, authorId: string | null) => Promise<OutsideDeletion>
+	): Promise<void> {
+		if (!messageIds.length) return;
+
+		const rows = await this._dependencies.detection.database
+			.selectFrom("DetectionCaseSignal as link")
+			.innerJoin("DetectionSignal as signal", join =>
+				join
+					.onRef("signal.guild_id", "=", "link.guild_id")
+					.onRef("signal.id", "=", "link.signal_id")
+			)
+			.innerJoin("DetectionCase as case", join =>
+				join.onRef("case.guild_id", "=", "link.guild_id").onRef("case.id", "=", "link.case_id")
+			)
+			.select(["link.case_id", "case.status", "signal.subject_id", "signal.member_id"])
+			.where("link.guild_id", "=", guildId)
+			.where("signal.subject_type", "=", DetectionSubjectType.Message)
+			.where("signal.channel_id", "=", channelId)
+			.where("signal.subject_id", "in", messageIds)
+			.execute();
+		const attributions = new Map<string, Promise<OutsideDeletion>>();
+		// Each case's deletions, grouped by who made them.
+		const byCase = new Map<number, Map<string, { by: OutsideDeletion; ids: Set<string> }>>();
+
+		for (const row of rows) {
+			if (!isReviewable(row.status)) continue;
+
+			let attribution = attributions.get(row.subject_id);
+
+			if (!attribution) {
+				attribution = attribute(row.subject_id, row.member_id);
+				attributions.set(row.subject_id, attribution);
+			}
+
+			const by = await attribution;
+			const key = `${by.source}:${by.actorId ?? ""}`;
+			const deletions = byCase.get(row.case_id) ?? new Map();
+			const group = deletions.get(key) ?? { by, ids: new Set<string>() };
+
+			group.ids.add(row.subject_id);
+			deletions.set(key, group);
+			byCase.set(row.case_id, deletions);
+		}
+
+		for (const [caseId, deletions] of byCase) {
+			for (const { by, ids } of deletions.values())
+				await this._record(
+					guildId,
+					caseId,
+					by.actorId && by.source !== MessageDeletionSource.Bot
+						? moderator(by.actorId)
+						: { type: DetectionActorType.System, id: null },
+					{
+						action: OUTSIDE_DELETION,
+						message_ids: [...ids],
+						source: by.source,
+						deleted_by: by.actorId
+					}
+				);
+
+			await this._settle(guildId, caseId);
+		}
+	}
+
+	/**
+	 * Records what a moderator, or someone deleting a flagged message, did in the case's history.
+	 * Once every flagged message is gone, the flow's own deletion waiting for review is dropped as
+	 * already done.
 	 *
 	 * @param guildId The server.
 	 * @param caseId The case.
-	 * @param moderatorId The moderator.
+	 * @param actor Who did it.
 	 * @param data What they did.
 	 * @returns A promise that resolves once it's recorded.
 	 */
 	private async _record(
 		guildId: string,
 		caseId: number,
-		moderatorId: string,
+		actor: Actor,
 		data: Record<string, unknown>
 	): Promise<void> {
 		await runForGuild(this._dependencies.detection, guildId, async transaction => {
@@ -506,9 +602,45 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 				transaction,
 				row,
 				DetectionCaseEventType.ModeratorAction,
-				{ type: DetectionActorType.Moderator, id: moderatorId },
+				actor,
 				data
 			);
+
+			if (readDeletedIds(data).length) {
+				const flagged = await transaction.trx
+					.selectFrom("DetectionCaseSignal as link")
+					.innerJoin("DetectionSignal as signal", join =>
+						join
+							.onRef("signal.guild_id", "=", "link.guild_id")
+							.onRef("signal.id", "=", "link.signal_id")
+					)
+					.select("signal.subject_id")
+					.where("link.guild_id", "=", guildId)
+					.where("link.case_id", "=", caseId)
+					.where("signal.subject_type", "=", DetectionSubjectType.Message)
+					.execute();
+				const events = await transaction.trx
+					.selectFrom("DetectionCaseEvent")
+					.select("data")
+					.where("guild_id", "=", guildId)
+					.where("case_id", "=", caseId)
+					.where("type", "=", DetectionCaseEventType.ModeratorAction)
+					.execute();
+				const deleted = new Set(events.flatMap(event => readDeletedIds(event.data)));
+
+				if (flagged.every(signal => deleted.has(signal.subject_id)))
+					await transaction.trx
+						.updateTable("DetectionAction")
+						.set({
+							status: DetectionActionStatus.Cancelled,
+							error_code: MESSAGES_DELETED_CODE
+						})
+						.where("guild_id", "=", guildId)
+						.where("case_id", "=", caseId)
+						.where("status", "=", DetectionActionStatus.Proposed)
+						.where("type", "=", DetectionActionType.DeleteContent)
+						.execute();
+			}
 			await transaction.trx
 				.updateTable("DetectionCase")
 				.set({ updated_at: transaction.now })
@@ -857,4 +989,14 @@ export async function planVerdicts(
 			)
 			.map(actionName)
 	};
+}
+
+/**
+ * A moderator, as a history entry's actor.
+ *
+ * @param id The moderator.
+ * @returns The actor.
+ */
+function moderator(id: string): Actor {
+	return { type: DetectionActorType.Moderator, id };
 }

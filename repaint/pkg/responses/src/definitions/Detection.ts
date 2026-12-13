@@ -55,6 +55,13 @@ const AlertVariableDefinitions = {
 		example: "Delete messages: waiting for review",
 		nullable: true
 	},
+	detection_deletions: {
+		type: "string",
+		description:
+			"Who deleted flagged messages, from the alert, the dashboard or Discord itself, one line each.",
+		example: "<@123456789012345678> deleted 1 message from the alert",
+		nullable: true
+	},
 	detection_not_checked: {
 		type: "string",
 		description: "What couldn't be checked.",
@@ -234,6 +241,7 @@ function createAlert(label: string, title: string, accent: number) {
 								"{{#if detection_reviewer_id}}\nReviewed by <@${detection_reviewer_id}> (`${detection_reviewer_id}`){{/if}}\n" +
 								"**Signals:** ${detection_signals}" +
 								"{{#if detection_actions}}\n**Actions**\n${detection_actions}{{/if}}" +
+								"{{#if detection_deletions}}\n**Deleted messages**\n${detection_deletions}{{/if}}" +
 								"{{#if detection_not_checked}}\n**Not checked**\n${detection_not_checked}{{/if}}\n" +
 								"-# Opened <t:${detection_opened_timestamp}:R>, updated <t:${detection_updated_timestamp}:R>"
 						),

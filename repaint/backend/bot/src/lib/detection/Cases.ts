@@ -100,9 +100,37 @@ const REASON_NAMES: Record<DetectionGapReason, string> = {
 };
 
 /**
+ * Why a flow's message deletion was dropped: every message it would delete was already gone.
+ */
+export const MESSAGES_DELETED_CODE = "messages_deleted";
+
+/**
+ * The history entry for flagged messages deleted in Discord rather than through Repaint.
+ */
+export const OUTSIDE_DELETION = "deleted_outside";
+
+/**
+ * Reads the messages a history entry says were deleted, from an alert, the dashboard or Discord.
+ *
+ * @param data The entry's data.
+ * @returns The deleted messages' IDs, or none.
+ */
+export function readDeletedIds(data: unknown): string[] {
+	if (typeof data !== "object" || data === null) return [];
+
+	const action: unknown = Reflect.get(data, "action");
+	const ids: unknown = Reflect.get(data, "message_ids");
+
+	if ((action !== "delete" && action !== OUTSIDE_DELETION) || !Array.isArray(ids)) return [];
+
+	return ids.filter((id): id is string => typeof id === "string");
+}
+
+/**
  * Why an action was left undone or failed, in words.
  */
 const CODE_NAMES: Readonly<Record<string, string>> = {
+	[MESSAGES_DELETED_CODE]: "someone deleted the messages first",
 	scanning_off: "content isn't being scanned",
 	signal_off: "the custom signal is off or gone",
 	case_closed: "the case had closed",
@@ -231,6 +259,8 @@ export function actionState(
 
 	if (action.undo_status === DetectionUndoStatus.Succeeded) return "undone";
 	if (action.undo_status === DetectionUndoStatus.Failed) return `couldn't be undone${because}`;
+	// Someone deleted the messages first, which is what the action would have done.
+	if (action.error_code === MESSAGES_DELETED_CODE) return "already done";
 
 	return {
 		[DetectionActionStatus.Proposed]: "waiting for review",

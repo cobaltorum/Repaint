@@ -27,7 +27,7 @@ import { CachedChannel } from "@lib/detection/Facts.js";
 import { MediaReference, linkableMedia } from "@lib/detection/content/Media.js";
 import { AutomaticInfractions } from "@lib/infractions/Automatic.js";
 import { undoInfractionPunishment, PUNISHMENT_PERMISSIONS } from "@lib/infractions/Punishments.js";
-import { MessageDeletionGuard } from "@lib/MessageDeletions.js";
+import { MessageDeletionGuard, MessageDeletions } from "@lib/MessageDeletions.js";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { MessageManager } from "@lib/Messages.js";
@@ -552,6 +552,32 @@ export class DetectionDelivery {
 
 		if (config.data.detection.alerts.webhook)
 			await this.settlement.messagesDeleted(guildId, messageIds);
+	}
+
+	/**
+	 * Records flagged messages deleted in Discord, not through Repaint, on their open cases.
+	 *
+	 * @param guildId The server.
+	 * @param channelId The channel the messages were in.
+	 * @param messageIds The deleted messages Repaint didn't delete.
+	 * @param isBulk Whether Discord reported a bulk deletion.
+	 * @param deletedAt When Repaint heard of it, in milliseconds since the epoch.
+	 * @returns A promise that resolves once they're recorded.
+	 */
+	public async messagesDeletedOutside(
+		guildId: string,
+		channelId: string,
+		messageIds: readonly string[],
+		isBulk: boolean,
+		deletedAt: number
+	): Promise<void> {
+		const config = await ConfigManager.getGuildConfig(guildId);
+
+		if (!config.data.detection.alerts.webhook) return;
+
+		await this.review.recordOutsideDeletions(guildId, channelId, messageIds, (messageId, authorId) =>
+			MessageDeletions.attribute({ guildId, channelId, messageId, authorId, deletedAt, isBulk })
+		);
 	}
 
 	/**

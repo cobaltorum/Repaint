@@ -44,6 +44,8 @@ export default class MessageDeleteBulk extends EventListener<typeof Events.Messa
 			});
 			if (!unmanaged.length) return;
 
+			DetectionManager.messagesDeletedOutside(guildId, channelId, unmanaged, true);
+
 			await Promise.all([
 				Logging.messageDeleteBulk({ guildId, channelId, messageIds: unmanaged }),
 				MessageManager.markDeleted(guildId, unmanaged)

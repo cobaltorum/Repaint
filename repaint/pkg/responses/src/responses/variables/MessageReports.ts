@@ -455,7 +455,7 @@ function createMessageDisplay(content: string | null, attachmentURLs: readonly s
  * @param actorId Who deleted it, when known.
  * @returns A mention, or a phrase when nobody can be named.
  */
-function describeDeleter(source: MessageDeletionSource | null, actorId: string | null): string {
+export function describeDeleter(source: MessageDeletionSource | null, actorId: string | null): string {
 	const actor = actorId ? `<@${actorId}>` : null;
 
 	switch (source) {

@@ -8,16 +8,21 @@ import {
 	DB,
 	DetectionActorType,
 	DetectionCase,
+	DetectionCaseEventType,
 	DetectionCaseStatus,
-	DetectionSubjectType
+	DetectionSubjectType,
+	MessageDeletionSource
 } from "@repaint/database";
+import { describeDeleter } from "@repaint/responses";
 import { Kysely } from "kysely";
 import {
 	STATUS_TEXT,
 	actionName,
 	actionState,
 	describeGap,
-	isShownAction
+	isShownAction,
+	OUTSIDE_DELETION,
+	readDeletedIds
 } from "@lib/detection/Cases.js";
 import { isDiscordMediaURL, MediaReference, mediaKey } from "@lib/detection/content/Media.js";
 import { MESSAGE_TEXT_INPUT } from "@lib/detection/content/Scanner.js";
@@ -272,6 +277,7 @@ const PART_LENGTHS = {
 	media: 600,
 	signals: 500,
 	actions: 600,
+	deletions: 400,
 	notChecked: 400
 } as const;
 
@@ -355,6 +361,7 @@ export interface AlertVariables {
 	readonly detection_status: string;
 	readonly detection_score: number;
 	readonly detection_actions: string | null;
+	readonly detection_deletions: string | null;
 	readonly detection_not_checked: string | null;
 	readonly detection_mentions: string | null;
 	readonly detection_member_id: string | null;
@@ -448,6 +455,14 @@ export async function buildAlert(
 		.orderBy("created_at")
 		.orderBy("position")
 		.execute();
+	const deletions = await sources.database
+		.selectFrom("DetectionCaseEvent")
+		.select(["actor_id", "data"])
+		.where("guild_id", "=", guildId)
+		.where("case_id", "=", caseId)
+		.where("type", "=", DetectionCaseEventType.ModeratorAction)
+		.orderBy("id")
+		.execute();
 	const messages = flaggedMessages(signals);
 	const media =
 		options.withoutContent === undefined
@@ -489,6 +504,8 @@ export async function buildAlert(
 				"\n",
 				PART_LENGTHS.actions
 			) || null,
+		detection_deletions:
+			limitLines(deletions.flatMap(describeDeletion), "\n", PART_LENGTHS.deletions) || null,
 		detection_not_checked:
 			limitLines(
 				await describeGaps(sources, guildId, signals, messages),
@@ -512,6 +529,37 @@ export async function buildAlert(
 			options.withoutContent === undefined &&
 			(Boolean(content?.includes("```")) || media !== null)
 	};
+}
+
+/**
+ * Says who deleted flagged messages, for a history entry that records it.
+ *
+ * @param entry The entry's actor and data.
+ * @returns A line, or none when the entry deleted nothing.
+ */
+function describeDeletion(entry: { actor_id: string | null; data: unknown }): string[] {
+	const count = readDeletedIds(entry.data).length;
+	const data = entry.data as object;
+
+	if (!count) return [];
+
+	const messages = `${count} message${count === 1 ? "" : "s"}`;
+
+	if (Reflect.get(data, "action") !== OUTSIDE_DELETION) {
+		const place = Reflect.get(data, "through") === "dashboard" ? "the dashboard" : "the alert";
+
+		return [`<@${entry.actor_id}> deleted ${messages} from ${place}`];
+	}
+
+	const source: unknown = Reflect.get(data, "source");
+	const deletedBy: unknown = Reflect.get(data, "deleted_by");
+
+	return [
+		`${messages} deleted by ${describeDeleter(
+			Object.values(MessageDeletionSource).find(known => known === source) ?? null,
+			typeof deletedBy === "string" ? deletedBy : null
+		)}`
+	];
 }
 
 /**

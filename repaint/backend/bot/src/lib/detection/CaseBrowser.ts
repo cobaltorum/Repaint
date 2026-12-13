@@ -18,6 +18,7 @@ import {
 	DetectionGapReason,
 	DetectionSubjectType,
 	DetectionUndoStatus,
+	MessageDeletionSource,
 	SignalSource
 } from "@repaint/database";
 import {
@@ -47,7 +48,8 @@ import {
 	describeProfile,
 	describeReadFor,
 	describeWithheld,
-	isShownAction
+	isShownAction,
+	OUTSIDE_DELETION
 } from "@lib/detection/Cases.js";
 import { CaseDetail, CaseSignal } from "@lib/detection/DetectionStore.js";
 import { readAgeConfirmation } from "@lib/Dashboard.js";
@@ -854,9 +856,21 @@ function moderatorText(data: Readonly<Record<string, unknown>>): string {
 
 	if (data.action === "delete")
 		words = `Deleted ${deleted} message${deleted === 1 ? "" : "s"} from ${place}`;
+	if (data.action === OUTSIDE_DELETION)
+		words = `${deleted} flagged message${deleted === 1 ? " was" : "s were"} deleted in Discord${OUTSIDE_DELETERS[readText(data, "source") ?? ""] ?? ""}`;
 
 	return skipped.length ? `${words} (${skipped.join(", ")})` : words;
 }
+
+/**
+ * Who deleted flagged messages in Discord, by how it was deleted. A moderator is shown as the
+ * entry's actor instead.
+ */
+const OUTSIDE_DELETERS: Readonly<Record<string, string>> = {
+	[MessageDeletionSource.Author]: " by its author or a bot",
+	[MessageDeletionSource.Bot]: " by a bot",
+	[MessageDeletionSource.Ban]: " by a ban"
+};
 
 /**
  * Reads an entry's data as an object.

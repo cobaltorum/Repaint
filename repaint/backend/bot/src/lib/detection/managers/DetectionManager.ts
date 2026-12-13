@@ -353,6 +353,29 @@ export class DetectionManager {
 	}
 
 	/**
+	 * Records flagged messages deleted in Discord, not through Repaint, on their open cases' alerts.
+	 *
+	 * @param guildId The guild.
+	 * @param channelId The channel the messages were in.
+	 * @param messageIds The deleted messages Repaint didn't delete.
+	 * @param isBulk Whether Discord reported a bulk deletion.
+	 */
+	public static messagesDeletedOutside(
+		guildId: Snowflake,
+		channelId: Snowflake,
+		messageIds: readonly Snowflake[],
+		isBulk: boolean
+	): void {
+		void DetectionManager.delivery
+			.messagesDeletedOutside(guildId, channelId, messageIds, isBulk, Date.now())
+			.catch((error: unknown) => {
+				captureError(error, "Could not record who deleted flagged messages.", {
+					guild_id: guildId
+				});
+			});
+	}
+
+	/**
 	 * Checks the alert channel after Discord says a channel or its webhooks changed.
 	 *
 	 * @param guildId The guild.

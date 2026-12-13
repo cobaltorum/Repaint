@@ -232,6 +232,9 @@ export interface Harness {
 	/** The detection store. */
 	readonly store: DetectionStore;
 
+	/** What the store works with, for building other detection parts. */
+	readonly dependencies: DetectionDependencies;
+
 	/** The action queue. */
 	readonly queue: ActionQueue;
 
@@ -355,6 +358,7 @@ export async function createHarness(): Promise<Harness> {
 	return {
 		database,
 		store,
+		dependencies: dependencies(database),
 		queue: new ActionQueue(dependencies(database)),
 		maintenance: new DetectionMaintenance(dependencies(database)),
 		otherWorker: () => new DetectionStore(dependencies(connect())),

@@ -123,6 +123,15 @@ export class MessageDeletions {
 	private static readonly _bans = new Map<string, RecentBan>();
 
 	/**
+	 * Recent answers keyed by message ID, so reports and AI Auto Moderation cases about the same
+	 * message share one: working it out again would find its audit log entry already claimed.
+	 */
+	private static readonly _attributed = new Map<
+		Snowflake,
+		{ readonly result: Promise<DeletionAttribution>; readonly expiresAt: number }
+	>();
+
+	/**
 	 * Announces deletions Repaint is about to make, which is the only way to tell its own from an
 	 * author's.
 	 *
@@ -231,7 +240,28 @@ export class MessageDeletions {
 	 * @param message The deleted message.
 	 * @returns Who deleted it, as far as Repaint can tell.
 	 */
-	public static async attribute(message: DeletedMessage): Promise<DeletionAttribution> {
+	public static attribute(message: DeletedMessage): Promise<DeletionAttribution> {
+		const known = MessageDeletions._attributed.get(message.messageId);
+
+		if (known && known.expiresAt > Date.now()) return known.result;
+
+		const result = MessageDeletions._attribute(message);
+
+		MessageDeletions._remember(MessageDeletions._attributed, message.messageId, {
+			result,
+			expiresAt: Date.now() + ANNOUNCEMENT_LIFETIME_MS
+		});
+
+		return result;
+	}
+
+	/**
+	 * Works out who deleted a message, without the shared answers.
+	 *
+	 * @param message The deleted message.
+	 * @returns Who deleted it, as far as Repaint can tell.
+	 */
+	private static async _attribute(message: DeletedMessage): Promise<DeletionAttribution> {
 		const announced = MessageDeletions._takeAnnounced(message.messageId);
 		if (announced) return announced;
 
