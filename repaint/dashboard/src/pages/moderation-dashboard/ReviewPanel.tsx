@@ -24,7 +24,7 @@ interface ReviewPanelProps {
 	readonly guildId: string;
 
 	/** The case. */
-	readonly caseId: string;
+	readonly caseId: number;
 
 	/** The session's token for changes. */
 	readonly csrfToken: string;

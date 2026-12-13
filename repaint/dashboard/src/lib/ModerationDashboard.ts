@@ -83,13 +83,13 @@ export const DAY_MS = 86_400_000;
  */
 export interface OpenRecordSearch {
 	/** The open case. */
-	readonly case?: string;
+	readonly case?: number;
 
 	/** The open member report. */
-	readonly report?: string;
+	readonly report?: number;
 
 	/** The open ban request. */
-	readonly request?: string;
+	readonly request?: number;
 }
 
 /**
@@ -99,13 +99,11 @@ export interface OpenRecordSearch {
  * @returns The open record, if any.
  */
 export function parseOpenRecordSearch(search: Record<string, unknown>): OpenRecordSearch {
-	const id = (key: string): string | undefined => {
-		const value = search[key];
-
-		return typeof value === "string" && /^\d{1,20}$/.test(value) ? value : undefined;
+	return {
+		case: readRecordId(search.case),
+		report: readRecordId(search.report),
+		request: readRecordId(search.request)
 	};
-
-	return { case: id("case"), report: id("report"), request: id("request") };
 }
 
 /**
@@ -367,7 +365,7 @@ export interface EvidenceSearch {
 	readonly moderator?: string;
 
 	/** Only this infraction's evidence. */
-	readonly infraction?: string;
+	readonly infraction?: number;
 
 	/** The page, from 1. */
 	readonly page?: number;
@@ -390,7 +388,7 @@ export function parseEvidenceSearch(search: Record<string, unknown>): EvidenceSe
 	return {
 		member: id("member"),
 		moderator: id("moderator"),
-		infraction: id("infraction"),
+		infraction: readRecordId(search.infraction),
 		page: Number.isInteger(page) && page > 1 && page <= 100_000 ? page : undefined
 	};
 }
@@ -556,7 +554,7 @@ export interface MemberSearch {
 	readonly page?: number;
 
 	/** The case opened over the page. */
-	readonly case?: string;
+	readonly case?: number;
 }
 
 /**
@@ -571,7 +569,7 @@ export function parseMemberSearch(raw: Record<string, unknown>): MemberSearch {
 		member: readId(raw.member),
 		section: MEMBER_SECTIONS.find(section => section === raw.section),
 		page: Number.isInteger(page) && page > 1 && page <= 100_000 ? page : undefined,
-		case: readId(raw.case)
+		case: readRecordId(raw.case)
 	};
 
 	return Object.fromEntries(Object.entries(search).filter(([, value]) => value !== undefined));
@@ -586,6 +584,21 @@ export function parseMemberSearch(raw: Record<string, unknown>): MemberSearch {
  */
 function readId(value: unknown): string | undefined {
 	return typeof value === "string" && /^\d{1,20}$/.test(value) ? value : undefined;
+}
+
+/**
+ * Reads a case's, report's, request's, or infraction's ID from the address. The router reads
+ * digits as a number, and an address typed by hand may still hold them as text.
+ *
+ * @param value The value.
+ * @returns The ID, or undefined.
+ */
+export function readRecordId(value: unknown): number | undefined {
+	const id = typeof value === "string" && /^\d{1,10}$/.test(value) ? Number(value) : value;
+
+	return typeof id === "number" && Number.isInteger(id) && id >= 1 && id <= 2_147_483_647
+		? id
+		: undefined;
 }
 
 /**

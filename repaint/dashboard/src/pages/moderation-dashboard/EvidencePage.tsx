@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/Utils";
 import { formatPerson, formatTime, type EvidenceSearch } from "@/lib/ModerationDashboard";
 import { deleteEvidence, loadEvidence } from "@/server/ModerationDashboard";
-import { Fold, IdFilter, Section } from "./Controls";
+import { Fold, IdFilter, RecordIdFilter, Section } from "./Controls";
 
 const MODERATION_ROUTE = getRouteApi("/_app/moderation/$guildId");
 
@@ -57,7 +57,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
-	const [removing, setRemoving] = useState<ReadonlySet<string>>(new Set());
+	const [removing, setRemoving] = useState<ReadonlySet<number>>(new Set());
 	const [reloads, setReloads] = useState(0);
 	const request = useRef(0);
 
@@ -101,7 +101,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 	/**
 	 * Deletes one piece of evidence, fading its row out before the list reloads.
 	 */
-	const deleteOne = async (id: string) => {
+	const deleteOne = async (id: number) => {
 		setNotice(null);
 		try {
 			const reply = await remove({ data: { guildId, csrfToken, ids: [id] } });
@@ -163,7 +163,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 					value={search.moderator}
 					onChange={moderator => update({ moderator })}
 				/>
-				<IdFilter
+				<RecordIdFilter
 					label="Infraction ID"
 					placeholder="Infraction ID"
 					value={search.infraction}

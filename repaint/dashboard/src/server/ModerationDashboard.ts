@@ -65,9 +65,9 @@ import { requireSession, verifyMutation } from "./Session";
 const GuildId = z.string().regex(/^\d{17,20}$/);
 
 /**
- * A case, report, or ban request's ID.
+ * A case, report, ban request, infraction, or evidence ID, counted from 1 in each server.
  */
-const RecordId = z.string().regex(/^\d{1,20}$/);
+const RecordId = z.number().int().min(1).max(2_147_483_647);
 
 /**
  * Opens a server's moderation dashboard, which members with only moderation access can open too.
@@ -108,7 +108,7 @@ export const loadOverview = createServerFn({ method: "GET" })
  * confirmation and their access to each message's channel.
  */
 export const loadCaseContent = createServerFn({ method: "GET" })
-	.validator(z.object({ guildId: GuildId, caseId: z.string().regex(/^\d{1,20}$/) }))
+	.validator(z.object({ guildId: GuildId, caseId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardCaseContent> => {
 		const { session } = await authorize(data.guildId, false, "moderation");
 		await enforceRateLimit("case-content", session.id, { maximum: 60, window: 60_000 });
@@ -123,7 +123,7 @@ export const loadCaseContent = createServerFn({ method: "GET" })
  * Reads one member report, without anything its messages or its reporter say.
  */
 export const loadReport = createServerFn({ method: "GET" })
-	.validator(z.object({ guildId: GuildId, reportId: z.string().regex(/^\d{1,20}$/) }))
+	.validator(z.object({ guildId: GuildId, reportId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardReportDetail | null> => {
 		const { session } = await authorize(data.guildId, false, "moderation");
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
@@ -248,7 +248,7 @@ export const reviewBanRequest = createServerFn({ method: "POST" })
  * Reads one ban request.
  */
 export const loadBanRequest = createServerFn({ method: "GET" })
-	.validator(z.object({ guildId: GuildId, requestId: z.string().regex(/^\d{1,20}$/) }))
+	.validator(z.object({ guildId: GuildId, requestId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardBanRequestDetail | null> => {
 		const { session } = await authorize(data.guildId, false, "moderation");
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
@@ -265,14 +265,14 @@ export const loadBanRequest = createServerFn({ method: "GET" })
 const CaseChange = z.object({
 	guildId: GuildId,
 	csrfToken: z.string().max(128),
-	caseId: z.string().regex(/^\d{1,20}$/)
+	caseId: RecordId
 });
 
 /**
  * Says what each thing the viewer can do to a case would do, without changing anything.
  */
 export const loadReviewPlan = createServerFn({ method: "GET" })
-	.validator(z.object({ guildId: GuildId, caseId: z.string().regex(/^\d{1,20}$/) }))
+	.validator(z.object({ guildId: GuildId, caseId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardReviewPlan> => {
 		const { session } = await authorize(data.guildId, false, "moderation");
 		await enforceRateLimit("review-plan", session.id, { maximum: 90, window: 60_000 });
@@ -370,9 +370,7 @@ export const moveCase = createServerFn({ method: "POST" })
  * Removes a link between two accounts as the viewer.
  */
 export const removeAccountLink = createServerFn({ method: "POST" })
-	.validator(
-		z.object({ guildId: GuildId, csrfToken: z.string().max(128), linkId: z.string().max(32) })
-	)
+	.validator(z.object({ guildId: GuildId, csrfToken: z.string().max(128), linkId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
 		const { session } = await authorize(data.guildId, true, "moderation");
 		verifyMutation(session, data.csrfToken);
@@ -474,7 +472,7 @@ export const loadCases = createServerFn({ method: "GET" })
  * Reads one of a server's AI Auto Moderation cases, without flagged content.
  */
 export const loadCase = createServerFn({ method: "GET" })
-	.validator(z.object({ guildId: GuildId, caseId: z.string().regex(/^\d{1,20}$/) }))
+	.validator(z.object({ guildId: GuildId, caseId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardCaseDetail | null> => {
 		const { session } = await authorize(data.guildId, false, "moderation");
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
@@ -620,10 +618,7 @@ export const deleteEvidence = createServerFn({ method: "POST" })
 		z.object({
 			guildId: GuildId,
 			csrfToken: z.string().max(128),
-			ids: z
-				.array(z.string().regex(/^\d{17,20}$/))
-				.min(1)
-				.max(100)
+			ids: z.array(RecordId).min(1).max(100)
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardEvidenceDeletion> => {

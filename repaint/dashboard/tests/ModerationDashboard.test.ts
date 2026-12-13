@@ -44,7 +44,9 @@ test("parseCaseSearch keeps only valid filters from the address", () => {
 
 	expect(search.member).toBe("123456789012345678");
 	expect(search.page).toBe(3);
-	expect(search.case).toBe("42");
+	expect(search.case).toBe(42);
+	expect(parseCaseSearch({ case: 42 }).case).toBe(42);
+	expect(parseCaseSearch({ case: 0 }).case).toBeUndefined();
 	expect(search.sort).toBeUndefined();
 	expect(search.from).toBe("2026-01-01");
 	expect(search.to).toBeUndefined();
