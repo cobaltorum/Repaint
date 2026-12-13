@@ -41,6 +41,11 @@ const MAX_LISTED_CHANNELS = 20;
 const EXPIRED_LOCKDOWN_REASON = "The lockdown expired.";
 
 /**
+ * How long a lockdown that couldn't be ended waits before it's tried again, in milliseconds.
+ */
+const EXPIRATION_RETRY_MS = 10 * 60_000;
+
+/**
  * How one lockdown invocation runs.
  */
 interface LockdownOptions {
@@ -321,6 +326,18 @@ export default class Lockdown extends Command {
 				captureError(error, "Could not end a lockdown that expired.", {
 					guild_id: guildId
 				});
+
+				// shortcut: retried every 10 minutes with no limit; give up after a day if it gets noisy.
+				// A lockdown started since keeps its own end.
+				await database
+					.insertInto("LockdownExpiration")
+					.values({
+						guild_id: guildId,
+						starting_channel_id: expiration.starting_channel_id,
+						expires_at: new Date(Date.now() + EXPIRATION_RETRY_MS)
+					})
+					.onConflict(conflict => conflict.column("guild_id").doNothing())
+					.execute();
 			}
 		}
 	}
