@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { DB, normalizePostgresSslMode } from "@repaint/database";
 import { R2Storage, r2FromEnv } from "@repaint/storage";
 import { MAX_ENCRYPTED_TRANSCRIPT_BYTES, TranscriptIdSchema } from "@repaint/transcripts";
@@ -22,10 +23,52 @@ const MEDIA_LINK_SECONDS = 3_600;
 /** The most saved media one transcript can show. */
 const MAX_TRANSCRIPT_MEDIA = 1_000;
 
-/** Process-wide anonymous request budget, without retaining visitor addresses or identities. */
+/** Process-wide request budget for the current minute. */
 let requests = 0;
 let windowStarted = Date.now();
 let active = 0;
+
+/** The most requests one address makes in a minute, so one visitor can't use up the budget. */
+const ADDRESS_LIMIT = 60;
+
+/** The most addresses counted in a minute. Past it, a new address goes uncounted. */
+const MAX_ADDRESSES = 50_000;
+
+/** Each address's requests this minute. Kept in memory for the minute only, never stored or logged. */
+const addresses = new Map<string, number>();
+
+/**
+ * Finds the caller's address. The proxy in front adds it last, so entries before it, which the
+ * caller could have sent itself, are ignored.
+ *
+ * @returns The address, or "unknown".
+ */
+function callerAddress(): string {
+	const forwarded = getRequestHeader("x-forwarded-for")?.split(",").at(-1)?.trim();
+
+	return forwarded || getRequestIP() || "unknown";
+}
+
+/**
+ * Counts a request against this minute's budget, overall and for the caller's address.
+ *
+ * @returns Whether it fits.
+ */
+function admit(): boolean {
+	if (Date.now() - windowStarted >= 60_000) {
+		requests = 0;
+		windowStarted = Date.now();
+		addresses.clear();
+	}
+
+	const address = callerAddress();
+	const made = (addresses.get(address) ?? 0) + 1;
+
+	if (made > 1 || addresses.size < MAX_ADDRESSES) addresses.set(address, made);
+	if (made > ADDRESS_LIMIT) return false;
+
+	return ++requests <= 600;
+}
 
 /**
  * Retrieves ciphertext only; the browser never submits its fragment key to this function.
@@ -38,12 +81,7 @@ let active = 0;
 export const getTranscript = createServerFn({ method: "GET" })
 	.validator(TranscriptIdSchema)
 	.handler(async ({ data: id }) => {
-		if (Date.now() - windowStarted >= 60_000) {
-			requests = 0;
-			windowStarted = Date.now();
-		}
-
-		if (++requests > 600 || active >= 8) return { status: "busy" as const };
+		if (active >= 8 || !admit()) return { status: "busy" as const };
 		active++;
 
 		try {
@@ -144,12 +182,7 @@ export const getTranscriptMedia = createServerFn({ method: "GET" })
 		if (storage === undefined) storage = r2FromEnv(process.env);
 		if (!storage) return { status: "unavailable" as const };
 
-		if (Date.now() - windowStarted >= 60_000) {
-			requests = 0;
-			windowStarted = Date.now();
-		}
-
-		if (++requests > 600) return { status: "unavailable" as const };
+		if (!admit()) return { status: "unavailable" as const };
 
 		const bucket = storage;
 
