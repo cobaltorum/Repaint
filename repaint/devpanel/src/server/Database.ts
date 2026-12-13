@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { DB } from "@repaint/database";
 import { Kysely } from "kysely";
 import { PostgresJSDialect } from "kysely-postgres-js";
@@ -68,7 +67,6 @@ export async function audit(
 	await db()
 		.insertInto("DevAuditEntry")
 		.values({
-			id: randomUUID(),
 			actor_id: actor.id,
 			actor_name: actor.name,
 			action,

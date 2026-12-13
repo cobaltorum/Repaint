@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { TIERS, isTierId } from "@repaint/config/tiers";
+import { MAX_RECORD_ID, nextId } from "@repaint/database";
 import { createServerFn } from "@tanstack/react-start";
 import { sql as kyselySql } from "kysely";
 import { z } from "zod";
@@ -20,6 +20,8 @@ export const ERASURE_DEADLINE_MS = 30 * 24 * 60 * 60_000;
 
 const Snowflake = z.string().regex(/^\d{17,20}$/, "That isn't a Discord ID.");
 const CsrfToken = z.string().max(64);
+/** A grant's, erasure request's, or audit entry's ID. */
+const RecordId = z.number().int().min(1).max(MAX_RECORD_ID);
 
 /**
  * Where Repaint keeps data about a person, by table and column. "subject" rows are about them;
@@ -212,7 +214,7 @@ function actorOf(session: PanelSession): { readonly id: string; readonly name: s
 
 /** A server's tier grant, as the servers page shows it. */
 export interface Grant {
-	readonly id: string;
+	readonly id: number;
 	readonly tier: string;
 	readonly source: string;
 	readonly grantedBy: string;
@@ -323,7 +325,7 @@ export const setServerTier = createServerFn({ method: "POST" })
 					await transaction
 						.insertInto("TierGrant")
 						.values({
-							id: randomUUID(),
+							id: await nextId(transaction, data.guildId, "TierGrant"),
 							guild_id: data.guildId,
 							tier: data.tier,
 							source: "Manual",
@@ -352,7 +354,7 @@ export const setServerTier = createServerFn({ method: "POST" })
  * Revokes one tier grant.
  */
 export const revokeGrant = createServerFn({ method: "POST" })
-	.validator(z.object({ grantId: z.string().uuid(), csrfToken: CsrfToken }))
+	.validator(z.object({ guildId: Snowflake, grantId: RecordId, csrfToken: CsrfToken }))
 	.handler(async ({ data }): Promise<void> => {
 		const session = await requireDeveloper(data.csrfToken);
 		requireWriting(session);
@@ -360,6 +362,7 @@ export const revokeGrant = createServerFn({ method: "POST" })
 		const grant = await db()
 			.updateTable("TierGrant")
 			.set({ revoked_at: new Date() })
+			.where("guild_id", "=", data.guildId)
 			.where("id", "=", data.grantId)
 			.where("revoked_at", "is", null)
 			.returning(["guild_id", "tier"])
@@ -378,7 +381,7 @@ export const revokeGrant = createServerFn({ method: "POST" })
 
 /** An erasure request, as the list shows it. */
 export interface ErasureSummary {
-	readonly id: string;
+	readonly id: number;
 	readonly userId: string;
 	readonly username: string;
 	readonly status: string;
@@ -432,7 +435,7 @@ export interface ErasureDetails extends ErasureSummary {
  * Opens an erasure request, counting the rows held about the person in each place.
  */
 export const getErasure = createServerFn({ method: "GET" })
-	.validator(z.object({ id: z.string().uuid() }))
+	.validator(z.object({ id: RecordId }))
 	.handler(async ({ data }): Promise<ErasureDetails> => {
 		await requireDeveloper();
 
@@ -482,13 +485,13 @@ export const resolveErasure = createServerFn({ method: "POST" })
 		z.discriminatedUnion("decision", [
 			z.object({
 				decision: z.literal("erase"),
-				id: z.string().uuid(),
+				id: RecordId,
 				keys: z.array(z.string().max(64)).max(PERSONAL_DATA.length),
 				csrfToken: CsrfToken
 			}),
 			z.object({
 				decision: z.literal("decline"),
-				id: z.string().uuid(),
+				id: RecordId,
 				reason: z.string().min(1).max(2_000),
 				csrfToken: CsrfToken
 			})
@@ -552,7 +555,7 @@ export const resolveErasure = createServerFn({ method: "POST" })
 
 /** One audit log entry, as the audit page shows it. */
 export interface AuditRow {
-	readonly id: string;
+	readonly id: number;
 	readonly actor: string;
 	readonly action: string;
 	readonly detail: string;

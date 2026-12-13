@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 
@@ -187,8 +187,8 @@ export async function storeRequest(
 	const now = new Date();
 	// One query, so two sends at once can't both get through.
 	const rows = await connection`
-		INSERT INTO "ErasureRequest" (id, user_id, username, note, status, created_at, due_at)
-		SELECT ${randomUUID()}, ${identity.id}, ${identity.username}, ${note || null}, 'Pending', ${now}, ${new Date(now.getTime() + DEADLINE_MS)}
+		INSERT INTO "ErasureRequest" (user_id, username, note, status, created_at, due_at)
+		SELECT ${identity.id}, ${identity.username}, ${note || null}, 'Pending', ${now}, ${new Date(now.getTime() + DEADLINE_MS)}
 		WHERE NOT EXISTS (
 			SELECT 1 FROM "ErasureRequest" WHERE user_id = ${identity.id} AND status = 'Pending'
 		)
