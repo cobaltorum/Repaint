@@ -24,7 +24,7 @@ export const NOTHING_OPEN: Required<Record<keyof OpenRecordSearch, undefined>> =
  * @param id Its ID.
  * @returns The change to the page's search.
  */
-export function openRecord(kind: DashboardQueueKind, id: string): OpenRecordSearch {
+export function openRecord(kind: DashboardQueueKind, id: number): OpenRecordSearch {
 	return { ...NOTHING_OPEN, [OPEN_KEYS[kind]]: id };
 }
 

@@ -43,7 +43,7 @@ type ContentState =
 	| { readonly status: "hidden" }
 	| { readonly status: "loading" }
 	| { readonly status: "asking" }
-	| { readonly status: "shown"; readonly signals: ReadonlyMap<string, DashboardSignalContent> }
+	| { readonly status: "shown"; readonly signals: ReadonlyMap<number, DashboardSignalContent> }
 	| { readonly status: "failed"; readonly message: string };
 
 /** Properties for a case's dialog. */
@@ -52,7 +52,7 @@ interface CaseDialogProps {
 	readonly guildId: string;
 
 	/** The case. */
-	readonly caseId: string;
+	readonly caseId: number;
 
 	/** Lists every case about a member. */
 	readonly onMember: (memberId: string) => void;
@@ -375,9 +375,9 @@ function LinkedAccounts({
 }) {
 	const remove = useServerFn(removeAccountLink);
 	const [failure, setFailure] = useState<string | null>(null);
-	const [removing, setRemoving] = useState<string | null>(null);
+	const [removing, setRemoving] = useState<number | null>(null);
 
-	const removeLink = (linkId: string): void => {
+	const removeLink = (linkId: number): void => {
 		setRemoving(linkId);
 		setFailure(null);
 		remove({ data: { guildId, csrfToken, linkId } })
@@ -492,7 +492,7 @@ function CaseList({
 	/**
 	 * Its entries.
 	 */
-	readonly items: readonly { readonly id: string; readonly content: ReactNode }[];
+	readonly items: readonly { readonly id: number | string; readonly content: ReactNode }[];
 	/**
 	 * How many older entries aren't listed.
 	 */

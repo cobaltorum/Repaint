@@ -80,9 +80,9 @@ describe("checking evidence", () => {
  */
 function stored(count: number, content: string): InfractionEvidence[] {
 	return Array.from({ length: count }, (_, index) => ({
-		id: String(index + 1),
+		id: index + 1,
 		guild_id: "1",
-		infraction_id: "1",
+		infraction_id: 1,
 		author_id: "2",
 		kind: EvidenceKind.Link,
 		content,

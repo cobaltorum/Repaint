@@ -18,7 +18,7 @@ import { MAX_NOTICE_KEYS, pluginCaseStatus } from "@lib/detection/Transaction.js
  */
 export interface LineSignal {
 	/** The signal. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Its kind. */
 	readonly kind: string;
@@ -59,8 +59,8 @@ export async function readPluginLines(
 	database: Kysely<DB>,
 	guildId: string,
 	signals: readonly LineSignal[]
-): Promise<Map<string, PluginLine>> {
-	const lines = new Map<string, PluginLine>();
+): Promise<Map<number, PluginLine>> {
+	const lines = new Map<number, PluginLine>();
 	const made = signals.flatMap(signal =>
 		signal.plugin_app_id && signal.plugin_kind_version
 			? [{ ...signal, app: signal.plugin_app_id, version: signal.plugin_kind_version }]
@@ -147,7 +147,7 @@ export const CASE_PAGE_SIZE = 100;
  */
 interface CaseRow {
 	/** The case. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Its member. */
 	readonly member_id: string | null;
@@ -189,7 +189,7 @@ export async function listPluginCases(
 		query = query.where(eb =>
 			eb.or([
 				eb("case.updated_at", ">", since),
-				eb.and([eb("case.updated_at", "=", since), eb("case.id", ">", id)])
+				eb.and([eb("case.updated_at", "=", since), eb("case.id", ">", Number(id))])
 			])
 		);
 	}
@@ -216,7 +216,7 @@ export async function readPluginCase(
 	database: Kysely<DB>,
 	guildId: string,
 	appId: string,
-	caseId: string
+	caseId: number
 ): Promise<PluginCase | null> {
 	const rows = await holding(database, guildId, appId).where("case.id", "=", caseId).execute();
 
@@ -294,7 +294,7 @@ async function describeCases(
 			.execute(),
 		database
 			.selectFrom("DetectionCaseEvent")
-			.select(["case_id", sql<string>`"data"->>'to_case'`.as("to_case")])
+			.select(["case_id", sql<number>`("data"->>'to_case')::int`.as("to_case")])
 			.where("guild_id", "=", guildId)
 			.where("case_id", "in", ids)
 			.where("type", "=", DetectionCaseEventType.Moved)

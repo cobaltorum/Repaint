@@ -37,7 +37,8 @@ import {
 	DetectionSignal,
 	DetectionUndoStatus,
 	SignalSource,
-	UsageKind
+	UsageKind,
+	nextId
 } from "@repaint/database";
 import { readUsage } from "@lib/Storage.js";
 import {
@@ -169,7 +170,7 @@ export type HandMoveResult =
 	| {
 			readonly status: "moved";
 			/** The case it became. */
-			readonly caseId: string;
+			readonly caseId: number;
 			/** The member it's about, if any. */
 			readonly memberId: string | null;
 			/** The cases to bring up to date, the one it left first. */
@@ -185,7 +186,7 @@ export type FlagResult =
 	| {
 			readonly status: "flagged";
 			/** The case it opened or joined. */
-			readonly caseId: string;
+			readonly caseId: number;
 			/** The cases to bring up to date. */
 			readonly cases: readonly CaseResult[];
 	  }
@@ -401,7 +402,7 @@ export default class DetectionStore {
 	public withdraw(
 		context: DetectionGuildContext,
 		data: { readonly producer: string; readonly idempotencyKey: string }
-	): Promise<string[]> {
+	): Promise<number[]> {
 		return runForGuild(this._dependencies, context.guildId, async transaction => {
 			const found = await transaction.trx
 				.updateTable("DetectionSignal")
@@ -444,7 +445,7 @@ export default class DetectionStore {
 	 */
 	public moveCase(
 		context: DetectionGuildContext,
-		data: { readonly caseId: string; readonly flowId: string; readonly moderatorId: string }
+		data: { readonly caseId: number; readonly flowId: string; readonly moderatorId: string }
 	): Promise<HandMoveResult> {
 		return runForGuild(this._dependencies, context.guildId, async transaction => {
 			const row = await transaction.trx
@@ -497,7 +498,7 @@ export default class DetectionStore {
 	public review(
 		context: DetectionGuildContext,
 		data: {
-			readonly caseId: string;
+			readonly caseId: number;
 			readonly verdict: ReviewVerdict;
 			readonly moderatorId: string;
 			readonly confirmation?: Confirmation;
@@ -576,7 +577,7 @@ export default class DetectionStore {
 		fullQueueFlows: DetectionFlow[];
 		unroutedFlows: DetectionFlow[];
 	}> {
-		const cases = new Map<string, CaseResult>();
+		const cases = new Map<number, CaseResult>();
 		const refusedFlows = new Set<DetectionFlow>();
 		const fullQueueFlows = new Set<DetectionFlow>();
 		const unroutedFlows = new Set<DetectionFlow>();
@@ -632,7 +633,7 @@ export default class DetectionStore {
 	 */
 	public async getCase(
 		guildId: string,
-		caseId: string,
+		caseId: number,
 		options: { readonly includeContent?: boolean } = {}
 	): Promise<CaseDetail | null> {
 		const { database } = this._dependencies;
@@ -840,7 +841,7 @@ export default class DetectionStore {
 
 			const keepsContent = admission === "full";
 			const size = keepsContent ? bytes.total : bytes.total - bytes.content;
-			const signalId = this._dependencies.createId();
+			const signalId = await nextId(transaction.trx, context.guildId, "DetectionSignal");
 
 			await transaction.trx
 				.insertInto("DetectionSignal")
@@ -955,7 +956,7 @@ export default class DetectionStore {
 	private async _findDuplicate(
 		transaction: GuildTransaction,
 		signal: ValidSignal
-	): Promise<string | null> {
+	): Promise<number | null> {
 		if (signal.idempotencyKey === null) return null;
 
 		const row = await transaction.trx
@@ -980,13 +981,13 @@ export default class DetectionStore {
 	private async _insertGap(
 		transaction: GuildTransaction,
 		gap: ReportedGap,
-		signalId: string | null
+		signalId: number | null
 	): Promise<void> {
 		await transaction.trx
 			.insertInto("DetectionGap")
 			.values({
 				guild_id: transaction.guildId,
-				id: this._dependencies.createId(),
+				id: await nextId(transaction.trx, transaction.guildId, "DetectionGap"),
 				signal_id: signalId,
 				producer: gap.producer,
 				subject_type: gap.subject.type,
@@ -1017,7 +1018,7 @@ export default class DetectionStore {
 	 */
 	private async _confirmActions(
 		transaction: GuildTransaction,
-		caseId: string,
+		caseId: number,
 		moderatorId: string,
 		isDeletionsOnly: boolean
 	): Promise<Record<string, unknown>> {
@@ -1074,7 +1075,7 @@ export default class DetectionStore {
 	 * @param caseId The case.
 	 * @returns Whether any of its signals withheld content.
 	 */
-	private async _holdsWithheld(transaction: GuildTransaction, caseId: string): Promise<boolean> {
+	private async _holdsWithheld(transaction: GuildTransaction, caseId: number): Promise<boolean> {
 		const signals = await transaction.trx
 			.selectFrom("DetectionCaseSignal as link")
 			.innerJoin("DetectionSignal as signal", join =>
@@ -1100,7 +1101,7 @@ export default class DetectionStore {
 	 */
 	private async _dismissActions(
 		transaction: GuildTransaction,
-		caseId: string,
+		caseId: number,
 		moderatorId: string
 	): Promise<Record<string, unknown>> {
 		const cancelled = await cancelActions(transaction, caseId, [

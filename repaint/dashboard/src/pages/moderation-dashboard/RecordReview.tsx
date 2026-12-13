@@ -341,7 +341,7 @@ export function BanRequestReview({
  */
 export function useReportText(
 	guildId: string,
-	reportId: string
+	reportId: number
 ): {
 	readonly state: ReportTextState;
 	readonly show: () => void;

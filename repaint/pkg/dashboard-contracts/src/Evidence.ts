@@ -12,7 +12,7 @@ const Snowflake = z.string().regex(/^\d{17,20}$/);
  */
 export interface DashboardEvidence {
 	/** The evidence's ID, which deleting it takes. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Whether it's a link or a piece of text. A link is always an http or https URL. */
 	readonly kind: "Link" | "Text";
@@ -34,7 +34,7 @@ export interface DashboardEvidenceEntry extends DashboardEvidence {
 	/** The infraction. */
 	readonly infraction: {
 		/** Its ID. */
-		readonly id: string;
+		readonly id: number;
 
 		/** What was done. */
 		readonly action: string;
@@ -55,7 +55,7 @@ export const DashboardEvidenceFilter = z.object({
 	authorId: Snowflake.optional(),
 
 	/** Only this infraction's evidence. */
-	infractionId: Snowflake.optional()
+	infractionId: z.number().int().min(1).max(2_147_483_647).optional()
 });
 
 /**

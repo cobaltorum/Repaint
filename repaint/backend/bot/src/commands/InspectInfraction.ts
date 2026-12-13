@@ -7,6 +7,7 @@ import {
 	PermissionFlagsBits,
 	RESTPostAPIApplicationCommandsJSONBody
 } from "@discordjs/core";
+import { MAX_RECORD_ID } from "@repaint/database";
 import {
 	ResponseRenderResult,
 	createEvidenceListVariables,
@@ -50,7 +51,9 @@ export default class InspectInfraction extends Command {
 			options: [
 				{
 					name: "id",
-					type: ApplicationCommandOptionType.String,
+					type: ApplicationCommandOptionType.Integer,
+					min_value: 1,
+					max_value: MAX_RECORD_ID,
 					description: "The infraction ID to inspect.",
 					required: true
 				}
@@ -64,7 +67,7 @@ export default class InspectInfraction extends Command {
 	): Promise<ResponseRenderResult> {
 		return InspectInfraction.execute({
 			guildId: interaction.guildId,
-			id: interaction.options.getString("id", true),
+			id: interaction.options.getInteger("id", true),
 			viewer: interaction.member,
 			config
 		});
@@ -75,7 +78,7 @@ export default class InspectInfraction extends Command {
 		args: Args,
 		config: GuildConfig
 	): Promise<ResponseRenderResult> | ResponseRenderResult {
-		const id = args.getString();
+		const id = args.getId();
 
 		if (!id)
 			return config.render(
@@ -112,7 +115,7 @@ export default class InspectInfraction extends Command {
 
 		const [users, evidence] = await Promise.all([
 			resolveInfractionUsers(infraction),
-			EvidenceManager.list(infraction.id)
+			EvidenceManager.list(infraction)
 		]);
 
 		return config.render("inspect_infraction.result", {
@@ -136,7 +139,7 @@ interface InspectInfractionExecutionData {
 	/**
 	 * The infraction ID to inspect.
 	 */
-	id: string;
+	id: number;
 
 	/**
 	 * The member inspecting the infraction.

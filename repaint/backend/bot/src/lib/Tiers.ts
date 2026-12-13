@@ -1,7 +1,7 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { Snowflake } from "@discordjs/core";
 import { FREE_TIER, TIERS, TierId, isTierId } from "@repaint/config";
-import { TierGrant, TierGrantSource, TierKey } from "@repaint/database";
+import { TierGrant, TierGrantSource, TierKey, nextId } from "@repaint/database";
 import { sql } from "kysely";
 import { database } from "@root/Runtime.js";
 
@@ -103,7 +103,7 @@ export interface GrantOptions {
 	/**
 	 * The key redeemed, when the grant came from one.
 	 */
-	readonly keyId?: string | null;
+	readonly keyId?: number | null;
 
 	/**
 	 * A note shown with the grant.
@@ -205,7 +205,7 @@ export class TierManager {
 		const grant = await database
 			.insertInto("TierGrant")
 			.values({
-				id: randomUUID(),
+				id: await nextId(database, options.guildId, "TierGrant"),
 				guild_id: options.guildId,
 				tier: options.tier,
 				source: options.source,
@@ -224,13 +224,15 @@ export class TierManager {
 	/**
 	 * Revokes a grant.
 	 *
+	 * @param guildId The grant's server.
 	 * @param grantId The grant.
 	 * @returns The revoked grant, or null when it didn't exist or was already revoked.
 	 */
-	public static async revokeGrant(grantId: string): Promise<TierGrant | null> {
+	public static async revokeGrant(guildId: string, grantId: number): Promise<TierGrant | null> {
 		const grant = await database
 			.updateTable("TierGrant")
 			.set({ revoked_at: new Date() })
+			.where("guild_id", "=", guildId)
 			.where("id", "=", grantId)
 			.where("revoked_at", "is", null)
 			.returningAll()
@@ -275,7 +277,6 @@ export class TierManager {
 		const key = await database
 			.insertInto("TierKey")
 			.values({
-				id: randomUUID(),
 				code_hash: TierManager._hash(characters),
 				tier: options.tier,
 				grant_duration_ms:
@@ -399,7 +400,7 @@ export class TierManager {
 			return transaction
 				.insertInto("TierGrant")
 				.values({
-					id: randomUUID(),
+					id: await nextId(transaction, guildId, "TierGrant"),
 					guild_id: guildId,
 					tier: TierManager._knownTier(key.tier),
 					source: TierGrantSource.Key,

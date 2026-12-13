@@ -13,6 +13,7 @@ import {
 	PermissionFlagsBits,
 	RESTPostAPIApplicationCommandsJSONBody
 } from "@discordjs/core";
+import { MAX_RECORD_ID } from "@repaint/database";
 import { InfractionManagementNotification } from "@repaint/config";
 import { byModerator, deletedInfractionEvent, AuditLog } from "@lib/AuditLog.js";
 import { client } from "@root/Runtime.js";
@@ -53,7 +54,9 @@ export default class DeleteInfraction extends Command {
 			options: [
 				{
 					name: "id",
-					type: ApplicationCommandOptionType.String,
+					type: ApplicationCommandOptionType.Integer,
+					min_value: 1,
+					max_value: MAX_RECORD_ID,
 					description: "The infraction ID to delete.",
 					required: true
 				},
@@ -80,7 +83,7 @@ export default class DeleteInfraction extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> {
 		return DeleteInfraction.execute({
-			id: interaction.options.getString("id", true),
+			id: interaction.options.getInteger("id", true),
 			reason: interaction.options.getString("reason"),
 			undoPunishment: interaction.options.getBoolean("undo-punishment") ?? false,
 			executor: interaction.member,
@@ -94,7 +97,7 @@ export default class DeleteInfraction extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> | ResponseRenderResult {
 		const executor = message.member!;
-		const id = args.getString();
+		const id = args.getId();
 
 		if (!id)
 			return config.render(
@@ -208,7 +211,7 @@ interface DeleteInfractionExecutionData {
 	/**
 	 * The infraction ID to delete.
 	 */
-	id: string;
+	id: number;
 
 	/**
 	 * The optional reason for deleting and undoing the infraction.

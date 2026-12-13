@@ -4,7 +4,8 @@ import {
 	InfractionAction,
 	DetectionActionType,
 	DetectionCase,
-	DetectionSubjectType
+	DetectionSubjectType,
+	parseRecordId
 } from "@repaint/database";
 import { ResponseRenderResult } from "@repaint/responses";
 import { ButtonInteraction, Member, StringSelectMenuInteraction } from "@repaint/discord-core";
@@ -108,7 +109,7 @@ export interface CasePunishment {
 	readonly guildId: string;
 
 	/** The case. */
-	readonly caseId: string;
+	readonly caseId: number;
 
 	/** The moderator, as they are now. */
 	readonly executor: Member;
@@ -166,17 +167,20 @@ export type DetectionCaseActionKind =
  *
  * @param interaction The button or dropdown interaction.
  * @param config The guild's configuration.
- * @param caseId The case.
+ * @param target The case's ID, as the custom ID carried it.
  * @param request What was asked for.
  * @returns The reply, or null after opening a form.
  */
 export async function executeDetectionCaseAction(
 	interaction: ButtonInteraction<"guild"> | StringSelectMenuInteraction<"guild">,
 	config: GuildConfig,
-	caseId: string,
+	target: string,
 	request: DetectionCaseActionKind
 ): Promise<ResponseRenderResult | null> {
 	const { review } = DetectionManager.delivery;
+	const caseId = parseRecordId(target);
+
+	if (caseId === null) throw new Error(`Unknown case "${target}".`);
 
 	if (request.kind === "punish") {
 		const check = await review.checkPunishment(
@@ -290,7 +294,7 @@ export function renderDetectionReply(config: GuildConfig, reply: Reply): Respons
  */
 function punishmentModal(
 	config: GuildConfig,
-	caseId: string,
+	caseId: number,
 	action: "Warn" | "Mute" | "Kick" | "Ban"
 ) {
 	const reasonInput = new TextInputBuilder()
@@ -414,7 +418,7 @@ export async function getCaseContent(
  */
 export function readViewedCase(
 	{ guild, actor, config }: DashboardContext,
-	caseId: string
+	caseId: number
 ): ReadViewedCase {
 	return async () => {
 		const found = await DetectionManager.readCaseWithContent(config, caseId);

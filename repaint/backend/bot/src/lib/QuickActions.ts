@@ -727,7 +727,7 @@ export async function executeQuickMute(
 			{ reason: formatAuditLogReason(executor, infraction) }
 		);
 	} catch (error) {
-		await InfractionManager.deleteInfraction(infraction.id).catch(rollbackError => {
+		await InfractionManager.deleteInfraction(infraction).catch(rollbackError => {
 			captureError(rollbackError, "Could not roll back a failed quick-mute infraction.", {
 				component: "quick-actions",
 				guildId: target.guildId,

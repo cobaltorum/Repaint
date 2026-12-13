@@ -309,7 +309,15 @@ export function createApp(dependencies: AppDependencies): { server(): Server } {
 		if (address && !counts.allows(address, dependencies.now()))
 			return refuse("rate_limited", {}, { "Retry-After": "60" });
 
-		const caseId = new RegExp(`^/${PLUGIN_API_VERSION}/cases/(\\d{1,20})$`).exec(path)?.[1];
+		const casePath = new RegExp(`^/${PLUGIN_API_VERSION}/cases/(\\d{1,10})$`).exec(path)?.[1];
+		const caseNumber = Number(casePath);
+		// A case ID is a Postgres integer, counted from 1 in each server.
+		const caseId =
+			casePath === undefined
+				? undefined
+				: caseNumber >= 1 && caseNumber <= 2_147_483_647
+					? caseNumber
+					: null;
 		const isCases = path === `/${PLUGIN_API_VERSION}/cases` || caseId !== undefined;
 		const expected = isCases
 			? "GET"
@@ -331,7 +339,8 @@ export function createApp(dependencies: AppDependencies): { server(): Server } {
 		if (isCases) {
 			const after = url.searchParams.get("after");
 
-			if (after !== null && !/^\d{1,13}\.\d{1,20}$/.test(after))
+			if (caseId === null) return refuse("not_found");
+			if (after !== null && !/^\d{1,13}\.\d{1,10}$/.test(after))
 				return refuse("invalid", {
 					problems: ["Pass after as a previous answer's next."]
 				});

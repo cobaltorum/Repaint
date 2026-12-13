@@ -1,11 +1,11 @@
-import { DiscordSnowflake } from "@sapphire/snowflake";
 import {
 	AuditActorType,
 	AuditEntry,
 	DB,
 	Infraction,
 	InfractionAction,
-	NewAuditEntry
+	NewAuditEntry,
+	nextIds
 } from "@repaint/database";
 import {
 	DASHBOARD_AUDIT_ACTIONS,
@@ -103,7 +103,7 @@ export interface AuditEvent {
 	readonly channelId?: string | null;
 
 	/** The record it's about. */
-	readonly reference?: { readonly type: DashboardAuditReference; readonly id: string };
+	readonly reference?: { readonly type: DashboardAuditReference; readonly id: number };
 
 	/** A reason a moderator or the settings gave, never one built from a message. */
 	readonly reason?: string | null;
@@ -222,10 +222,9 @@ export function deletedInfractionEvent(
  * @param at When.
  * @returns The record.
  */
-export function buildAuditEntry(event: AuditEvent, at: Date): NewAuditEntry {
+export function buildAuditEntry(event: AuditEvent, at: Date): Omit<NewAuditEntry, "id"> {
 	return {
 		guild_id: event.guildId,
-		id: DiscordSnowflake.generate({ timestamp: at.getTime() }).toString(),
 		at,
 		kind: DASHBOARD_AUDIT_ACTIONS[event.action],
 		action: event.action,
@@ -244,7 +243,7 @@ export function buildAuditEntry(event: AuditEvent, at: Date): NewAuditEntry {
 }
 
 /**
- * Writes entries.
+ * Writes entries, numbering each server's in the order given.
  *
  * @param database The database.
  * @param entries The entries.
@@ -252,12 +251,20 @@ export function buildAuditEntry(event: AuditEvent, at: Date): NewAuditEntry {
  */
 export async function insertAuditEntries(
 	database: Kysely<DB>,
-	entries: readonly NewAuditEntry[]
+	entries: readonly Omit<NewAuditEntry, "id">[]
 ): Promise<void> {
-	await database
-		.insertInto("AuditEntry")
-		.values([...entries])
-		.execute();
+	await database.transaction().execute(async transaction => {
+		const numbered: NewAuditEntry[] = [];
+
+		for (const [guildId, own] of Map.groupBy(entries, entry => entry.guild_id)) {
+			const ids = await nextIds(transaction, guildId, "AuditEntry", own.length);
+
+			for (const [index, entry] of own.entries())
+				numbered.push({ ...entry, id: ids[index]! });
+		}
+
+		await transaction.insertInto("AuditEntry").values(numbered).execute();
+	});
 }
 
 /**
@@ -450,7 +457,7 @@ export class AuditLog {
 	/**
 	 * Entries waiting to be written, the oldest first.
 	 */
-	private static readonly _waiting: NewAuditEntry[] = [];
+	private static readonly _waiting: Omit<NewAuditEntry, "id">[] = [];
 
 	/**
 	 * The writing under way, which ends once nothing waits.

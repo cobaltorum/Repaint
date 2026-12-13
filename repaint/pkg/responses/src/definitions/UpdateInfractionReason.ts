@@ -65,7 +65,12 @@ export const UpdateInfractionReasonResponseDefinitions = defineResponses({
 			flags: CARD_FLAGS,
 			components: [
 				card(
-					[text("**Missing Argument**\nYou must provide a new reason."), ...usage],
+					[
+						text(
+							"**Missing Argument**\nYou must provide a new reason{{#if infraction_id}} for infraction #${infraction_id}{{/if}}."
+						),
+						...usage
+					],
 					0xed4245
 				)
 			],

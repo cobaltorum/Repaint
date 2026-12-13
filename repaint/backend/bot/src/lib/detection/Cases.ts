@@ -9,7 +9,8 @@ import {
 	DetectionActorType,
 	DetectionCase,
 	DetectionCaseEventType,
-	DB
+	DB,
+	nextId
 } from "@repaint/database";
 import {
 	WeightedSignal,
@@ -382,7 +383,7 @@ export async function writeEvent(
 	data: Record<string, unknown>
 ): Promise<void> {
 	const size = eventBytes(data);
-	const id = transaction.dependencies.createId();
+	const id = await nextId(transaction.trx, transaction.guildId, "DetectionCaseEvent");
 
 	await transaction.trx
 		.insertInto("DetectionCaseEvent")
@@ -417,7 +418,7 @@ export async function writeEvent(
  */
 export async function loadAttachedSignals(
 	transaction: GuildTransaction,
-	caseId: string
+	caseId: number
 ): Promise<WeightedSignal[]> {
 	const rows = await transaction.trx
 		.selectFrom("DetectionCaseSignal as link")
@@ -522,9 +523,9 @@ export async function refreshCase(
  */
 export async function cancelActions(
 	transaction: GuildTransaction,
-	caseId: string,
+	caseId: number,
 	statuses: readonly DetectionActionStatus[]
-): Promise<string[]> {
+): Promise<number[]> {
 	const rows = await transaction.trx
 		.updateTable("DetectionAction")
 		.set({ status: DetectionActionStatus.Cancelled })
@@ -595,7 +596,7 @@ export async function closeCase(
  * @param caseId The case.
  * @returns The kinds.
  */
-async function signalKinds(transaction: GuildTransaction, caseId: string): Promise<string[]> {
+async function signalKinds(transaction: GuildTransaction, caseId: number): Promise<string[]> {
 	const rows = await transaction.trx
 		.selectFrom("DetectionCaseSignal as link")
 		.innerJoin("DetectionSignal as signal", join =>
@@ -676,14 +677,14 @@ export async function expireOverdueCases(
  */
 export type Confirmation =
 	| { readonly kind: "deletions_only" }
-	| { readonly kind: "full"; readonly shown: ReadonlySet<string> };
+	| { readonly kind: "full"; readonly shown: ReadonlySet<number> };
 
 /**
  * One signal attached to a case, as far as confirming cares what there is to see.
  */
 export interface CoveredSignal {
 	/** The signal's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Whether text is kept for it, which has to have been shown. */
 	readonly hasText: boolean;
@@ -714,7 +715,7 @@ export type ConfirmBlocker = "media" | "withheld" | "removed" | "unseen";
 export async function readCaseCover(
 	database: Kysely<DB>,
 	guildId: string,
-	caseId: string
+	caseId: number
 ): Promise<CoveredSignal[]> {
 	const rows = await database
 		.selectFrom("DetectionCaseSignal as link")
@@ -753,7 +754,7 @@ export async function readCaseCover(
  */
 export function confirmBlocker(
 	signals: readonly CoveredSignal[],
-	shown: ReadonlySet<string>
+	shown: ReadonlySet<number>
 ): ConfirmBlocker | null {
 	// A case with images is confirmed only from its alert, where the images are.
 	if (signals.some(signal => signal.hasMedia)) return "media";

@@ -64,7 +64,7 @@ export interface PlannedAction {
 	 * The signals that caused it. An action that acts on a member or their content by itself names
 	 * only those that may justify that, and any other names every signal that counts.
 	 */
-	readonly signalIds: readonly string[];
+	readonly signalIds: readonly number[];
 }
 
 /**
@@ -87,7 +87,7 @@ export interface ActionDecision {
 	readonly approvesProposals: boolean;
 
 	/** The signals that justify running the existing proposals, when they now run. */
-	readonly approvedSignalIds: readonly string[];
+	readonly approvedSignalIds: readonly number[];
 
 	/** The new actions. */
 	readonly actions: readonly PlannedAction[];
@@ -539,6 +539,6 @@ function planActions(
  * @param signals The signals.
  * @returns Their IDs, in order.
  */
-function idsOf(signals: readonly WeightedSignal[]): string[] {
+function idsOf(signals: readonly WeightedSignal[]): number[] {
 	return signals.map(signal => signal.id);
 }

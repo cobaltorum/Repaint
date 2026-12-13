@@ -857,7 +857,7 @@ class CommandAnalyzer {
 					step.channel,
 					scope,
 					[...path, "channel"],
-					"string"
+					"id"
 				);
 				const response = this._template(step.template, scope, [...path, "template"]);
 				return done(
@@ -881,7 +881,7 @@ class CommandAnalyzer {
 			case "GetInfractions":
 			case "AddRoles":
 			case "RemoveRoles": {
-				const user = this._expression(step.user, scope, [...path, "user"], "string");
+				const user = this._expression(step.user, scope, [...path, "user"], "id");
 				return done(
 					user &&
 						({ type: step.type, source: step, user } as CompiledCustomCommandStep)
@@ -889,7 +889,7 @@ class CommandAnalyzer {
 			}
 
 			case "Punish": {
-				const user = this._expression(step.user, scope, [...path, "user"], "string");
+				const user = this._expression(step.user, scope, [...path, "user"], "id");
 				const reason = this._text(step.reason, scope, [...path, "reason"]);
 				const duration = this._text(step.duration, scope, [...path, "duration"]);
 
@@ -967,12 +967,18 @@ class CommandAnalyzer {
 	): CompiledCustomCommandStep | null {
 		const fields: Record<
 			GenericStepType,
-			{ ids?: string[]; values?: string[]; texts?: string[]; template?: boolean }
+			{
+				ids?: string[];
+				recordIds?: string[];
+				values?: string[];
+				texts?: string[];
+				template?: boolean;
+			}
 		> = {
 			DirectMessage: { ids: ["user"], template: true },
 			ManageMessage: { ids: ["channel", "message"] },
-			UpdateInfraction: { ids: ["infraction"], texts: ["reason", "duration"] },
-			DeleteInfraction: { ids: ["infraction"] },
+			UpdateInfraction: { recordIds: ["infraction"], texts: ["reason", "duration"] },
+			DeleteInfraction: { recordIds: ["infraction"] },
 			SetNickname: { ids: ["user"], texts: ["nickname"] },
 			Timeout: { ids: ["user"], texts: ["duration"] },
 			Wait: {},
@@ -996,6 +1002,7 @@ class CommandAnalyzer {
 			path,
 			Object.fromEntries([
 				...(plan.ids ?? []).map(field => [field, "id"] as const),
+				...(plan.recordIds ?? []).map(field => [field, "recordId"] as const),
 				...(plan.values ?? []).map(field => [field, "value"] as const)
 			]),
 			plan.texts ?? [],
@@ -1013,7 +1020,7 @@ class CommandAnalyzer {
 		step: CustomCommandStep,
 		scope: Definitions,
 		path: CustomCommandPath,
-		expressionFields: Record<string, "id" | "value">,
+		expressionFields: Record<string, "id" | "recordId" | "value">,
 		textFields: readonly string[],
 		template: ResponseTemplate | null,
 		branches: readonly (readonly CompiledCustomCommandStep[])[]
@@ -1028,7 +1035,7 @@ class CommandAnalyzer {
 				String(source[field] ?? ""),
 				scope,
 				[...path, field],
-				kind === "id" ? "string" : undefined
+				kind === "value" ? undefined : kind
 			);
 
 			if (
@@ -1445,12 +1452,14 @@ class CommandAnalyzer {
 		source: string,
 		scope: Definitions,
 		path: CustomCommandPath,
-		expected?: "string"
+		expected?: "id" | "recordId"
 	): CompiledExpression | null {
 		try {
 			const expression = compileExpression(source, createExpressionScope(scope));
+			// Discord IDs are text; Repaint's own record IDs, such as an infraction's, are numbers.
+			const allowed = expected === "recordId" ? ["number", "null"] : ["string", "null"];
 
-			if (expected === "string" && !["string", "null"].includes(expression.type.base)) {
+			if (expected && !allowed.includes(expression.type.base)) {
 				this._report(
 					path,
 					`This needs an ID, not ${describeExpressionType(expression.type)}.`

@@ -5,7 +5,6 @@ import {
 	createTargetMemberVariables
 } from "@repaint/responses";
 import { ChatInputCommandInteraction, GuildMessage, Member } from "@repaint/discord-core";
-import { SnowflakeRegex } from "@sapphire/discord-utilities";
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
@@ -14,6 +13,7 @@ import {
 	PermissionFlagsBits,
 	RESTPostAPIApplicationCommandsJSONBody
 } from "@discordjs/core";
+import { MAX_RECORD_ID } from "@repaint/database";
 import { InfractionManagementNotification } from "@repaint/config";
 import { client } from "@root/Runtime.js";
 import { InfractionActions } from "@lib/infractions/Management.js";
@@ -58,7 +58,9 @@ export default class UpdateInfractionReason extends Command {
 				},
 				{
 					name: "id",
-					type: ApplicationCommandOptionType.String,
+					type: ApplicationCommandOptionType.Integer,
+					min_value: 1,
+					max_value: MAX_RECORD_ID,
 					description:
 						"The infraction ID to update. Defaults to your last infraction.",
 					required: false
@@ -72,7 +74,7 @@ export default class UpdateInfractionReason extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> {
 		return UpdateInfractionReason.execute({
-			id: interaction.options.getString("id"),
+			id: interaction.options.getInteger("id"),
 			reason: interaction.options.getString("reason", true),
 			executor: interaction.member,
 			config
@@ -85,8 +87,8 @@ export default class UpdateInfractionReason extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> | ResponseRenderResult {
 		const executor = message.member!;
-		// A leading infraction ID is optional; without one, the reason starts right away.
-		const id = args.getParsed(value => (SnowflakeRegex.test(value) ? value : null));
+		// A leading number is always the infraction's ID. Where no reason follows, the error names it.
+		const id = args.getId();
 		const reason = args.restString();
 
 		if (!reason)
@@ -172,7 +174,7 @@ interface UpdateInfractionReasonExecutionData {
 	/**
 	 * The infraction ID to update, or null for the executor's last infraction.
 	 */
-	id: string | null;
+	id: number | null;
 
 	/**
 	 * The replacement reason.

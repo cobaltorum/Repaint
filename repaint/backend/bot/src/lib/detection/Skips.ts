@@ -6,7 +6,8 @@ import {
 	DetectionCaseStatus,
 	DetectionGapReason,
 	DetectionSkip,
-	DetectionSubjectType
+	DetectionSubjectType,
+	nextId
 } from "@repaint/database";
 import { Kysely, RawBuilder, sql } from "kysely";
 import { SYSTEM_ACTOR, writeEvent } from "@lib/detection/Cases.js";
@@ -166,7 +167,7 @@ export async function recordSkips(
 export async function noteSkipsOnNewCase(
 	transaction: GuildTransaction,
 	row: DetectionCase,
-	incomingSignalIds: readonly string[],
+	incomingSignalIds: readonly number[],
 	isMemberFlow: boolean
 ): Promise<void> {
 	const { subject_type: type, subject_id: id, member_id: memberId } = row;
@@ -417,7 +418,7 @@ async function listGroup(
 			.insertInto("DetectionSkip")
 			.values({
 				guild_id: transaction.guildId,
-				id: transaction.dependencies.createId(),
+				id: await nextId(transaction.trx, transaction.guildId, "DetectionSkip"),
 				member_id: group.memberId,
 				channel_id: group.channelId,
 				hour: group.hour,
@@ -682,7 +683,7 @@ function readList(data: unknown, key: string): string[] {
 async function heldElsewhere(
 	transaction: GuildTransaction,
 	row: DetectionCase,
-	incomingSignalIds: readonly string[]
+	incomingSignalIds: readonly number[]
 ): Promise<ReadonlySet<string>> {
 	const column =
 		row.subject_type === DetectionSubjectType.Member

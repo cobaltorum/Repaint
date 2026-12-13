@@ -1,4 +1,4 @@
-import { DetectionAccountLink, DetectionDepartureKind } from "@repaint/database";
+import { DetectionAccountLink, DetectionDepartureKind, nextId } from "@repaint/database";
 import { BannedName, RecentExit, jsonBytes, prepareName } from "@repaint/config";
 import { runForGuild, GuildTransaction } from "@lib/detection/Transaction.js";
 import { DetectionDependencies, DetectionGuildContext } from "@lib/detection/Types.js";
@@ -91,7 +91,7 @@ export class AltLinkStore {
 				.insertInto("DetectionAccountLink")
 				.values({
 					guild_id: context.guildId,
-					id: this._dependencies.createId(),
+					id: await nextId(transaction.trx, context.guildId, "DetectionAccountLink"),
 					first_id: first,
 					second_id: second,
 					pattern_id: link.patternId,
@@ -136,7 +136,7 @@ export class AltLinkStore {
 	 * @param linkId The link.
 	 * @returns The link, or undefined.
 	 */
-	public find(guildId: string, linkId: string): Promise<DetectionAccountLink | undefined> {
+	public find(guildId: string, linkId: number): Promise<DetectionAccountLink | undefined> {
 		return this._dependencies.database
 			.selectFrom("DetectionAccountLink")
 			.selectAll()
@@ -170,7 +170,7 @@ export class AltLinkStore {
 	 */
 	public remove(
 		guildId: string,
-		which: { readonly linkId: string } | { readonly patternId: string }
+		which: { readonly linkId: number } | { readonly patternId: string }
 	): Promise<number> {
 		return runForGuild(this._dependencies, guildId, async transaction => {
 			const rows = await transaction.trx

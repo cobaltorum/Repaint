@@ -9,7 +9,7 @@ export type DashboardCustomCommandRunStatus =
  */
 export interface DashboardCustomCommandRun {
 	/** The run's identifier. */
-	id: string;
+	id: number;
 
 	/** The command's name. */
 	commandName: string;

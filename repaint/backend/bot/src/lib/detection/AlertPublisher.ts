@@ -118,7 +118,7 @@ export type AlertRender =
 	| {
 			readonly key: "detection.alert_mention";
 			readonly variables: {
-				readonly detection_case_id: string;
+				readonly detection_case_id: number;
 				readonly detection_mentions: string;
 				readonly detection_alert_url: string;
 				readonly detection_is_escalated: boolean;
@@ -126,7 +126,7 @@ export type AlertRender =
 	  }
 	| {
 			readonly key: "detection.alert_removed";
-			readonly variables: { readonly detection_case_id: string };
+			readonly variables: { readonly detection_case_id: number };
 	  }
 	| {
 			readonly key: "detection.alerts_paused";
@@ -316,7 +316,7 @@ export class AlertPublisher {
 	 * @param caseId The case.
 	 * @returns How it went.
 	 */
-	public publish(guildId: string, caseId: string): Promise<ActionOutcome> {
+	public publish(guildId: string, caseId: number): Promise<ActionOutcome> {
 		return this._inTurn(guildId, caseId, () => this._send(guildId, caseId, "alert"));
 	}
 
@@ -327,7 +327,7 @@ export class AlertPublisher {
 	 * @param caseId The case.
 	 * @returns How it went.
 	 */
-	public update(guildId: string, caseId: string): Promise<ActionOutcome> {
+	public update(guildId: string, caseId: number): Promise<ActionOutcome> {
 		const key = `${guildId}:${caseId}`;
 		const waiting = this._waitingUpdates.get(key);
 
@@ -421,7 +421,7 @@ export class AlertPublisher {
 	private _dueAlerts(
 		guildId: string,
 		isUsable: boolean
-	): Promise<{ readonly case_id: string; readonly found: string | null }[]> {
+	): Promise<{ readonly case_id: number; readonly found: number | null }[]> {
 		return this._dependencies.database
 			.selectFrom("DetectionAlert as alert")
 			.leftJoin("DetectionCase as case", join =>
@@ -472,7 +472,7 @@ export class AlertPublisher {
 	 * @param intent Whether the case is alerted, or its alert only brought up to date.
 	 * @returns How it went.
 	 */
-	private async _send(guildId: string, caseId: string, intent: Intent): Promise<ActionOutcome> {
+	private async _send(guildId: string, caseId: number, intent: Intent): Promise<ActionOutcome> {
 		const { database } = this._dependencies;
 		const existing = await database
 			.selectFrom("DetectionAlert")
@@ -740,7 +740,7 @@ export class AlertPublisher {
 		guildId: string,
 		webhook: AlertWebhook,
 		problem: AlertChannelProblem,
-		missedCaseId: string | null
+		missedCaseId: number | null
 	): Promise<void> {
 		const { database } = this._dependencies;
 
@@ -842,7 +842,7 @@ export class AlertPublisher {
 	 * @param webhook The alert webhook.
 	 * @returns A promise that resolves once it's edited.
 	 */
-	private async _redact(guildId: string, caseId: string, webhook: AlertWebhook): Promise<void> {
+	private async _redact(guildId: string, caseId: number, webhook: AlertWebhook): Promise<void> {
 		const { database } = this._dependencies;
 		const detectionCase = await database
 			.selectFrom("DetectionCase")
@@ -878,7 +878,7 @@ export class AlertPublisher {
 	 * @param caseId The case.
 	 * @returns A promise that resolves once it's handled.
 	 */
-	private async _remove(guildId: string, caseId: string): Promise<void> {
+	private async _remove(guildId: string, caseId: number): Promise<void> {
 		await this._inTurn(guildId, caseId, async () => {
 			const alert = await this._dependencies.database
 				.selectFrom("DetectionAlert")
@@ -965,7 +965,7 @@ export class AlertPublisher {
 	 */
 	private async _markShown(
 		guildId: string,
-		caseId: string,
+		caseId: number,
 		showsContent: boolean,
 		isRedacted: boolean
 	): Promise<void> {
@@ -988,7 +988,7 @@ export class AlertPublisher {
 	 * @param caseId The case.
 	 * @returns A promise that resolves once it's recorded.
 	 */
-	private async _markChecked(guildId: string, caseId: string): Promise<void> {
+	private async _markChecked(guildId: string, caseId: number): Promise<void> {
 		await this._dependencies.database
 			.updateTable("DetectionAlert")
 			.set({ is_redacted: false, updated_at: this._dependencies.now() })
@@ -1064,7 +1064,7 @@ export class AlertPublisher {
 	 * @param caseId The case.
 	 * @returns A promise that resolves once it's forgotten.
 	 */
-	private async _forget(guildId: string, caseId: string): Promise<void> {
+	private async _forget(guildId: string, caseId: number): Promise<void> {
 		await this._dependencies.database
 			.deleteFrom("DetectionAlert")
 			.where("guild_id", "=", guildId)
@@ -1082,7 +1082,7 @@ export class AlertPublisher {
 	 */
 	private async _inTurn<Result>(
 		guildId: string,
-		caseId: string,
+		caseId: number,
 		send: () => Promise<Result>
 	): Promise<Result> {
 		const key = `${guildId}:${caseId}`;

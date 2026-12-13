@@ -2,7 +2,11 @@ import { ResponseRenderResult, createRequesterUserVariables } from "@repaint/res
 import { ButtonInteraction, StringSelectMenuInteraction } from "@repaint/discord-core";
 import { LabelBuilder, ModalBuilder, TextInputBuilder } from "@discordjs/builders";
 import { MessageFlags, TextInputStyle } from "@discordjs/core";
-import { InfractionAction, InfractionAction as InfractionActionValue } from "@repaint/database";
+import {
+	InfractionAction,
+	InfractionAction as InfractionActionValue,
+	parseRecordId
+} from "@repaint/database";
 import {
 	MessageReportReviewAction,
 	MessageReportReviewAction as MessageReportReviewActionValue,
@@ -29,7 +33,7 @@ export default class MessageReportActionSelect extends Component {
 	 * Creates the message-report action-menu handler.
 	 */
 	public constructor() {
-		super({ matches: /^message-report-actions:(\d{17,20})$/ });
+		super({ matches: /^message-report-actions:(\d{1,10})$/ });
 	}
 
 	/**
@@ -55,7 +59,7 @@ export default class MessageReportActionSelect extends Component {
  *
  * @param interaction The button or dropdown interaction.
  * @param config The guild's configuration.
- * @param reportId The report.
+ * @param target The report's ID, as the custom ID carried it.
  * @param kind The kind of action, such as "review" or "punish".
  * @param value What the action does, such as "resolve" or "Ban".
  * @returns The response, or null after opening a form.
@@ -63,10 +67,13 @@ export default class MessageReportActionSelect extends Component {
 export async function executeMessageReportAction(
 	interaction: ButtonInteraction<"guild"> | StringSelectMenuInteraction<"guild">,
 	config: GuildConfig,
-	reportId: string,
+	target: string,
 	kind: string,
 	value: string
 ): Promise<ResponseRenderResult | null> {
+	const reportId = parseRecordId(target);
+
+	if (reportId === null) throw new Error(`Unknown message report "${target}".`);
 	if (!MessageReportManager.isConfigured(config))
 		return config.render(
 			"message_report.not_configured",

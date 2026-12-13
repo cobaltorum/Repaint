@@ -1,5 +1,4 @@
 import { Snowflake } from "@discordjs/core";
-import { DiscordSnowflake } from "@sapphire/snowflake";
 import {
 	BUILT_IN_CONTENT_KINDS,
 	BUILT_IN_REPORT_KINDS,
@@ -81,7 +80,6 @@ export class DetectionManager {
 			...BUILT_IN_REPORT_KINDS,
 			...BUILT_IN_RISK_KINDS
 		]),
-		createId: () => DiscordSnowflake.generate().toString(),
 		now: () => new Date(),
 		keepsTotals: async guildId =>
 			(await ConfigManager.getGuildConfig(guildId)).data.detection.statistics_days > 0,
@@ -196,7 +194,7 @@ export class DetectionManager {
 	public static async review(
 		guildId: Snowflake,
 		data: {
-			readonly caseId: string;
+			readonly caseId: number;
 			readonly verdict: ReviewVerdict;
 			readonly moderatorId: Snowflake;
 			readonly confirmation?: Confirmation;
@@ -246,7 +244,7 @@ export class DetectionManager {
 	 */
 	public static async readCase(
 		guildId: Snowflake,
-		caseId: string
+		caseId: number
 	): Promise<{
 		readonly detail: CaseDetail;
 		readonly alert: { readonly channel_id: string; readonly message_id: string } | null;
@@ -276,7 +274,7 @@ export class DetectionManager {
 	 */
 	public static async readCaseWithContent(
 		config: GuildConfig,
-		caseId: string
+		caseId: number
 	): Promise<{ readonly detail: CaseDetail; readonly contentCutoff: Date } | null> {
 		const detail = await DetectionManager._store.getCase(config.id, caseId, {
 			includeContent: true
@@ -585,7 +583,7 @@ export class DetectionManager {
 	public static async reportFiled(
 		guildId: Snowflake,
 		report: {
-			readonly id: string;
+			readonly id: number;
 			readonly messageId: Snowflake;
 			readonly channelId: Snowflake;
 			readonly authorId: Snowflake;
@@ -628,7 +626,7 @@ export class DetectionManager {
 	 * @param reportId The report.
 	 * @returns A promise that resolves once it's withdrawn.
 	 */
-	public static async reportDisregarded(guildId: Snowflake, reportId: string): Promise<void> {
+	public static async reportDisregarded(guildId: Snowflake, reportId: number): Promise<void> {
 		const config = await ConfigManager.getGuildConfig(guildId);
 		const changed = await DetectionManager._store.withdraw(
 			DetectionManager._context(config),
@@ -722,7 +720,7 @@ export class DetectionManager {
 	 */
 	public static async moveCase(
 		guildId: Snowflake,
-		data: { readonly caseId: string; readonly flowId: string; readonly moderatorId: string }
+		data: { readonly caseId: number; readonly flowId: string; readonly moderatorId: string }
 	): Promise<HandMoveResult> {
 		const config = await ConfigManager.getGuildConfig(guildId);
 		const result = await DetectionManager._store.moveCase(

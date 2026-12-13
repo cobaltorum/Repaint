@@ -569,7 +569,7 @@ function clearVariables(data: {
 function compareNewestFirst(first: Infraction, second: Infraction): number {
 	return (
 		new Date(second.created_at).getTime() - new Date(first.created_at).getTime() ||
-		second.id.localeCompare(first.id)
+		second.id - first.id
 	);
 }
 

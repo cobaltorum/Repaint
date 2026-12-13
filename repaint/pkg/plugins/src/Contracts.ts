@@ -131,14 +131,11 @@ export const rpcRequestPluginCases = defineContract({
 		/** A place in the list. */
 		after: z
 			.string()
-			.regex(/^\d{1,13}\.\d{1,20}$/)
+			.regex(/^\d{1,13}\.\d{1,10}$/)
 			.nullable(),
 
 		/** One case's ID. */
-		caseId: z
-			.string()
-			.regex(/^\d{1,20}$/)
-			.nullable()
+		caseId: z.number().int().min(1).max(2_147_483_647).nullable()
 	}),
 	response: z.custom<PluginReply<CasesOutcome>>(),
 	route: snowflakeShard(request => request.guildId),

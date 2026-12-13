@@ -155,7 +155,7 @@ export interface MessageReportActionContextData {
 	/**
 	 * The report selected by the moderator.
 	 */
-	readonly reportId: Snowflake;
+	readonly reportId: number;
 
 	/**
 	 * The member attempting to act on the report.
@@ -211,7 +211,7 @@ export interface PreservedBanReport {
 	/**
 	 * The report that should remain pending.
 	 */
-	readonly reportId: Snowflake;
+	readonly reportId: number;
 
 	/**
 	 * The time after which the gateway event is no longer expected.
@@ -264,7 +264,7 @@ export class ReportState {
 	public static preserveReportForNextBan(
 		guildId: Snowflake,
 		targetId: Snowflake,
-		reportId: Snowflake
+		reportId: number
 	): () => void {
 		const key = this._banKey(guildId, targetId);
 		const reservation = {
@@ -303,10 +303,7 @@ export class ReportState {
 	 * @param targetId The user who was banned.
 	 * @returns The preserved report ID, or null when no live reservation exists.
 	 */
-	public static takePreservedBanReport(
-		guildId: Snowflake,
-		targetId: Snowflake
-	): Snowflake | null {
+	public static takePreservedBanReport(guildId: Snowflake, targetId: Snowflake): number | null {
 		const key = this._banKey(guildId, targetId);
 		const reservation = this._preservedBanReports.get(key);
 
@@ -566,7 +563,7 @@ async function getLeaderboard(
  * @returns The report, or undefined when it does not exist.
  */
 export async function getReport(
-	reportId: Snowflake,
+	reportId: number,
 	guildId: Snowflake
 ): Promise<MessageReport | undefined> {
 	return database
@@ -600,13 +597,16 @@ export async function getPendingReport(
 /**
  * Deletes a report only while it is still pending.
  *
- * @param reportId The report ID to delete.
+ * @param report The report to delete.
  * @returns A promise that resolves after the conditional deletion.
  */
-export async function deletePendingReport(reportId: Snowflake): Promise<void> {
+export async function deletePendingReport(
+	report: Pick<MessageReport, "guild_id" | "id">
+): Promise<void> {
 	await database
 		.deleteFrom("MessageReport")
-		.where("id", "=", reportId)
+		.where("guild_id", "=", report.guild_id)
+		.where("id", "=", report.id)
 		.where("status", "=", MessageReportStatus.Pending)
 		.executeTakeFirst();
 }
@@ -671,6 +671,7 @@ export async function publishReportReviewMessage(
 			review_message_id: message.id,
 			review_channel_id: message.channelId
 		})
+		.where("guild_id", "=", current.guild_id)
 		.where("id", "=", current.id)
 		.where("status", "=", MessageReportStatus.Pending)
 		.returningAll()

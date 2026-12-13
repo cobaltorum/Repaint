@@ -55,7 +55,7 @@ export const DashboardMemberSearch = z.string().trim().min(1).max(64);
  */
 export interface DashboardInfraction {
 	/** The infraction's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** What was done. */
 	readonly action: string;
@@ -81,7 +81,7 @@ export interface DashboardInfraction {
  */
 export interface DashboardModeratorNote {
 	/** The note's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** What it says. */
 	readonly content: string;
@@ -101,7 +101,7 @@ export interface DashboardModeratorNote {
  */
 export interface DashboardMemberName {
 	/** The name's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Where it was, such as "Nickname". */
 	readonly surface: string;

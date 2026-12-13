@@ -206,7 +206,7 @@ export const MAX_EXPORTED_AUDIT_ENTRIES = 10_000;
  */
 export interface DashboardAuditEntry {
 	/** The entry's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** When it happened. */
 	readonly at: number;
@@ -236,7 +236,7 @@ export interface DashboardAuditEntry {
 	readonly channel: DashboardChannelName | null;
 
 	/** The record it's about. */
-	readonly reference: { readonly type: DashboardAuditReference; readonly id: string } | null;
+	readonly reference: { readonly type: DashboardAuditReference; readonly id: number } | null;
 
 	/** The reason a moderator or the settings gave. */
 	readonly reason: string | null;

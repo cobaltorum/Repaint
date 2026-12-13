@@ -15,7 +15,8 @@ import {
 	AuditActorType,
 	CustomCommandRunStatus,
 	CustomCommandSessionKind,
-	Infraction
+	Infraction,
+	parseRecordId
 } from "@repaint/database";
 import {
 	createCommonResponseVariables,
@@ -950,7 +951,7 @@ class CommandRun {
 
 				case "UpdateInfraction":
 					({ infraction, error } = await this._updateInfraction(
-						id("infraction"),
+						this._evaluateRecordId(step.expressions.infraction!, "infraction"),
 						text("reason"),
 						text("duration")
 					));
@@ -959,7 +960,7 @@ class CommandRun {
 				case "DeleteInfraction": {
 					const found = await InfractionManager.getGuildInfraction(
 						config.id,
-						id("infraction")
+						this._evaluateRecordId(step.expressions.infraction!, "infraction")
 					);
 					if (!found) {
 						error = "That infraction doesn't exist in this server.";
@@ -996,7 +997,7 @@ class CommandRun {
 	 * Changes an infraction's reason and expiration; empty text leaves that part as it is.
 	 */
 	private async _updateInfraction(
-		infractionId: string,
+		infractionId: number,
 		reason: string,
 		duration: string
 	): Promise<{ infraction: Infraction | null; error: string | null }> {
@@ -1671,6 +1672,25 @@ class CommandRun {
 	 * @param noun What the ID is for, in messages.
 	 * @param isRequired Whether a missing ID ends the run.
 	 */
+	/**
+	 * Evaluates one of Repaint's own record IDs, such as an infraction's, ending the run when it
+	 * isn't one.
+	 */
+	private _evaluateRecordId(expression: CompiledExpression, noun: string): number {
+		const value = this._evaluate(expression);
+		const id = parseRecordId(typeof value === "number" ? String(value) : null);
+
+		if (id === null)
+			throw new RunEnd(
+				CustomCommandRunStatus.Errored,
+				value === null
+					? `No ${noun} was given.`
+					: `"${String(value)}" isn't a ${noun} ID.`
+			);
+
+		return id;
+	}
+
 	private _evaluateId(expression: CompiledExpression, noun: string, isRequired?: true): string;
 	private _evaluateId(
 		expression: CompiledExpression,

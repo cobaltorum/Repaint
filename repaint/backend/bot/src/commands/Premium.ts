@@ -1,6 +1,6 @@
 import { Snowflake } from "@discordjs/core";
 import { FREE_TIER, TierId, parseTier, tierName } from "@repaint/config";
-import { TierGrant, TierGrantSource, TierKey } from "@repaint/database";
+import { TierGrant, TierGrantSource, TierKey, parseRecordId } from "@repaint/database";
 import { parseDuration } from "@repaint/utils";
 import { GuildMessage } from "@repaint/discord-core";
 import { client } from "@root/Runtime.js";
@@ -23,7 +23,7 @@ const USAGE = [
 	"`premium key revoke <key>`: stops a key from being redeemed.",
 	"`premium tier [guild_id]`: shows a server's tier and its grants. Defaults to this server.",
 	"`premium tier set <guild_id> <tier> [duration|permanent] [note...]`: sets a server's tier, replacing its grants.",
-	"`premium tier revoke <grant_id>`: revokes a grant."
+	"`premium tier revoke <grant_id> [guild_id]`: revokes a grant. Defaults to this server."
 ].join("\n");
 
 /**
@@ -61,7 +61,7 @@ export default class Premium extends Command {
 		if (group === "tier" && action === "set")
 			return Premium._reply(await Premium._setTier(message, rest));
 		if (group === "tier" && action === "revoke")
-			return Premium._reply(await Premium._revokeGrant(rest));
+			return Premium._reply(await Premium._revokeGrant(message, rest));
 		if (group === "tier" && (action === undefined || /^\d{17,20}$/.test(action)))
 			return Premium._reply(await Premium._showTier(action ?? message.guildId));
 
@@ -220,15 +220,21 @@ export default class Premium extends Command {
 	/**
 	 * Revokes a grant.
 	 *
-	 * @param args The grant's ID.
+	 * @param message The message.
+	 * @param args The grant's ID, and optionally its server.
 	 * @returns The reply.
 	 */
-	private static async _revokeGrant(args: string[]): Promise<string> {
-		const grant = args[0] ? await TierManager.revokeGrant(args[0]) : null;
+	private static async _revokeGrant(message: GuildMessage, args: string[]): Promise<string> {
+		const grantId = parseRecordId(args[0]);
+		const guildId = args[1] ?? message.guildId;
+
+		if (!/^\d{17,20}$/.test(guildId)) return "That server ID isn't valid.";
+
+		const grant = grantId === null ? null : await TierManager.revokeGrant(guildId, grantId);
 
 		return grant
 			? `Revoked the grant on server \`${grant.guild_id}\`.`
-			: "No active grant has that ID.";
+			: "That server has no active grant with that ID.";
 	}
 
 	/**

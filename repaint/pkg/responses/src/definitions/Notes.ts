@@ -11,9 +11,9 @@ import { createResponseVariableExample } from "../responses/variables/Utils.js";
  */
 const NoteVariableDefinitions = {
 	note_id: {
-		type: "string",
+		type: "number",
 		description: "The ID of the note.",
-		example: "123456789012345678"
+		example: 42
 	},
 	note_content: {
 		type: "string",
@@ -32,9 +32,9 @@ const NoteVariableDefinitions = {
  */
 const NoteListEntryVariableDefinitions = {
 	id: {
-		type: "string",
+		type: "number",
 		description: "The ID of the note.",
-		example: "123456789012345678"
+		example: 42
 	},
 	content: {
 		type: "string",

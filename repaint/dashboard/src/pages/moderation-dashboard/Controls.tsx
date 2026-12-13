@@ -8,6 +8,7 @@ import {
 	DialogHeader,
 	DialogTitle
 } from "@/components/ui/Dialog";
+import { readRecordId } from "@/lib/ModerationDashboard";
 import { cn } from "@/lib/Utils";
 
 export { Select } from "@/pages/commands/editor/Fields";
@@ -417,6 +418,51 @@ export function IdFilter({
 			}}
 			onKeyDown={event => {
 				if (event.key === "Enter" && isValid) onChange(id || undefined);
+			}}
+		/>
+	);
+}
+
+/**
+ * Filters a list by a record's ID, such as an infraction's, with or without its #, applied on
+ * Enter or on leaving the field.
+ */
+export function RecordIdFilter({
+	label,
+	placeholder,
+	value,
+	onChange
+}: {
+	/** What the field is called to a screen reader. */
+	readonly label: string;
+	readonly placeholder: string;
+	/** The ID the list is filtered by now. */
+	readonly value: number | undefined;
+	/** Applies a changed ID, or none. */
+	readonly onChange: (id: number | undefined) => void;
+}) {
+	const [text, setText] = useState(value?.toString() ?? "");
+	const trimmed = text.replace(/[#\s]/g, "");
+	const id = trimmed === "" ? undefined : readRecordId(trimmed);
+	const isValid = trimmed === "" || id !== undefined;
+
+	useEffect(() => setText(value?.toString() ?? ""), [value]);
+
+	return (
+		<input
+			type="text"
+			inputMode="numeric"
+			aria-label={label}
+			aria-invalid={!isValid}
+			placeholder={placeholder}
+			value={text}
+			className={cn(INPUT, "w-56")}
+			onChange={event => setText(event.target.value)}
+			onBlur={() => {
+				if (isValid) onChange(id);
+			}}
+			onKeyDown={event => {
+				if (event.key === "Enter" && isValid) onChange(id);
 			}}
 		/>
 	);

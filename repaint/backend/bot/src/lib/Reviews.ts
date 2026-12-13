@@ -161,7 +161,7 @@ interface WaitingItems {
  */
 interface OldestItem {
 	/** Its ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Who it's about. */
 	readonly targetId: string;

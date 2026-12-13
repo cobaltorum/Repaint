@@ -144,7 +144,7 @@ interface StoredMessage {
 export async function readReportRow(
 	database: Kysely<DB>,
 	guildId: string,
-	reportId: string
+	reportId: number
 ): Promise<ReportRow | null> {
 	const found = await database
 		.selectFrom("MessageReport")
@@ -167,7 +167,7 @@ export async function readReportRow(
 export async function readBanRequestRow(
 	database: Kysely<DB>,
 	guildId: string,
-	requestId: string
+	requestId: number
 ): Promise<BanRequestRow | null> {
 	const found = await database
 		.selectFrom("BanRequest")
@@ -419,7 +419,7 @@ interface WaitingRow {
 	readonly kind: DashboardQueueKind;
 
 	/** Its ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Its score, which only cases have. */
 	readonly score: number | null;
@@ -609,7 +609,7 @@ async function readEntries(
 	guildId: string,
 	listed: readonly Pick<WaitingRow, "kind" | "id">[]
 ): Promise<QueueEntry[]> {
-	const idsOf = (kind: DashboardQueueKind): string[] =>
+	const idsOf = (kind: DashboardQueueKind): number[] =>
 		listed.filter(row => row.kind === kind).map(row => row.id);
 	const caseIds = idsOf("case");
 	const reportIds = idsOf("report");
@@ -680,7 +680,7 @@ export async function answerReportContent(
 	database: Kysely<DB>,
 	data: {
 		readonly guildId: string;
-		readonly reportId: string;
+		readonly reportId: number;
 		readonly viewerId: string;
 		canRead(channelId: string): Promise<boolean>;
 	}

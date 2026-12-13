@@ -1,3 +1,4 @@
+import { parseRecordId } from "@repaint/database";
 import {
 	ResponseRenderResult,
 	createRequesterUserVariables,
@@ -17,7 +18,7 @@ import {
 
 export default class BanRequestButton extends Component {
 	public constructor() {
-		super({ matches: /^ban-request-action:(accept|deny|disregard):(\d{17,20})$/ });
+		super({ matches: /^ban-request-action:(accept|deny|disregard):(\d{1,10})$/ });
 	}
 
 	public async execute(
@@ -40,16 +41,19 @@ export default class BanRequestButton extends Component {
  *
  * @param interaction The button or dropdown interaction.
  * @param config The guild's configuration.
- * @param requestId The ban request.
+ * @param target The ban request's ID, as the custom ID carried it.
  * @param action The review decision.
  * @returns The response, or null after opening the reason form.
  */
 export async function executeBanRequestAction(
 	interaction: ButtonInteraction<"guild"> | StringSelectMenuInteraction<"guild">,
 	config: GuildConfig,
-	requestId: string,
+	target: string,
 	action: BanRequestReviewActionValue
 ): Promise<ResponseRenderResult | null> {
+	const requestId = parseRecordId(target);
+
+	if (requestId === null) throw new Error(`Unknown ban request "${target}".`);
 	if (!BanRequestManager.isConfigured(config))
 		return config.render(
 			"ban_request.not_configured",

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { getErasure, resolveErasure, type ErasureDetails } from "@/server/Tools";
 
 export const Route = createFileRoute("/_app/erasure/$id")({
-	loader: ({ params }) => getErasure({ data: { id: params.id } }),
+	loader: ({ params }) => getErasure({ data: { id: Number(params.id) } }),
 	component: Erasure
 });
 

@@ -46,6 +46,9 @@ import type { ConfigDocument, GuildState, NativeAutomodRuleSummary } from "./Pro
  */
 const Snowflake = z.string().regex(/^\d{17,20}$/);
 
+/** A record's ID, which counts up from 1 in each server and fits a PostgreSQL integer. */
+const RecordId = z.number().int().min(1).max(2_147_483_647);
+
 /**
  * The guild a call is about and the signed-in user making it. The bot checks the user's access.
  */
@@ -147,7 +150,7 @@ export const rpcRequestCases = defineContract({
  */
 export const rpcRequestCase = defineContract({
 	topic: "dashboard.case",
-	request: GuildRequest.extend({ caseId: z.string().regex(/^\d{1,20}$/) }),
+	request: GuildRequest.extend({ caseId: RecordId }),
 	response: z.custom<DashboardCaseDetail | null>(),
 	route: BY_GUILD
 });
@@ -158,7 +161,7 @@ export const rpcRequestCase = defineContract({
  */
 export const rpcRequestCaseContent = defineContract({
 	topic: "dashboard.caseContent",
-	request: GuildRequest.extend({ caseId: z.string().regex(/^\d{1,20}$/) }),
+	request: GuildRequest.extend({ caseId: RecordId }),
 	response: z.custom<DashboardCaseContent>(),
 	route: BY_GUILD
 });
@@ -169,7 +172,7 @@ export const rpcRequestCaseContent = defineContract({
  */
 export const rpcRequestReport = defineContract({
 	topic: "dashboard.report",
-	request: GuildRequest.extend({ reportId: z.string().regex(/^\d{1,20}$/) }),
+	request: GuildRequest.extend({ reportId: RecordId }),
 	response: z.custom<DashboardReportDetail | null>(),
 	route: BY_GUILD
 });
@@ -179,7 +182,7 @@ export const rpcRequestReport = defineContract({
  */
 export const rpcRequestBanRequest = defineContract({
 	topic: "dashboard.banRequest",
-	request: GuildRequest.extend({ requestId: z.string().regex(/^\d{1,20}$/) }),
+	request: GuildRequest.extend({ requestId: RecordId }),
 	response: z.custom<DashboardBanRequestDetail | null>(),
 	route: BY_GUILD
 });
@@ -225,7 +228,7 @@ export const rpcRequestEvidence = defineContract({
  */
 export const rpcRequestDeleteEvidence = defineContract({
 	topic: "dashboard.deleteEvidence",
-	request: GuildRequest.extend({ ids: z.array(Snowflake).min(1).max(100) }),
+	request: GuildRequest.extend({ ids: z.array(RecordId).min(1).max(100) }),
 	response: z.custom<DashboardEvidenceDeletion>(),
 	route: BY_GUILD,
 	once: true
@@ -367,7 +370,7 @@ export const rpcRequestOverview = defineContract({
 /**
  * A guild call about one of its member reports.
  */
-const ReportRequest = GuildRequest.extend({ reportId: z.string().regex(/^\d{1,20}$/) });
+const ReportRequest = GuildRequest.extend({ reportId: RecordId });
 
 /**
  * Reads a waiting report's text for the viewer. The bot checks their age confirmation and their
@@ -423,7 +426,7 @@ export const rpcRequestPunishReportedMember = defineContract({
 export const rpcRequestReviewBanRequest = defineContract({
 	topic: "dashboard.reviewBanRequest",
 	request: GuildRequest.extend({
-		requestId: z.string().regex(/^\d{1,20}$/),
+		requestId: RecordId,
 		action: z.enum(["accept", "deny", "disregard"]),
 		reason: z.string().max(1_024).nullable()
 	}),
@@ -435,7 +438,7 @@ export const rpcRequestReviewBanRequest = defineContract({
 /**
  * A guild call about one of its cases.
  */
-const CaseRequest = GuildRequest.extend({ caseId: z.string().regex(/^\d{1,20}$/) });
+const CaseRequest = GuildRequest.extend({ caseId: RecordId });
 
 /**
  * Says what each thing the viewer can do to a case would do.
@@ -479,7 +482,7 @@ export const rpcRequestTestFlows = defineContract({
  */
 export const rpcRequestRemoveAccountLink = defineContract({
 	topic: "dashboard.removeAccountLink",
-	request: GuildRequest.extend({ linkId: z.string().max(32) }),
+	request: GuildRequest.extend({ linkId: RecordId }),
 	response: z.custom<DashboardReviewReply>(),
 	route: BY_GUILD,
 	once: true

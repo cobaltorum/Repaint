@@ -5,7 +5,6 @@ import {
 	createTargetMemberVariables
 } from "@repaint/responses";
 import { ChatInputCommandInteraction, GuildMessage, Member } from "@repaint/discord-core";
-import { SnowflakeRegex } from "@sapphire/discord-utilities";
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
@@ -15,7 +14,7 @@ import {
 	RESTPostAPIApplicationCommandsJSONBody
 } from "@discordjs/core";
 import { InfractionManagementNotification } from "@repaint/config";
-import { InfractionAction } from "@repaint/database";
+import { InfractionAction, MAX_RECORD_ID } from "@repaint/database";
 import {
 	MaximumMuteDuration,
 	MinimumMuteDuration,
@@ -66,7 +65,9 @@ export default class UpdateInfractionExpiration extends Command {
 				},
 				{
 					name: "id",
-					type: ApplicationCommandOptionType.String,
+					type: ApplicationCommandOptionType.Integer,
+					min_value: 1,
+					max_value: MAX_RECORD_ID,
 					description:
 						"The infraction ID to update. Defaults to your last infraction.",
 					required: false
@@ -88,7 +89,7 @@ export default class UpdateInfractionExpiration extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> {
 		return UpdateInfractionExpiration.execute({
-			id: interaction.options.getString("id"),
+			id: interaction.options.getInteger("id"),
 			expiration: interaction.options.getString("expiration", true),
 			reason: interaction.options.getString("reason"),
 			executor: interaction.member,
@@ -102,8 +103,9 @@ export default class UpdateInfractionExpiration extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> | ResponseRenderResult {
 		const executor = message.member!;
-		// A leading infraction ID is optional; without one, the expiration comes first.
-		const id = args.getParsed(value => (SnowflakeRegex.test(value) ? value : null));
+		// A leading number is always the infraction's ID. Where no expiration follows, the error
+		// names it.
+		const id = args.getId();
 		const expiration = args.getString();
 
 		if (!expiration)
@@ -277,7 +279,7 @@ interface UpdateInfractionExpirationExecutionData {
 	/**
 	 * The infraction ID to update, or null for the executor's last infraction.
 	 */
-	id: string | null;
+	id: number | null;
 
 	/**
 	 * The new relative expiration or permanent-duration keyword.

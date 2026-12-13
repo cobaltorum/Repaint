@@ -94,8 +94,14 @@ export const EvidenceResponseDefinitions = defineResponses({
 	"evidence.items_required": {
 		label: "Evidence Required",
 		type: "error",
-		variables: ExecutorMemberVariableDefinitions,
-		default: error("Missing Argument", "You must provide evidence: links or text.")
+		variables: {
+			...ExecutorMemberVariableDefinitions,
+			infraction_id: { ...InfractionVariableDefinitions.infraction_id, nullable: true }
+		},
+		default: error(
+			"Missing Argument",
+			"You must provide evidence{{#if infraction_id}} for infraction #${infraction_id}{{/if}}: links or text."
+		)
 	},
 
 	"evidence.too_many": {

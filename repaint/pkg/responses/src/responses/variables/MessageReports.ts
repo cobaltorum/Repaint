@@ -27,9 +27,9 @@ const MOST_QUOTED = 1_024;
 /** Variables describing one persisted message report and its review state. */
 export const MessageReportVariableDefinitions = {
 	message_report_id: {
-		type: "string",
+		type: "number",
 		description: "The database ID of the message report.",
-		example: "123456789012345678"
+		example: 42
 	},
 	message_report_status: {
 		type: "string",

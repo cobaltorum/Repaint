@@ -114,7 +114,7 @@ export interface ReviewDependencies<Reviewer extends { readonly id: string }> {
 	review(
 		guildId: string,
 		data: {
-			caseId: string;
+			caseId: number;
 			verdict: ReviewVerdict;
 			moderatorId: string;
 			confirmation?: Confirmation;
@@ -128,7 +128,7 @@ export interface ReviewDependencies<Reviewer extends { readonly id: string }> {
 	 * @param caseId The case.
 	 * @returns A promise that resolves once it's settled.
 	 */
-	settle(guildId: string, caseId: string): Promise<void>;
+	settle(guildId: string, caseId: number): Promise<void>;
 
 	/**
 	 * Checks whether the member and Repaint may both delete messages in a channel.
@@ -247,7 +247,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	public async verdict(
 		guildId: string,
 		reviewer: Reviewer,
-		caseId: string,
+		caseId: number,
 		verdict: ReviewVerdict,
 		confirmation?: Confirmation
 	): Promise<VerdictOutcome> {
@@ -294,7 +294,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	public async deleteMessages(
 		guildId: string,
 		reviewer: Reviewer,
-		caseId: string,
+		caseId: number,
 		surface: ReviewSurface = "alert"
 	): Promise<DeletionOutcome> {
 		const found = await this._find(guildId, reviewer, caseId);
@@ -379,7 +379,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	public async checkPunishment(
 		guildId: string,
 		reviewer: Reviewer,
-		caseId: string,
+		caseId: number,
 		action: InfractionAction,
 		surface: ReviewSurface = "alert"
 	): Promise<PunishCheck> {
@@ -410,7 +410,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	public async recordPunishment(
 		guildId: string,
 		moderatorId: string,
-		caseId: string,
+		caseId: number,
 		action: InfractionAction,
 		surface: ReviewSurface = "alert"
 	): Promise<void> {
@@ -429,7 +429,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	 * @param caseId The case.
 	 * @returns Each message's channel, by message.
 	 */
-	private async _flaggedMessages(guildId: string, caseId: string): Promise<Map<string, string>> {
+	private async _flaggedMessages(guildId: string, caseId: number): Promise<Map<string, string>> {
 		const rows = await this._dependencies.detection.database
 			.selectFrom("DetectionCaseSignal as link")
 			.innerJoin("DetectionSignal as signal", join =>
@@ -460,7 +460,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	private async _find(
 		guildId: string,
 		reviewer: Reviewer,
-		caseId: string
+		caseId: number
 	): Promise<DetectionCase | Refusal> {
 		if (!(await this._dependencies.canReview(guildId, reviewer))) return "not_reviewer";
 
@@ -487,7 +487,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	 */
 	private async _record(
 		guildId: string,
-		caseId: string,
+		caseId: number,
 		moderatorId: string,
 		data: Record<string, unknown>
 	): Promise<void> {
@@ -526,7 +526,7 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 	 * @param caseId The case.
 	 * @returns A promise that resolves once it's settled or the failure reported.
 	 */
-	private async _settle(guildId: string, caseId: string): Promise<void> {
+	private async _settle(guildId: string, caseId: number): Promise<void> {
 		await this._dependencies
 			.settle(guildId, caseId)
 			.catch((error: unknown) => this._dependencies.onError(error, guildId));
@@ -650,7 +650,7 @@ type DeletionsOnlyReason = "unconfirmed" | "unseen" | "withheld" | "removed" | "
 export type DashboardConfirmation =
 	| { readonly kind: "discord_only" }
 	| { readonly kind: "deletions_only"; readonly why: DeletionsOnlyReason }
-	| { readonly kind: "full"; readonly shown: ReadonlySet<string> };
+	| { readonly kind: "full"; readonly shown: ReadonlySet<number> };
 
 /**
  * One viewer looking at one case.
@@ -660,7 +660,7 @@ export interface CaseViewer {
 	readonly guildId: string;
 
 	/** The case. */
-	readonly caseId: string;
+	readonly caseId: number;
 
 	/** The viewer. */
 	readonly viewerId: string;

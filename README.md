@@ -57,10 +57,10 @@ cp repaint.config.example.yml repaint.config.yml
 
 At minimum the bot wants `BOT_TOKEN`, `DATABASE_URL` and `GATEWAY_REDIS_URL`. The gateway wants the same token and Redis URL, and the message store wants the Redis URL too. Everything else in the `.env.example` files is optional and explained inline.
 
-Push the schema to a **development** database and build everything:
+Apply the migrations to a **development** database and build everything:
 
 ```sh
-bun run prisma:push
+bun run prisma:deploy
 bun run prisma:generate
 bun run compile
 ```
@@ -97,7 +97,7 @@ All from the repository root:
 | `bun run lint`            | Runs oxlint everywhere                                |
 | `bun run format`          | Formats everything with Prettier (this writes files!) |
 | `bun run prisma:generate` | Regenerates database types from the Prisma schema     |
-| `bun run prisma:push`     | Pushes the schema straight to the database in `.env`  |
+| `bun run prisma:deploy`   | Applies new migrations to the database in `.env`      |
 
 To narrow anything to one workspace, use Turbo's filter, e.g. `bun run compile --filter=@repaint/repaint`.
 

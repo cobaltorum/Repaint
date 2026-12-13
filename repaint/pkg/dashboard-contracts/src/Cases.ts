@@ -150,7 +150,7 @@ export interface DashboardCaseSubject {
  */
 export interface DashboardCaseSummary {
 	/** The case's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** The name its flow had when the case last changed. */
 	readonly flowName: string;
@@ -191,7 +191,7 @@ export interface DashboardReportSummary {
 	readonly kind: "report";
 
 	/** The report's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Who wrote the reported message. */
 	readonly member: DashboardPerson;
@@ -217,7 +217,7 @@ export interface DashboardBanRequestSummary {
 	readonly kind: "ban_request";
 
 	/** The request's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Whom it asks to ban. */
 	readonly member: DashboardPerson;
@@ -318,7 +318,7 @@ export interface DashboardReportedMessage {
  */
 export interface DashboardReportDetail {
 	/** The report's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Where it stands. */
 	readonly status: DashboardReportStatus;
@@ -397,7 +397,7 @@ export type DashboardBanRequestStatus =
  */
 export interface DashboardBanRequestDetail {
 	/** The request's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Where it stands. */
 	readonly status: DashboardBanRequestStatus;
@@ -453,7 +453,7 @@ export interface DashboardCaseActor {
  */
 export interface DashboardCaseSignal {
 	/** The signal's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** The name the server knows its kind by. */
 	readonly label: string;
@@ -528,7 +528,7 @@ export interface DashboardCaseSignal {
  */
 export interface DashboardSignalContent {
 	/** The signal's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Its message's text, only where nothing hides it. */
 	readonly text: string | null;
@@ -553,7 +553,7 @@ export type DashboardCaseContent =
  */
 export interface DashboardCaseEntry {
 	/** The entry's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** When it happened. */
 	readonly at: number;
@@ -594,7 +594,7 @@ export interface DashboardCaseDetail extends DashboardCaseSummary {
 	readonly omittedEntries: number;
 
 	/** What its flow proposed or did, in words. */
-	readonly actions: readonly { readonly id: string; readonly text: string }[];
+	readonly actions: readonly { readonly id: number; readonly text: string }[];
 
 	/** What couldn't be checked, in words. */
 	readonly notChecked: readonly string[];
@@ -762,7 +762,7 @@ export type DashboardFlowTest =
  */
 export interface DashboardAccountLink {
 	/** The link's ID. */
-	readonly id: string;
+	readonly id: number;
 
 	/** The other account. */
 	readonly account: DashboardPerson;

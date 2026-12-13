@@ -49,8 +49,8 @@ async function describeEvidence(
 export async function readInfractionEvidence(
 	lookups: CaseLookups,
 	guildId: string,
-	infractionIds: readonly string[]
-): Promise<Map<string, DashboardEvidence[]>> {
+	infractionIds: readonly number[]
+): Promise<Map<number, DashboardEvidence[]>> {
 	if (!infractionIds.length) return new Map();
 
 	const rows = await database
@@ -62,7 +62,7 @@ export async function readInfractionEvidence(
 		.orderBy("id", "asc")
 		.execute();
 	const described = await Promise.all(rows.map(row => describeEvidence(lookups, row)));
-	const result = new Map<string, DashboardEvidence[]>();
+	const result = new Map<number, DashboardEvidence[]>();
 
 	for (const [index, row] of rows.entries())
 		result.set(row.infraction_id, [

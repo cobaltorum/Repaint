@@ -41,7 +41,7 @@ const MAX_CLAIMS = 25;
  * Whether an action ran.
  */
 export type ActionOutcome =
-	| { readonly ok: true; readonly infractionId?: string }
+	| { readonly ok: true; readonly infractionId?: number }
 	| {
 			readonly ok: false;
 			readonly errorCode: string;
@@ -53,7 +53,7 @@ export type ActionOutcome =
 /**
  * The kinds of action run or undone, for each case.
  */
-export type RanActions = Map<string, Set<DetectionAction["type"]>>;
+export type RanActions = Map<number, Set<DetectionAction["type"]>>;
 
 /**
  * Whether an action was undone. `skipped` means nothing needed undoing.
@@ -111,7 +111,7 @@ export default class ActionQueue {
 	 * @param guildId The server.
 	 * @returns The cases affected.
 	 */
-	public cancelFlowActions(guildId: string): Promise<Set<string>> {
+	public cancelFlowActions(guildId: string): Promise<Set<number>> {
 		return runForGuild(this._dependencies, guildId, async transaction => {
 			const cancelled = await transaction.trx
 				.updateTable("DetectionAction")
@@ -281,7 +281,7 @@ export default class ActionQueue {
 	 * @param outcome How it went.
 	 * @returns Whether the action was waiting for an outcome.
 	 */
-	public complete(guildId: string, actionId: string, outcome: ActionOutcome): Promise<boolean> {
+	public complete(guildId: string, actionId: number, outcome: ActionOutcome): Promise<boolean> {
 		return runForGuild(this._dependencies, guildId, async transaction => {
 			const action = await findAction(transaction, actionId);
 			const isAwaited =
@@ -352,7 +352,7 @@ export default class ActionQueue {
 	 */
 	public completeUndo(
 		guildId: string,
-		actionId: string,
+		actionId: number,
 		outcome: UndoOutcome
 	): Promise<boolean> {
 		return runForGuild(this._dependencies, guildId, async transaction => {
@@ -485,7 +485,7 @@ function compareActions(first: DetectionAction, second: DetectionAction): number
 	return (
 		first.created_at.getTime() - second.created_at.getTime() ||
 		first.position - second.position ||
-		first.id.localeCompare(second.id)
+		first.id - second.id
 	);
 }
 
@@ -527,7 +527,7 @@ async function recordInterruption(
  */
 function findAction(
 	transaction: GuildTransaction,
-	actionId: string
+	actionId: number
 ): Promise<DetectionAction | undefined> {
 	return transaction.trx
 		.selectFrom("DetectionAction")
@@ -544,7 +544,7 @@ function findAction(
  * @param caseId The case.
  * @returns The case.
  */
-function findCase(transaction: GuildTransaction, caseId: string): Promise<DetectionCase> {
+function findCase(transaction: GuildTransaction, caseId: number): Promise<DetectionCase> {
 	return transaction.trx
 		.selectFrom("DetectionCase")
 		.selectAll()

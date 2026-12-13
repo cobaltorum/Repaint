@@ -327,7 +327,7 @@ function SectionContent({
 	/** Whether it's being read again. */
 	readonly loading: boolean;
 	/** Opens a case. */
-	readonly onCase: (caseId: string) => void;
+	readonly onCase: (caseId: number) => void;
 	/** Shows another page. */
 	readonly onPage: (page: number) => void;
 	/** Reads the page again. */
@@ -454,7 +454,7 @@ function Entries({
 	/** The section. */
 	readonly content: Exclude<DashboardMemberContent, { readonly section: "hidden" }>;
 	/** Opens a case. */
-	readonly onCase: (caseId: string) => void;
+	readonly onCase: (caseId: number) => void;
 }) {
 	switch (content.section) {
 		case "cases":

@@ -4,7 +4,8 @@ import {
 	ACTION_SELECT_PREFIX,
 	encodeActionButton,
 	encodeActionOption,
-	getResponseAction
+	getResponseAction,
+	type ResponseActionDefinition
 } from "./Actions.js";
 import { inspectMessageComponents } from "./Components.js";
 import { ResponseTemplateCompilationError } from "./Errors.js";
@@ -1803,8 +1804,22 @@ function shortenOversizedText(body: Record<string, unknown>): boolean {
 	return shortened;
 }
 
-/** Matches the Discord IDs actions take as targets. */
+/** Matches the Discord IDs that user actions take as targets. */
 const ActionTargetPattern = /^\d{17,20}$/;
+
+/**
+ * Checks a target against what its action takes: a Discord ID for a user, and otherwise a record's
+ * ID, counted from 1 in each server.
+ *
+ * @param action The action.
+ * @param value The target.
+ * @returns Whether it fits.
+ */
+function isActionTarget(action: ResponseActionDefinition, value: string): boolean {
+	if (action.target === null || action.target === "user") return ActionTargetPattern.test(value);
+
+	return /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2_147_483_647;
+}
 
 /**
  * Replaces each `$action` in a rendered body with the custom ID or option value the bot routes,
@@ -1832,7 +1847,7 @@ function applyResponseActions(body: Record<string, unknown>): ResponseBodyIssue 
 			found ??= issue("response.unknown_action", `"${id}" isn't a known action.`, path);
 			return null;
 		}
-		if (value && !ActionTargetPattern.test(value)) {
+		if (value && !isActionTarget(action, value)) {
 			found ??= issue(
 				"response.invalid_action_target",
 				`"${action.label}" needs an ID as its target, but got "${value.slice(0, 40)}".`,
@@ -2446,7 +2461,7 @@ export function truncateText(text: string, limit: number): string {
 	}
 
 	// The limit is too small to fit the note, so the text ends with an ellipsis alone.
-	return `${text.slice(0, findCut(text, limit - 1, false))  }…`;
+	return `${text.slice(0, findCut(text, limit - 1, false))}…`;
 }
 
 /**

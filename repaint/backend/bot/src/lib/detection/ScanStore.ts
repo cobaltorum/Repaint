@@ -428,7 +428,7 @@ export default class ScanStore {
 	 */
 	public async caseMessages(
 		guildId: string,
-		caseId: string,
+		caseId: number,
 		since: Date
 	): Promise<AskableMessage[]> {
 		const rows = await this._database

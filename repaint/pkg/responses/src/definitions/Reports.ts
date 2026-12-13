@@ -601,9 +601,9 @@ export const MessageReportResponseDefinitions = defineResponses({
 				example: 3
 			},
 			message_report_oldest_id: {
-				type: "string",
+				type: "number",
 				description: "The ID of the report that has waited longest.",
-				example: "1234567890123456789"
+				example: 42
 			},
 			message_report_oldest_timestamp: {
 				type: "number",

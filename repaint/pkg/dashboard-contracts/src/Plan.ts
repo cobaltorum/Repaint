@@ -5,7 +5,7 @@ export interface DashboardTierGrant {
 	/**
 	 * The grant's ID.
 	 */
-	id: string;
+	id: number;
 
 	/**
 	 * The tier granted.

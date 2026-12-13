@@ -1,12 +1,12 @@
 import { Snowflake, MessageType, PermissionFlagsBits } from "@discordjs/core";
-import { DiscordSnowflake } from "@sapphire/snowflake";
 import {
 	InfractionAction,
 	MessageReport,
 	NewMessageReport,
 	MessageDeletionSource,
 	MessageReportAutoReason,
-	MessageReportStatus
+	MessageReportStatus,
+	nextId
 } from "@repaint/database";
 import {
 	ResponseRenderResult,
@@ -203,7 +203,6 @@ export class MessageReportManager {
 		if (reason && reason.length > 1_024)
 			return config.render("message_report.reason_too_long", userVariables);
 
-		const reportId = String(DiscordSnowflake.generate());
 		const serialized = MessageManager.serialize(message);
 		// A forward isn't a reply: what it copies is part of the reported message itself.
 		const referenceId = getReplyReferenceId(message);
@@ -246,6 +245,7 @@ export class MessageReportManager {
 					.set({
 						additional_reporters: [...existing.additional_reporters, reporter.id]
 					})
+					.where("guild_id", "=", existing.guild_id)
 					.where("id", "=", existing.id)
 					.where("status", "=", MessageReportStatus.Pending)
 					.returningAll()
@@ -270,7 +270,7 @@ export class MessageReportManager {
 				return { status: "limit" as const };
 
 			const values: NewMessageReport = {
-				id: reportId,
+				id: await nextId(transaction, reporter.guildId, "MessageReport"),
 				guild_id: reporter.guildId,
 				message_id: serialized.id,
 				channel_id: serialized.channel_id,
@@ -337,7 +337,7 @@ export class MessageReportManager {
 		const published = await publishReportReviewMessage(config, result.report, message.author);
 
 		if (!published) {
-			await deletePendingReport(result.report.id);
+			await deletePendingReport(result.report);
 
 			return config.render("message_report.submission_failed", {
 				...userVariables,
@@ -371,7 +371,7 @@ export class MessageReportManager {
 	 * @returns The rendered response shown to the reviewer.
 	 */
 	public static async reviewReport(data: {
-		reportId: Snowflake;
+		reportId: number;
 		action: MessageReportReviewAction;
 		reviewer: Member;
 		config: GuildConfig;
@@ -410,6 +410,7 @@ export class MessageReportManager {
 				resolved_by: reviewer.id,
 				resolved_at: new Date()
 			})
+			.where("guild_id", "=", report.guild_id)
 			.where("id", "=", report.id)
 			.where("status", "=", MessageReportStatus.Pending)
 			.returningAll()
@@ -513,7 +514,7 @@ export class MessageReportManager {
 	 * @returns The rendered response shown to the reviewer.
 	 */
 	public static async deleteReportedMessage(data: {
-		reportId: Snowflake;
+		reportId: number;
 		target: MessageReportDeletionTarget;
 		reviewer: Member;
 		config: GuildConfig;
@@ -615,6 +616,7 @@ export class MessageReportManager {
 							reference_deleted_source: MessageDeletionSource.Reviewer
 						}
 			)
+			.where("guild_id", "=", report.guild_id)
 			.where("id", "=", report.id)
 			.where(target === "original" ? "message_deleted" : "reference_deleted", "=", false)
 			.returningAll()
@@ -641,7 +643,7 @@ export class MessageReportManager {
 							[updated],
 							MessageDeletionSource.Reviewer
 						)
-					: new Set<Snowflake>();
+					: new Set<number>();
 
 			if (!closed.has(updated.id)) {
 				const author = await client.fetchUser(updated.author_id);
@@ -662,7 +664,7 @@ export class MessageReportManager {
 	 * @returns The punishment's own response, or why it wasn't given.
 	 */
 	public static async punishReportedMember(data: {
-		reportId: Snowflake;
+		reportId: number;
 		action: ReportPunishment;
 		reviewer: Member;
 		reason: string | null;
@@ -888,6 +890,7 @@ export class MessageReportManager {
 									reference_deleted_source: source
 								}
 					)
+					.where("guild_id", "=", report.guild_id)
 					.where("id", "=", report.id)
 					.where("status", "=", MessageReportStatus.Pending)
 					.where(
@@ -927,8 +930,8 @@ export class MessageReportManager {
 		config: GuildConfig,
 		reports: readonly MessageReport[],
 		source: MessageDeletionSource
-	): Promise<ReadonlySet<Snowflake>> {
-		const closed = new Set<Snowflake>();
+	): Promise<ReadonlySet<number>> {
+		const closed = new Set<number>();
 		const settings = config.data.message_reports;
 		const ruleKey = ReportDeletionRuleKeys[source];
 		const rule = ruleKey ? settings.automation.on_message_deleted[ruleKey] : "none";
@@ -1068,6 +1071,7 @@ export class MessageReportManager {
 				message_deleted_by: reviewer.id,
 				message_deleted_source: MessageDeletionSource.Reviewer
 			})
+			.where("guild_id", "=", report.guild_id)
 			.where("id", "=", report.id)
 			.returningAll()
 			.executeTakeFirst();

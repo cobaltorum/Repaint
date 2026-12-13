@@ -7,9 +7,9 @@ import { createResponseVariableExample } from "./Utils.js";
 
 export const InfractionVariableDefinitions = {
 	infraction_id: {
-		type: "string",
+		type: "number",
 		description: "The database ID of the recorded infraction.",
-		example: "123456789012345678"
+		example: 42
 	},
 	infraction_audit_log_id: {
 		type: "string",
@@ -106,9 +106,9 @@ export const InfractionListEntryVariableDefinitions = {
 		example: "Repeated rule violations. - <t:1791662400>"
 	},
 	id: {
-		type: "string",
+		type: "number",
 		description: "The database ID of the infraction in this slot.",
-		example: "123456789012345678"
+		example: 42
 	},
 	audit_log_id: {
 		type: "string",

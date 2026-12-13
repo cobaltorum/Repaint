@@ -90,7 +90,7 @@ export type NewApplicationCommandDeployment = Insertable<ApplicationCommandDeplo
 export type ApplicationCommandDeploymentUpdate = Updateable<ApplicationCommandDeploymentTable>;
 export type AuditEntryTable = {
 	guild_id: string;
-	id: string;
+	id: number;
 	at: Date;
 	kind: AuditKind;
 	/**
@@ -115,7 +115,7 @@ export type AuditEntryTable = {
 	 * What it's about: "infraction", "case", "report", or "ban_request", with its ID.
 	 */
 	reference_type: string | null;
-	reference_id: string | null;
+	reference_id: number | null;
 	/**
 	 * A reason a moderator or the server's settings gave. Never one built from a message.
 	 */
@@ -137,7 +137,7 @@ export type AuditEntry = Selectable<AuditEntryTable>;
 export type NewAuditEntry = Insertable<AuditEntryTable>;
 export type AuditEntryUpdate = Updateable<AuditEntryTable>;
 export type BanRequestTable = {
-	id: string;
+	id: number;
 	guild_id: string;
 	target_id: string;
 	requested_by: string;
@@ -150,7 +150,7 @@ export type BanRequestTable = {
 	resolved_by: string | null;
 	resolved_at: Date | null;
 	target_timed_out: Generated<boolean>;
-	infraction_id: string | null;
+	infraction_id: number | null;
 };
 export type BanRequest = Selectable<BanRequestTable>;
 export type NewBanRequest = Insertable<BanRequestTable>;
@@ -274,7 +274,7 @@ export type Config = Selectable<ConfigTable>;
 export type NewConfig = Insertable<ConfigTable>;
 export type ConfigUpdate = Updateable<ConfigTable>;
 export type CustomCommandRunTable = {
-	id: string;
+	id: number;
 	guild_id: string;
 	command_name: string;
 	executor_id: string;
@@ -354,7 +354,7 @@ export type NewCustomCommandValue = Insertable<CustomCommandValueTable>;
 export type CustomCommandValueUpdate = Updateable<CustomCommandValueTable>;
 export type DetectionAccountLinkTable = {
 	guild_id: string;
-	id: string;
+	id: number;
 	/**
 	 * The two accounts, the lower ID first, so a pair is kept once.
 	 */
@@ -372,8 +372,8 @@ export type NewDetectionAccountLink = Insertable<DetectionAccountLinkTable>;
 export type DetectionAccountLinkUpdate = Updateable<DetectionAccountLinkTable>;
 export type DetectionActionTable = {
 	guild_id: string;
-	id: string;
-	case_id: string;
+	id: number;
+	case_id: number;
 	flow_id: string;
 	/**
 	 * The minimum score of the level that decided it.
@@ -390,13 +390,13 @@ export type DetectionActionTable = {
 	/**
 	 * The signals that caused it.
 	 */
-	signal_ids: string[];
+	signal_ids: number[];
 	decided_by_type: DetectionActorType;
 	decided_by_id: string | null;
 	/**
 	 * The infraction the action issued.
 	 */
-	infraction_id: string | null;
+	infraction_id: number | null;
 	/**
 	 * Why the action or its undo failed, as a short code without raw exception text.
 	 */
@@ -417,7 +417,7 @@ export type NewDetectionAction = Insertable<DetectionActionTable>;
 export type DetectionActionUpdate = Updateable<DetectionActionTable>;
 export type DetectionAlertTable = {
 	guild_id: string;
-	case_id: string;
+	case_id: number;
 	channel_id: string;
 	/**
 	 * The webhook that posted it, which is the only one that can edit it.
@@ -463,7 +463,7 @@ export type NewDetectionAlertPause = Insertable<DetectionAlertPauseTable>;
 export type DetectionAlertPauseUpdate = Updateable<DetectionAlertPauseTable>;
 export type DetectionCaseTable = {
 	guild_id: string;
-	id: string;
+	id: number;
 	flow_id: string;
 	/**
 	 * The flow's name when the case opened.
@@ -520,8 +520,8 @@ export type NewDetectionCase = Insertable<DetectionCaseTable>;
 export type DetectionCaseUpdate = Updateable<DetectionCaseTable>;
 export type DetectionCaseEventTable = {
 	guild_id: string;
-	id: string;
-	case_id: string;
+	id: number;
+	case_id: number;
 	type: DetectionCaseEventType;
 	actor_type: DetectionActorType;
 	actor_id: string | null;
@@ -543,8 +543,8 @@ export type NewDetectionCaseEvent = Insertable<DetectionCaseEventTable>;
 export type DetectionCaseEventUpdate = Updateable<DetectionCaseEventTable>;
 export type DetectionCaseSignalTable = {
 	guild_id: string;
-	case_id: string;
-	signal_id: string;
+	case_id: number;
+	signal_id: number;
 	flow_id: string;
 	weight: number;
 	attached_at: Date;
@@ -608,11 +608,11 @@ export type NewDetectionFlowDay = Insertable<DetectionFlowDayTable>;
 export type DetectionFlowDayUpdate = Updateable<DetectionFlowDayTable>;
 export type DetectionGapTable = {
 	guild_id: string;
-	id: string;
+	id: number;
 	/**
 	 * The signal that reported the gap, when one did.
 	 */
-	signal_id: string | null;
+	signal_id: number | null;
 	producer: string;
 	subject_type: DetectionSubjectType;
 	subject_id: string;
@@ -642,7 +642,7 @@ export type NewDetectionKindDay = Insertable<DetectionKindDayTable>;
 export type DetectionKindDayUpdate = Updateable<DetectionKindDayTable>;
 export type DetectionNameTable = {
 	guild_id: string;
-	id: string;
+	id: number;
 	member_id: string;
 	surface: string;
 	value: string;
@@ -708,7 +708,7 @@ export type NewDetectionScanBudget = Insertable<DetectionScanBudgetTable>;
 export type DetectionScanBudgetUpdate = Updateable<DetectionScanBudgetTable>;
 export type DetectionSignalTable = {
 	guild_id: string;
-	id: string;
+	id: number;
 	source: SignalSource;
 	/**
 	 * "content", "risk", "report", or "plugin:" and the app's ID. Retry keys are unique per producer.
@@ -789,7 +789,7 @@ export type NewDetectionSignal = Insertable<DetectionSignalTable>;
 export type DetectionSignalUpdate = Updateable<DetectionSignalTable>;
 export type DetectionSkipTable = {
 	guild_id: string;
-	id: string;
+	id: number;
 	member_id: string;
 	channel_id: string;
 	/**
@@ -855,7 +855,7 @@ export type DetectionWithheldValue = Selectable<DetectionWithheldValueTable>;
 export type NewDetectionWithheldValue = Insertable<DetectionWithheldValueTable>;
 export type DetectionWithheldValueUpdate = Updateable<DetectionWithheldValueTable>;
 export type DevAuditEntryTable = {
-	id: string;
+	id: Generated<number>;
 	/**
 	 * The developer's Discord user ID, or null for a sign-in attempt by someone else.
 	 */
@@ -876,7 +876,7 @@ export type DevAuditEntry = Selectable<DevAuditEntryTable>;
 export type NewDevAuditEntry = Insertable<DevAuditEntryTable>;
 export type DevAuditEntryUpdate = Updateable<DevAuditEntryTable>;
 export type ErasureRequestTable = {
-	id: string;
+	id: Generated<number>;
 	/**
 	 * The Discord user, as Discord reported them at sign-in.
 	 */
@@ -944,8 +944,19 @@ export type HighlightChannelScopeTable = {
 export type HighlightChannelScope = Selectable<HighlightChannelScopeTable>;
 export type NewHighlightChannelScope = Insertable<HighlightChannelScopeTable>;
 export type HighlightChannelScopeUpdate = Updateable<HighlightChannelScopeTable>;
+export type IdCounterTable = {
+	guild_id: string;
+	/**
+	 * The table the IDs are for.
+	 */
+	kind: string;
+	value: number;
+};
+export type IdCounter = Selectable<IdCounterTable>;
+export type NewIdCounter = Insertable<IdCounterTable>;
+export type IdCounterUpdate = Updateable<IdCounterTable>;
 export type InfractionTable = {
-	id: string;
+	id: number;
 	audit_log_id: string | null;
 	guild_id: string;
 	target_id: string;
@@ -966,9 +977,9 @@ export type InfractionEvidenceTable = {
 	/**
 	 * A snowflake generated when the evidence is added.
 	 */
-	id: string;
+	id: number;
 	guild_id: string;
-	infraction_id: string;
+	infraction_id: number;
 	/**
 	 * The moderator who added it.
 	 */
@@ -984,11 +995,11 @@ export type InfractionEvidence = Selectable<InfractionEvidenceTable>;
 export type NewInfractionEvidence = Insertable<InfractionEvidenceTable>;
 export type InfractionEvidenceUpdate = Updateable<InfractionEvidenceTable>;
 export type InfractionRemovalJobTable = {
-	id: string;
+	id: number;
 	guild_id: string;
 	target_id: string;
 	expires_at: Date;
-	infraction_id: string;
+	infraction_id: number;
 	infraction_action: InfractionAction;
 };
 export type InfractionRemovalJob = Selectable<InfractionRemovalJobTable>;
@@ -1012,7 +1023,7 @@ export type LockdownExpiration = Selectable<LockdownExpirationTable>;
 export type NewLockdownExpiration = Insertable<LockdownExpirationTable>;
 export type LockdownExpirationUpdate = Updateable<LockdownExpirationTable>;
 export type MessageReportTable = {
-	id: string;
+	id: number;
 	guild_id: string;
 	message_id: string;
 	channel_id: string;
@@ -1067,7 +1078,7 @@ export type ModeratorNoteTable = {
 	/**
 	 * A snowflake generated when the note is created.
 	 */
-	id: string;
+	id: number;
 	/**
 	 * The guild the note belongs to.
 	 */
@@ -1163,7 +1174,7 @@ export type PluginNoticeTable = {
 	/**
 	 * The history entry's ID, which later changes' come after.
 	 */
-	id: string;
+	id: number;
 	payload: unknown;
 	attempts: number;
 	next_at: Date;
@@ -1231,7 +1242,7 @@ export type ReviewReminder = Selectable<ReviewReminderTable>;
 export type NewReviewReminder = Insertable<ReviewReminderTable>;
 export type ReviewReminderUpdate = Updateable<ReviewReminderTable>;
 export type TierGrantTable = {
-	id: string;
+	id: number;
 	guild_id: string;
 	/**
 	 * The tier's ID.
@@ -1241,7 +1252,7 @@ export type TierGrantTable = {
 	/**
 	 * The key redeemed, when the grant came from one.
 	 */
-	key_id: string | null;
+	key_id: number | null;
 	/**
 	 * The developer who set the tier, or the member who redeemed the key.
 	 */
@@ -1258,7 +1269,7 @@ export type TierGrant = Selectable<TierGrantTable>;
 export type NewTierGrant = Insertable<TierGrantTable>;
 export type TierGrantUpdate = Updateable<TierGrantTable>;
 export type TierKeyTable = {
-	id: string;
+	id: Generated<number>;
 	/**
 	 * SHA-256 of the normalized key, as hex.
 	 */
@@ -1410,6 +1421,7 @@ export type DB = {
 	GuildStorageUsage: GuildStorageUsageTable;
 	Highlight: HighlightTable;
 	HighlightChannelScope: HighlightChannelScopeTable;
+	IdCounter: IdCounterTable;
 	Infraction: InfractionTable;
 	InfractionEvidence: InfractionEvidenceTable;
 	InfractionRemovalJob: InfractionRemovalJobTable;

@@ -1,5 +1,5 @@
 import { ApplicationCommandOptionType, Snowflake } from "@discordjs/core";
-import { Infraction, InfractionAction, InfractionEvidence } from "@repaint/database";
+import { Infraction, InfractionAction, InfractionEvidence, nextIds } from "@repaint/database";
 import { Member, Message } from "@repaint/discord-core";
 import { canManageEvidence } from "@repaint/config";
 import {
@@ -9,7 +9,6 @@ import {
 	createEvidenceListVariables,
 	createTargetMemberVariables
 } from "@repaint/responses";
-import { DiscordSnowflake } from "@sapphire/snowflake";
 import { client, database, log } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { sendLog } from "@lib/Logging.js";
@@ -126,14 +125,17 @@ export class EvidenceManager {
 	/**
 	 * Gets an infraction's evidence, oldest first.
 	 *
-	 * @param infractionId The infraction.
+	 * @param infraction The infraction.
 	 * @returns Its evidence.
 	 */
-	public static list(infractionId: Snowflake): Promise<InfractionEvidence[]> {
+	public static list(
+		infraction: Pick<Infraction, "guild_id" | "id">
+	): Promise<InfractionEvidence[]> {
 		return database
 			.selectFrom("InfractionEvidence")
 			.selectAll()
-			.where("infraction_id", "=", infractionId)
+			.where("guild_id", "=", infraction.guild_id)
+			.where("infraction_id", "=", infraction.id)
 			.orderBy("created_at", "asc")
 			.orderBy("id", "asc")
 			.execute();
@@ -154,9 +156,15 @@ export class EvidenceManager {
 		if (!data.items.length) return [];
 
 		const now = Date.now();
-		// Consecutive timestamps keep the given order, as ordering falls back to the ID.
+		// IDs count up in the given order, which ordering falls back to.
+		const ids = await nextIds(
+			database,
+			data.infraction.guild_id,
+			"InfractionEvidence",
+			data.items.length
+		);
 		const rows = data.items.map((item, index) => ({
-			id: String(DiscordSnowflake.generate({ timestamp: now + index })),
+			id: ids[index]!,
 			guild_id: data.infraction.guild_id,
 			infraction_id: data.infraction.id,
 			author_id: data.authorId,
@@ -202,7 +210,7 @@ export class EvidenceManager {
 	 * @returns The deleted evidence. IDs from other guilds or that don't exist are skipped.
 	 */
 	public static async delete(data: {
-		readonly ids: readonly Snowflake[];
+		readonly ids: readonly number[];
 		readonly executor: Member;
 		readonly config: GuildConfig;
 	}): Promise<InfractionEvidence[]> {
@@ -221,6 +229,7 @@ export class EvidenceManager {
 			const infraction = await database
 				.selectFrom("Infraction")
 				.selectAll()
+				.where("guild_id", "=", data.config.id)
 				.where("id", "=", infractionId)
 				.executeTakeFirst();
 
@@ -266,13 +275,14 @@ export class EvidenceManager {
 		message: Message | null,
 		guildId: Snowflake
 	): Promise<void> {
-		if (!message || typeof infractionId !== "string" || !INFRACTION_LOGS.has(key)) return;
+		if (!message || typeof infractionId !== "number" || !INFRACTION_LOGS.has(key)) return;
 
 		await database
 			.updateTable("Infraction")
 			.set({
 				log_message_url: `https://discord.com/channels/${guildId}/${message.channelId}/${message.id}`
 			})
+			.where("guild_id", "=", guildId)
 			.where("id", "=", infractionId)
 			.execute()
 			.catch(error =>
@@ -300,7 +310,7 @@ export class EvidenceManager {
 		change: EvidenceChange
 	): Promise<void> {
 		try {
-			const evidence = await EvidenceManager.list(infraction.id);
+			const evidence = await EvidenceManager.list(infraction);
 			const users = await resolveInfractionUsers(infraction);
 			const infractionVariables = {
 				...createInfractionVariables(infraction),

@@ -169,7 +169,7 @@ export const SHOWN_TEXT_LIFETIME_MS = 30 * 60_000;
 /**
  * What a note holds: signal IDs, never content.
  */
-const SIGNAL_IDS = z.array(z.string().max(32)).max(1_000);
+const SIGNAL_IDS = z.array(z.number().int().positive()).max(1_000);
 
 /**
  * Notes which of a case's signals the bot sent a dashboard viewer the text of. Only the bot writes
@@ -183,9 +183,9 @@ const SIGNAL_IDS = z.array(z.string().max(32)).max(1_000);
  */
 export async function recordShownText(
 	guildId: string,
-	caseId: string,
+	caseId: number,
 	viewerId: string,
-	signalIds: readonly string[]
+	signalIds: readonly number[]
 ): Promise<void> {
 	await gatewayRedis.set(
 		shownTextKey(guildId, caseId, viewerId),
@@ -205,9 +205,9 @@ export async function recordShownText(
  */
 export async function readShownText(
 	guildId: string,
-	caseId: string,
+	caseId: number,
 	viewerId: string
-): Promise<ReadonlySet<string>> {
+): Promise<ReadonlySet<number>> {
 	const stored = await gatewayRedis.get(shownTextKey(guildId, caseId, viewerId));
 
 	if (!stored) return new Set();
@@ -227,7 +227,7 @@ export async function readShownText(
  * @param viewerId The viewer.
  * @returns The Redis key.
  */
-function shownTextKey(guildId: string, caseId: string, viewerId: string): string {
+function shownTextKey(guildId: string, caseId: number, viewerId: string): string {
 	return `repaint:dashboard:shown:${guildId}:${caseId}:${viewerId}`;
 }
 

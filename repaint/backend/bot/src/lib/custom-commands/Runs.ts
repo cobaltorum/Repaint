@@ -1,10 +1,13 @@
-import { randomUUID } from "node:crypto";
 import { Snowflake } from "@discordjs/core";
-import { DashboardCustomCommandRun, rpcRequestCustomCommandRuns } from "@repaint/dashboard-contracts";
+import {
+	DashboardCustomCommandRun,
+	rpcRequestCustomCommandRuns
+} from "@repaint/dashboard-contracts";
 import {
 	CustomCommandRunStatus,
 	CustomCommandSession,
-	CustomCommandSessionKind
+	CustomCommandSessionKind,
+	nextId
 } from "@repaint/database";
 import { parseDuration } from "@repaint/utils";
 import { RequestOutput, ResponseInput } from "@repaint/rpc";
@@ -63,21 +66,25 @@ export interface CustomCommandRunRecord {
  */
 export function recordRun(record: CustomCommandRunRecord): void {
 	void database
-		.insertInto("CustomCommandRun")
-		.values({
-			id: randomUUID(),
-			guild_id: record.guildId,
-			command_name: record.commandName,
-			executor_id: record.executorId,
-			executor_name: record.executorName,
-			channel_id: record.channelId,
-			status: record.status,
-			message: record.message?.slice(0, 500) ?? null,
-			step_path: record.stepPath,
-			steps_run: record.stepsRun,
-			duration_ms: Math.round(record.durationMs)
-		})
-		.execute()
+		.transaction()
+		.execute(async transaction =>
+			transaction
+				.insertInto("CustomCommandRun")
+				.values({
+					id: await nextId(transaction, record.guildId, "CustomCommandRun"),
+					guild_id: record.guildId,
+					command_name: record.commandName,
+					executor_id: record.executorId,
+					executor_name: record.executorName,
+					channel_id: record.channelId,
+					status: record.status,
+					message: record.message?.slice(0, 500) ?? null,
+					step_path: record.stepPath,
+					steps_run: record.stepsRun,
+					duration_ms: Math.round(record.durationMs)
+				})
+				.execute()
+		)
 		.catch(error =>
 			captureError(error, "Could not record a custom command run.", {
 				guildId: record.guildId,

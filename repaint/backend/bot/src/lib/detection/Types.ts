@@ -21,9 +21,6 @@ export interface DetectionDependencies {
 	/** Repaint's own signal kinds. Each server adds its custom signals to them. */
 	readonly kinds: SignalKindRegistry;
 
-	/** Creates an ID that sorts after the ones created before it. */
-	createId(): string;
-
 	/** The current time. */
 	now(): Date;
 
@@ -70,7 +67,7 @@ export interface DetectionGuildContext {
 export type SignalResult =
 	| {
 			readonly status: "stored" | "stored_without_content" | "duplicate";
-			readonly signalId: string;
+			readonly signalId: number;
 	  }
 	| { readonly status: "rejected"; readonly reason: string }
 	| { readonly status: "refused" | "disabled" };
@@ -83,7 +80,7 @@ export interface CaseResult {
 	readonly flowId: string;
 
 	/** The case. */
-	readonly caseId: string;
+	readonly caseId: number;
 
 	/** Whether the case is new. */
 	readonly isNew: boolean;
@@ -98,7 +95,7 @@ export interface CaseResult {
 	readonly alertsBand: number | null;
 
 	/** The flow's oldest case, expired to make room for this one. */
-	readonly expiredCaseId: string | null;
+	readonly expiredCaseId: number | null;
 
 	/** Whether the queue was full, so the flow's overflow rule applied. */
 	readonly isQueueFull: boolean;

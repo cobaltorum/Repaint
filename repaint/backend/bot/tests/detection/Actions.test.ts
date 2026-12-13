@@ -38,7 +38,7 @@ describe.skipIf(!TEST_DATABASE_URL)("detection actions", () => {
 				executed.push(action.type);
 
 				return action.type === "Infraction"
-					? { ok: true, infractionId: "900000000000000001" }
+					? { ok: true, infractionId: 1 }
 					: { ok: true };
 			},
 			undo: async action => {
@@ -57,7 +57,7 @@ describe.skipIf(!TEST_DATABASE_URL)("detection actions", () => {
 
 	/** The IDs a submission stored, in the order its signals were sent. */
 	const signalIds = (result: SubmissionResult) =>
-		result.signals.map(signal => (signal as { signalId: string }).signalId);
+		result.signals.map(signal => (signal as { signalId: number }).signalId);
 
 	/** Opens a case that an autonomous flow acts on. */
 	const act = async () => {
@@ -69,13 +69,13 @@ describe.skipIf(!TEST_DATABASE_URL)("detection actions", () => {
 		return { server, caseId: result.cases[0]!.caseId };
 	};
 
-	const actions = async (caseId: string) =>
+	const actions = async (caseId: number) =>
 		(await harness.store.getCase(GUILD_A, caseId))!.actions;
 
-	const byType = async (caseId: string, type: DetectionAction["type"]) =>
+	const byType = async (caseId: number, type: DetectionAction["type"]) =>
 		(await actions(caseId)).find(action => action.type === type)!;
 
-	const dismiss = (server: ReturnType<Harness["server"]>, caseId: string) =>
+	const dismiss = (server: ReturnType<Harness["server"]>, caseId: number) =>
 		harness.store.review(server, { caseId, verdict: "dismiss", moderatorId: MODERATOR_ID });
 
 	test("run once, in the level's order, with their causes recorded", async () => {
@@ -90,7 +90,7 @@ describe.skipIf(!TEST_DATABASE_URL)("detection actions", () => {
 
 		expect(infraction).toMatchObject({
 			status: DetectionActionStatus.Succeeded,
-			infraction_id: "900000000000000001",
+			infraction_id: 1,
 			flow_id: "main",
 			decided_by_type: "Flow",
 			params: { action: "Mute", duration: "1h", reason: null }

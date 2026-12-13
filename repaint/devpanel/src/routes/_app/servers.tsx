@@ -110,6 +110,7 @@ function ServerDetails({
 						{server.grants.map(grant => (
 							<GrantRow
 								key={grant.id}
+								guildId={guildId}
 								grant={grant}
 								canRevoke={signed.canWrite}
 								csrfToken={signed.csrfToken}
@@ -233,10 +234,12 @@ function SetTier({
  * @returns The row.
  */
 function GrantRow({
+	guildId,
 	grant,
 	canRevoke,
 	csrfToken
 }: {
+	readonly guildId: string;
 	readonly grant: Grant;
 	readonly canRevoke: boolean;
 	readonly csrfToken: string;
@@ -283,9 +286,9 @@ function GrantRow({
 						if (!window.confirm(`Revoke this ${grant.tier} grant?`)) return;
 
 						setRevoking(true);
-						await revokeGrant({ data: { grantId: grant.id, csrfToken } }).finally(
-							() => setRevoking(false)
-						);
+						await revokeGrant({
+							data: { guildId, grantId: grant.id, csrfToken }
+						}).finally(() => setRevoking(false));
 						await router.invalidate();
 					}}
 				>

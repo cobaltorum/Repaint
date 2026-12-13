@@ -101,7 +101,7 @@ interface RecordDialogProps {
 	readonly guildId: string;
 
 	/** The record. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Hears that it changed, so the list behind it is read again. */
 	readonly onChanged: () => void;

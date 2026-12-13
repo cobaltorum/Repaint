@@ -314,7 +314,7 @@ interface Claimed {
 	readonly app_id: string;
 
 	/** The notice. */
-	readonly id: string;
+	readonly id: number;
 
 	/** Its body. */
 	readonly payload: unknown;

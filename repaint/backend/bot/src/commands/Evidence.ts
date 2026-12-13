@@ -6,7 +6,6 @@ import {
 	createTargetMemberVariables
 } from "@repaint/responses";
 import { ChatInputCommandInteraction, GuildMessage, Member } from "@repaint/discord-core";
-import { SnowflakeRegex } from "@sapphire/discord-utilities";
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
@@ -15,6 +14,7 @@ import {
 	PermissionFlagsBits,
 	RESTPostAPIApplicationCommandsJSONBody
 } from "@discordjs/core";
+import { MAX_RECORD_ID, parseRecordId } from "@repaint/database";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Args } from "@handlers/Arguments.js";
 import { Command } from "@handlers/Commands.js";
@@ -66,9 +66,10 @@ export default class Evidence extends Command {
 							name: "infraction",
 							description:
 								"The infraction's ID. Defaults to your last infraction.",
-							type: ApplicationCommandOptionType.String,
+							type: ApplicationCommandOptionType.Integer,
 							required: false,
-							max_length: 20
+							min_value: 1,
+							max_value: MAX_RECORD_ID
 						}
 					]
 				},
@@ -105,7 +106,7 @@ export default class Evidence extends Command {
 			);
 
 		return Evidence._add({
-			id: interaction.options.getString("infraction"),
+			id: interaction.options.getInteger("infraction"),
 			words: EvidenceManager.words(interaction.options.getString("evidence", true)),
 			attachments: 0,
 			executor,
@@ -127,12 +128,12 @@ export default class Evidence extends Command {
 
 		if (mode && DELETE.has(mode)) return Evidence._delete(words, executor, config);
 
-		// A leading infraction ID is optional; without one, the evidence starts right away.
-		const id = words[0] && SnowflakeRegex.test(words[0]) ? words[0] : null;
+		// A leading number is always the infraction's ID. Where no evidence follows, the error names it.
+		const id = words[0] === undefined ? null : parseRecordId(words[0]);
 
 		return Evidence._add({
 			id,
-			words: id ? words.slice(1) : words,
+			words: id === null ? words : words.slice(1),
 			attachments: message.attachments.length,
 			executor,
 			config
@@ -161,7 +162,7 @@ export default class Evidence extends Command {
 	 * @returns The response.
 	 */
 	private static async _add(data: {
-		readonly id: string | null;
+		readonly id: number | null;
 		readonly words: readonly string[];
 		readonly attachments: number;
 		readonly executor: Member;
@@ -170,20 +171,22 @@ export default class Evidence extends Command {
 		const { id, executor, config } = data;
 		const variables = createExecutorMemberVariables(executor);
 
-		if (id !== null && !SnowflakeRegex.test(id))
-			return config.render("evidence.not_found", { ...variables, infraction_id: id });
-
 		const read = EvidenceManager.read(data);
 		if (read.refusal) return read.refusal;
 
-		if (!read.items.length) return config.render("evidence.items_required", variables);
+		if (!read.items.length)
+			return config.render("evidence.items_required", { ...variables, infraction_id: id });
 
-		const infraction = id
-			? await InfractionManager.getGuildInfraction(executor.guildId, id)
-			: await InfractionManager.getLatestExecutorInfraction(executor.guildId, executor.id);
+		const infraction =
+			id !== null
+				? await InfractionManager.getGuildInfraction(executor.guildId, id)
+				: await InfractionManager.getLatestExecutorInfraction(
+						executor.guildId,
+						executor.id
+					);
 
 		if (!infraction)
-			return id
+			return id !== null
 				? config.render("evidence.not_found", { ...variables, infraction_id: id })
 				: config.render("evidence.id_required", variables);
 
@@ -195,7 +198,7 @@ export default class Evidence extends Command {
 		});
 		const [users, evidence] = await Promise.all([
 			resolveInfractionUsers(infraction),
-			EvidenceManager.list(infraction.id)
+			EvidenceManager.list(infraction)
 		]);
 
 		return config.render("evidence.added", {
@@ -229,7 +232,7 @@ export default class Evidence extends Command {
 		if (!EvidenceManager.canManage(executor, config))
 			return config.render("evidence.delete_forbidden", variables);
 
-		const valid = ids.filter(id => SnowflakeRegex.test(id));
+		const valid = ids.map(id => parseRecordId(id)).filter(id => id !== null);
 		if (!valid.length) return config.render("evidence.ids_required", variables);
 
 		const deleted = await EvidenceManager.delete({ ids: valid, executor, config });
