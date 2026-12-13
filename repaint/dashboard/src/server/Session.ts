@@ -158,7 +158,7 @@ export async function withSessionLock<Value>(
 	operation: () => Promise<Value>
 ): Promise<Value> {
 	const redis = await getRedis();
-	const key = `repaint:session-lock:${  sessionId}`;
+	const key = `repaint:session-lock:${sessionId}`;
 	const token = randomBytes(32).toString("base64url");
 	const giveUpAt = Date.now() + SessionLockWait;
 
@@ -184,7 +184,7 @@ export async function withSessionLock<Value>(
  * @returns The Redis key.
  */
 function getSessionKey(sessionId: string): string {
-	return `repaint:session:${  sessionId}`;
+	return `repaint:session:${sessionId}`;
 }
 
 /**
@@ -194,7 +194,7 @@ function getSessionKey(sessionId: string): string {
  * @returns The Redis key.
  */
 function getUserSessionKey(userId: string): string {
-	return `repaint:user-session:${  createHash("sha256").update(userId).digest("base64url")}`;
+	return `repaint:user-session:${createHash("sha256").update(userId).digest("base64url")}`;
 }
 
 /**
@@ -244,7 +244,9 @@ export function consumeReturnPath(): string {
 	const name = cookieName();
 	const path = getCookie(name);
 
-	if (path !== undefined) deleteCookie(name, { path: "/" });
+	// A __Host- cookie must be Secure even when it's deleted.
+	if (path !== undefined)
+		deleteCookie(name, { path: "/", secure: getDashboardEnvironment().secureCookies });
 
 	return path && RETURN_PATH_PATTERN.test(path) ? path : "/";
 }
