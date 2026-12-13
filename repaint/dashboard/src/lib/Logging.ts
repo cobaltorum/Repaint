@@ -26,10 +26,10 @@ export interface LogCategoryInfo {
  * An on-or-off setting of one category.
  */
 export interface LogSwitch {
-	readonly key: "always_send";
+	readonly key: "always_send" | "ignore_bots";
 	readonly title: string;
 	readonly description: string;
-	/** What the card says while closed, when it's on and when it's off. */
+	/** What the card says while closed, when it's on and when it's off; empty says nothing. */
 	readonly on: string;
 	readonly off: string;
 }
@@ -131,6 +131,16 @@ export const LOG_SECTIONS: readonly {
 					["BulkDelete", "Bulk deleted"]
 				],
 				ignores: ["ignored_channels", "ignored_users", "ignored_roles"],
+				switches: [
+					{
+						key: "ignore_bots",
+						title: "Ignore bots",
+						description:
+							"Don't log bots' and webhooks' deleted or edited messages. Bulk deletes still list them.",
+						on: "ignores bots",
+						off: ""
+					}
+				],
 				messages: [
 					["logging.message_delete", "Deleted"],
 					["logging.message_update", "Edited"],
@@ -147,6 +157,15 @@ export const LOG_SECTIONS: readonly {
 					["Update", "Changed"]
 				],
 				ignores: ["ignored_users", "ignored_roles"],
+				switches: [
+					{
+						key: "ignore_bots",
+						title: "Ignore bots",
+						description: "Don't log bots joining, leaving or changing.",
+						on: "ignores bots",
+						off: ""
+					}
+				],
 				messages: [
 					["logging.member_join", "Joined"],
 					["logging.member_leave", "Left"],
@@ -280,6 +299,7 @@ export interface CategorySettings {
 	ignored_users?: string[];
 	ignored_roles?: string[];
 	always_send?: boolean;
+	ignore_bots?: boolean;
 }
 
 /**
@@ -312,8 +332,11 @@ export function describe(info: LogCategoryInfo, settings: CategorySettings): str
 			);
 	}
 
-	for (const entry of info.switches ?? [])
-		parts.push(settings[entry.key] ? entry.on : entry.off);
+	for (const entry of info.switches ?? []) {
+		const text = settings[entry.key] ? entry.on : entry.off;
+
+		if (text) parts.push(text);
+	}
 
 	const text = parts.join(" · ") || "Nothing ignored";
 
