@@ -46,7 +46,7 @@ Swap in the workspace you're working on. Some workspaces have tests too (`bun ru
 A few things to watch out for:
 
 - **The bot's detection tests need `TEST_DATABASE_URL`**, a PostgreSQL server where they can create and drop databases. Use a throwaway one. Without it they're skipped.
-- **Changing the Prisma schema?** Run `bun run prisma:generate` and commit the generated files. Don't edit generated files by hand.
+- **Changing the Prisma schema?** Run `bun run prisma:generate`, then `bun run prisma:migrate` against a throwaway database to write the migration. Commit both. Don't edit generated files or applied migrations by hand.
 - **Renaming or deleting a handler?** The bot loads handlers from `dist/`, and compiling doesn't clean it, so delete the stale `.js` yourself.
 
 ## Commits

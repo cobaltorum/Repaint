@@ -26,7 +26,7 @@ Dev access can do anything to anyone's data, so the panel is built to be the har
 
 2. Set the environment (see `.env.example`): the Discord app's client ID and secret, `DEVPANEL_ORIGIN`, `DEVPANEL_DEVELOPERS`, `DEVPANEL_TOTP_SECRETS`, `DEVPANEL_DATABASE_URL` and `DEVPANEL_REDIS_URL`. The panel refuses to start if any is missing or invalid.
 3. Add `<DEVPANEL_ORIGIN>/callback` as a redirect on the Discord app.
-4. Push the schema if `ErasureRequest` and `DevAuditEntry` don't exist yet: `bun run prisma:push`.
+4. Apply the migrations if `ErasureRequest` and `DevAuditEntry` don't exist yet: `bun run prisma:deploy`.
 
 ## Deploying
 

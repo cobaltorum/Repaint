@@ -16,10 +16,18 @@ From the repository root:
 | ------------------------- | ------------------------------------------------- |
 | `bun run prisma:validate` | Checks the schema                                 |
 | `bun run prisma:generate` | Regenerates the types. Doesn't touch the database |
-| `bun run prisma:push`     | Makes the database match the schema, directly     |
-| `bun run prisma:migrate`  | Prisma's development migration workflow           |
+| `bun run prisma:migrate`  | Writes a migration for a schema change            |
+| `bun run prisma:deploy`   | Applies the migrations a database hasn't had yet  |
 
-The Prisma config reads `DATABASE_URL` from `repaint/backend/bot/.env`. **`prisma:push` changes whatever database that points at**, so double-check it before running against anything real.
+The Prisma config reads `DATABASE_URL` from `repaint/backend/bot/.env`. **`prisma:migrate` and `prisma:deploy` change whatever database that points at**, so double-check it before running against anything real. Write migrations against a throwaway database; `prisma:migrate` may reset the one it runs on.
+
+## Migrations
+
+`prisma/migrations` holds every change to the database, oldest first. Deploy them before the code that needs them, with `bun run prisma:deploy`. Never edit a migration that has been applied anywhere; write a new one.
+
+## Record IDs
+
+Records people refer to, such as infractions, reports, ban requests and cases, are numbered from 1 in each server: `Warn #42` is the 42nd infraction in that server. Their tables use `@@id([guild_id, id])`. Get an ID with `nextId` (or `nextIds` for several), which counts in the `IdCounter` table; inside a transaction the count is only taken if the transaction commits. Every query by one of these IDs must also filter by `guild_id`, since another server has a record with the same number.
 
 Stored messages aren't in PostgreSQL; the [message store](../../message-ingestion/README.md) keeps them.
 

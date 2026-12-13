@@ -40,7 +40,7 @@ Reactions, edit history and polls aren't kept.
 
 ## Running it
 
-1. Push the schema to your database (`bun run prisma:push`). The viewer needs the transcript tables.
+1. Apply the migrations to your database (`bun run prisma:deploy`). The viewer needs the transcript tables.
 2. Copy `.env.example` to `.env` here. Use a PostgreSQL role that can only `SELECT` from the transcript tables.
 3. Set `TRANSCRIPTS_ORIGIN` in the bot's `.env` to wherever this runs (`http://localhost:3003` locally is fine).
 4. From the repository root:
