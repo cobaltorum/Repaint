@@ -114,7 +114,8 @@ export async function finishSignIn(
 	state: string
 ): Promise<ErasureIdentity | null> {
 	const expected = getCookie(cookieName(settings, "state"));
-	deleteCookie(cookieName(settings, "state"), { path: "/" });
+	// A __Host- cookie must be Secure even when it's deleted.
+	deleteCookie(cookieName(settings, "state"), { path: "/", secure: settings.isSecure });
 
 	if (!expected || !isSame(expected, state)) return null;
 
@@ -166,7 +167,7 @@ export function readIdentity(settings: ErasureSettings): ErasureIdentity | null 
  * @param settings The form's settings.
  */
 export function forgetIdentity(settings: ErasureSettings): void {
-	deleteCookie(cookieName(settings, "identity"), { path: "/" });
+	deleteCookie(cookieName(settings, "identity"), { path: "/", secure: settings.isSecure });
 }
 
 /**
