@@ -1,6 +1,6 @@
 import { ComponentType } from "@discordjs/core";
 import { defineResponses } from "../responses/Define.js";
-import { card, CARD_FLAGS, text } from "./Cards.js";
+import { card, CARD_FLAGS, divider, text } from "./Cards.js";
 
 import {
 	ExecutorMemberVariableDefinitions,
@@ -84,6 +84,25 @@ const ExecutionVariables = {
 	...ReactionVariables,
 	...ChannelVariables
 } as const;
+
+/**
+ * The top of a quick action's log: what was done, by which reaction and where, beside the
+ * member's avatar.
+ *
+ * @param title The action's name.
+ * @returns The heading section.
+ */
+function quickActionHeading(title: string) {
+	return {
+		type: ComponentType.Section,
+		components: [text(`### ${title}\n-# \${reaction_display} in \${channel_mention}`)],
+		accessory: { type: ComponentType.Thumbnail, media: { url: "${target_avatar_url}" } }
+	} as const;
+}
+
+/** How a quick action's purge went, with a link to what it deleted. */
+const PURGE_SUMMARY =
+	"**Purge**\nDeleted ${purge_deleted} of ${purge_requested} messages.{{#if purge_failed}} ${purge_failed} couldn't be deleted.{{/if}}{{#if transcript_url}}\n[View the deleted messages](${transcript_url}){{/if}}";
 
 /** Variables available after a quick mute succeeds. */
 const QuickMuteCompletionVariables = {
@@ -840,19 +859,15 @@ export const QuickActionResponseDefinitions = defineResponses({
 			components: [
 				card(
 					[
-						{
-							type: ComponentType.Section,
-							components: [text("### Quick Mute Executed")],
-							accessory: {
-								type: ComponentType.Thumbnail,
-								media: { url: "${target_avatar_url}" }
-							}
-						},
+						quickActionHeading("Quick Mute"),
+						divider,
 						text(
-							"**Target:** ${target_mention} (`${target_id}`)\n**Executor:** ${executor_mention} (`${executor_id}`)\n**Duration:** ${duration}\n**Messages Purged:** {{#if purge_requested}}${purge_deleted}/${purge_requested}{{/if}}\n**Reason:** ${infraction_reason}\n**Infraction:** `${infraction_id}`\n**Transcript:** {{#if transcript_url}}[View messages](${transcript_url}){{/if}}"
-						)
+							"**Target:** ${target_mention} (`${target_id}`)\n**Executor:** ${executor_mention} (`${executor_id}`)\n**Duration:** ${duration}{{#if infraction_expires_timestamp}}, ends <t:${infraction_expires_timestamp}:R>{{/if}}{{#if infraction_reason}}\n**Reason:** ${infraction_reason}{{/if}}\n-# Infraction #${infraction_id}"
+						),
+						{ $if: "purge_requested", $then: divider },
+						{ $if: "purge_requested", $then: text(PURGE_SUMMARY) }
 					],
-					0x5865f2
+					0xef975c
 				)
 			],
 			allowed_mentions: { parse: [] }
@@ -984,17 +999,13 @@ export const QuickActionResponseDefinitions = defineResponses({
 			components: [
 				card(
 					[
-						{
-							type: ComponentType.Section,
-							components: [text("### Quick Purge Executed")],
-							accessory: {
-								type: ComponentType.Thumbnail,
-								media: { url: "${target_avatar_url}" }
-							}
-						},
+						quickActionHeading("Quick Purge"),
+						divider,
 						text(
-							"**Target:** ${target_mention} (`${target_id}`)\n**Executor:** ${executor_mention} (`${executor_id}`)\n**Channel:** ${channel_mention}\n**Messages Purged:** ${purge_deleted}/${purge_requested}\n**Failed:** {{#if purge_failed}}${purge_failed}{{/if}}\n**Transcript:** {{#if transcript_url}}[View messages](${transcript_url}){{/if}}"
-						)
+							"**Target:** ${target_mention} (`${target_id}`)\n**Executor:** ${executor_mention} (`${executor_id}`)"
+						),
+						divider,
+						text(PURGE_SUMMARY)
 					],
 					0x5865f2
 				)
