@@ -39,7 +39,7 @@ import {
 	InfractionManager
 } from "@lib/infractions/Infractions.js";
 import { EvidenceManager } from "@lib/infractions/Evidence.js";
-import { client, database, log } from "@root/Runtime.js";
+import { client, database } from "@root/Runtime.js";
 import { hasRoleHierarchy } from "@lib/Permissions.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { InfractionActions } from "@lib/infractions/Management.js";
@@ -272,6 +272,11 @@ export async function deleteRemovalJobs(
 }
 
 /**
+ * How long a temporary ban Discord refused to lift waits before it's tried again, in milliseconds.
+ */
+const REMOVAL_RETRY_MS = 60 * 60_000;
+
+/**
  * Applies due automatic infraction removals for guilds retained by this process.
  *
  * @remarks Removal jobs are deleted atomically with their automatic infraction record. If
@@ -280,28 +285,22 @@ export async function deleteRemovalJobs(
  * @returns A promise that resolves after every due local job has been processed.
  */
 export async function processRemovalJobs(): Promise<void> {
+	// shortcut: one parameter per server, so past about 65,000 servers this needs batching.
+	const guildIds = [...client.state.guilds.keys()];
+	if (!guildIds.length) return;
+
+	// Only rows this job can act on are read, so rows it skips can't fill the page and stall it.
 	const jobs = await database
 		.selectFrom("InfractionRemovalJob")
 		.selectAll()
 		.where("expires_at", "<=", new Date())
+		.where("infraction_action", "=", InfractionAction.Ban)
+		.where("guild_id", "in", guildIds)
+		.orderBy("expires_at")
 		.limit(100)
 		.execute();
 
 	for (const job of jobs) {
-		if (!client.state.guilds.get(job.guild_id)) continue;
-
-		if (job.infraction_action !== InfractionAction.Ban) {
-			log.warn(
-				{
-					component: "infractions",
-					jobId: job.id,
-					action: job.infraction_action
-				},
-				"Ignoring an unsupported infraction removal job."
-			);
-			continue;
-		}
-
 		let removedBan = true;
 
 		try {
@@ -316,6 +315,14 @@ export async function processRemovalJobs(): Promise<void> {
 					guildId: job.guild_id,
 					targetId: job.target_id
 				});
+
+				// Tried again later, behind the bans that can be lifted now.
+				await database
+					.updateTable("InfractionRemovalJob")
+					.set({ expires_at: new Date(Date.now() + REMOVAL_RETRY_MS) })
+					.where("guild_id", "=", job.guild_id)
+					.where("id", "=", job.id)
+					.execute();
 				continue;
 			}
 
