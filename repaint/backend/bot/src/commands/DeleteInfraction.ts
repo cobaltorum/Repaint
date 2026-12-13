@@ -108,7 +108,7 @@ export default class DeleteInfraction extends Command {
 		return DeleteInfraction.execute({
 			id,
 			reason: args.restString(),
-			undoPunishment: args.hasFlag("undo-punishment", "undo"),
+			undoPunishment: args.hasFlag("undo-punishment", "undo", "u"),
 			executor,
 			config
 		});
