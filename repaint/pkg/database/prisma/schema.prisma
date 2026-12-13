@@ -6,6 +6,7 @@ generator kysely {
   importExtension      = ".js"
   exportWrappedTypes   = true
   dateTimeTypeOverride = "Date"
+  previewFeatures      = ["partialIndexes"]
 }
 
 datasource db {
@@ -1430,6 +1431,8 @@ model ErasureRequest {
 
   @@index([status, due_at])
   @@index([user_id])
+  /// One waiting request per person, even when two arrive at once.
+  @@unique([user_id], where: raw("status = 'Pending'"))
 }
 
 /// Everything done in the dev panel, by whom, for review. Nothing in the panel edits or deletes it.

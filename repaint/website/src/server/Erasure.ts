@@ -186,13 +186,12 @@ export async function storeRequest(
 	connection ??= postgres(settings.databaseUrl, { max: 2 });
 
 	const now = new Date();
-	// One query, so two sends at once can't both get through.
+	// A unique index on each person's waiting request turns a second one into a conflict, even
+	// when two arrive at once.
 	const rows = await connection`
 		INSERT INTO "ErasureRequest" (user_id, username, note, status, created_at, due_at)
-		SELECT ${identity.id}, ${identity.username}, ${note || null}, 'Pending', ${now}, ${new Date(now.getTime() + DEADLINE_MS)}
-		WHERE NOT EXISTS (
-			SELECT 1 FROM "ErasureRequest" WHERE user_id = ${identity.id} AND status = 'Pending'
-		)
+		VALUES (${identity.id}, ${identity.username}, ${note || null}, 'Pending', ${now}, ${new Date(now.getTime() + DEADLINE_MS)})
+		ON CONFLICT (user_id) WHERE status = 'Pending' DO NOTHING
 		RETURNING id
 	`;
 
