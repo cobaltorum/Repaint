@@ -186,12 +186,16 @@ export async function storeRequest(
 	connection ??= postgres(settings.databaseUrl, { max: 2 });
 
 	const now = new Date();
-	// A unique index on each person's waiting request turns a second one into a conflict, even
-	// when two arrive at once.
+	// The check covers the usual case. The unique index on each person's waiting request turns two
+	// that arrive at once into a conflict, which is skipped. Naming no conflict target keeps this
+	// working on a database the index's migration hasn't reached yet.
 	const rows = await connection`
 		INSERT INTO "ErasureRequest" (user_id, username, note, status, created_at, due_at)
-		VALUES (${identity.id}, ${identity.username}, ${note || null}, 'Pending', ${now}, ${new Date(now.getTime() + DEADLINE_MS)})
-		ON CONFLICT (user_id) WHERE status = 'Pending' DO NOTHING
+		SELECT ${identity.id}, ${identity.username}, ${note || null}, 'Pending', ${now}, ${new Date(now.getTime() + DEADLINE_MS)}
+		WHERE NOT EXISTS (
+			SELECT 1 FROM "ErasureRequest" WHERE user_id = ${identity.id} AND status = 'Pending'
+		)
+		ON CONFLICT DO NOTHING
 		RETURNING id
 	`;
 
