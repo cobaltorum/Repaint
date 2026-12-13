@@ -100,7 +100,8 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 				{error}
 			</p>
 		);
-	if (!plan) return null;
+	// Holds the buttons' row, so what's below doesn't jump down once they arrive.
+	if (!plan) return <div aria-hidden="true" className="h-10" />;
 	if (plan.status === "not_reviewer")
 		return (
 			<p className="text-[15px] text-muted-foreground">
@@ -202,12 +203,12 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 					onClose={() => setDialog(null)}
 				>
 					<ActionList
-						title="Runs"
+						title="What happens"
 						items={confirm.runs}
-						empty="Nothing is waiting to run."
+						empty="Nothing else happens. The case just closes as confirmed."
 					/>
 					{confirm.dropped.length ? (
-						<ActionList title="Dropped" items={confirm.dropped} />
+						<ActionList title="Won't happen" items={confirm.dropped} />
 					) : null}
 				</ActionDialog>
 			) : null}
@@ -223,10 +224,10 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 					<ActionList
 						title="Undone where possible"
 						items={dismiss.undoes}
-						empty="Nothing to undo."
+						empty="Nothing to undo. The case just closes as a false positive."
 					/>
 					{dismiss.cancels.length ? (
-						<ActionList title="Dropped" items={dismiss.cancels} />
+						<ActionList title="Cancelled" items={dismiss.cancels} />
 					) : null}
 				</ActionDialog>
 			) : null}

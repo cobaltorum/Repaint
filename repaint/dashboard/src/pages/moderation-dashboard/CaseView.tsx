@@ -7,6 +7,7 @@ import type {
 	DashboardCaseSignal,
 	DashboardSignalContent
 } from "@repaint/dashboard-contracts";
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
 	SOURCE_NAMES,
@@ -98,9 +99,7 @@ export function CaseDialog({ guildId, caseId, onMember, onChanged, onClose }: Ca
 
 	return (
 		<Modal title={detail ? `${detail.flowName} case` : "Case"} size="lg" onClose={onClose}>
-			{state === "loading" ? (
-				<p className="text-[15.5px] text-muted-foreground">Loading the case…</p>
-			) : null}
+			{state === "loading" ? <DialogLoading /> : null}
 			{state === "missing" ? (
 				<p className="text-[15.5px] text-muted-foreground">
 					This case no longer exists. Cleanup may have removed it.
@@ -195,12 +194,16 @@ function CaseDetails({
 						target="_blank"
 						rel="noopener noreferrer"
 					>
-						Open its alert in Discord
+						View alert in Discord
+						<ExternalLink
+							aria-hidden="true"
+							className="ml-1.5 inline size-4 align-[-2px]"
+						/>
 					</a>
 				) : detail.status === "Open" ? (
-					"This case has no alert to review it from. It's posted once an age-restricted alert channel is set."
+					"No alert was posted in Discord, since no age-restricted alert channel is set. Review it here instead."
 				) : (
-					"This case has no alert in Discord."
+					"No alert was posted in Discord."
 				)}
 			</p>
 			{/* A closed case's panel only shows how the last review went. */}
@@ -246,27 +249,33 @@ function CaseDetails({
 				/>
 			) : null}
 			<dl className="grid gap-2.5 rounded-[10px] bg-card px-5 py-4">
-				<Fact term="About">
+				<Fact term={member ? "Member" : detail.subject.type}>
 					{formatSubject(detail.subject)}
 					{member ? (
-						<>
-							{" "}
-							<button
-								type="button"
-								className="font-semibold text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
+						<span className="mt-2 flex flex-wrap gap-2">
+							<Button
+								size="sm"
+								variant="secondary"
+								className="rounded-[6px]"
 								onClick={() => onMember(member.id)}
 							>
-								All their cases
-							</button>{" "}
-							<Link
-								className="font-semibold text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
-								to="/moderation/$guildId/members"
-								params={{ guildId }}
-								search={{ member: member.id }}
+								See all their cases
+							</Button>
+							<Button
+								size="sm"
+								variant="secondary"
+								className="rounded-[6px]"
+								asChild
 							>
-								Their page
-							</Link>
-						</>
+								<Link
+									to="/moderation/$guildId/members"
+									params={{ guildId }}
+									search={{ member: member.id }}
+								>
+									View member profile
+								</Link>
+							</Button>
+						</span>
 					) : null}
 				</Fact>
 				<Fact term="Status">{STATUS_NAMES[detail.status]}</Fact>
@@ -280,7 +289,9 @@ function CaseDetails({
 							: ""}
 					</Fact>
 				) : null}
-				{detail.closeReason ? <Fact term="Why">{detail.closeReason}</Fact> : null}
+				{detail.closeReason ? (
+					<Fact term="Closed because">{detail.closeReason}</Fact>
+				) : null}
 			</dl>
 			<CaseList
 				title="Signals"
@@ -292,7 +303,7 @@ function CaseDetails({
 			/>
 			{detail.actions.length ? (
 				<CaseList
-					title="What its flow proposed or did"
+					title="Flow actions"
 					items={detail.actions.map(action => ({
 						id: action.id,
 						content: action.text
@@ -301,7 +312,7 @@ function CaseDetails({
 			) : null}
 			{detail.notChecked.length ? (
 				<CaseList
-					title="Not checked"
+					title="Couldn't be checked"
 					items={detail.notChecked.map(line => ({ id: line, content: line }))}
 				/>
 			) : null}
@@ -392,7 +403,12 @@ function LinkedAccounts({
 								target="_blank"
 								rel="noopener noreferrer"
 							>
-								Linked by {link.pattern} in {formatChannel(link.channel)}
+								Matched alt pattern “{link.pattern}” in{" "}
+								{formatChannel(link.channel)}
+								<ExternalLink
+									aria-hidden="true"
+									className="ml-1.5 inline size-4 align-[-2px]"
+								/>
 							</a>
 						</span>
 						<small>
@@ -417,6 +433,23 @@ function LinkedAccounts({
 				) : null}
 			</Fold>
 		</section>
+	);
+}
+
+/**
+ * Holds a record dialog's space while it loads, so it doesn't jump in size when it arrives.
+ */
+export function DialogLoading() {
+	return (
+		<div
+			aria-busy="true"
+			aria-label="Loading"
+			className="grid min-h-[420px] content-start gap-3"
+		>
+			<div className="h-5 w-48 animate-pulse rounded-[4px] bg-card" />
+			<div className="h-10 w-80 max-w-full animate-pulse rounded-[6px] bg-card" />
+			<div className="h-40 animate-pulse rounded-[10px] bg-card" />
+		</div>
 	);
 }
 
@@ -505,9 +538,9 @@ function SignalLine({
 	const details = [
 		SOURCE_NAMES[signal.mark.source],
 		`${Math.round(signal.confidence * 100)}% confident`,
-		`weight ${signal.weight}`,
-		...(signal.isFallback ? ["fallback result"] : []),
-		...(signal.isCounted ? [] : ["no longer counts"])
+		`adds ${signal.weight} to the score`,
+		...(signal.isFallback ? ["checked by the backup model"] : []),
+		...(signal.isCounted ? [] : ["expired, no longer counts"])
 	];
 
 	return (
@@ -526,6 +559,10 @@ function SignalLine({
 						rel="noopener noreferrer"
 					>
 						Jump to message
+						<ExternalLink
+							aria-hidden="true"
+							className="ml-1 inline size-3.5 align-[-2px]"
+						/>
 					</a>{" "}
 					in {formatChannel(signal.message.channel)}
 				</small>
@@ -534,15 +571,15 @@ function SignalLine({
 				<small key={line}>{line}</small>
 			))}
 			{signal.hasCheckedImages ? (
-				<small>Its images passed their check. Its alert links them.</small>
+				<small>Its images passed the check. The alert in Discord links them.</small>
 			) : null}
 			{signal.profile ? <small>{signal.profile}</small> : null}
 			{signal.readFor ? <small>{signal.readFor}</small> : null}
 			{signal.resembles ? (
 				<small>
 					{signal.resembles.member
-						? `Like the name of ${formatPerson(signal.resembles.member)}, who was banned here.`
-						: "Like the name of a member banned here. Only those who can ban see who."}
+						? `Name looks like ${formatPerson(signal.resembles.member)}, who was banned here.`
+						: "Name looks like a member banned here. Only moderators who can ban see who."}
 				</small>
 			) : null}
 			{signal.flag ? (

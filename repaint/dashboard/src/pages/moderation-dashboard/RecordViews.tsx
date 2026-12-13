@@ -9,10 +9,12 @@ import type {
 	DashboardReportedMessage,
 	DashboardReportedText
 } from "@repaint/dashboard-contracts";
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatChannel, formatPerson, formatTime } from "@/lib/ModerationDashboard";
 import { loadBanRequest, loadReport } from "@/server/ModerationDashboard";
 import { Modal, Fold } from "./Controls";
+import { DialogLoading } from "./CaseView";
 import { BanRequestReview, ReportReview, useReportText } from "./RecordReview";
 
 /**
@@ -184,8 +186,7 @@ function RecordState<Detail>({
 	 */
 	readonly children: (detail: Detail) => ReactNode;
 }) {
-	if (state.status === "loading")
-		return <p className="text-[15.5px] text-muted-foreground">Loading…</p>;
+	if (state.status === "loading") return <DialogLoading />;
 	if (state.status === "missing")
 		return <p className="text-[15.5px] text-muted-foreground">{missing}</p>;
 	if (state.status === "failed")
@@ -226,7 +227,7 @@ function ReportDetails({
 
 	return (
 		<div className="grid gap-6">
-			<ReviewLink url={detail.reviewUrl} label="Open its report in Discord" />
+			<ReviewLink url={detail.reviewUrl} label="View report in Discord" />
 			<ReportReview guildId={guildId} detail={detail} onChanged={onChanged} />
 			{isWaiting && !shown ? (
 				<p>
@@ -258,7 +259,7 @@ function ReportDetails({
 						: reporters}
 				</Fact>
 				{detail.autoDisregardAt !== null ? (
-					<Fact term="Disregarded if not reviewed by">
+					<Fact term="Closed automatically if not reviewed by">
 						{formatTime(detail.autoDisregardAt)}
 					</Fact>
 				) : null}
@@ -340,6 +341,10 @@ function ReportedMessage({
 					className="font-semibold text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
 				>
 					Jump to message
+					<ExternalLink
+						aria-hidden="true"
+						className="ml-1 inline size-3.5 align-[-2px]"
+					/>
 				</a>{" "}
 				in {formatChannel(message.channel)}
 			</small>
@@ -390,19 +395,27 @@ function BanRequestDetails({
 }) {
 	return (
 		<div className="grid gap-6">
-			<ReviewLink url={detail.reviewUrl} label="Open its request in Discord" />
+			<ReviewLink url={detail.reviewUrl} label="View ban request in Discord" />
 			<BanRequestReview guildId={guildId} detail={detail} onChanged={onChanged} />
 			<dl className="grid gap-2.5 rounded-[10px] bg-card px-5 py-4">
-				<Fact term="Ban">
-					{formatPerson(detail.member)}{" "}
-					<Link
-						className="font-semibold text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
-						to="/moderation/$guildId/members"
-						params={{ guildId }}
-						search={{ member: detail.member.id }}
-					>
-						Their page
-					</Link>
+				<Fact term="Member to ban">
+					{formatPerson(detail.member)}
+					<span className="mt-2 flex">
+						<Button
+							size="sm"
+							variant="secondary"
+							className="rounded-[6px]"
+							asChild
+						>
+							<Link
+								to="/moderation/$guildId/members"
+								params={{ guildId }}
+								search={{ member: detail.member.id }}
+							>
+								View member profile
+							</Link>
+						</Button>
+					</span>
 				</Fact>
 				<Fact term="Status">{BAN_REQUEST_STATUS_NAMES[detail.status]}</Fact>
 				<Fact term="Requested by">{formatPerson(detail.requestedBy)}</Fact>
@@ -413,7 +426,7 @@ function BanRequestDetails({
 						: `Until ${formatTime(detail.banEndsAt)}`}
 				</Fact>
 				{detail.isTimedOut ? (
-					<Fact term="While it waits">Timed out by Repaint</Fact>
+					<Fact term="Until it's reviewed">Timed out by Repaint</Fact>
 				) : null}
 				{detail.closed ? (
 					<Fact term="Closed">
@@ -466,9 +479,13 @@ function ReviewLink({
 					className="font-semibold text-foreground underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
 				>
 					{label}
+					<ExternalLink
+						aria-hidden="true"
+						className="ml-1.5 inline size-4 align-[-2px]"
+					/>
 				</a>
 			) : (
-				"It has no review message in Discord."
+				"No review message was posted in Discord."
 			)}
 		</p>
 	);

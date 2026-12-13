@@ -146,7 +146,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 						aria-hidden="true"
 						className={cn("size-4", loading && "animate-spin")}
 					/>
-					{loading ? "Loading…" : "Refresh"}
+					Refresh
 				</Button>
 			}
 		>
