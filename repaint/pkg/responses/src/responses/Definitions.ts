@@ -9,6 +9,7 @@ import { CommonResponseVariableDefinitions } from "./Variables.js";
 import { BanResponseDefinitions } from "../definitions/Ban.js";
 import { BanRequestResponseDefinitions } from "../definitions/BanRequest.js";
 import { ClearInfractionsResponseDefinitions } from "../definitions/ClearInfractions.js";
+import { ClearOpenResponseDefinitions } from "../definitions/ClearOpen.js";
 import { CommandResponseDefinitions } from "../definitions/Command.js";
 import { DeleteInfractionResponseDefinitions } from "../definitions/DeleteInfraction.js";
 import { DetectionResponseDefinitions } from "../definitions/Detection.js";
@@ -70,6 +71,7 @@ export type ResponseDefinitions = typeof HelpResponseDefinitions &
 	typeof DeleteInfractionResponseDefinitions &
 	typeof EvidenceResponseDefinitions &
 	typeof ClearInfractionsResponseDefinitions &
+	typeof ClearOpenResponseDefinitions &
 	typeof WarnResponseDefinitions &
 	typeof MuteResponseDefinitions &
 	typeof KickResponseDefinitions &
@@ -106,6 +108,7 @@ export const RESPONSE_DEFINITIONS: ResponseDefinitions = {
 	...DeleteInfractionResponseDefinitions,
 	...EvidenceResponseDefinitions,
 	...ClearInfractionsResponseDefinitions,
+	...ClearOpenResponseDefinitions,
 	...WarnResponseDefinitions,
 	...MuteResponseDefinitions,
 	...KickResponseDefinitions,

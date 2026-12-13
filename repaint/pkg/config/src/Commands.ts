@@ -16,6 +16,8 @@ export interface BuiltInCommandDefinition {
 export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 	{ name: "ban", aliases: ["b", "banish"] },
 	{ name: "clear-infractions", aliases: ["clear-cases", "clear-warns", "ci"] },
+	{ name: "clear-reports", aliases: [] },
+	{ name: "clear-ban-requests", aliases: [] },
 	{
 		name: "delete-infraction",
 		aliases: [

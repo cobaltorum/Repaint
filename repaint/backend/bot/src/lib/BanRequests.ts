@@ -359,12 +359,14 @@ export class BanRequestManager {
 		reviewer: Member;
 		config: GuildConfig;
 		reason: string | null;
+		/** Skips the reviewer role check, for a manager clearing every open one. */
+		skipReviewerCheck?: boolean;
 	}): Promise<ResponseRenderResult> {
 		const { requestId, action, reviewer, config, reason } = data;
 
 		const reviewerVariables = createReviewerMemberVariables(reviewer);
 
-		if (!BanRequestManager.canReview(reviewer, config))
+		if (!data.skipReviewerCheck && !BanRequestManager.canReview(reviewer, config))
 			return config.render("ban_request.review_permission_denied", {
 				...reviewerVariables,
 				ban_request_id: requestId

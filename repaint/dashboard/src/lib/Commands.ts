@@ -89,6 +89,14 @@ export const COMMAND_GUIDE: Readonly<
 		description: "Report a message to the server moderators."
 	},
 	reports: { group: "Reports and requests", description: "Manage the message report system." },
+	"clear-reports": {
+		group: "Reports and requests",
+		description: "Clear every open message report at once."
+	},
+	"clear-ban-requests": {
+		group: "Reports and requests",
+		description: "Clear every open ban request at once."
+	},
 	request: { group: "Reports and requests", description: "Request a moderation action." },
 	quick: {
 		group: "Reports and requests",

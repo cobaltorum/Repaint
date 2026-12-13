@@ -375,11 +375,13 @@ export class MessageReportManager {
 		action: MessageReportReviewAction;
 		reviewer: Member;
 		config: GuildConfig;
+		/** Skips the reviewer role check, for a manager clearing every open one. */
+		skipReviewerCheck?: boolean;
 	}): Promise<ResponseRenderResult> {
 		const { reportId, action, reviewer, config } = data;
 		const reviewerVariables = createReviewerMemberVariables(reviewer);
 
-		if (!this.canReview(reviewer, config))
+		if (!data.skipReviewerCheck && !this.canReview(reviewer, config))
 			return config.render("message_report.review_permission_denied", {
 				...reviewerVariables,
 				message_report_id: reportId
