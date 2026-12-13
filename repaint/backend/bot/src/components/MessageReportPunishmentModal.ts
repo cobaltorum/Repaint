@@ -1,4 +1,8 @@
-import { ResponseRenderResult, createRequesterUserVariables } from "@repaint/responses";
+import {
+	ResponseRenderResult,
+	createRequesterUserVariables,
+	withControlRows
+} from "@repaint/responses";
 import { ModalSubmitInteraction } from "@repaint/discord-core";
 import { ButtonStyle, ComponentType, MessageFlags } from "@discordjs/core";
 import { InfractionAction } from "@repaint/database";
@@ -68,21 +72,19 @@ function addResolvePrompt(response: ResponseRenderResult, reportId: string): Res
 	return {
 		status: "ready",
 		type: "normal",
-		body: {
-			...(response.status === "ready" ? response.body : {}),
-			components: [
-				{
-					type: ComponentType.ActionRow,
-					components: [
-						{
-							type: ComponentType.Button,
-							style: ButtonStyle.Success,
-							custom_id: `message-report-resolve:${reportId}`,
-							label: "Resolve Report"
-						}
-					]
-				}
-			]
-		}
+		// Appended, since replacing the components would erase a card response.
+		body: withControlRows(response.status === "ready" ? response.body : {}, [
+			{
+				type: ComponentType.ActionRow,
+				components: [
+					{
+						type: ComponentType.Button,
+						style: ButtonStyle.Success,
+						custom_id: `message-report-resolve:${reportId}`,
+						label: "Resolve Report"
+					}
+				]
+			}
+		])
 	};
 }
