@@ -1,5 +1,5 @@
 import type { ResponseVariableDefinitions } from "@repaint/responses";
-import { ChevronRight, GitBranch, Repeat, Settings2 } from "lucide-react";
+import { ChevronRight, GitBranch, Repeat, Settings2, Workflow } from "lucide-react";
 import {
 	Fragment,
 	createContext,
@@ -11,6 +11,12 @@ import {
 	type ReactNode
 } from "react";
 
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger
+} from "@/components/ui/DropdownMenu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
 import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/Utils";
@@ -209,16 +215,27 @@ export function CanvasText({
 		onChange: write
 	});
 
-	if (value !== undefined && typeof value !== "string")
+	// Text that repeats for each item or depends on a condition, such as a list of evidence, is
+	// edited inside the same frame parts use, one text box per version.
+	if (logicKind(value) === "condition" || logicKind(value) === "loop")
 		return (
-			<RawNote onOpenRaw={onOpenRaw}>
-				{label}{" "}
-				{logicKind(value) === "condition" || logicKind(value) === "loop"
-					? "changes with a condition or repeat"
-					: "isn't plain text"}
-				.
-			</RawNote>
+			<LogicEntry context={context} path={path} noun={`the ${label.toLowerCase()}`}>
+				{inner => (
+					<CanvasText
+						context={context}
+						path={inner}
+						label={label}
+						placeholder={placeholder}
+						limit={limit}
+						multiline={multiline}
+						className={className}
+					/>
+				)}
+			</LogicEntry>
 		);
+
+	if (value !== undefined && typeof value !== "string")
+		return <RawNote onOpenRaw={onOpenRaw}>{label} isn&apos;t plain text.</RawNote>;
 
 	const shared = {
 		...suggest.fieldProps,
@@ -236,10 +253,63 @@ export function CanvasText({
 		onChange: (event: { target: { value: string } }) => write(event.target.value)
 	};
 	const isNear = limit !== undefined && text.length > limit * 0.8;
+	const collections = Object.keys(variables).filter(
+		name => variables[name]!.type === "collection"
+	);
+	const canRepeat = collections.length > 0 && !isInsideLoop(template, path);
 
 	return (
-		<div className="relative -mx-1.5">
-			{multiline ? <textarea rows={1} {...shared} /> : <input type="text" {...shared} />}
+		<div className="group relative -mx-1.5">
+			{multiline ? (
+				<textarea rows={1} {...shared} className={cn(shared.className, "pr-8")} />
+			) : (
+				<input type="text" {...shared} />
+			)}
+			{multiline ? (
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<button
+							type="button"
+							aria-label={`Repeat or condition for ${label.toLowerCase()}`}
+							title="Repeat or condition"
+							className="absolute top-0 right-0.5 grid size-7 place-items-center rounded-[5px] text-[#949ba4] opacity-0 transition-[opacity,background-color,color] duration-150 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-white/[0.08] hover:text-white focus-visible:opacity-100 data-[state=open]:bg-white/[0.1] data-[state=open]:text-white data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
+						>
+							<Workflow aria-hidden="true" className="size-4" />
+						</button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end" className="min-w-56">
+						<DropdownMenuItem
+							disabled={!canRepeat}
+							onSelect={() =>
+								onChange(
+									setAt(template, path, {
+										$each: collections[0],
+										$as: freeAlias(variables),
+										$template: text,
+										$separator: "\n"
+									}) as Template
+								)
+							}
+						>
+							<Repeat aria-hidden="true" />
+							Repeat for each list item
+						</DropdownMenuItem>
+						<DropdownMenuItem
+							onSelect={() =>
+								onChange(
+									setAt(template, path, {
+										$if: "",
+										$then: text
+									}) as Template
+								)
+							}
+						>
+							<GitBranch aria-hidden="true" />
+							Only show when…
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+			) : null}
 			{suggest.list}
 			{isNear ? (
 				<span
