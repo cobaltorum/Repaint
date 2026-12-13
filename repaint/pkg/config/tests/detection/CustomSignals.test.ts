@@ -66,9 +66,9 @@ describe("custom signal settings", () => {
 	});
 
 	test("are changed on the signal, not in the per-kind settings", () => {
-		expect(parse({ signals: { "repaint.content.custom.toxic": { weight: 5 } } }).success).toBe(
-			false
-		);
+		expect(
+			parse({ signals: { "repaint.content.custom.toxic": { weight: 5 } } }).success
+		).toBe(false);
 	});
 });
 
@@ -76,7 +76,7 @@ describe("a server's signal kinds", () => {
 	const kind = "repaint.content.custom.toxic";
 
 	test("include its own custom signals beside the built-in kinds", () => {
-		const kinds = serverSignalKinds(REGISTRY, settings({ ...TOXIC, weight: 40 }), 10);
+		const kinds = serverSignalKinds(REGISTRY, settings({ ...TOXIC, weight: 40 }), 10, 10);
 
 		expect(kinds.get(kind)).toMatchObject({
 			source: SignalSource.Content,
@@ -87,11 +87,11 @@ describe("a server's signal kinds", () => {
 	});
 
 	test("never include another server's", () => {
-		expect(serverSignalKinds(REGISTRY, settings(SPAM), 10).get(kind)).toBeNull();
+		expect(serverSignalKinds(REGISTRY, settings(SPAM), 10, 10).get(kind)).toBeNull();
 	});
 
 	test("pause custom signals past the tier's limit", () => {
-		const kinds = serverSignalKinds(REGISTRY, settings(SPAM, TOXIC), 1);
+		const kinds = serverSignalKinds(REGISTRY, settings(SPAM, TOXIC), 1, 10);
 
 		expect(kinds.get("repaint.content.custom.spam")).not.toBeNull();
 		expect(kinds.get(kind)).toBeNull();
@@ -101,6 +101,7 @@ describe("a server's signal kinds", () => {
 		const definition = serverSignalKinds(
 			REGISTRY,
 			settings({ ...TOXIC, enabled: false }),
+			10,
 			10
 		).get(kind)!;
 
@@ -108,7 +109,7 @@ describe("a server's signal kinds", () => {
 	});
 
 	test("keep member content out of a custom signal's evidence", () => {
-		const definition = serverSignalKinds(REGISTRY, settings(TOXIC), 10).get(kind)!;
+		const definition = serverSignalKinds(REGISTRY, settings(TOXIC), 10, 10).get(kind)!;
 		const result = validateSignal({
 			guildId: GUILD_ID,
 			producer: { source: SignalSource.Content },
@@ -218,6 +219,7 @@ describe("the built-in content kinds", () => {
 		const kinds = serverSignalKinds(
 			createSignalKindRegistry(BUILT_IN_CONTENT_KINDS),
 			settings(),
+			10,
 			10
 		);
 
