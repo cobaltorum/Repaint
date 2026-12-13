@@ -30,8 +30,8 @@
 		"typecheck": "turbo typecheck",
 		"prisma:validate": "bun run --cwd repaint/pkg/database prisma:validate",
 		"prisma:generate": "bun run --cwd repaint/pkg/database prisma:generate",
-		"prisma:push": "bun run --cwd repaint/pkg/database prisma:push",
-		"prisma:migrate": "bun run --cwd repaint/pkg/database prisma:migrate"
+		"prisma:migrate": "bun run --cwd repaint/pkg/database prisma:migrate",
+		"prisma:deploy": "bun run --cwd repaint/pkg/database prisma:deploy"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.4.2",

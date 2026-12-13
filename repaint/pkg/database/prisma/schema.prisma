@@ -244,13 +244,13 @@ enum TierGrantSource {
 
 /// One grant of a tier to a guild. A guild's tier is its highest grant that is neither expired nor revoked.
 model TierGrant {
-  id         String          @id
+  id         Int
   guild_id   String
   /// The tier's ID.
   tier       Int
   source     TierGrantSource
   /// The key redeemed, when the grant came from one.
-  key_id     String?
+  key_id     Int?
   /// The developer who set the tier, or the member who redeemed the key.
   granted_by String
   note       String?
@@ -260,11 +260,13 @@ model TierGrant {
   revoked_at DateTime?       @db.Timestamptz(3)
 
   @@index([guild_id])
+
+  @@id([guild_id, id])
 }
 
 /// A key that grants a tier when redeemed. Only a hash of the key is stored.
 model TierKey {
-  id                String    @id
+  id                Int       @id @default(autoincrement())
   /// SHA-256 of the normalized key, as hex.
   code_hash         String    @unique
   /// The tier's ID.
@@ -402,7 +404,7 @@ model QuickPurge {
 }
 
 model Infraction {
-  id           String    @id
+  id           Int
   audit_log_id String?   @unique
   guild_id     String
   target_id    String
@@ -426,6 +428,8 @@ model Infraction {
 
   @@index([guild_id, target_id, action, created_at(sort: Desc)])
   @@index([guild_id, target_id, threshold_key, created_at(sort: Desc)])
+
+  @@id([guild_id, id])
 }
 
 enum EvidenceKind {
@@ -436,9 +440,9 @@ enum EvidenceKind {
 /// One piece of evidence attached to an infraction. Deleted with its infraction.
 model InfractionEvidence {
   /// A snowflake generated when the evidence is added.
-  id            String       @id
+  id            Int
   guild_id      String
-  infraction_id String
+  infraction_id Int
   /// The moderator who added it.
   author_id     String
   kind          EvidenceKind
@@ -446,26 +450,31 @@ model InfractionEvidence {
   content       String
   created_at    DateTime     @default(now()) @db.Timestamptz(3)
 
-  infraction Infraction @relation(fields: [infraction_id], references: [id], onDelete: Cascade)
+  infraction Infraction @relation(fields: [guild_id, infraction_id], references: [guild_id, id], onDelete: Cascade)
 
-  @@index([infraction_id, created_at])
+  @@index([guild_id, infraction_id, created_at])
   @@index([guild_id, created_at(sort: Desc)])
+
+  @@id([guild_id, id])
 }
 
 model InfractionRemovalJob {
-  id                String           @id
+  id                Int
   guild_id          String
   target_id         String
   expires_at        DateTime         @db.Timestamptz(3)
-  infraction_id     String           @unique
+  infraction_id     Int
   infraction_action InfractionAction
+
+  @@id([guild_id, id])
+  @@unique([guild_id, infraction_id])
 }
 
 /// A private note a moderator left on a user. Notes are not infractions and never count
 /// toward thresholds.
 model ModeratorNote {
   /// A snowflake generated when the note is created.
-  id String @id
+  id Int
   /// The guild the note belongs to.
   guild_id String
   /// The user the note is about.
@@ -480,10 +489,12 @@ model ModeratorNote {
   updated_at DateTime? @db.Timestamptz(3)
 
   @@index([guild_id, target_id, created_at(sort: Desc)])
+
+  @@id([guild_id, id])
 }
 
 model BanRequest {
-  id                String           @id
+  id                Int
   guild_id          String
   target_id         String
   requested_by      String
@@ -496,14 +507,17 @@ model BanRequest {
   resolved_by       String?
   resolved_at       DateTime?        @db.Timestamptz(3)
   target_timed_out  Boolean          @default(false)
-  infraction_id     String?          @unique
+  infraction_id     Int?
 
   @@index([guild_id, target_id, status])
   @@index([guild_id, status, requested_at(sort: Desc)])
+
+  @@id([guild_id, id])
+  @@unique([guild_id, infraction_id])
 }
 
 model MessageReport {
-  id                 String   @id
+  id                 Int
   guild_id           String
   message_id         String
   channel_id         String
@@ -552,6 +566,8 @@ model MessageReport {
   @@index([guild_id, status, reported_at(sort: Desc)])
   @@index([guild_id, reported_at])
   @@index([status, auto_disregard_at])
+
+  @@id([guild_id, id])
 }
 
 /// How a custom command run ended.
@@ -622,7 +638,7 @@ model CustomCommandValue {
 
 /// One run of a custom command, kept to explain what happened.
 model CustomCommandRun {
-  id           String                 @id
+  id           Int
   guild_id     String
   command_name String
   executor_id  String
@@ -640,6 +656,8 @@ model CustomCommandRun {
 
   @@index([guild_id, created_at(sort: Desc), id(sort: Desc)])
   @@index([created_at])
+
+  @@id([guild_id, id])
 }
 
 /// Which part of Repaint, or which kind of outside producer, observed a signal.
@@ -777,7 +795,7 @@ enum DetectionGapReason {
 /// One observation about one subject.
 model DetectionSignal {
   guild_id String
-  id       String
+  id       Int
   source   SignalSource
   /// "content", "risk", "report", or "plugin:" and the app's ID. Retry keys are unique per producer.
   producer      String
@@ -835,7 +853,7 @@ model DetectionSignal {
 /// The open question "is something wrong with this subject?", for one flow.
 model DetectionCase {
   guild_id String
-  id       String
+  id       Int
   flow_id  String
   /// The flow's name when the case opened.
   flow_name    String
@@ -885,8 +903,8 @@ model DetectionCase {
 /// A signal attached to a case, with the weight it had when it attached.
 model DetectionCaseSignal {
   guild_id    String
-  case_id     String
-  signal_id   String
+  case_id     Int
+  signal_id   Int
   flow_id     String
   weight      Int
   attached_at DateTime        @db.Timestamptz(3)
@@ -901,8 +919,8 @@ model DetectionCaseSignal {
 /// One entry in a case's history. It never holds member content.
 model DetectionCaseEvent {
   guild_id   String
-  id         String
-  case_id    String
+  id         Int
+  case_id    Int
   type       DetectionCaseEventType
   actor_type DetectionActorType
   actor_id   String?
@@ -923,8 +941,8 @@ model DetectionCaseEvent {
 /// Something a flow does about a case.
 model DetectionAction {
   guild_id String
-  id       String
-  case_id  String
+  id       Int
+  case_id  Int
   flow_id  String
   /// The minimum score of the level that decided it.
   level_score Int
@@ -935,11 +953,11 @@ model DetectionAction {
   status      DetectionActionStatus
   undo_status DetectionUndoStatus?
   /// The signals that caused it.
-  signal_ids      String[]
+  signal_ids      Int[]
   decided_by_type DetectionActorType
   decided_by_id   String?
   /// The infraction the action issued.
-  infraction_id String?
+  infraction_id Int?
   /// Why the action or its undo failed, as a short code without raw exception text.
   error_code   String?
   created_at   DateTime  @db.Timestamptz(3)
@@ -961,9 +979,9 @@ model DetectionAction {
 /// An input that could not be checked. A gap is never evidence that nothing was wrong.
 model DetectionGap {
   guild_id String
-  id       String
+  id       Int
   /// The signal that reported the gap, when one did.
-  signal_id    String?
+  signal_id    Int?
   producer     String
   subject_type DetectionSubjectType
   subject_id   String
@@ -1015,7 +1033,7 @@ model DetectionTokenBudget {
 /// case's data can't leave the alert's copy of it behind.
 model DetectionAlert {
   guild_id      String
-  case_id       String
+  case_id       Int
   channel_id    String
   /// The webhook that posted it, which is the only one that can edit it.
   webhook_id    String
@@ -1072,7 +1090,7 @@ enum AuditActorType {
 /// report, ban request, or infraction is pointed to by its ID.
 model AuditEntry {
   guild_id   String
-  id         String
+  id         Int
   at         DateTime       @db.Timestamptz(3)
   kind       AuditKind
   /// A code naming the action, which the bot knows and the dashboard words.
@@ -1087,7 +1105,7 @@ model AuditEntry {
   channel_id String?
   /// What it's about: "infraction", "case", "report", or "ban_request", with its ID.
   reference_type String?
-  reference_id   String?
+  reference_id   Int?
   /// A reason a moderator or the server's settings gave. Never one built from a message.
   reason String?
   /// How many messages, channels, or records it covered.
@@ -1144,7 +1162,7 @@ model DetectionProfileSweep {
 /// A name a member took, from when Repaint began keeping them.
 model DetectionName {
   guild_id      String
-  id            String
+  id            Int
   member_id     String
   surface       String
   value         String
@@ -1171,7 +1189,7 @@ model DetectionWithheldValue {
 /// Messages that weren't scanned, one row for each member, channel, hour, and reason.
 model DetectionSkip {
   guild_id    String
-  id          String
+  id          Int
   member_id   String
   channel_id  String
   /// The hour the listed messages were posted in.
@@ -1267,7 +1285,7 @@ model PluginNotice {
   guild_id   String
   app_id     String
   /// The history entry's ID, which later changes' come after.
-  id         String
+  id         Int
   payload    Json
   attempts   Int
   next_at    DateTime @db.Timestamptz(3)
@@ -1344,7 +1362,7 @@ model DetectionSkipTotal {
 /// no text: the pattern, and where the message that named them is. Counted in detection storage.
 model DetectionAccountLink {
   guild_id     String
-  id           String
+  id           Int
   /// The two accounts, the lower ID first, so a pair is kept once.
   first_id     String
   second_id    String
@@ -1394,7 +1412,7 @@ enum ErasureStatus {
 /// Someone asking for their data to be erased, sent from repaint.mt after signing in with Discord,
 /// which proves the account is theirs.
 model ErasureRequest {
-  id          String        @id
+  id          Int           @id @default(autoincrement())
   /// The Discord user, as Discord reported them at sign-in.
   user_id     String
   username    String
@@ -1416,7 +1434,7 @@ model ErasureRequest {
 
 /// Everything done in the dev panel, by whom, for review. Nothing in the panel edits or deletes it.
 model DevAuditEntry {
-  id         String   @id
+  id         Int      @id @default(autoincrement())
   /// The developer's Discord user ID, or null for a sign-in attempt by someone else.
   actor_id   String?
   actor_name String?
@@ -1429,4 +1447,15 @@ model DevAuditEntry {
 
   @@index([created_at])
   @@index([actor_id, created_at])
+}
+
+/// The last ID given out for each kind of record in each server, so their IDs count up from 1 in
+/// every server instead of across all of them.
+model IdCounter {
+  guild_id String
+  /// The table the IDs are for.
+  kind     String
+  value    Int
+
+  @@id([guild_id, kind])
 }
