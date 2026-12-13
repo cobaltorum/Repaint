@@ -685,8 +685,9 @@ export const COUNTER_HINTS: Record<DashboardLiveCounter, string> = {
 /**
  * What each state of image checking says.
  */
-const IMAGE_LINES: Record<Extract<DashboardPipeline, { state: "on" }>["images"], string> = {
-	checked: "Images are checked.",
+// Nothing is said when images are checked as usual; only what holds them back.
+const IMAGE_LINES: Record<Extract<DashboardPipeline, { state: "on" }>["images"], string | null> = {
+	checked: null,
 	paused: "Images aren't checked for a while, since Jev refused some.",
 	never: "This Repaint doesn't check images.",
 	no_alert_channel: "Images aren't checked without an alert channel.",
@@ -816,7 +817,9 @@ function pipelineLines(pipeline: Extract<DashboardPipeline, { state: "on" }>): s
 	if (!pipeline.isScreening)
 		lines.push("OpenAI isn't set up, so flagged content can't be kept with its signal.");
 
-	lines.push(IMAGE_LINES[pipeline.images]);
+	const images = IMAGE_LINES[pipeline.images];
+
+	if (images) lines.push(images);
 
 	if (pipeline.scanMs.p50 !== null)
 		lines.push(

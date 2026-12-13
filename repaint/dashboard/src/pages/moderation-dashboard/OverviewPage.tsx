@@ -29,7 +29,8 @@ import { loadOverview } from "@/server/ModerationDashboard";
 import { Fold } from "./Controls";
 
 /**
- * How often the Overview reads again while it's visible, in milliseconds.
+ * How often the Overview reads again while it's visible, in milliseconds. Its description in the
+ * sidebar says 15 seconds.
  */
 const POLL_MS = 15_000;
 

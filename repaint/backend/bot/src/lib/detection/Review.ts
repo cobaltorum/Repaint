@@ -518,7 +518,9 @@ export class DetectionReview<Reviewer extends { readonly id: string }> {
 					.onRef("signal.id", "=", "link.signal_id")
 			)
 			.innerJoin("DetectionCase as case", join =>
-				join.onRef("case.guild_id", "=", "link.guild_id").onRef("case.id", "=", "link.case_id")
+				join
+					.onRef("case.guild_id", "=", "link.guild_id")
+					.onRef("case.id", "=", "link.case_id")
 			)
 			.select(["link.case_id", "case.status", "signal.subject_id", "signal.member_id"])
 			.where("link.guild_id", "=", guildId)
@@ -828,20 +830,20 @@ export interface VerdictPlan {
  */
 const DELETIONS_ONLY_TEXT: Record<DeletionsOnlyReason, string> = {
 	unconfirmed:
-		"You haven't confirmed your age, so you haven't been shown this case's text. Confirming runs only its proposed deletions.",
-	unseen: "You haven't been shown all of this case's text in the last 30 minutes. To confirm all of it, select Show flagged text first. Confirming now runs only its proposed deletions.",
+		"To confirm the whole case, select Show flagged text and confirm your age. Until then, confirming only deletes the flagged messages.",
+	unseen: "To confirm the whole case, select Show flagged text first. It counts for 30 minutes. Until then, confirming only deletes the flagged messages.",
 	withheld:
-		"Part of this case is shown to nobody, so confirming runs only its proposed deletions.",
-	removed: "Some of this case's text is no longer kept, so confirming runs only its proposed deletions.",
+		"Part of this case can't be shown to anyone, so confirming only deletes the flagged messages.",
+	removed: "Some of this case's text has expired, so confirming only deletes the flagged messages.",
 	no_access:
-		"You can't read where some of it was posted, so confirming runs only its proposed deletions."
+		"You can't see a channel it was posted in, so confirming only deletes the flagged messages."
 };
 
 /**
  * What a viewer is told when a case with images can't be confirmed here.
  */
 const DISCORD_ONLY_TEXT =
-	"This case has images, which the dashboard doesn't show. Confirm it from its alert in Discord.";
+	"This case has images, which the dashboard can't show. Confirm it from its alert in Discord.";
 
 /**
  * Decides what confirming a case would be for a viewer as they are now: in full only when the bot

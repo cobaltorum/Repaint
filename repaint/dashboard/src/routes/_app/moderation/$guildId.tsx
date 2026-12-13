@@ -74,7 +74,7 @@ const PAGES: readonly ModerationPage[] = [
 		title: "Overview",
 		icon: LayoutDashboard,
 		description:
-			"Whether anything needs a moderator right now. It updates by itself while it's open."
+			"Whether anything needs a moderator right now. Auto-updates every 15 seconds."
 	},
 	{
 		slug: "queue",
