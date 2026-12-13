@@ -3,8 +3,10 @@ import {
 	Infraction,
 	InfractionAction as InfractionActionValue,
 	NewInfraction,
+	DB,
 	nextId
 } from "@repaint/database";
+import { Kysely } from "kysely";
 import { Member, User } from "@repaint/discord-core";
 import { Snowflake } from "@discordjs/core";
 import { InfractionManagementNotification } from "@repaint/config";
@@ -717,13 +719,17 @@ export class InfractionManager {
 	public static async storeInfraction(
 		infraction: Omit<NewInfraction, "id">
 	): Promise<Infraction> {
-		const id = await nextId(database, infraction.guild_id, "Infraction");
+		return database.transaction().execute(async transaction => {
+			const id = await nextId(transaction, infraction.guild_id, "Infraction");
+			const stored = await transaction
+				.insertInto("Infraction")
+				.values({ ...infraction, id })
+				.returningAll()
+				.executeTakeFirstOrThrow();
 
-		return database
-			.insertInto("Infraction")
-			.values({ ...infraction, id })
-			.returningAll()
-			.executeTakeFirstOrThrow();
+			await scheduleMuteEnd(transaction, stored);
+			return stored;
+		});
 	}
 
 	/**
@@ -738,16 +744,19 @@ export class InfractionManager {
 		auditLogId: Snowflake,
 		infraction: Omit<NewInfraction, "audit_log_id" | "id">
 	): Promise<Infraction | null> {
-		// A replayed entry skips the ID it was given, which only leaves a gap.
-		const id = await nextId(database, infraction.guild_id, "Infraction");
-		const stored = await database
-			.insertInto("Infraction")
-			.values({ ...infraction, id, audit_log_id: auditLogId })
-			.onConflict(conflict => conflict.column("audit_log_id").doNothing())
-			.returningAll()
-			.executeTakeFirst();
+		return database.transaction().execute(async transaction => {
+			// A replayed entry skips the ID it was given, which only leaves a gap.
+			const id = await nextId(transaction, infraction.guild_id, "Infraction");
+			const stored = await transaction
+				.insertInto("Infraction")
+				.values({ ...infraction, id, audit_log_id: auditLogId })
+				.onConflict(conflict => conflict.column("audit_log_id").doNothing())
+				.returningAll()
+				.executeTakeFirst();
 
-		return stored ?? null;
+			if (stored) await scheduleMuteEnd(transaction, stored);
+			return stored ?? null;
+		});
 	}
 
 	/**
@@ -918,4 +927,27 @@ export class InfractionManager {
 			.returningAll()
 			.execute();
 	}
+}
+
+/**
+ * Schedules the end of a timed mute, so it's recorded, logged and followed by the Unmute's own
+ * actions when Discord lifts the timeout, which Discord doesn't say it did.
+ *
+ * @param transaction The transaction storing the mute.
+ * @param infraction The stored infraction. Anything but a timed mute schedules nothing.
+ */
+async function scheduleMuteEnd(transaction: Kysely<DB>, infraction: Infraction): Promise<void> {
+	if (infraction.action !== InfractionAction.Mute || !infraction.expires_at) return;
+
+	await transaction
+		.insertInto("InfractionRemovalJob")
+		.values({
+			id: await nextId(transaction, infraction.guild_id, "InfractionRemovalJob"),
+			guild_id: infraction.guild_id,
+			target_id: infraction.target_id,
+			expires_at: infraction.expires_at,
+			infraction_id: infraction.id,
+			infraction_action: InfractionAction.Mute
+		})
+		.execute();
 }

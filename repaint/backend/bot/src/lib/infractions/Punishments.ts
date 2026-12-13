@@ -44,6 +44,7 @@ import { hasRoleHierarchy } from "@lib/Permissions.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { InfractionActions } from "@lib/infractions/Management.js";
 import { AutomaticInfractions } from "@lib/infractions/Automatic.js";
+import { ConfigManager } from "@config/ConfigManager.js";
 
 /**
  * The Discord permission each punishment takes from the dashboard, where no command runs: the same
@@ -99,7 +100,12 @@ export async function updateInfractionExpiration(
 			.returningAll()
 			.executeTakeFirstOrThrow();
 
-		if (infraction.action !== InfractionAction.Ban) return updated;
+		// Timed mutes and temporary bans end through a removal job, which moves with them.
+		if (
+			infraction.action !== InfractionAction.Ban &&
+			infraction.action !== InfractionAction.Mute
+		)
+			return updated;
 
 		if (expiresAt === null) {
 			await transaction
@@ -116,7 +122,7 @@ export async function updateInfractionExpiration(
 					target_id: infraction.target_id,
 					expires_at: expiresAt,
 					infraction_id: infraction.id,
-					infraction_action: InfractionAction.Ban
+					infraction_action: infraction.action
 				})
 				.onConflict(conflict =>
 					conflict
@@ -277,7 +283,14 @@ export async function deleteRemovalJobs(
 const REMOVAL_RETRY_MS = 60 * 60_000;
 
 /**
- * Applies due automatic infraction removals for guilds retained by this process.
+ * How a due removal went: the punishment ended, it was already gone, or it has to wait.
+ */
+type RemovalOutcome = "ended" | "gone" | "waiting";
+
+/**
+ * Ends due temporary bans and timed mutes for guilds retained by this process. Each is recorded as
+ * an automatic Unban or Unmute, logged, and followed by that action's own configured actions, as if
+ * a moderator had lifted it.
  *
  * @remarks Removal jobs are deleted atomically with their automatic infraction record. If
  * multiple processes observe the same job, only the process that deletes it records the
@@ -294,42 +307,21 @@ export async function processRemovalJobs(): Promise<void> {
 		.selectFrom("InfractionRemovalJob")
 		.selectAll()
 		.where("expires_at", "<=", new Date())
-		.where("infraction_action", "=", InfractionAction.Ban)
+		.where("infraction_action", "in", [InfractionAction.Ban, InfractionAction.Mute])
 		.where("guild_id", "in", guildIds)
 		.orderBy("expires_at")
 		.limit(100)
 		.execute();
 
 	for (const job of jobs) {
-		let removedBan = true;
+		const outcome =
+			job.infraction_action === InfractionAction.Mute
+				? await endMute(job)
+				: await liftBan(job);
 
-		try {
-			await client.unbanGuildMember(job.guild_id, job.target_id, {
-				reason: "Temporary ban expired."
-			});
-		} catch (error) {
-			if (!isDiscordNotFoundError(error)) {
-				captureError(error, "Failed to remove an expired temporary ban.", {
-					component: "infractions",
-					jobId: job.id,
-					guildId: job.guild_id,
-					targetId: job.target_id
-				});
+		if (outcome === "waiting") continue;
 
-				// Tried again later, behind the bans that can be lifted now.
-				await database
-					.updateTable("InfractionRemovalJob")
-					.set({ expires_at: new Date(Date.now() + REMOVAL_RETRY_MS) })
-					.where("guild_id", "=", job.guild_id)
-					.where("id", "=", job.id)
-					.execute();
-				continue;
-			}
-
-			removedBan = false;
-		}
-
-		const unban = await database.transaction().execute(async transaction => {
+		const reversal = await database.transaction().execute(async transaction => {
 			const claimed = await transaction
 				.deleteFrom("InfractionRemovalJob")
 				.where("guild_id", "=", job.guild_id)
@@ -337,7 +329,9 @@ export async function processRemovalJobs(): Promise<void> {
 				.returning("id")
 				.executeTakeFirst();
 
-			if (!claimed || !removedBan) return null;
+			if (!claimed || outcome === "gone") return null;
+
+			const isMute = job.infraction_action === InfractionAction.Mute;
 
 			return transaction
 				.insertInto("Infraction")
@@ -347,16 +341,165 @@ export async function processRemovalJobs(): Promise<void> {
 					target_id: job.target_id,
 					executor_id: client.user.id,
 					expires_at: null,
-					action: InfractionAction.Unban,
+					action: isMute ? InfractionAction.Unmute : InfractionAction.Unban,
 					flag: InfractionFlag.Automatic,
-					reason: "Temporary ban expired."
+					reason: isMute ? "Mute expired." : "Temporary ban expired."
 				})
 				.returningAll()
 				.executeTakeFirstOrThrow();
 		});
 
-		if (unban) AuditLog.record(infractionEvent(unban, BY_REPAINT));
+		if (!reversal) continue;
+
+		AuditLog.record(infractionEvent(reversal, BY_REPAINT));
+		await announceRemoval(reversal).catch((error: unknown) =>
+			captureError(error, "Could not log an expired punishment.", {
+				component: "infractions",
+				guildId: reversal.guild_id,
+				targetId: reversal.target_id
+			})
+		);
 	}
+}
+
+/**
+ * Lifts an expired temporary ban.
+ *
+ * @param job The due removal.
+ * @returns Whether it was lifted, already gone, or has to wait after Discord refused.
+ */
+async function liftBan(job: InfractionRemovalJob): Promise<RemovalOutcome> {
+	try {
+		await client.unbanGuildMember(job.guild_id, job.target_id, {
+			reason: "Temporary ban expired."
+		});
+
+		return "ended";
+	} catch (error) {
+		if (isDiscordNotFoundError(error)) return "gone";
+
+		captureError(error, "Failed to remove an expired temporary ban.", {
+			component: "infractions",
+			jobId: job.id,
+			guildId: job.guild_id,
+			targetId: job.target_id
+		});
+		// Tried again later, behind the bans that can be lifted now.
+		await delayRemoval(job, new Date(Date.now() + REMOVAL_RETRY_MS));
+
+		return "waiting";
+	}
+}
+
+/**
+ * Checks that an expired mute ended. Discord lifts the timeout itself, so nothing is undone here;
+ * a mute a newer mute or an unmute replaced, or one whose record was deleted, ends unrecorded.
+ *
+ * @param job The due removal.
+ * @returns Whether it ended, was replaced, or still runs on Discord and has to wait.
+ */
+async function endMute(job: InfractionRemovalJob): Promise<RemovalOutcome> {
+	const mute = await database
+		.selectFrom("Infraction")
+		.selectAll()
+		.where("guild_id", "=", job.guild_id)
+		.where("id", "=", job.infraction_id)
+		.executeTakeFirst();
+
+	if (!mute || !(await isCurrentPunishment(mute))) return "gone";
+
+	let member: Member | null;
+
+	try {
+		member = await client.fetchGuildMember(job.guild_id, job.target_id, { force: true });
+	} catch (error) {
+		if (!isDiscordNotFoundError(error)) {
+			captureError(error, "Could not check an expired mute.", {
+				component: "infractions",
+				jobId: job.id,
+				guildId: job.guild_id,
+				targetId: job.target_id
+			});
+			await delayRemoval(job, new Date(Date.now() + REMOVAL_RETRY_MS));
+
+			return "waiting";
+		}
+
+		// Someone who left keeps the timeout's end date, which passes all the same.
+		member = null;
+	}
+
+	const timeout = member?.communicationDisabledUntil;
+
+	// Someone set a later end in Discord without Repaint seeing it, so it waits for that.
+	if (timeout && timeout.getTime() > Date.now()) {
+		await delayRemoval(job, timeout);
+
+		return "waiting";
+	}
+
+	return "ended";
+}
+
+/**
+ * Moves a removal to later.
+ *
+ * @param job The removal.
+ * @param at When it's due now.
+ */
+async function delayRemoval(job: InfractionRemovalJob, at: Date): Promise<void> {
+	await database
+		.updateTable("InfractionRemovalJob")
+		.set({ expires_at: at })
+		.where("guild_id", "=", job.guild_id)
+		.where("id", "=", job.id)
+		.execute();
+}
+
+/**
+ * Logs an automatic Unban or Unmute and runs that action's configured actions, as the commands do.
+ *
+ * @param reversal The automatic infraction.
+ */
+async function announceRemoval(reversal: Infraction): Promise<void> {
+	const config = await ConfigManager.getGuildConfig(reversal.guild_id);
+	const executor = client.user;
+	const infractionVariables = {
+		...createExecutorMemberVariables(executor),
+		...createInfractionVariables(reversal),
+		...createEvidenceListVariables("infraction_evidence", [])
+	};
+
+	if (reversal.action === InfractionAction.Unmute) {
+		const target =
+			(await client
+				.fetchGuildMember(reversal.guild_id, reversal.target_id)
+				.catch(() => null)) ?? (await client.fetchUser(reversal.target_id));
+
+		InfractionActions.runInBackground(reversal.guild_id, target.id, () =>
+			InfractionActions.logInfraction("logging.unmute_done", config, {
+				...infractionVariables,
+				...createTargetMemberVariables(target)
+			})
+		);
+		void InfractionActions.runCustomActions({
+			infraction: reversal,
+			target,
+			executor,
+			config
+		});
+		return;
+	}
+
+	const target = await client.fetchUser(reversal.target_id);
+
+	InfractionActions.runInBackground(reversal.guild_id, target.id, () =>
+		InfractionActions.logInfraction("logging.unban_done", config, {
+			...infractionVariables,
+			...createTargetUserVariables(target)
+		})
+	);
+	void InfractionActions.runCustomActions({ infraction: reversal, target, executor, config });
 }
 
 /**
