@@ -10,7 +10,7 @@ import {
 } from "@sentry/node";
 import { Client } from "@repaint/discord-core";
 import { explainBotError, BotErrorManager } from "@lib/BotErrors.js";
-import { log, flushLogger } from "@root/Runtime.js";
+import { log, flushLogger, hideWebhookTokens } from "@root/Runtime.js";
 import { Env } from "@root/Env.js";
 
 /**
@@ -246,7 +246,11 @@ export function initSentry(env: Env): void {
 	init({
 		dsn: env.SENTRY_DSN,
 		tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
-		integrations: [consoleIntegration(), nodeContextIntegration()]
+		integrations: [consoleIntegration(), nodeContextIntegration()],
+		// A failed request's URL can hold a webhook's token.
+		beforeSend: event => JSON.parse(hideWebhookTokens(JSON.stringify(event))) as typeof event,
+		beforeSendTransaction: event =>
+			JSON.parse(hideWebhookTokens(JSON.stringify(event))) as typeof event
 	});
 }
 

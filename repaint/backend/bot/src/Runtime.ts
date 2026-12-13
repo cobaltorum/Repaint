@@ -170,6 +170,17 @@ const REDACT_PATHS = [
 ];
 
 /**
+ * Replaces the token in webhook and interaction addresses, such as the URL a failed Discord request
+ * carries, so logs and error reports can't be used to post as a server's webhooks.
+ *
+ * @param text Text that may hold such an address.
+ * @returns The text, with each token replaced.
+ */
+export function hideWebhookTokens(text: string): string {
+	return text.replace(/(\/webhooks\/\d{17,20}\/)[\w.-]+/g, "$1[REDACTED]");
+}
+
+/**
  * Initializes the process-wide Pino logger with console and Axiom outputs.
  *
  * The console, and Axiom where it is set, run in Pino's worker thread, keeping formatting and
@@ -217,7 +228,8 @@ export function initLogger(env: Env): void {
 			redact: {
 				paths: REDACT_PATHS,
 				censor: "[REDACTED]"
-			}
+			},
+			hooks: { streamWrite: hideWebhookTokens }
 		},
 		transport
 	);
