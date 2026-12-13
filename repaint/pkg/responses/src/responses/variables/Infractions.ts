@@ -116,6 +116,12 @@ export const InfractionListEntryVariableDefinitions = {
 		example: "123456789012345678",
 		nullable: true
 	},
+	log_url: {
+		type: "string",
+		description: "A link to the infraction's log message, if it was logged.",
+		example: "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002",
+		nullable: true
+	},
 	action: {
 		type: "string",
 		description: "The action recorded by the infraction in this slot.",

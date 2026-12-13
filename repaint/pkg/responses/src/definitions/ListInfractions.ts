@@ -1,5 +1,5 @@
 import { defineResponses } from "../responses/Define.js";
-import { card, CARD_FLAGS, divider, text, usage } from "./Cards.js";
+import { card, CARD_FLAGS, divider, heading, text, usage } from "./Cards.js";
 import {
 	ExecutorMemberVariableDefinitions,
 	InfractionListVariableDefinitions,
@@ -151,16 +151,18 @@ export const ListInfractionsResponseDefinitions = defineResponses({
 			flags: CARD_FLAGS,
 			components: [
 				card([
-					text(
+					heading(
 						"# {{#if target_id == executor_id}}Your Infractions{{else}}Infractions for @${target_username}{{/if}}\n" +
-							"-# User ID: `${target_id}`"
+							"-# User ID: `${target_id}` • ${infraction_list_total_results} {{#if infraction_list_total_results == 1}}infraction{{else}}infractions{{/if}}",
+						"target_avatar_url"
 					),
 					divider,
 					{
 						$each: "infraction_list_entries",
 						$as: "entry",
+						// Only moderators get the log link, since nobody else can open the log channel.
 						$template: text(
-							"**{{#if executor_is_moderator}}${entry.title}{{else}}${entry.action} #${entry.id}{{/if}}**\n${entry.value}"
+							"**{{#if executor_is_moderator && entry.log_url}}[${entry.action} #${entry.id}](${entry.log_url}){{else}}${entry.action} #${entry.id}{{/if}}{{#if executor_is_moderator}}, by @${entry.executor_username} (${entry.executor_id}){{/if}}**\n${entry.value}"
 						)
 					}
 				])

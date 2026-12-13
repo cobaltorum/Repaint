@@ -156,6 +156,7 @@ export function createInfractionListEntry(
 		value: `${reason} - <t:${createdTimestamp}>`,
 		id: infraction.id,
 		audit_log_id: infraction.audit_log_id,
+		log_url: infraction.log_message_url,
 		action: infraction.action,
 		flag: infraction.flag,
 		source,
