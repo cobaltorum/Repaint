@@ -21,7 +21,7 @@ export default class DetectionPunishmentModal extends Component {
 	 * Creates the handler of the form that punishes a case's member.
 	 */
 	public constructor() {
-		super({ matches: /^detection-punish:(Warn|Mute|Kick|Ban):(\d{17,20})$/ });
+		super({ matches: /^detection-punish:(Warn|Mute|Kick|Ban):(\d{1,10})$/ });
 	}
 
 	/**
@@ -37,7 +37,8 @@ export default class DetectionPunishmentModal extends Component {
 		interaction: ModalSubmitInteraction<"guild">,
 		config: GuildConfig
 	): Promise<ResponseRenderResult | null> {
-		const [, actionValue = "", caseId = ""] = interaction.customId.split(":");
+		const [, actionValue = "", caseValue = ""] = interaction.customId.split(":");
+		const caseId = Number(caseValue);
 		const action = PUNISHMENTS.find(punishment => punishment === actionValue);
 
 		await this.client.deferInteractionReply(interaction, {

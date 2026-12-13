@@ -15,7 +15,7 @@ const REPORT_PUNISHMENTS: readonly ReportPunishment[] = ["Warn", "Mute", "Kick",
 
 export default class MessageReportPunishmentModal extends Component {
 	public constructor() {
-		super({ matches: /^message-report-punish:(Warn|Mute|Kick|Ban):(\d{17,20})$/ });
+		super({ matches: /^message-report-punish:(Warn|Mute|Kick|Ban):(\d{1,10})$/ });
 	}
 
 	public async execute(
@@ -28,7 +28,8 @@ export default class MessageReportPunishmentModal extends Component {
 				createRequesterUserVariables(interaction.user)
 			);
 
-		const [, actionValue = "", reportId = ""] = interaction.customId.split(":");
+		const [, actionValue = "", reportValue = ""] = interaction.customId.split(":");
+		const reportId = Number(reportValue);
 		const action = REPORT_PUNISHMENTS.find(punishment => punishment === actionValue);
 
 		await this.client.deferInteractionReply(interaction, {

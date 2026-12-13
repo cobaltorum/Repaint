@@ -7,7 +7,7 @@ import { BanRequestManager, BanRequestReviewAction } from "@lib/BanRequests.js";
 
 export default class BanRequestDenyModal extends Component {
 	public constructor() {
-		super({ matches: /^ban-request-deny:(\d{17,20})$/ });
+		super({ matches: /^ban-request-deny:(\d{1,10})$/ });
 	}
 
 	public async execute(
@@ -20,7 +20,7 @@ export default class BanRequestDenyModal extends Component {
 				createRequesterUserVariables(interaction.user)
 			);
 
-		const requestId = interaction.customId.split(":")[1];
+		const requestId = Number(interaction.customId.split(":")[1]);
 
 		await this.client.deferInteractionReply(interaction, {
 			flags: MessageFlags.Ephemeral

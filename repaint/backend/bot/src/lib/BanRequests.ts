@@ -1,5 +1,11 @@
 import { Snowflake, PermissionFlagsBits } from "@discordjs/core";
-import { BanRequest, NewBanRequest, BanRequestStatus, InfractionAction } from "@repaint/database";
+import {
+	BanRequest,
+	NewBanRequest,
+	BanRequestStatus,
+	InfractionAction,
+	nextId
+} from "@repaint/database";
 import {
 	ResponseRenderResult,
 	ResponseRenderVariables,
@@ -10,7 +16,6 @@ import {
 	createTargetUserVariables
 } from "@repaint/responses";
 import { Member, Message, User } from "@repaint/discord-core";
-import { DiscordSnowflake } from "@sapphire/snowflake";
 import { DashboardAuditAction } from "@repaint/dashboard-contracts";
 import { sql } from "kysely";
 import { BY_REPAINT, byModerator, infractionEvent, AuditLog } from "@lib/AuditLog.js";
@@ -61,7 +66,7 @@ export type CreateBanRequestResult =
 	| { readonly status: "created"; readonly request: BanRequest }
 	| { readonly status: "existing"; readonly request: BanRequest }
 	| { readonly status: "limit" }
-	| { readonly status: "failed"; readonly requestId: Snowflake };
+	| { readonly status: "failed"; readonly requestId: number };
 
 /**
  * Variables shared by final ban-request review messages.
@@ -119,7 +124,8 @@ export class BanRequestManager {
 		reason: string | null;
 		config: GuildConfig;
 	}): Promise<CreateBanRequestResult> {
-		const requestId = String(DiscordSnowflake.generate());
+		// Given out before the transaction, so a request that fails afterwards can still be named.
+		const requestId = await nextId(database, data.guildId, "BanRequest");
 		const request = await database.transaction().execute(async transaction => {
 			const lockKey = `${data.guildId}:${data.target.id}`;
 
@@ -175,7 +181,7 @@ export class BanRequestManager {
 		const webhook = parseDiscordWebhookURL(data.config.data.ban_requests.webhook?.url);
 
 		if (!webhook) {
-			await this._deletePendingRequest(request.request.id);
+			await this._deletePendingRequest(request.request);
 			return { status: "failed", requestId };
 		}
 
@@ -208,6 +214,7 @@ export class BanRequestManager {
 			const updated = await database
 				.updateTable("BanRequest")
 				.set({ target_timed_out: true })
+				.where("guild_id", "=", pending.guild_id)
 				.where("id", "=", pending.id)
 				.where("status", "=", BanRequestStatus.Pending)
 				.returningAll()
@@ -256,7 +263,7 @@ export class BanRequestManager {
 						return null;
 					});
 
-			await this._deletePendingRequest(pending.id);
+			await this._deletePendingRequest(pending);
 
 			if (response.status === "invalid")
 				BotErrorManager.record({
@@ -297,13 +304,14 @@ export class BanRequestManager {
 						return null;
 					});
 
-			await this._deletePendingRequest(pending.id);
+			await this._deletePendingRequest(pending);
 			return { status: "failed", requestId };
 		}
 
 		const published = await database
 			.updateTable("BanRequest")
 			.set({ review_message_id: messageId })
+			.where("guild_id", "=", pending.guild_id)
 			.where("id", "=", pending.id)
 			.where("status", "=", BanRequestStatus.Pending)
 			.returningAll()
@@ -346,7 +354,7 @@ export class BanRequestManager {
 	 * @returns The rendered response shown to the reviewer.
 	 */
 	public static async reviewRequest(data: {
-		requestId: Snowflake;
+		requestId: number;
 		action: BanRequestReviewAction;
 		reviewer: Member;
 		config: GuildConfig;
@@ -468,6 +476,7 @@ export class BanRequestManager {
 				resolved_by: reviewer.id,
 				resolved_at: resolvedAt
 			})
+			.where("guild_id", "=", request.guild_id)
 			.where("id", "=", request.id)
 			.where("status", "=", BanRequestStatus.Pending)
 			.returningAll()
@@ -545,8 +554,8 @@ export class BanRequestManager {
 					targetId: target.id
 				});
 				await Promise.all([
-					InfractionManager.deleteInfraction(infraction.id),
-					this._releaseClaim(claimed.id, BanRequestStatus.Accepted)
+					InfractionManager.deleteInfraction(infraction),
+					this._releaseClaim(claimed, BanRequestStatus.Accepted)
 				]);
 
 				return config.render("ban_request.accept_failed", {
@@ -561,6 +570,7 @@ export class BanRequestManager {
 			reviewed = await database
 				.updateTable("BanRequest")
 				.set({ infraction_id: infraction.id })
+				.where("guild_id", "=", claimed.guild_id)
 				.where("id", "=", claimed.id)
 				.returningAll()
 				.executeTakeFirstOrThrow();
@@ -700,7 +710,7 @@ export class BanRequestManager {
 	 * @returns The request, or undefined when it does not exist.
 	 */
 	private static async _getRequest(
-		requestId: Snowflake,
+		requestId: number,
 		guildId: Snowflake
 	): Promise<BanRequest | undefined> {
 		return database
@@ -714,12 +724,15 @@ export class BanRequestManager {
 	/**
 	 * Deletes a request only while it is still pending.
 	 *
-	 * @param requestId The request ID.
+	 * @param request The request.
 	 */
-	private static async _deletePendingRequest(requestId: Snowflake): Promise<void> {
+	private static async _deletePendingRequest(
+		request: Pick<BanRequest, "guild_id" | "id">
+	): Promise<void> {
 		await database
 			.deleteFrom("BanRequest")
-			.where("id", "=", requestId)
+			.where("guild_id", "=", request.guild_id)
+			.where("id", "=", request.id)
 			.where("status", "=", BanRequestStatus.Pending)
 			.executeTakeFirst();
 	}
@@ -747,11 +760,11 @@ export class BanRequestManager {
 	/**
 	 * Releases a review claim after its Discord action fails.
 	 *
-	 * @param requestId The request ID.
+	 * @param request The request.
 	 * @param status The claimed status to release.
 	 */
 	private static async _releaseClaim(
-		requestId: Snowflake,
+		request: Pick<BanRequest, "guild_id" | "id">,
 		status: BanRequest["status"]
 	): Promise<void> {
 		await database
@@ -762,7 +775,8 @@ export class BanRequestManager {
 				resolved_by: null,
 				resolved_at: null
 			})
-			.where("id", "=", requestId)
+			.where("guild_id", "=", request.guild_id)
+			.where("id", "=", request.id)
 			.where("status", "=", status)
 			.executeTakeFirst();
 	}
