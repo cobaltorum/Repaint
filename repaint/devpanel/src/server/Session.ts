@@ -214,7 +214,8 @@ export async function saveSession(session: PanelSession): Promise<void> {
  */
 export async function endSession(session: PanelSession): Promise<void> {
 	await getRedis().del(`session:${hash(session.id)}`);
-	deleteCookie(cookieName("session"), { path: "/" });
+	// A __Host- cookie must be Secure even when it's deleted.
+	deleteCookie(cookieName("session"), { path: "/", secure: !getPanelEnvironment().isLocal });
 }
 
 /**

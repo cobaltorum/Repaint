@@ -86,7 +86,8 @@ async function finishSignIn(data: {
 	await rateLimit("callback", ip ?? "unknown", 20, 10 * 60_000);
 
 	const expected = getCookie(cookieName("state"));
-	deleteCookie(cookieName("state"), { path: "/" });
+	// A __Host- cookie must be Secure even when it's deleted.
+	deleteCookie(cookieName("state"), { path: "/", secure: !environment.isLocal });
 
 	if (!expected || !isSame(expected, data.state)) return "expired";
 
