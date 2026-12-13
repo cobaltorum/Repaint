@@ -321,7 +321,15 @@ export async function exchangeCode(code: string): Promise<string> {
 		})
 	});
 
-	if (!response.ok) throw new Error(`Discord refused the sign-in (${response.status}).`);
+	if (!response.ok) {
+		// Discord's error code, such as invalid_grant, says why without holding anything secret.
+		const reason = await response
+			.json()
+			.then(body => z.object({ error: z.string().max(100) }).parse(body).error)
+			.catch(() => "no reason given");
+
+		throw new Error(`Discord refused the sign-in (${response.status} ${reason}).`);
+	}
 
 	const body = z.object({ access_token: z.string().min(1) }).parse(await response.json());
 

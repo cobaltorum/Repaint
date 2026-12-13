@@ -4,7 +4,7 @@ import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server
 import { z } from "zod";
 
 import { audit } from "./Database";
-import { getPanelEnvironment } from "./Environment";
+import { getPanelEnvironment, log } from "./Environment";
 import {
 	STATE_LIFETIME_SECONDS,
 	callerIp,
@@ -62,53 +62,70 @@ export const beginSignIn = createServerFn({ method: "GET" }).handler(async (): P
  */
 export const finishDiscordSignIn = createServerFn({ method: "POST" })
 	.validator(z.object({ code: z.string().min(1).max(512), state: z.string().min(1).max(128) }))
-	.handler(async ({ data }): Promise<"code" | "refused" | "expired"> => {
-		const environment = getPanelEnvironment();
-		const ip = callerIp();
+	.handler(({ data }) =>
+		finishSignIn(data).catch((error: unknown) => {
+			// The browser only says the sign-in didn't finish, so the reason is kept here.
+			log.warn({ reason: String(error) }, "A Discord sign-in failed.");
+			throw error;
+		})
+	);
 
-		await rateLimit("callback", ip ?? "unknown", 20, 10 * 60_000);
+/**
+ * Does the work of finishing the Discord step.
+ *
+ * @param data Discord's code and the sign-in's state.
+ * @returns What comes next, as {@link finishDiscordSignIn} describes.
+ */
+async function finishSignIn(data: {
+	readonly code: string;
+	readonly state: string;
+}): Promise<"code" | "refused" | "expired"> {
+	const environment = getPanelEnvironment();
+	const ip = callerIp();
 
-		const expected = getCookie(cookieName("state"));
-		deleteCookie(cookieName("state"), { path: "/" });
+	await rateLimit("callback", ip ?? "unknown", 20, 10 * 60_000);
 
-		if (!expected || !isSame(expected, data.state)) return "expired";
+	const expected = getCookie(cookieName("state"));
+	deleteCookie(cookieName("state"), { path: "/" });
 
-		const token = await exchangeCode(data.code);
-		const user = await fetchUser(token).finally(() => revokeToken(token));
+	if (!expected || !isSame(expected, data.state)) return "expired";
 
-		if (!environment.developers.has(user.id)) {
-			await audit(
-				{ id: null, name: user.username },
-				"sign_in.refused",
-				`${user.username} (${user.id}) isn't a developer.`,
-				ip
-			);
-			return "refused";
-		}
+	const token = await exchangeCode(data.code);
+	const user = await fetchUser(token).finally(() => revokeToken(token));
 
-		// A fresh session replaces any old one, so a stolen cookie from before is worthless.
-		const previous = await readSession();
-		if (previous) await endSession(previous);
+	if (!environment.developers.has(user.id)) {
+		await audit(
+			{ id: null, name: user.username },
+			"sign_in.refused",
+			`${user.username} (${user.id}) isn't a developer.`,
+			ip
+		);
+		return "refused";
+	}
 
-		const session: PanelSession = {
-			id: randomBytes(32).toString("base64url"),
-			csrfToken: randomBytes(32).toString("base64url"),
-			user,
-			stage: "code",
-			canWrite: false,
-			createdAt: Date.now()
-		};
+	// A fresh session replaces any old one, so a stolen cookie from before is worthless.
+	const previous = await readSession();
+	if (previous) await endSession(previous);
 
-		await saveSession(session);
-		setCookie(cookieName("session"), session.id, {
-			httpOnly: true,
-			secure: !environment.isLocal,
-			sameSite: "strict",
-			path: "/"
-		});
+	const session: PanelSession = {
+		id: randomBytes(32).toString("base64url"),
+		csrfToken: randomBytes(32).toString("base64url"),
+		user,
+		stage: "code",
+		canWrite: false,
+		createdAt: Date.now()
+	};
 
-		return "code";
+	await saveSession(session);
+	setCookie(cookieName("session"), session.id, {
+		httpOnly: true,
+		secure: !environment.isLocal,
+		sameSite: "strict",
+		path: "/"
 	});
+
+	return "code";
+}
 
 /**
  * Finishes signing in with the authenticator code.
