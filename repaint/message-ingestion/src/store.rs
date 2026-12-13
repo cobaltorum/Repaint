@@ -106,6 +106,8 @@ fn migrations() -> Vec<String> {
         );
         "
         .to_owned(),
+        // Whether a bot or a webhook sent it, so logs can leave bots out.
+        "ALTER TABLE messages ADD COLUMN author_bot INTEGER NOT NULL DEFAULT 0;".to_owned(),
     ]
 }
 
@@ -125,6 +127,7 @@ pub struct StoredMessage {
     pub content: Option<String>,
     pub deleted: bool,
     pub format: u8,
+    pub author_bot: bool,
 }
 
 /// A guild's message usage and storage events.
@@ -611,8 +614,8 @@ fn insert_message(connection: &Connection, message: &NewMessage) -> Result<bool,
         .prepare_cached(
             "INSERT INTO messages (
                 id, guild_id, author_id, channel_id, sticker_id, created_at, reference_id,
-                attachment_urls, embeds, components, content, deleted, format
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                attachment_urls, embeds, components, content, deleted, format, author_bot
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
              ON CONFLICT (id) DO NOTHING",
         )
         .map_err(to_error)?
@@ -629,7 +632,8 @@ fn insert_message(connection: &Connection, message: &NewMessage) -> Result<bool,
             message.components,
             message.content,
             message.deleted,
-            message.format
+            message.format,
+            message.author_bot
         ])
         .map_err(to_error)?;
 
@@ -712,6 +716,7 @@ fn to_message(row: &Row<'_>) -> rusqlite::Result<StoredMessage> {
         content: row.get("content")?,
         deleted: row.get::<_, i64>("deleted")? != 0,
         format: row.get("format")?,
+        author_bot: row.get::<_, i64>("author_bot")? != 0,
     })
 }
 
@@ -739,6 +744,7 @@ mod tests {
             content: Some("hello".to_owned()),
             deleted: false,
             format: 1,
+            author_bot: false,
         }
     }
 

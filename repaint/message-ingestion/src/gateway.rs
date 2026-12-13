@@ -66,6 +66,8 @@ pub struct NewMessage {
     pub deleted: bool,
     /// 1 when the embeds and components are Discord's raw JSON, 0 when they're discord-core's.
     pub format: u8,
+    /// Whether a bot or a webhook sent it.
+    pub author_bot: bool,
 }
 
 /// A change to the store described by one dispatch.
@@ -105,6 +107,8 @@ struct MessagePayload<'a> {
     guild_id: Option<Snowflake>,
     author: Author,
     #[serde(default)]
+    webhook_id: Option<Snowflake>,
+    #[serde(default)]
     content: Option<String>,
     #[serde(default)]
     attachments: Vec<Attachment>,
@@ -141,6 +145,8 @@ struct SnapshotMessage {
 #[derive(Deserialize)]
 struct Author {
     id: Snowflake,
+    #[serde(default)]
+    bot: bool,
 }
 
 #[derive(Deserialize)]
@@ -288,6 +294,7 @@ fn parse_message(payload: &str) -> Result<Option<NewMessage>, String> {
         content: message_text(message.content, &snapshots),
         deleted: false,
         format: 1,
+        author_bot: message.author.bot || message.webhook_id.is_some(),
     }))
 }
 
@@ -359,6 +366,28 @@ mod tests {
         assert_eq!(message.components, r#"[{"type":1,"components":[]}]"#);
         assert_eq!(message.created_at, created_at(1_300_000_000_000_000_001));
         assert_eq!(message.format, 1);
+        assert!(!message.author_bot);
+    }
+
+    #[test]
+    fn marks_bots_and_webhooks_as_bots() {
+        for author in [
+            r#""author":{"id":"3","bot":true}"#,
+            r#""author":{"id":"3"},"webhook_id":"3""#,
+        ] {
+            let entry = dispatch(
+                "MESSAGE_CREATE",
+                &format!(
+                    r#"{{"id":"10","channel_id":"2","guild_id":"1",{author},"content":"hi"}}"#
+                ),
+            );
+
+            let Some(GatewayEvent::Created(message)) = parse_entry(&entry).unwrap() else {
+                panic!("the message wasn't parsed");
+            };
+
+            assert!(message.author_bot);
+        }
     }
 
     #[test]

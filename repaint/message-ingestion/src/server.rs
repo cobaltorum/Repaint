@@ -324,6 +324,9 @@ fn insert(
                 content,
                 deleted,
                 format: 0,
+                // shortcut: the bot doesn't send this for messages it fetched itself (purge history),
+                // so they count as people's; send it from the bot if bots' purged messages show up.
+                author_bot: false,
             });
     }
 
@@ -1279,6 +1282,7 @@ mod tests {
             content: Some("from the gateway".to_owned()),
             deleted: false,
             format: 1,
+            author_bot: false,
         }
     }
 
