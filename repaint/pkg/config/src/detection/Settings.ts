@@ -561,11 +561,18 @@ export const DetectionConfigSchema = z.object({
 			 */
 			webhook: LogWebhookSchema.nullable().default(null),
 
-			/** Roles mentioned when a case opens, and each time it reaches a new highest band. */
+			/** Roles mentioned when a case opens, and again as `mention_again` says. */
 			mention_roles: z
 				.array(z.string().regex(/^\d{17,20}$/))
 				.max(10)
-				.default([])
+				.default([]),
+
+			/**
+			 * When an open case mentions its roles again, with a short note under its alert: never,
+			 * when a flow escalates it, or also when its score climbs a band, at most every 10
+			 * minutes. The alert itself is always edited in place.
+			 */
+			mention_again: z.enum(["never", "escalation", "band"]).default("never")
 		})
 		.prefault({}),
 

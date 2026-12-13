@@ -37,7 +37,7 @@ describe("flow settings", () => {
 			punishment_cooldown_ms: 60_000,
 			statistics_days: 365,
 			plugins: { quiet_after_minutes: 15, apps: [] },
-			alerts: { webhook: null, mention_roles: [] },
+			alerts: { webhook: null, mention_roles: [], mention_again: "never" },
 			alt_patterns: [],
 			content_analysis: {
 				enabled: false,

@@ -4,6 +4,7 @@ import { SettingSection, SubpageHeader, ModerationLink } from "@/components/sett
 import { useDraft } from "@/lib/Draft";
 import { pendingWebhook } from "@/lib/Logging";
 import { Labeled } from "@/pages/moderation/Shared";
+import { Select } from "@/pages/commands/editor/Fields";
 import { Row } from "../Shared";
 import { AI_PARENT, Card, NumberRow, SwitchRow, useDetection } from "./Parts";
 
@@ -49,7 +50,7 @@ export function AlertsReview() {
 					</Row>
 					<Labeled
 						title="Mention"
-						description="When a case opens, and each time its score climbs a band."
+						description="When a case opens. Its alert is edited as it changes, never posted again."
 					>
 						<EntityPicker
 							label="Roles mentioned on alerts"
@@ -65,6 +66,28 @@ export function AlertsReview() {
 							}
 						/>
 					</Labeled>
+					<Row
+						title="Mention again"
+						description="Whether an open case mentions these roles again, with a short note under its alert. A climbing score mentions at most every 10 minutes."
+					>
+						<Select
+							label="Mention again"
+							value={detection.alerts.mention_again}
+							options={[
+								{ value: "never", label: "Never" },
+								{ value: "escalation", label: "When a flow escalates it" },
+								{ value: "band", label: "When it escalates or gets worse" }
+							]}
+							className="w-72"
+							onChange={value =>
+								change(
+									settings =>
+										void (settings.alerts.mention_again =
+											value as typeof detection.alerts.mention_again)
+								)
+							}
+						/>
+					</Row>
 				</Card>
 			</SettingSection>
 

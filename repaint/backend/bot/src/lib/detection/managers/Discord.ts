@@ -466,7 +466,11 @@ export class DetectionDelivery {
 			settings: async guildId => {
 				const { alerts } = (await ConfigManager.getGuildConfig(guildId)).data.detection;
 
-				return { webhook: alerts.webhook, mentionRoles: alerts.mention_roles };
+				return {
+					webhook: alerts.webhook,
+					mentionRoles: alerts.mention_roles,
+					mentionAgain: alerts.mention_again
+				};
 			},
 			checkChannel: (guildId, webhook) => AlertChannelManager.check(guildId, webhook),
 			forgetChannel: (guildId, channelId) =>

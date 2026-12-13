@@ -333,6 +333,39 @@ export const DetectionResponseDefinitions = defineResponses({
 		}
 	},
 
+	"detection.alert_mention": {
+		label: "Case Alert: Mention",
+		type: "normal",
+		variables: {
+			detection_case_id: AlertVariableDefinitions.detection_case_id,
+			detection_mentions: {
+				type: "string",
+				description: "Mentions of the alert roles.",
+				example: "<@&123456789012345678>"
+			},
+			detection_alert_url: {
+				type: "string",
+				description: "A link to the case's alert.",
+				example: "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002"
+			},
+			detection_is_escalated: {
+				type: "boolean",
+				description:
+					"Whether a flow escalated the case, rather than its score climbing.",
+				example: true
+			}
+		},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				text(
+					"${detection_mentions} [Case `${detection_case_id}`](${detection_alert_url}) {{#if detection_is_escalated}}was escalated{{else}}got worse{{/if}}. Its alert above is up to date."
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
 	"detection.alert_removed": {
 		label: "Case Alert: Removed",
 		type: "normal",

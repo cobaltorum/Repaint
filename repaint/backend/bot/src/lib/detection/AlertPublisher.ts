@@ -116,6 +116,15 @@ export type AlertRender =
 			readonly variables: AlertVariables;
 	  }
 	| {
+			readonly key: "detection.alert_mention";
+			readonly variables: {
+				readonly detection_case_id: string;
+				readonly detection_mentions: string;
+				readonly detection_alert_url: string;
+				readonly detection_is_escalated: boolean;
+			};
+	  }
+	| {
 			readonly key: "detection.alert_removed";
 			readonly variables: { readonly detection_case_id: string };
 	  }
@@ -145,7 +154,15 @@ export interface AlertSettings {
 
 	/** The roles a new alert mentions. */
 	readonly mentionRoles: readonly string[];
+
+	/** When an open case mentions its roles again. */
+	readonly mentionAgain: "never" | "escalation" | "band";
 }
+
+/**
+ * The least time between two mentions of one case for a climbing score.
+ */
+const SCORE_MENTION_GAP_MS = 10 * 60_000;
 
 /**
  * What the publisher works with.
@@ -233,14 +250,20 @@ interface Delivery {
 	/** The roles a new alert mentions. */
 	readonly mentionRoles: readonly string[];
 
+	/** When an open case mentions its roles again. */
+	readonly mentionAgain: AlertSettings["mentionAgain"];
+
 	/** Whether the case is alerted, or its alert only brought up to date. */
 	readonly intent: Intent;
 
 	/** The case's alert, if the current webhook posted it. */
 	readonly own: DetectionAlert | undefined;
 
-	/** Whether a new alert is posted in place of any old one. */
+	/** Whether the case opened, reached a new highest band, or was escalated just now. */
 	readonly isFresh: boolean;
+
+	/** Whether a flow escalated it just now. */
+	readonly isEscalation: boolean;
 }
 
 /**
@@ -262,6 +285,12 @@ export class AlertPublisher {
 	private readonly _waitingUpdates = new Map<string, Promise<ActionOutcome>>();
 
 	/**
+	 * When each case last mentioned its roles for a climbing score.
+	 * shortcut: kept in memory, so a restart allows one early mention; store it if that matters.
+	 */
+	private readonly _scoreMentions = new Map<string, number>();
+
+	/**
 	 * Removals of content still under way.
 	 */
 	private readonly _background = new Set<Promise<unknown>>();
@@ -279,8 +308,9 @@ export class AlertPublisher {
 	}
 
 	/**
-	 * Alerts a case, for a Notify action: posts its alert, or edits it. A new highest band posts a
-	 * fresh one, which mentions the alert roles, in place of the old.
+	 * Alerts a case, for a Notify action: posts its alert, or edits it in place. An alert is never
+	 * deleted and posted again, which would leave a ghost mention; a case mentions its roles again
+	 * only as the server's settings say, with a note under its alert.
 	 *
 	 * @param guildId The server.
 	 * @param caseId The case.
@@ -498,9 +528,11 @@ export class AlertPublisher {
 			webhook: settings.webhook,
 			webhookId,
 			mentionRoles: settings.mentionRoles,
+			mentionAgain: settings.mentionAgain,
 			intent,
 			own,
-			isFresh
+			isFresh,
+			isEscalation: isNewlyEscalated
 		});
 	}
 
@@ -514,8 +546,10 @@ export class AlertPublisher {
 		const { detectionCase, webhook, mentionRoles, own, isFresh } = delivery;
 		const guildId = detectionCase.guild_id;
 		const key = ALERT_RESPONSES[detectionCase.status];
+		// An edit can't mention anyone, so only a new alert names the roles.
 		const { variables, showsContent } = await buildAlert(this._dependencies, detectionCase, {
-			mentions: isFresh ? mentionRoles.map(id => `<@&${id}>`).join(" ") || null : null
+			mentions:
+				isFresh && !own ? mentionRoles.map(id => `<@&${id}>`).join(" ") || null : null
 		});
 		const rendered = await this._dependencies.render(guildId, { key, variables });
 
@@ -531,10 +565,17 @@ export class AlertPublisher {
 		const body: AlertBody = { ...rendered.body };
 
 		try {
-			if (!isFresh && own) {
+			if (own) {
 				const isEdited = await this._edit(delivery, own, body, showsContent);
 
-				if (isEdited) return { ok: true };
+				if (isEdited) {
+					if (isFresh) {
+						await this._recordRaise(delivery);
+						await this._mentionAgain(delivery, own.message_id);
+					}
+
+					return { ok: true };
+				}
 				// Someone deleted the alert. Only asking to alert the case brings it back.
 				if (delivery.intent === "update") return skipped("alert_deleted");
 			}
@@ -542,13 +583,11 @@ export class AlertPublisher {
 			const { messageId } = await this._dependencies.webhooks.post(webhook, {
 				...body,
 				// Only the alert roles are ever mentioned, whatever the template says, and only
-				// when the case opens or reaches a new highest band.
-				allowed_mentions: { parse: [], roles: isFresh ? [...mentionRoles] : [] }
+				// on a new alert.
+				allowed_mentions: { parse: [], roles: isFresh && !own ? [...mentionRoles] : [] }
 			});
 
 			await this._record(delivery, messageId, showsContent);
-
-			if (own && isFresh) await this._removeOld(guildId, webhook, own.message_id);
 
 			return { ok: true };
 		} catch (error) {
@@ -591,21 +630,68 @@ export class AlertPublisher {
 	}
 
 	/**
-	 * Deletes the alert a fresh one replaced. A failure is only reported.
+	 * Records the band and escalation an edited alert now shows, so they're not alerted again.
 	 *
-	 * @param guildId The server.
-	 * @param webhook The alert webhook.
-	 * @param messageId The old alert.
-	 * @returns A promise that resolves once it's handled.
+	 * @param delivery The alert.
+	 * @returns A promise that resolves once it's recorded.
 	 */
-	private async _removeOld(
-		guildId: string,
-		webhook: AlertWebhook,
-		messageId: string
-	): Promise<void> {
-		await this._dependencies.webhooks.remove(webhook, messageId).catch((error: unknown) => {
-			if (errorCode(error) !== UNKNOWN_MESSAGE) this._dependencies.onError(error, guildId);
-		});
+	private async _recordRaise(delivery: Delivery): Promise<void> {
+		const { detectionCase } = delivery;
+
+		await this._dependencies.database
+			.updateTable("DetectionAlert")
+			.set({
+				band: detectionCase.band,
+				is_escalated: detectionCase.escalated_at !== null,
+				updated_at: this._dependencies.now()
+			})
+			.where("guild_id", "=", detectionCase.guild_id)
+			.where("case_id", "=", detectionCase.id)
+			.execute();
+	}
+
+	/**
+	 * Mentions a case's roles again with a note under its alert, if the server asked for that, so
+	 * moderators hear it got worse without the alert being posted again. A failure is only
+	 * reported, since the alert itself is up to date.
+	 *
+	 * @param delivery The alert.
+	 * @param messageId The alert's message.
+	 * @returns A promise that resolves once it's posted, skipped, or reported.
+	 */
+	private async _mentionAgain(delivery: Delivery, messageId: string): Promise<void> {
+		const { detectionCase, webhook, mentionRoles, mentionAgain, isEscalation } = delivery;
+		const guildId = detectionCase.guild_id;
+		const key = `${guildId}:${detectionCase.id}`;
+		const now = this._dependencies.now().getTime();
+
+		if (!mentionRoles.length || mentionAgain === "never") return;
+		if (!isEscalation) {
+			if (mentionAgain !== "band") return;
+			if (now - (this._scoreMentions.get(key) ?? 0) < SCORE_MENTION_GAP_MS) return;
+
+			this._scoreMentions.set(key, now);
+		}
+
+		try {
+			const rendered = await this._dependencies.render(guildId, {
+				key: "detection.alert_mention",
+				variables: {
+					detection_case_id: detectionCase.id,
+					detection_mentions: mentionRoles.map(id => `<@&${id}>`).join(" "),
+					detection_alert_url: `https://discord.com/channels/${guildId}/${webhook.channel_id}/${messageId}`,
+					detection_is_escalated: isEscalation
+				}
+			});
+
+			if (rendered.status === "ready")
+				await this._dependencies.webhooks.post(webhook, {
+					...rendered.body,
+					allowed_mentions: { parse: [], roles: [...mentionRoles] }
+				});
+		} catch (error) {
+			this._dependencies.onError(error, guildId);
+		}
 	}
 
 	/**
