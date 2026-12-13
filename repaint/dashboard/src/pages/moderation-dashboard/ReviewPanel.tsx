@@ -1,11 +1,10 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { DashboardReviewPlan, DashboardReviewReply } from "@repaint/dashboard-contracts";
 import { Button } from "@/components/ui/Button";
 import { useShortcuts } from "@/lib/ModerationDashboard";
 import {
 	deleteCaseMessages,
-	loadReviewPlan,
 	moveCase,
 	punishCaseMember,
 	reviewCase
@@ -29,7 +28,10 @@ interface ReviewPanelProps {
 	/** The session's token for changes. */
 	readonly csrfToken: string;
 
-	/** Hears that the case changed, so the case and its list are read again. */
+	/** What reviewing would do, read with the case so the dialog fills in at once. */
+	readonly plan: DashboardReviewPlan;
+
+	/** Hears that the case changed, so the case, its plan and its list are read again. */
 	readonly onChanged: () => void;
 }
 
@@ -38,41 +40,18 @@ interface ReviewPanelProps {
  * member, through the same checks as its alert. Each asks first, saying what would run, drop, or be
  * undone. C and D open the confirm and false positive dialogs; no key alone changes anything.
  */
-export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPanelProps) {
-	const readPlan = useServerFn(loadReviewPlan);
+export function ReviewPanel({ guildId, caseId, csrfToken, plan, onChanged }: ReviewPanelProps) {
 	const review = useServerFn(reviewCase);
 	const remove = useServerFn(deleteCaseMessages);
 	const punish = useServerFn(punishCaseMember);
 	const move = useServerFn(moveCase);
 	const [moveTo, setMoveTo] = useState("");
-	const [plan, setPlan] = useState<DashboardReviewPlan | null>(null);
-	const [error, setError] = useState<string | null>(null);
 	const [reply, setReply] = useState<DashboardReviewReply | null>(null);
 	const [dialog, setDialog] = useState<OpenDialog>(null);
-	const [reads, setReads] = useState(0);
 	// After a punishment, whether to offer confirming the case too.
 	const [isOffering, setOffering] = useState(false);
-	const ready = plan?.status === "ready" ? plan : null;
+	const ready = plan.status === "ready" ? plan : null;
 	const change = { guildId, caseId, csrfToken };
-
-	useEffect(() => {
-		let isCurrent = true;
-		readPlan({ data: { guildId, caseId } })
-			.then(result => {
-				if (isCurrent) setPlan(result);
-			})
-			.catch((failure: unknown) => {
-				if (isCurrent)
-					setError(
-						failure instanceof Error
-							? failure.message
-							: "Could not load the review."
-					);
-			});
-		return () => {
-			isCurrent = false;
-		};
-	}, [guildId, caseId, reads]);
 
 	useShortcuts(
 		ready
@@ -93,18 +72,9 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 		setDialog(null);
 		setOffering(false);
 		setReply(result);
-		setReads(count => count + 1);
 		onChanged();
 	};
 
-	if (error)
-		return (
-			<p role="alert" className="text-[15px] text-destructive">
-				{error}
-			</p>
-		);
-	// Holds the buttons' row, so what's below doesn't jump down once they arrive.
-	if (!plan) return <div aria-hidden="true" className="h-10" />;
 	if (plan.status === "not_reviewer")
 		return (
 			<p className="text-[15px] text-muted-foreground">
@@ -201,7 +171,6 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 					title="Confirm this case?"
 					description={confirm.note ?? undefined}
 					confirmLabel="Confirm case"
-					busyLabel="Saving…"
 					onRun={() =>
 						review({
 							data: {
@@ -229,27 +198,25 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 				<ActionDialog
 					title="Mark as a false positive?"
 					confirmLabel="Mark false positive"
-					busyLabel="Saving…"
 					onRun={() => review({ data: { ...change, verdict: "dismiss" } })}
 					onDone={finish}
 					onClose={() => setDialog(null)}
 				>
 					<ActionList
-						title="Undone where possible"
+						title="Will be undone"
 						items={dismiss.undoes}
 						empty="Nothing to undo. The case just closes as a false positive."
 					/>
 					{dismiss.cancels.length ? (
-						<ActionList title="Cancelled" items={dismiss.cancels} />
+						<ActionList title="Won't happen" items={dismiss.cancels} />
 					) : null}
 				</ActionDialog>
 			) : null}
 			{dialog === "delete" ? (
 				<ActionDialog
 					title={`Delete ${ready.messages} flagged ${noun}?`}
-					description="Repaint deletes them where you and Repaint can manage messages. The case stays open for review."
+					description="Repaint deletes them in channels where both you and Repaint can manage messages. The case stays open."
 					confirmLabel={`Delete ${noun}`}
-					busyLabel="Deleting…"
 					onRun={() => remove({ data: change })}
 					onDone={finish}
 					onClose={() => setDialog(null)}
@@ -258,9 +225,8 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 			{dialog === "move" ? (
 				<ActionDialog
 					title="Move this case to another flow?"
-					description="That flow takes the case under its own rules, and it then waits for review there. Nothing is done to the member."
+					description="The other flow takes over the case with its own rules, and it waits for review there. Nothing happens to the member."
 					confirmLabel="Move case"
-					busyLabel="Moving…"
 					onRun={() => move({ data: { ...change, flowId: moveTo } })}
 					onDone={finish}
 					onClose={() => setDialog(null)}
@@ -280,7 +246,7 @@ export function ReviewPanel({ guildId, caseId, csrfToken, onChanged }: ReviewPan
 			{dialog === "punish" ? (
 				<PunishDialog
 					choices={ready.punishments}
-					description="The punishment's own checks apply, as they would for its command. You can confirm the case afterwards."
+					description="The same checks apply as when you use the command. You can confirm the case afterwards."
 					onPunish={data => punish({ data: { ...change, ...data } })}
 					onDone={result => {
 						finish(result);

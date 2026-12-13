@@ -5,6 +5,7 @@ import type {
 	DashboardAccountLink,
 	DashboardCaseDetail,
 	DashboardCaseSignal,
+	DashboardReviewPlan,
 	DashboardSignalContent
 } from "@repaint/dashboard-contracts";
 import { ExternalLink } from "lucide-react";
@@ -17,8 +18,13 @@ import {
 	formatSubject,
 	formatTime
 } from "@/lib/ModerationDashboard";
-import { loadCase, loadCaseContent, removeAccountLink } from "@/server/ModerationDashboard";
-import { Modal, Fold } from "./Controls";
+import {
+	loadCase,
+	loadCaseContent,
+	loadReviewPlan,
+	removeAccountLink
+} from "@/server/ModerationDashboard";
+import { BusyLabel, Modal, Fold } from "./Controls";
 import { AgeConfirmationDialog, useAgeConfirmation } from "./AgeConfirmation";
 import { ReviewPanel } from "./ReviewPanel";
 
@@ -31,9 +37,9 @@ const MODERATION_ROUTE = getRouteApi("/_app/moderation/$guildId");
  * Why a viewer isn't shown a signal's text, in words.
  */
 const HIDDEN_TEXT: Record<NonNullable<DashboardSignalContent["hidden"]>, string> = {
-	withheld: "Its text is shown to nobody.",
-	no_access: "Its text isn't shown: you can't read the channel it was posted in.",
-	removed: "Its text is no longer kept."
+	withheld: "Its text can't be shown to anyone.",
+	no_access: "Its text is hidden because you can't see the channel it was posted in.",
+	removed: "Its text has expired."
 };
 
 /**
@@ -71,7 +77,9 @@ interface CaseDialogProps {
  */
 export function CaseDialog({ guildId, caseId, onMember, onChanged, onClose }: CaseDialogProps) {
 	const load = useServerFn(loadCase);
+	const readPlan = useServerFn(loadReviewPlan);
 	const [detail, setDetail] = useState<DashboardCaseDetail | null>(null);
+	const [plan, setPlan] = useState<DashboardReviewPlan | null>(null);
 	const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
 	const [error, setError] = useState<string | null>(null);
 	const [reads, setReads] = useState(0);
@@ -79,10 +87,15 @@ export function CaseDialog({ guildId, caseId, onMember, onChanged, onClose }: Ca
 	useEffect(() => {
 		let isCurrent = true;
 		if (!reads) setState("loading");
-		load({ data: { guildId, caseId } })
-			.then(result => {
+		// Read together and shown together, so the dialog doesn't grow a piece at a time.
+		Promise.all([
+			load({ data: { guildId, caseId } }),
+			readPlan({ data: { guildId, caseId } })
+		])
+			.then(([result, reviewPlan]) => {
 				if (!isCurrent) return;
 				setDetail(result);
+				setPlan(reviewPlan);
 				setState(result ? "ready" : "missing");
 			})
 			.catch((failure: unknown) => {
@@ -112,11 +125,13 @@ export function CaseDialog({ guildId, caseId, onMember, onChanged, onClose }: Ca
 					</p>
 				) : null}
 			</Fold>
-			{detail && state === "ready" ? (
+			{detail && plan && state === "ready" ? (
 				<CaseDetails
 					guildId={guildId}
 					detail={detail}
+					plan={plan}
 					onMember={onMember}
+					onRead={() => setReads(count => count + 1)}
 					onChanged={() => {
 						setReads(count => count + 1);
 						onChanged();
@@ -133,7 +148,9 @@ export function CaseDialog({ guildId, caseId, onMember, onChanged, onClose }: Ca
 function CaseDetails({
 	guildId,
 	detail,
+	plan,
 	onMember,
+	onRead,
 	onChanged
 }: {
 	/**
@@ -144,6 +161,15 @@ function CaseDetails({
 	 * The case.
 	 */
 	readonly detail: DashboardCaseDetail;
+	/**
+	 * What reviewing it would do.
+	 */
+	readonly plan: DashboardReviewPlan;
+	/**
+	 * Reads the case and its plan again, as after its text was shown, which changes what confirming
+	 * does.
+	 */
+	readonly onRead: () => void;
 	/**
 	 * Lists every case about a member.
 	 */
@@ -171,11 +197,13 @@ function CaseDetails({
 				setContent({ status: "asking" });
 			} else if (result.status === "not_found")
 				setContent({ status: "failed", message: "This case no longer exists." });
-			else
+			else {
 				setContent({
 					status: "shown",
 					signals: new Map(result.signals.map(signal => [signal.id, signal]))
 				});
+				onRead();
+			}
 		} catch (failure) {
 			setContent({
 				status: "failed",
@@ -201,7 +229,7 @@ function CaseDetails({
 						/>
 					</a>
 				) : detail.status === "Open" ? (
-					"No alert was posted in Discord, since no age-restricted alert channel is set. Review it here instead."
+					"No alert was posted in Discord, because no age-restricted alert channel is set. You can review it here."
 				) : (
 					"No alert was posted in Discord."
 				)}
@@ -211,18 +239,24 @@ function CaseDetails({
 				guildId={guildId}
 				caseId={detail.id}
 				csrfToken={csrfToken}
+				plan={plan}
 				onChanged={onChanged}
 			/>
-			{hasText && !shown ? (
-				<p className="text-[15.5px] text-muted-foreground">
+			{hasText ? (
+				<p>
+					{/* Stays in place once the text shows, so nothing below jumps. */}
 					<Button
 						variant="secondary"
 						className="rounded-[6px]"
 						disabled={content.status === "loading"}
 						aria-busy={content.status === "loading"}
-						onClick={() => void showContent()}
+						onClick={() =>
+							shown ? setContent({ status: "hidden" }) : void showContent()
+						}
 					>
-						{content.status === "loading" ? "Loading…" : "Show flagged text"}
+						<BusyLabel isBusy={content.status === "loading"}>
+							{shown ? "Hide flagged text" : "Show flagged text"}
+						</BusyLabel>
 					</Button>
 				</p>
 			) : null}
@@ -571,7 +605,7 @@ function SignalLine({
 				<small key={line}>{line}</small>
 			))}
 			{signal.hasCheckedImages ? (
-				<small>Its images passed the check. The alert in Discord links them.</small>
+				<small>Its images passed the image check. The alert in Discord links to them.</small>
 			) : null}
 			{signal.profile ? <small>{signal.profile}</small> : null}
 			{signal.readFor ? <small>{signal.readFor}</small> : null}
@@ -579,7 +613,7 @@ function SignalLine({
 				<small>
 					{signal.resembles.member
 						? `Name looks like ${formatPerson(signal.resembles.member)}, who was banned here.`
-						: "Name looks like a member banned here. Only moderators who can ban see who."}
+						: "Name looks like a member banned here. Only moderators who can ban members can see who."}
 				</small>
 			) : null}
 			{signal.flag ? (
