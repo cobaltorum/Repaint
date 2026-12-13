@@ -435,6 +435,8 @@ export function createApp(dependencies: AppDependencies): { server(): Server } {
 			"Content-Length": String(Buffer.byteLength(body)),
 			"Cache-Control": "no-store",
 			"X-Content-Type-Options": "nosniff",
+			// Browsers ignore it over plain http, so local runs are unaffected.
+			"Strict-Transport-Security": "max-age=31536000",
 			...answer.headers
 		});
 		response.end(body);
