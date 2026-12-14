@@ -34,10 +34,11 @@
 		}
 	},
 	"scripts": {
-		"lint": "oxlint src -c ../../../.oxlintrc.json",
+		"lint": "oxlint src tests -c ../../../.oxlintrc.json",
 		"format": "prettier --write src/**/*.ts",
 		"compile": "tsc --noEmit && tsup",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@repaint/regex": "workspace:*",
