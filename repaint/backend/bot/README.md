@@ -1,4 +1,14 @@
-# Bot
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Bot</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 The Discord bot itself (`@repaint/repaint`). Commands, buttons and modals, event handlers, and every moderation workflow live here: infractions, reports, ban requests, quick actions, logging, highlights, custom commands, detection and more.
 

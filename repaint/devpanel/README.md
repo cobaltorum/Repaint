@@ -1,4 +1,14 @@
-# Dev panel
+<div align="center">
+	<a href="../../README.md"><img src="../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Dev panel</h1>
+	<p>
+		Part of <a href="../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 The developer panel, for the people who run Repaint, not for server owners. It runs SQL against the production database, changes servers' plans, handles data erasure requests, and records everything done in it.
 
@@ -30,7 +40,7 @@ Dev access can do anything to anyone's data, so the panel is built to be the har
 
 ## Deploying
 
-- Give it its own subdomain, such as `dev.repaint.mt`, and its own database login with full access, so its access can be revoked without touching the bot's.
+- Give it its own subdomain, such as `dev.paint.mx`, and its own database login with full access, so its access can be revoked without touching the bot's.
 - Set `DEVPANEL_TRUST_PROXY=true` only behind a reverse proxy that sets `X-Forwarded-For` itself, or audit entries could record a forged address.
 - If you can, put the subdomain behind Cloudflare Access or a VPN as well. Nothing in the panel depends on it, but it keeps the sign-in page itself out of reach.
 

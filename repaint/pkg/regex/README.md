@@ -1,4 +1,14 @@
-# @repaint/regex
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/regex</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 Repaint's native text matching, written in Rust. The bot uses it through Node-API, and the [automod engine](../../automod-engine/README.md) links it directly as a Rust crate. That way both match text in exactly the same way.
 

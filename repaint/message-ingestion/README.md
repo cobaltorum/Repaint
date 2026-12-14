@@ -1,4 +1,14 @@
-# Message store
+<div align="center">
+	<a href="../../README.md"><img src="../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Message store</h1>
+	<p>
+		Part of <a href="../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 A Rust service that keeps every message the bot sees, in one SQLite file per shard. The bot uses it for message logs, purges, searches and transcripts. The crate and binary are called `repaint-messages`.
 

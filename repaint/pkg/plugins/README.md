@@ -1,4 +1,14 @@
-# @repaint/plugins
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/plugins</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 The Plugin API's shared contracts: request and response shapes, error codes, limits, key parsing, and the RPC contracts the [API service](../../api/README.md) uses to reach the bot.
 

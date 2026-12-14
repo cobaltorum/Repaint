@@ -1,4 +1,14 @@
-# @repaint/transcripts
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/transcripts</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 What a transcript looks like, and how it's sealed. The bot uses it to build transcripts, and the [viewer](../../transcripts/README.md) uses it to open them.
 

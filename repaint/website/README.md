@@ -1,6 +1,16 @@
-# Website
+<div align="center">
+	<a href="../../README.md"><img src="../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Website</h1>
+	<p>
+		Part of <a href="../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
-Repaint's public site at `repaint.mt` (`@repaint/website`): the home page, the privacy policy and the terms of service. It's a TanStack Start app, server rendered so every page ships its own title, description and embed tags. Paste any link in Discord and it unfurls properly.
+Repaint's public site at `paint.mx` (`@repaint/website`): the home page, the privacy policy and the terms of service. It's a TanStack Start app, server rendered so every page ships its own title, description and embed tags. Paste any link in Discord and it unfurls properly.
 
 It talks to nothing. No database, no Redis, no bot. It just needs to know where to send people.
 
@@ -15,9 +25,9 @@ It runs on `http://127.0.0.1:3005`.
 | Variable            | What it's for                                                            |
 | ------------------- | ------------------------------------------------------------------------ |
 | `DISCORD_CLIENT_ID` | The bot's application ID. Without it, the "Add to Discord" buttons hide  |
-| `WEBSITE_ORIGIN`    | The site's own URL, for canonical and embed links (`https://repaint.mt`) |
-| `DASHBOARD_ORIGIN`  | Where "Open dashboard" goes (`https://dashboard.repaint.mt`)             |
-| `API_ORIGIN`        | The Plugin API's address in the code sample (`https://api.repaint.mt`)   |
+| `WEBSITE_ORIGIN`    | The site's own URL, for canonical and embed links (`https://paint.mx`) |
+| `DASHBOARD_ORIGIN`  | Where "Open dashboard" goes (`https://dashboard.paint.mx`)             |
+| `API_ORIGIN`        | The Plugin API's address in the code sample (`https://api.paint.mx`)   |
 
 "Add to Discord" links to Discord's install page with only the client ID, so it uses the install settings (scopes and permissions) from the Developer Portal.
 

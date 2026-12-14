@@ -1,4 +1,14 @@
-# @repaint/config
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/config</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 The shapes of Repaint's settings: guild config, user config and `repaint.config.yml`. Each one is a zod schema with its defaults, plus the metadata the dashboard needs to show and limit them (tiers, setting requirements, command info and so on).
 

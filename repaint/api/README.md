@@ -1,4 +1,14 @@
-# Plugin API
+<div align="center">
+	<a href="../../README.md"><img src="../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Plugin API</h1>
+	<p>
+		Part of <a href="../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 The public HTTP API (`@repaint/api`) that third-party apps call to send Repaint signals about what they see in a server, and read back the cases those signals end up in.
 

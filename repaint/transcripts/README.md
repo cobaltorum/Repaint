@@ -1,4 +1,14 @@
-# Transcript viewer
+<div align="center">
+	<a href="../../README.md"><img src="../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Transcript viewer</h1>
+	<p>
+		Part of <a href="../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 A small read-only web app (`@repaint/transcript-viewer`) for viewing purge transcripts. It's built with TanStack Start and React.
 

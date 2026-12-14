@@ -1,4 +1,14 @@
-# @repaint/responses
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/responses</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 Typed response definitions, template compilation, runtime rendering, and variable metadata shared
 by the bot and configuration applications. Rendering constructs Discord response bodies; it does

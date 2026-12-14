@@ -1,4 +1,14 @@
-# Automod engine
+<div align="center">
+	<a href="../../README.md"><img src="../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Automod engine</h1>
+	<p>
+		Part of <a href="../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 A Rust service that checks messages against each server's automod rules. The bot sends it every message, and the engine says which rules matched. Everything after that stays in the bot: punishing, logging and replying.
 

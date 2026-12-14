@@ -1,4 +1,14 @@
-# @repaint/dashboard-contracts
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/dashboard-contracts</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 Every call the dashboard makes to the bot, written once and shared by both sides. It also holds the guild-state types those calls return and the Error Log types.
 

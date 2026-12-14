@@ -1,4 +1,14 @@
-# Gateway
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Gateway</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 The gateway relay (`@repaint/gateway`). It's the only process that connects to Discord's gateway. It owns every shard and writes their events to Redis Streams, where the [bot](../bot/README.md), the [message store](../../message-ingestion/README.md) and the [media service](../../media-ingestion/README.md) read them.
 

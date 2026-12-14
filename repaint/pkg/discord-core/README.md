@@ -1,4 +1,14 @@
-# @repaint/discord-core
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/discord-core</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 discord-core is the part of Repaint that talks to Discord. It keeps Discord's event names
 and REST concepts, then turns API payloads into typed plain objects with dates,

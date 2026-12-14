@@ -1,4 +1,14 @@
-# @repaint/storage
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/storage</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 A small Cloudflare R2 client for transcript media, shared by the bot (which saves media) and the [transcript viewer](../../transcripts/README.md) (which serves it). It's built on the AWS S3 SDK.
 

@@ -1,4 +1,14 @@
-# Media service
+<div align="center">
+	<a href="../../README.md"><img src="../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>Media service</h1>
+	<p>
+		Part of <a href="../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 An optional Rust service with two jobs: it saves attachments so transcripts can keep them, and it turns images and videos into frames for AI Auto Moderation. The crate and binary are called `repaint-media`.
 

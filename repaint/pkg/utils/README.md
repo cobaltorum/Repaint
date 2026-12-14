@@ -1,4 +1,14 @@
-# @repaint/utils
+<div align="center">
+	<a href="../../../README.md"><img src="../../../repaint/website/public/branding/repaint.svg" width="72" alt="Repaint" /></a>
+	<h1>@repaint/utils</h1>
+	<p>
+		Part of <a href="../../../README.md">Repaint</a>
+		·
+		<a href="https://paint.mx">Website</a>
+		·
+		<a href="https://dashboard.paint.mx">Dashboard</a>
+	</p>
+</div>
 
 Small helpers that more than one workspace needs: duration parsing, shared constants, and regex helpers on top of [`@repaint/regex`](../regex/README.md).
 
