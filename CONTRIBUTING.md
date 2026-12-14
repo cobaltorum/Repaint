@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for wanting to help out! This page covers how the repo is laid out, the style we stick to, and what a good pull request looks like. Get things running with the [README](README.md) first, and skim [ARCHITECTURE.md](ARCHITECTURE.md) if you're touching more than one service.
+Thanks for wanting to help out! This page covers how the repo is laid out, the style we stick to, and what a good pull request looks like. Get things running with [DEVELOPMENT.md](DEVELOPMENT.md) first, and skim [ARCHITECTURE.md](ARCHITECTURE.md) if you're touching more than one service.
 
 ## Where things go
 

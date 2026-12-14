@@ -2,6 +2,7 @@
 
 Read these before changing code:
 
+- [DEVELOPMENT.md](DEVELOPMENT.md): how to run Repaint locally and the day-to-day commands.
 - [CONTRIBUTING.md](CONTRIBUTING.md): where things go, how errors are reported, what a good pull request looks like.
 - [CODE_STYLE.md](CODE_STYLE.md): the full code style. Follow it for every new or changed line.
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the services fit together, when a change crosses more than one.
@@ -13,8 +14,8 @@ Read these before changing code:
 | ------------------------- | --------------------------------------------------------------------- |
 | `repaint/backend/bot`     | The Discord bot (`@repaint/repaint`)                                  |
 | `repaint/backend/gateway` | The Discord gateway                                                   |
-| `repaint/dashboard`       | The dashboard, dashboard.repaint.mt (`@repaint/repaint-mt`)           |
-| `repaint/website`         | The public site, repaint.mt                                           |
+| `repaint/dashboard`       | The dashboard, dashboard.paint.mx (`@repaint/repaint-mt`)              |
+| `repaint/website`         | The public site, paint.mx                                             |
 | `repaint/transcripts`     | The transcript viewer                                                 |
 | `repaint/devpanel`        | The developer panel (`@repaint/devpanel`); read its README first      |
 | `repaint/api`             | The Plugin API                                                        |
