@@ -71,7 +71,7 @@ A TanStack Start app that handles Discord OAuth and every settings page. It has 
 
 ### Website (`repaint/website`)
 
-The public site at `repaint.mt`: the home page, privacy policy and terms. It's server rendered for link embeds, but has no backend of its own. See its [README](repaint/website/README.md).
+The public site at `paint.mx`: the home page, privacy policy and terms. It's server rendered for link embeds, but has no backend of its own. See its [README](repaint/website/README.md).
 
 ### Transcript viewer (`repaint/transcripts`)
 

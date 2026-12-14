@@ -48,7 +48,7 @@ const securityMiddleware = createMiddleware().server(async context => {
 const csrfMiddleware = createCsrfMiddleware({
 	filter: context => context.handlerType === "serverFn",
 	origin: origin =>
-		origin === (process.env.WEBSITE_ORIGIN ?? "https://repaint.mt").replace(/\/+$/, "") ||
+		origin === (process.env.WEBSITE_ORIGIN ?? "https://paint.mx").replace(/\/+$/, "") ||
 		// Local development runs on a loopback address, whatever the origin is set to.
 		(process.env.NODE_ENV !== "production" &&
 			/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)),

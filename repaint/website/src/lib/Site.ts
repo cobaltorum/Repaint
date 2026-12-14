@@ -17,7 +17,7 @@ export interface SiteLinks {
 /**
  * The contact for privacy requests and anything legal.
  */
-export const PRIVACY_EMAIL = "privacy@repaint.mt";
+export const PRIVACY_EMAIL = "privacy@paint.mx";
 
 /**
  * Reads the site's links from the environment.
@@ -26,9 +26,9 @@ export const getSiteLinks = createServerFn({ method: "GET" }).handler((): SiteLi
 	const clientId = process.env.DISCORD_CLIENT_ID?.trim();
 
 	return {
-		origin: trimSlash(process.env.WEBSITE_ORIGIN ?? "https://repaint.mt"),
-		dashboard: trimSlash(process.env.DASHBOARD_ORIGIN ?? "https://dashboard.repaint.mt"),
-		api: trimSlash(process.env.API_ORIGIN ?? "https://api.repaint.mt"),
+		origin: trimSlash(process.env.WEBSITE_ORIGIN ?? "https://paint.mx"),
+		dashboard: trimSlash(process.env.DASHBOARD_ORIGIN ?? "https://dashboard.paint.mx"),
+		api: trimSlash(process.env.API_ORIGIN ?? "https://api.paint.mx"),
 		// Without extra parameters, Discord uses the install settings from the Developer Portal.
 		invite: clientId ? `https://discord.com/oauth2/authorize?client_id=${clientId}` : null
 	};
