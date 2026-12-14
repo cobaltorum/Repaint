@@ -21,7 +21,7 @@ const PURGE_PERMISSIONS =
  * in the channel.
  */
 export const PURGE_FLAG = {
-	keys: ["messages", "m"],
+	keys: ["messages", "m", "purge"],
 	parseValue: true
 };
 
