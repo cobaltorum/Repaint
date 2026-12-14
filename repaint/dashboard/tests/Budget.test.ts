@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { budgetLine } from "@/lib/ModerationDashboard";
 
 // January 1, 2027, 00:00 UTC.

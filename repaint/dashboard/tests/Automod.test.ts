@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 
 import { isSubpage } from "@/lib/Pages";
 import { readValues } from "@/pages/automod/ai/Steps";

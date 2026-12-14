@@ -33,7 +33,7 @@ It runs on `http://127.0.0.1:3002`. Register `<DASHBOARD_ORIGIN>/callback` as a 
 | Variable                                     | What it's for                                                      |
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth                                                      |
-| `DASHBOARD_ORIGIN`                           | The public URL, such as `https://dashboard.paint.mx`             |
+| `DASHBOARD_ORIGIN`                           | The public URL, such as `https://dashboard.paint.mx`               |
 | `DASHBOARD_REDIS_URL`                        | The Redis shared with the bot, for calls, sessions and rate limits |
 | `DASHBOARD_SESSION_SECRET`                   | Signs the anonymous OAuth rate-limit cookies; at least 32 bytes    |
 | `API_ORIGIN`                                 | Optional, the Plugin API's address shown on the Plugins page       |
@@ -57,5 +57,5 @@ Give the dashboard its own Redis ACL user, and keep Redis off the internet.
 ```sh
 bun run --cwd repaint/dashboard typecheck
 bun run --cwd repaint/dashboard lint
-cd repaint/dashboard && bun test
+bun run --cwd repaint/dashboard test
 ```

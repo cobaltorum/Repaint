@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DetectionActionStatus, DetectionUndoStatus, DetectionAction } from "@repaint/database";
 
 import { DetectionActionExecutor } from "@lib/detection/ActionQueue.js";

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { PAGE_SECTIONS, findPage, isSubpage } from "@/lib/Pages";
 
 describe("settings search sections", () => {

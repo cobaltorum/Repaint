@@ -1,12 +1,8 @@
 {
 	"extends": "../tsconfig.json",
-	"include": ["./**/*", "../src/**/*"],
+	"include": ["./**/*", "../src/**/*", "../vitest.config.ts"],
 	"compilerOptions": {
 		"rootDir": "..",
-		"noEmit": true,
-		"types": ["node", "bun"],
-		// Bun reads TypeScript directly, so test files may import without emitted extensions.
-		"module": "preserve",
-		"moduleResolution": "bundler"
+		"noEmit": true
 	}
 }

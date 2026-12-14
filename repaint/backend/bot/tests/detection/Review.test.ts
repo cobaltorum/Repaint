@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import {
 	DetectionActionStatus,
 	DetectionActionType,
@@ -26,18 +26,18 @@ describe.skipIf(!TEST_DATABASE_URL)("case reviews", () => {
 		review = new DetectionReview({
 			detection: harness.dependencies,
 			discord: {
-				claimDeletion: () => () => {},
-				deleteMessage: async () => {},
-				markDeleted: async () => {}
+				claimDeletion: () => () => undefined,
+				deleteMessage: async () => undefined,
+				markDeleted: async () => undefined
 			},
 			canReview: async () => true,
 			review: () => {
 				throw new Error("Not used.");
 			},
-			settle: async () => {},
+			settle: async () => undefined,
 			canDeleteIn: async () => true,
 			canPunish: async () => true,
-			audit: () => {},
+			audit: () => undefined,
 			onError: error => {
 				throw error;
 			}

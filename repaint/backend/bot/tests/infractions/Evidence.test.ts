@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { EvidenceKind, type InfractionEvidence } from "@repaint/database";
 import {
 	LISTED_EVIDENCE_LIMIT,
@@ -87,7 +87,7 @@ function stored(count: number, content: string): InfractionEvidence[] {
 		kind: EvidenceKind.Link,
 		content,
 		created_at: new Date(0)
-	})) as unknown as InfractionEvidence[];
+	}));
 }
 
 describe("evidence collections", () => {

@@ -21,7 +21,7 @@
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
 		"lint": "oxlint src tests scripts -c ../../.oxlintrc.json",
 		"format": "prettier --write src tests scripts",
-		"test": "bun test",
+		"test": "vitest run",
 		"totp": "bun scripts/NewTotpSecret.ts"
 	},
 	"dependencies": {

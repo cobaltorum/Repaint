@@ -1,201 +1,172 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { Routes } from "@discordjs/core";
+import { RequestMethod } from "@discordjs/rest";
+import { GuildConfigSchema } from "@repaint/config";
 import { InfractionAction, InfractionFlag } from "@repaint/database";
+import { Member } from "@repaint/discord-core";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { ConfigManager } from "@config/ConfigManager.js";
+import { GuildConfig } from "@config/GuildConfig.js";
+import { AuditLog } from "@lib/AuditLog.js";
+import { InfractionManager } from "@lib/infractions/Infractions.js";
+import { InfractionActions } from "@lib/infractions/Management.js";
+import { processRemovalJobs } from "@lib/infractions/Punishments.js";
+import { GUILD_ID, TestDiscord } from "../support/Discord.js";
 import {
-	GUILD_A,
 	HOOK_TIMEOUT_MS,
-	MEMBER_ID,
-	MODERATOR_ID,
 	TEST_DATABASE_URL,
-	createHarness,
-	type Harness
-} from "../detection/Harness.js";
+	TestDatabase,
+	createTestDatabase
+} from "../support/Database.js";
+import { testRuntime } from "../support/Runtime.js";
 
-/** What the expiry job logged and ran, by response key and action. */
-const logged: string[] = [];
-const ran: string[] = [];
-/** When the fake member's timeout ends, or null when they have none. */
-let timeoutEnd: Date | null = null;
+const MODERATOR_ID = "400000000000000002";
+
+let database: TestDatabase;
+let discord: TestDiscord;
+let member: Member;
+
+/**
+ * Stores a punishment that ends at some time.
+ *
+ * @param action Mute or ban.
+ * @param expiresAt When it ends.
+ * @returns The stored infraction.
+ */
+function punish(action: InfractionAction, expiresAt: Date) {
+	return InfractionManager.storeInfraction({
+		guild_id: GUILD_ID,
+		target_id: member.id,
+		executor_id: MODERATOR_ID,
+		action,
+		reason: null,
+		expires_at: expiresAt
+	});
+}
+
+/**
+ * Reads the infractions of one action.
+ *
+ * @param action The action.
+ * @returns Them.
+ */
+function recorded(action: InfractionAction) {
+	return database.database
+		.selectFrom("Infraction")
+		.selectAll()
+		.where("action", "=", action)
+		.execute();
+}
 
 describe.skipIf(!TEST_DATABASE_URL)("punishment expiry", () => {
-	let harness: Harness;
-	let processRemovalJobs: () => Promise<void>;
-	let flushAuditLog: () => Promise<void>;
-	let storeInfraction: (typeof import("@lib/infractions/Infractions.js"))["InfractionManager"]["storeInfraction"];
-
 	beforeAll(async () => {
-		harness = await createHarness();
+		database = await createTestDatabase();
+		testRuntime.database = database.database;
+	}, HOOK_TIMEOUT_MS);
 
-		const fakeUser = (id: string, bot = false) => ({
-			id,
-			username: "someone",
-			displayName: "Someone",
-			discriminator: "0",
-			tag: "someone",
-			bot,
-			createdAt: new Date(0),
-			createdTimestamp: 0,
-			toString: () => `<@${id}>`,
-			displayAvatarURL: () => "https://cdn.discordapp.com/embed/avatars/0.png",
-			displayBannerURL: () => null
-		});
-		const client = {
-			user: fakeUser("900000000000000001", true),
-			state: { guilds: new Map([[GUILD_A, {}]]) },
-			fetchGuildMember: async (guildId: string, id: string) => ({
-				guildId,
-				id,
-				user: fakeUser(id),
-				displayName: "Someone",
-				nickname: null,
-				joinedAt: null,
-				premiumSince: null,
-				highestRole: null,
-				roles: [],
-				communicationDisabledUntil: timeoutEnd,
-				displayAvatarURL: () => "https://cdn.discordapp.com/embed/avatars/0.png",
-				displayBannerURL: () => null
-			}),
-			fetchUser: async (id: string) => fakeUser(id),
-			unbanGuildMember: async () => undefined
-		};
-
-		// The bot's live connections and settings are replaced; only the database is real.
-		void mock.module("@root/Env.js", () => ({ env: {} }));
-		const log = {
-			error: console.error,
-			warn: console.error,
-			info: () => {},
-			debug: () => {}
-		};
-		void mock.module("@root/Runtime.js", () => ({ client, database: harness.database, log }));
-		void mock.module("@config/ConfigManager.js", () => ({
-			ConfigManager: { getGuildConfig: async () => ({ id: GUILD_A }) }
-		}));
-		void mock.module("@lib/infractions/Management.js", () => ({
-			InfractionActions: {
-				runInBackground: (_guildId: string, _targetId: string, run: () => unknown) =>
-					run(),
-				logInfraction: async (key: string) => void logged.push(key),
-				runCustomActions: async ({ infraction }: { infraction: { action: string } }) =>
-					void ran.push(infraction.action)
-			}
-		}));
-
-		({ processRemovalJobs } = await import("@lib/infractions/Punishments.js"));
-		const { AuditLog } = await import("@lib/AuditLog.js");
-		flushAuditLog = () => AuditLog.flush();
-		storeInfraction = (await import("@lib/infractions/Infractions.js")).InfractionManager
-			.storeInfraction;
+	afterAll(async () => {
+		await database?.close();
 	}, HOOK_TIMEOUT_MS);
 
 	beforeEach(async () => {
-		await harness.reset();
-		await harness.database.deleteFrom("InfractionRemovalJob").execute();
-		await harness.database.deleteFrom("Infraction").execute();
-		// The ID counters were just reset, so the records counted from them go too.
-		await harness.database.deleteFrom("AuditEntry").execute();
-		logged.length = 0;
-		ran.length = 0;
-		timeoutEnd = null;
+		await database.empty();
+
+		discord = new TestDiscord();
+		testRuntime.client = discord.client;
+		member = discord.member();
+
+		// Settings are read through a Redis cache; here they come straight from the defaults.
+		vi.spyOn(ConfigManager, "getGuildConfig").mockResolvedValue(
+			new GuildConfig(GUILD_ID, GuildConfigSchema.parse({}))
+		);
+		vi.spyOn(InfractionActions, "logInfraction").mockResolvedValue(null);
+		vi.spyOn(InfractionActions, "runCustomActions").mockResolvedValue(undefined);
 	});
 
-	// The audit log writes in the background, and closing first would leave it waiting forever.
-	afterAll(async () => {
-		await flushAuditLog?.();
-		await harness?.close();
-	}, HOOK_TIMEOUT_MS);
-
-	const mute = (expiresAt: Date) =>
-		storeInfraction({
-			guild_id: GUILD_A,
-			target_id: MEMBER_ID,
-			executor_id: MODERATOR_ID,
-			action: InfractionAction.Mute,
-			reason: null,
-			expires_at: expiresAt
-		});
-
-	const unmutes = () =>
-		harness.database
-			.selectFrom("Infraction")
-			.selectAll()
-			.where("action", "=", InfractionAction.Unmute)
-			.execute();
+	afterEach(async () => {
+		await InfractionActions.waitForBackground(GUILD_ID, member.id);
+		await AuditLog.flush();
+		vi.restoreAllMocks();
+	});
 
 	test("an expired mute is recorded, logged and runs the Unmute's actions", async () => {
-		await mute(new Date(Date.now() - 1_000));
+		await punish(InfractionAction.Mute, new Date(Date.now() - 1_000));
 		await processRemovalJobs();
+		await InfractionActions.waitForBackground(GUILD_ID, member.id);
 
-		expect(await unmutes()).toMatchObject([
+		expect(await recorded(InfractionAction.Unmute)).toMatchObject([
 			{ flag: InfractionFlag.Automatic, reason: "Mute expired." }
 		]);
-		expect(logged).toEqual(["logging.unmute_done"]);
-		expect(ran).toEqual([InfractionAction.Unmute]);
+		expect(InfractionActions.logInfraction).toHaveBeenCalledWith(
+			"logging.unmute_done",
+			expect.anything(),
+			expect.anything()
+		);
+		expect(InfractionActions.runCustomActions).toHaveBeenCalledWith(
+			expect.objectContaining({
+				infraction: expect.objectContaining({ action: InfractionAction.Unmute })
+			})
+		);
 		expect(
-			await harness.database.selectFrom("InfractionRemovalJob").selectAll().execute()
+			await database.database.selectFrom("InfractionRemovalJob").selectAll().execute()
 		).toEqual([]);
 	});
 
 	test("a mute that hasn't expired, or was replaced, records nothing", async () => {
-		await mute(new Date(Date.now() + 60_000));
+		await punish(InfractionAction.Mute, new Date(Date.now() + 60_000));
 		await processRemovalJobs();
-		expect(await unmutes()).toEqual([]);
+		expect(await recorded(InfractionAction.Unmute)).toEqual([]);
 
-		await harness.database.deleteFrom("Infraction").execute();
-		await mute(new Date(Date.now() - 2_000));
-		await mute(new Date(Date.now() - 1_000));
+		await database.empty();
+		await punish(InfractionAction.Mute, new Date(Date.now() - 2_000));
+		await punish(InfractionAction.Mute, new Date(Date.now() - 1_000));
 		await processRemovalJobs();
+
 		// Only the newer mute ends; the first was replaced by it.
-		expect(await unmutes()).toHaveLength(1);
+		expect(await recorded(InfractionAction.Unmute)).toHaveLength(1);
 	});
 
 	test("a timeout Discord still holds waits for its end", async () => {
-		timeoutEnd = new Date(Date.now() + 60_000);
-		await mute(new Date(Date.now() - 1_000));
+		const timeoutEnd = new Date(Date.now() + 60_000);
+		member = discord.member({ id: member.id, timeoutUntil: timeoutEnd });
+
+		await punish(InfractionAction.Mute, new Date(Date.now() - 1_000));
 		await processRemovalJobs();
 
-		expect(await unmutes()).toEqual([]);
-		expect(
-			(
-				await harness.database
-					.selectFrom("InfractionRemovalJob")
-					.selectAll()
-					.executeTakeFirstOrThrow()
-			).expires_at
-		).toEqual(timeoutEnd);
+		expect(await recorded(InfractionAction.Unmute)).toEqual([]);
+		const job = await database.database
+			.selectFrom("InfractionRemovalJob")
+			.selectAll()
+			.executeTakeFirstOrThrow();
+		expect(job.expires_at).toEqual(timeoutEnd);
 	});
 
 	test("an expired temporary ban is lifted, recorded, logged and runs the Unban's actions", async () => {
-		const ban = await storeInfraction({
-			guild_id: GUILD_A,
-			target_id: MEMBER_ID,
-			executor_id: MODERATOR_ID,
-			action: InfractionAction.Ban,
-			reason: null,
-			expires_at: new Date(Date.now() - 1_000)
-		});
-
-		await harness.database
+		const ban = await punish(InfractionAction.Ban, new Date(Date.now() - 1_000));
+		await database.database
 			.insertInto("InfractionRemovalJob")
 			.values({
-				guild_id: GUILD_A,
+				guild_id: GUILD_ID,
 				id: 1,
-				target_id: MEMBER_ID,
+				target_id: member.id,
 				expires_at: ban.expires_at!,
 				infraction_id: ban.id,
 				infraction_action: InfractionAction.Ban
 			})
 			.execute();
+
 		await processRemovalJobs();
+		await InfractionActions.waitForBackground(GUILD_ID, member.id);
 
 		expect(
-			await harness.database
-				.selectFrom("Infraction")
-				.select(["action", "reason"])
-				.where("action", "=", InfractionAction.Unban)
-				.execute()
-		).toEqual([{ action: InfractionAction.Unban, reason: "Temporary ban expired." }]);
-		expect(logged).toEqual(["logging.unban_done"]);
-		expect(ran).toEqual([InfractionAction.Unban]);
+			discord.sent(RequestMethod.Delete, Routes.guildBan(GUILD_ID, member.id))
+		).toHaveLength(1);
+		expect(await recorded(InfractionAction.Unban)).toMatchObject([
+			{ reason: "Temporary ban expired." }
+		]);
+		expect(InfractionActions.logInfraction).toHaveBeenCalledWith(
+			"logging.unban_done",
+			expect.anything(),
+			expect.anything()
+		);
 	});
 });

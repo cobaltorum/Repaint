@@ -1,7 +1,3 @@
-import { randomUUID } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
 	DetectionConfigSchema,
 	SignalInput,
@@ -12,31 +8,14 @@ import {
 } from "@repaint/config";
 import { DB, DetectionSubjectType, SignalSource } from "@repaint/database";
 import { Kysely } from "kysely";
-import { PostgresJSDialect } from "kysely-postgres-js";
-import postgres from "postgres";
 import { z } from "zod";
 import ActionQueue from "@lib/detection/ActionQueue.js";
 import { DetectionMaintenance } from "@lib/detection/Maintenance.js";
 import DetectionStore, { Observation } from "@lib/detection/DetectionStore.js";
 import { DetectionDependencies, DetectionGuildContext } from "@lib/detection/Types.js";
+import { createTestDatabase } from "../support/Database.js";
 
-/**
- * The PostgreSQL server the detection tests run against. Only TEST_DATABASE_URL is read, never
- * DATABASE_URL: point it at a server where the user may create databases, such as a throwaway
- * one. Each harness creates a database of its own there and drops it afterwards.
- */
-export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-
-if (!TEST_DATABASE_URL)
-	console.warn(
-		"Skipping the detection database tests: set TEST_DATABASE_URL to a PostgreSQL server where databases can be created."
-	);
-
-/**
- * How long creating or dropping a test database may take. A busy machine needs far longer than
- * the test runner's default.
- */
-export const HOOK_TIMEOUT_MS = 120_000;
+export { HOOK_TIMEOUT_MS, TEST_DATABASE_URL } from "../support/Database.js";
 
 /**
  * An hour, in milliseconds.
@@ -85,7 +64,7 @@ const DETECTION_TABLES = [
 	"DetectionKindDay",
 	"GuildStorageUsage",
 	"IdCounter"
-];
+] as const satisfies readonly (keyof DB)[];
 
 /**
  * Defines one of the test producer's kinds.
@@ -301,51 +280,13 @@ export interface Harness {
 }
 
 /**
- * Reads the migrations, oldest first, so tests build the database the way a deploy does.
- *
- * @returns The statements.
- */
-function schemaStatements(): string {
-	const folder = fileURLToPath(
-		new URL("../../../../pkg/database/prisma/migrations", import.meta.url)
-	);
-
-	return readdirSync(folder, { withFileTypes: true })
-		.filter(entry => entry.isDirectory())
-		.map(entry => entry.name)
-		.sort()
-		.map(name => readFileSync(join(folder, name, "migration.sql"), "utf8"))
-		.join("\n");
-}
-
-/**
  * Creates a test database with the schema, and detection on top of it.
  *
  * @returns The harness.
  */
 export async function createHarness(): Promise<Harness> {
-	const adminUrl = TEST_DATABASE_URL!;
-	const name = `repaint_test_${randomUUID().replaceAll("-", "")}`;
-	const admin = postgres(adminUrl, { max: 1, onnotice: () => undefined });
-
-	await admin.unsafe(`CREATE DATABASE ${name}`);
-
-	const url = new URL(adminUrl);
-	url.pathname = `/${name}`;
-
-	const connections: postgres.Sql[] = [];
-	const connect = (): Kysely<DB> => {
-		const connection = postgres(url.href, { onnotice: () => undefined });
-		connections.push(connection);
-
-		return new Kysely<DB>({ dialect: new PostgresJSDialect({ postgres: connection }) });
-	};
-	const database = connect();
-
-	// A fresh database already has the public schema the script would create.
-	await connections[0]!.unsafe(
-		schemaStatements().replace('CREATE SCHEMA IF NOT EXISTS "public";', "")
-	);
+	const test = await createTestDatabase();
+	const { database, connect } = test;
 
 	let now = START_TIME;
 	const dependencies = (client: Kysely<DB>): DetectionDependencies => ({
@@ -378,15 +319,7 @@ export async function createHarness(): Promise<Harness> {
 		}),
 		submit: (context, observation, worker = store) =>
 			worker.submit(context, { source: SignalSource.Content }, observation),
-		reset: async () => {
-			await connections[0]!.unsafe(
-				`TRUNCATE ${DETECTION_TABLES.map(table => `"${table}"`).join(", ")}`
-			);
-		},
-		close: async () => {
-			await Promise.all(connections.map(connection => connection.end()));
-			await admin.unsafe(`DROP DATABASE ${name} WITH (FORCE)`);
-			await admin.end();
-		}
+		reset: () => test.empty(...DETECTION_TABLES),
+		close: () => test.close()
 	};
 }

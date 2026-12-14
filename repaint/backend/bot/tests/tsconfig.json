@@ -1,12 +1,8 @@
 {
 	"extends": "../tsconfig.json",
-	"include": ["./**/*"],
+	"include": ["./**/*", "../vitest.config.ts"],
 	"compilerOptions": {
 		"rootDir": "..",
-		"noEmit": true,
-		"types": ["node", "bun"],
-		// Bun runs the tests, so they resolve modules the way it does.
-		"module": "preserve",
-		"moduleResolution": "bundler"
+		"noEmit": true
 	}
 }

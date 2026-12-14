@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { createServer } from "node:net";
 
 import { openServiceConnection, resolveServiceAddress } from "@lib/ServiceSocket.js";

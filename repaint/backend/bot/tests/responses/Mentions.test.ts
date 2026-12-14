@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import {
 	breakMassMentions,
 	compileResponse,
@@ -6,7 +6,9 @@ import {
 	type ResponseTemplateObject
 } from "@repaint/responses";
 
-const VARIABLES = { reason: { type: "string", description: "A reason.", example: "Spam" } } as const;
+const VARIABLES = {
+	reason: { type: "string", description: "A reason.", example: "Spam" }
+} as const;
 
 /**
  * Renders a server's own template with a reason a moderator or member wrote.
@@ -33,7 +35,8 @@ describe("mentions", () => {
 
 	test("a template's own ping settings are kept", () => {
 		expect(
-			render({ content: "${reason}", allowed_mentions: { parse: ["users"] } }).allowed_mentions
+			render({ content: "${reason}", allowed_mentions: { parse: ["users"] } })
+				.allowed_mentions
 		).toEqual({ parse: ["users"] });
 	});
 

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 import { GuildConfigSchema } from "@repaint/config";
 import { RESPONSE_DEFINITIONS } from "@repaint/responses";
 
@@ -9,15 +9,15 @@ const categories = LOG_SECTIONS.flatMap(section => section.categories);
 test("the page covers every logging category, and its messages and events exist", () => {
 	const config = GuildConfigSchema.parse({}).logging as Record<string, Record<string, unknown>>;
 
-	expect(categories.map(category => category.key).toSorted()).toEqual(
-		Object.keys(config).toSorted()
+	expect(categories.map(category => category.key).sort()).toEqual(
+		Object.keys(config).sort()
 	);
 
 	for (const category of categories) {
 		for (const [key] of category.messages) expect(RESPONSE_DEFINITIONS).toHaveProperty([key]);
 		if (category.events.length)
-			expect(category.events.map(([name]) => name).toSorted()).toEqual(
-				(config[category.key]!.events as string[]).toSorted()
+			expect(category.events.map(([name]) => name).sort()).toEqual(
+				[...(config[category.key]!.events as string[])].sort()
 			);
 		for (const list of category.ignores) expect(config[category.key]).toHaveProperty(list);
 	}
@@ -42,5 +42,5 @@ test("log failures are matched to their category", () => {
 		{ responseKey: "ban.done", lastSeenAt: "2026-12-03" }
 	] as never);
 
-	expect([...failures.keys()].toSorted()).toEqual(["infractions", "messages"]);
+	expect([...failures.keys()].sort()).toEqual(["infractions", "messages"]);
 });

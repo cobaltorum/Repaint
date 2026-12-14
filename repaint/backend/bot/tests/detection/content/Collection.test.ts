@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { StickerFormatType } from "@discordjs/core";
 
 import {

@@ -93,6 +93,7 @@ All from the repository root:
 | `bun run compile`         | Builds every workspace, dependencies first            |
 | `bun run typecheck`       | Typechecks every workspace                            |
 | `bun run lint`            | Runs oxlint everywhere                                |
+| `bun run test`            | Runs every workspace's tests with Vitest              |
 | `bun run format`          | Formats everything with Prettier (this writes files!) |
 | `bun run prisma:generate` | Regenerates database types from the Prisma schema     |
 | `bun run prisma:deploy`   | Applies new migrations to the database in `.env`      |

@@ -42,8 +42,7 @@
 		"compile": "tsc --noEmit && tsup",
 		"typecheck": "tsc --noEmit",
 		"lint": "oxlint src -c ../../../.oxlintrc.json",
-		"format": "prettier --write src tests",
-		"test": "bun test"
+		"format": "prettier --write src tests"
 	},
 	"dependencies": {
 		"ioredis": "^6.0.0"

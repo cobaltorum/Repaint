@@ -18,7 +18,8 @@
 		"build": "vite build",
 		"compile": "vite build",
 		"start": "srvx --prod --static=../client --entry=dist/server/server.js",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+		"test": "vitest run",
 		"lint": "oxlint src -c ../../.oxlintrc.json",
 		"format": "prettier --write .",
 		"format:check": "prettier --check ."

@@ -19,7 +19,7 @@
 		"format": "prettier --write src/**/*.ts tests/**/*.ts",
 		"compile": "tsc && tsc-alias",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
-		"test": "bun test"
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@axiomhq/pino": "^2.0.0",

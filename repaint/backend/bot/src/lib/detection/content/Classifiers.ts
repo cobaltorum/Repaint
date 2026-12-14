@@ -209,7 +209,7 @@ export class JevClient {
 				baseURL: options.baseURL,
 				// Gateways such as OpenCode reject compressed request bodies.
 				compression: options.baseURL ? false : undefined,
-				fetch: process.versions.bun ? streamed(send) : send,
+				fetch: send,
 				logLevel: "off",
 				retry: { maxRetries: 1, httpStatuses: RETRIED_STATUSES }
 			})
@@ -283,37 +283,6 @@ export class JevClient {
 				response.data.usage?.input_tokens ?? estimateInputTokens(state, questions)
 		};
 	}
-}
-
-/**
- * Wraps a fetch so its response body is a stream. The SDK buffers each response by reading a
- * clone and releasing a reader on the original, and Bun then marks a fully received body as used,
- * so reading it fails with "Body already used". A body backed by a stream isn't affected, so this
- * is only used under Bun.
- *
- * @param send The fetch to wrap.
- * @returns The wrapped fetch.
- */
-function streamed(send: Fetch): Fetch {
-	return async (input, init) => {
-		const response = await send(input, init);
-
-		if (!response.body) return response;
-
-		const bytes = new Uint8Array(await response.arrayBuffer());
-		const body = new ReadableStream<Uint8Array>({
-			start(controller) {
-				controller.enqueue(bytes);
-				controller.close();
-			}
-		});
-
-		return new Response(body, {
-			status: response.status,
-			statusText: response.statusText,
-			headers: response.headers
-		});
-	};
 }
 
 /**

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { DetectionGapReason } from "@repaint/database";
 
 import { MediaReference, readMedia } from "@lib/detection/content/Media.js";
@@ -60,9 +60,14 @@ describe("reading media through the media service", () => {
 	});
 
 	test("a service that's down leaves the media unchecked as unavailable", async () => {
-		const refused = Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+		const refused = Object.assign(new Error("connect ECONNREFUSED"), {
+			code: "ECONNREFUSED"
+		});
 
-		expect(await failWith(refused)).toEqual({ ok: false, reason: DetectionGapReason.Unavailable });
+		expect(await failWith(refused)).toEqual({
+			ok: false,
+			reason: DetectionGapReason.Unavailable
+		});
 	});
 
 	test("a request the service refuses is a failure", async () => {

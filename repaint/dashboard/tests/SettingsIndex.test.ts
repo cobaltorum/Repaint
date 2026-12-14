@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 import { buildSettingsIndex } from "../scripts/SettingsIndex";
 import { findPage, isSubpage } from "@/lib/Pages";
 import { SETTINGS_INDEX } from "@/lib/SettingsIndex";

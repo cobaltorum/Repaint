@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 import { TIER_LIMITS } from "@repaint/config/tiers";
 import {
 	PLAN_GROUPS,
@@ -18,7 +18,7 @@ const rule: CleanupRule = {
 	bypass_overflow: false
 };
 const grant = (tier: number, expiresAt: string | null) => ({
-	id: "g",
+	id: 1,
 	tier,
 	source: "Key" as const,
 	createdAt: "2026-01-01T00:00:00Z",

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 import { LOCK_PERMISSIONS } from "@repaint/config";
 import { readChannelId } from "@/components/settings/Pickers";
 import {
@@ -25,7 +25,7 @@ test("lockdown lists every permission a lock can take, once", () => {
 		group.permissions.map(([name]) => name)
 	);
 
-	expect(listed.toSorted()).toEqual([...LOCK_PERMISSIONS].toSorted());
+	expect([...listed].sort()).toEqual([...LOCK_PERMISSIONS].sort());
 });
 
 test("escalation rules read as sentences", () => {

@@ -18,6 +18,12 @@
 			"dependsOn": ["^compile"],
 			"inputs": ["$TURBO_DEFAULT$"],
 			"outputs": []
+		},
+		"test": {
+			"dependsOn": ["^compile"],
+			"inputs": ["$TURBO_DEFAULT$"],
+			"outputs": [],
+			"env": ["TEST_DATABASE_URL"]
 		}
 	}
 }

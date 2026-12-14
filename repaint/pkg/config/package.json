@@ -48,7 +48,7 @@
 		"format": "prettier --write src/**/*.ts tests/**/*.ts",
 		"compile": "tsc --noEmit && tsup",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
-		"test": "bun test"
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"@repaint/database": "workspace:*",

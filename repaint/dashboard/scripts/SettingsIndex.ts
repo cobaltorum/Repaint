@@ -9,7 +9,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const ROOT = join(import.meta.dir, "..");
+const ROOT = join(import.meta.dirname, "..");
 const PAGES = join(ROOT, "src", "pages");
 export const INDEX_FILE = join(ROOT, "src", "lib", "SettingsIndex.ts");
 
@@ -125,7 +125,7 @@ export function buildSettingsIndex(): IndexedSetting[] {
 
 	if (missing.length)
 		throw new Error(
-			`Add these settings pages to FILES in ${relative(ROOT, import.meta.path)}: ${missing.join(", ")}`
+			`Add these settings pages to FILES in ${relative(ROOT, import.meta.filename)}: ${missing.join(", ")}`
 		);
 
 	const seen = new Map<string, number>();

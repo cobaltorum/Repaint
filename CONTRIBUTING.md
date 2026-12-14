@@ -41,7 +41,7 @@ bun run --cwd repaint/backend/bot typecheck
 bun run --cwd repaint/backend/bot lint
 ```
 
-Swap in the workspace you're working on. Some workspaces have tests too (`bun run --cwd <workspace> test`), and the Rust ones use `cargo test`, `cargo clippy` and `cargo fmt --check`.
+Swap in the workspace you're working on. Some workspaces have tests too, written with [Vitest](https://vitest.dev) (`bun run --cwd <workspace> test`, or `bun run test` for all of them), and the Rust ones use `cargo test`, `cargo clippy` and `cargo fmt --check`.
 
 A few things to watch out for:
 

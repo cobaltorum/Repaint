@@ -19,10 +19,11 @@
 		"compile": "vite build",
 		"start": "srvx --prod --static=../client --entry=dist/server/server.js",
 		"preview": "vite preview",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+		"test": "vitest run",
 		"lint": "oxlint src -c ../../.oxlintrc.json",
 		"format": "prettier --write src",
-		"settings-index": "bun scripts/SettingsIndex.ts && prettier --write src/lib/SettingsIndex.ts"
+		"settings-index": "node scripts/SettingsIndex.ts && prettier --write src/lib/SettingsIndex.ts"
 	},
 	"dependencies": {
 		"@fontsource-variable/figtree": "^5.3.1",

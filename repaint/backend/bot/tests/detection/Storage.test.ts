@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { DetectionCaseStatus, DetectionSubjectType } from "@repaint/database";
 
 import { CleanupPlan } from "@lib/Storage.js";

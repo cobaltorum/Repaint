@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 
 import { findSuggestions } from "@/components/message-editor/Suggest";
 import { emojiText, parseEmoji, selectProblem } from "@/components/message-editor/Components";

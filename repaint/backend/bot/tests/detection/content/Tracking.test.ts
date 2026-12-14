@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { image } from "@typesafe-ai/sdk";
 import { EmptyMessageContent } from "@repaint/utils";
 

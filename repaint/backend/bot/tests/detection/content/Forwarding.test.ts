@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import { MessageReferenceType } from "@discordjs/core";
 
 import { collectMedia, linkableMedia, withForwardedMedia } from "@lib/detection/content/Media.js";

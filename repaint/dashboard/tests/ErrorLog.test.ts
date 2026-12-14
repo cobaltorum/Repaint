@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 import type { DashboardBotError } from "@repaint/dashboard-contracts";
 
 import { errorKind, fixTarget, groupErrors, matchesSearch } from "@/lib/Errors";
