@@ -787,7 +787,7 @@ export async function executeQuickMute(
 				})
 			: { requested: 0, deleted: 0, deletedIds: [], failed: 0, messages: [] };
 
-	const transcriptUrl = await createQuickActionTranscript({
+	const transcriptUrl = await createPurgeTranscript({
 		config,
 		channelId: channel.id,
 		purge,
@@ -907,7 +907,7 @@ export async function executeQuickPurge(
 		actorId: executor.id
 	});
 
-	const transcriptUrl = await createQuickActionTranscript({
+	const transcriptUrl = await createPurgeTranscript({
 		config,
 		channelId: channel.id,
 		purge,
@@ -949,7 +949,7 @@ export async function executeQuickPurge(
  * @returns The transcript URL, or null when capture is disabled, empty, or unsuccessful.
  * @remarks Limit failures are recorded in Error Log; other generation failures use application diagnostics.
  */
-async function createQuickActionTranscript(data: {
+export async function createPurgeTranscript(data: {
 	config: GuildConfig;
 	channelId: string;
 	purge: PurgeResult;
@@ -966,13 +966,13 @@ async function createQuickActionTranscript(data: {
 				code: "transcript_limit",
 				guildId: data.config.id,
 				channelId: data.channelId,
-				operation: "Create a quick-action transcript."
+				operation: `Create a transcript for a ${data.title.toLowerCase()}.`
 			});
 
 			return null;
 		}
 
-		captureError(error, "Create a quick-action transcript.", {
+		captureError(error, `Create a transcript for a ${data.title.toLowerCase()}.`, {
 			guildId: data.config.id,
 			channelId: data.channelId
 		});
@@ -985,7 +985,7 @@ async function createQuickActionTranscript(data: {
 		purge: data.purge,
 		transcriptUrl
 	}).catch(error => {
-		captureError(error, "Log a completed quick-action purge.", {
+		captureError(error, `Log a completed ${data.title.toLowerCase()}.`, {
 			guildId: data.config.id,
 			channelId: data.channelId
 		});

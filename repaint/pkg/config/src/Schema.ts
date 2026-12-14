@@ -332,6 +332,9 @@ export const InfractionConfigSchema = z
 		/** Whether to track punishments issued through native discord actions. */
 		track_native_punishments: z.boolean().default(true),
 
+		/** Whether messages purged along with a punishment are added to its evidence as a transcript. */
+		purge_evidence: z.boolean().default(true),
+
 		/** The types of infractions to enforce a reason for. */
 		enforce_reason_on: z
 			.array(z.enum(InfractionAction))

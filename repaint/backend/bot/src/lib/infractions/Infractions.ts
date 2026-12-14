@@ -516,6 +516,12 @@ export interface BanOptions {
 	 * Evidence to store with the infraction, which its log then shows.
 	 */
 	readonly evidence?: readonly EvidenceItem[];
+
+	/**
+	 * Starts a purge of the target's messages once they're punished. The punishment's log waits
+	 * for it, so it shows the evidence the purge adds; the response doesn't.
+	 */
+	readonly purge?: () => Promise<readonly EvidenceItem[]>;
 }
 
 /**
@@ -552,6 +558,12 @@ export interface KickOptions {
 	 * Evidence to store with the infraction, which its log then shows.
 	 */
 	readonly evidence?: readonly EvidenceItem[];
+
+	/**
+	 * Starts a purge of the target's messages once they're punished. The punishment's log waits
+	 * for it, so it shows the evidence the purge adds; the response doesn't.
+	 */
+	readonly purge?: () => Promise<readonly EvidenceItem[]>;
 }
 
 /**
@@ -593,6 +605,12 @@ export interface MuteOptions {
 	 * Evidence to store with the infraction, which its log then shows.
 	 */
 	readonly evidence?: readonly EvidenceItem[];
+
+	/**
+	 * Starts a purge of the target's messages once they're punished. The punishment's log waits
+	 * for it, so it shows the evidence the purge adds; the response doesn't.
+	 */
+	readonly purge?: () => Promise<readonly EvidenceItem[]>;
 }
 
 /**
@@ -706,6 +724,12 @@ export interface WarnOptions {
 	 * Evidence to store with the infraction, which its log then shows.
 	 */
 	readonly evidence?: readonly EvidenceItem[];
+
+	/**
+	 * Starts a purge of the target's messages once they're punished. The punishment's log waits
+	 * for it, so it shows the evidence the purge adds; the response doesn't.
+	 */
+	readonly purge?: () => Promise<readonly EvidenceItem[]>;
 }
 
 export class InfractionManager {

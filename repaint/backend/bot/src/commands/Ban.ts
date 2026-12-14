@@ -13,6 +13,7 @@ import { GuildConfig } from "@config/GuildConfig.js";
 import { Args } from "@handlers/Arguments.js";
 import { Command } from "@handlers/Commands.js";
 import { EVIDENCE_FLAG, EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+import { PURGE_FLAG, PURGE_OPTION, PunishmentPurge } from "@lib/infractions/PunishmentPurge.js";
 
 export default class Ban extends Command {
 	public constructor() {
@@ -25,7 +26,7 @@ export default class Ban extends Command {
 			],
 			description: "Ban a user from the server, even before they join.",
 			defaultAliases: ["b", "banish"],
-			flags: [EVIDENCE_FLAG]
+			flags: [EVIDENCE_FLAG, PURGE_FLAG]
 		});
 	}
 
@@ -58,7 +59,8 @@ export default class Ban extends Command {
 					min_length: 1,
 					max_length: 1_024
 				},
-				EVIDENCE_OPTION
+				EVIDENCE_OPTION,
+				PURGE_OPTION
 			]
 		};
 	}
@@ -81,13 +83,24 @@ export default class Ban extends Command {
 		});
 		if (evidence.refusal) return evidence.refusal;
 
+		const purge = await PunishmentPurge.prepare({
+			count: interaction.options.getInteger("purge"),
+			channelId: interaction.channelId!,
+			targetId: target.id,
+			repliedId: null,
+			executor: interaction.member,
+			config
+		});
+		if (purge.refusal) return purge.refusal;
+
 		return ModerationManager.ban({
 			target,
 			reason,
 			config,
 			executor: interaction.member,
 			expiration,
-			evidence: evidence.items
+			evidence: evidence.items,
+			purge: purge.run
 		});
 	}
 
@@ -121,13 +134,24 @@ export default class Ban extends Command {
 		});
 		if (evidence.refusal) return evidence.refusal;
 
+		const purge = await PunishmentPurge.prepare({
+			count: args.getOption(...PURGE_FLAG.keys),
+			channelId: message.channelId,
+			targetId: target.id,
+			repliedId: null,
+			executor: message.member!,
+			config
+		});
+		if (purge.refusal) return purge.refusal;
+
 		return ModerationManager.ban({
 			target,
 			reason,
 			config,
 			executor: message.member!,
 			expiration,
-			evidence: evidence.items
+			evidence: evidence.items,
+			purge: purge.run
 		});
 	}
 }

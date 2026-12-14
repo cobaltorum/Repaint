@@ -189,6 +189,15 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
+		title: "Add purged messages as evidence",
+		description:
+			"When a moderator purges with a punishment, such as -m 10, the purge's transcript link is added to its evidence.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
 		title: "How long punishments last",
 		description: "Used when a moderator doesn't say how long.",
 		page: "moderation",

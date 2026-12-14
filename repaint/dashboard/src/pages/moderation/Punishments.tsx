@@ -113,6 +113,14 @@ export function Punishments() {
 						)
 					}
 				/>
+				<SwitchBox
+					title="Add purged messages as evidence"
+					description="When a moderator purges with a punishment, such as -m 10, the purge's transcript link is added to its evidence."
+					checked={settings.purge_evidence}
+					onChange={checked =>
+						change(infractions => void (infractions.purge_evidence = checked))
+					}
+				/>
 				<SettingBox
 					title="How long punishments last"
 					description="Used when a moderator doesn't say how long."
@@ -224,7 +232,9 @@ export function Punishments() {
 					value={settings.evidence_manager_roles}
 					maximum={100}
 					onChange={roles =>
-						change(infractions => void (infractions.evidence_manager_roles = roles))
+						change(
+							infractions => void (infractions.evidence_manager_roles = roles)
+						)
 					}
 				/>
 			</SettingSection>

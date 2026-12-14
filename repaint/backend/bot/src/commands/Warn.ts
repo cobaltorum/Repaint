@@ -13,6 +13,7 @@ import { GuildConfig } from "@config/GuildConfig.js";
 import { Args } from "@handlers/Arguments.js";
 import { Command } from "@handlers/Commands.js";
 import { EVIDENCE_FLAG, EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+import { PURGE_FLAG, PURGE_OPTION, PunishmentPurge } from "@lib/infractions/PunishmentPurge.js";
 
 export default class Warn extends Command {
 	public constructor() {
@@ -21,7 +22,7 @@ export default class Warn extends Command {
 			category: "Moderation",
 			examples: ["@member Please keep the chat on topic"],
 			defaultAliases: ["w"],
-			flags: [EVIDENCE_FLAG],
+			flags: [EVIDENCE_FLAG, PURGE_FLAG],
 			description: "Record a warning for a user."
 		});
 	}
@@ -56,7 +57,8 @@ export default class Warn extends Command {
 					min_length: 1,
 					max_length: 1024
 				},
-				EVIDENCE_OPTION
+				EVIDENCE_OPTION,
+				PURGE_OPTION
 			]
 		};
 	}
@@ -77,13 +79,24 @@ export default class Warn extends Command {
 		});
 		if (evidence.refusal) return evidence.refusal;
 
+		const purge = await PunishmentPurge.prepare({
+			count: interaction.options.getInteger("purge"),
+			channelId: interaction.channelId!,
+			targetId: target.id,
+			repliedId: null,
+			executor: interaction.member,
+			config
+		});
+		if (purge.refusal) return purge.refusal;
+
 		return ModerationManager.warn({
 			target,
 			reason,
 			config,
 			executor: interaction.member,
 			expiration,
-			evidence: evidence.items
+			evidence: evidence.items,
+			purge: purge.run
 		});
 	}
 
@@ -117,13 +130,24 @@ export default class Warn extends Command {
 		});
 		if (evidence.refusal) return evidence.refusal;
 
+		const purge = await PunishmentPurge.prepare({
+			count: args.getOption(...PURGE_FLAG.keys),
+			channelId: message.channelId,
+			targetId: target.id,
+			repliedId: null,
+			executor: message.member!,
+			config
+		});
+		if (purge.refusal) return purge.refusal;
+
 		return ModerationManager.warn({
 			target,
 			reason,
 			config,
 			executor: message.member!,
 			expiration,
-			evidence: evidence.items
+			evidence: evidence.items,
+			purge: purge.run
 		});
 	}
 }

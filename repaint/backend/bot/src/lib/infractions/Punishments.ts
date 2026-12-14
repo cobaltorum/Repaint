@@ -2,6 +2,7 @@ import { PermissionFlagsBits, Snowflake } from "@discordjs/core";
 import {
 	InfractionAction,
 	Infraction,
+	InfractionEvidence,
 	InfractionFlag,
 	InfractionAction as InfractionActionValue,
 	InfractionRemovalJob,
@@ -39,6 +40,7 @@ import {
 	InfractionManager
 } from "@lib/infractions/Infractions.js";
 import { EvidenceManager } from "@lib/infractions/Evidence.js";
+import { EvidenceItem } from "@lib/infractions/EvidenceInput.js";
 import { client, database } from "@root/Runtime.js";
 import { hasRoleHierarchy } from "@lib/Permissions.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
@@ -524,6 +526,36 @@ function failed(response: ResponseRenderResult): PunishmentResult {
 }
 
 /**
+ * Waits for a purge started with a punishment and stores the evidence it adds, so the
+ * punishment's log shows it without being edited later.
+ *
+ * @param infraction The punishment's infraction.
+ * @param authorId Who punished.
+ * @param evidence The evidence already stored with it.
+ * @param purged The purge, when one was asked for.
+ * @returns The evidence variables to log with, or none when the purge added nothing.
+ */
+async function purgeEvidence(
+	infraction: Infraction,
+	authorId: Snowflake,
+	evidence: readonly InfractionEvidence[],
+	purged: Promise<readonly EvidenceItem[]> | undefined
+) {
+	const items = (await purged) ?? [];
+	if (!items.length) return {};
+
+	const added = await EvidenceManager.store({ infraction, authorId, items }).catch(error => {
+		captureError(error, "Add a punishment's purge to its evidence.", {
+			guildId: infraction.guild_id,
+			infractionId: infraction.id
+		});
+		return [];
+	});
+
+	return createEvidenceListVariables("infraction_evidence", [...evidence, ...added]);
+}
+
+/**
  * Validates and bans a user from the guild, whether or not they're in it.
  *
  * @remarks A user who isn't in the guild has no roles, so immunity and role hierarchy don't apply,
@@ -650,13 +682,6 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 		return failed(config.render("ban.failed", variables));
 	}
 
-	InfractionActions.runInBackground(executor.guildId, target.id, () =>
-		InfractionActions.logInfraction("logging.ban_done", config, {
-			...variables,
-			...infractionVariables
-		})
-	);
-
 	if (expiresAt)
 		scheduleInfractionRemoval({
 			guild_id: executor.guildId,
@@ -668,8 +693,18 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 
 	void AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
 	void InfractionActions.runCustomActions({ infraction, target, executor, config });
+	void AuditLog.record(infractionEvent(infraction, data.actor ?? byModerator(executor.id)));
 
-	AuditLog.record(infractionEvent(infraction, data.actor ?? byModerator(executor.id)));
+	// Started once they're punished, so the response never waits for it.
+	const purged = data.purge?.();
+
+	InfractionActions.runInBackground(executor.guildId, target.id, async () =>
+		InfractionActions.logInfraction("logging.ban_done", config, {
+			...variables,
+			...infractionVariables,
+			...(await purgeEvidence(infraction, executor.id, evidence, purged))
+		})
+	);
 
 	return {
 		response: config.render("ban.done", { ...variables, ...infractionVariables }),
@@ -770,17 +805,21 @@ export async function kick(data: KickOptions): Promise<PunishmentResult> {
 		return failed(config.render("kick.failed", variables));
 	}
 
-	InfractionActions.runInBackground(target.guildId, target.id, () =>
-		InfractionActions.logInfraction("logging.kick_done", config, {
-			...variables,
-			...infractionVariables
-		})
-	);
-
 	AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
 	InfractionActions.runCustomActions({ infraction, target, executor, config });
 
 	AuditLog.record(infractionEvent(infraction, data.actor ?? byModerator(executor.id)));
+
+	// Started once they're punished, so the response never waits for it.
+	const purged = data.purge?.();
+
+	InfractionActions.runInBackground(target.guildId, target.id, async () =>
+		InfractionActions.logInfraction("logging.kick_done", config, {
+			...variables,
+			...infractionVariables,
+			...(await purgeEvidence(infraction, executor.id, evidence, purged))
+		})
+	);
 
 	return {
 		response: config.render("kick.done", { ...variables, ...infractionVariables }),
@@ -898,6 +937,14 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 		...createEvidenceListVariables("infraction_evidence", evidence)
 	};
 
+	AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
+	InfractionActions.runCustomActions({ infraction, target, executor, config });
+
+	AuditLog.record(infractionEvent(infraction, data.actor ?? byModerator(executor.id)));
+
+	// Started once they're punished, so the response never waits for it.
+	const purged = data.purge?.();
+
 	InfractionActions.runInBackground(target.guildId, target.id, async () => {
 		await InfractionActions.sendNotification("mute.user_notify", config, infraction, {
 			...variables,
@@ -905,14 +952,10 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 		});
 		await InfractionActions.logInfraction("logging.mute_done", config, {
 			...variables,
-			...infractionVariables
+			...infractionVariables,
+			...(await purgeEvidence(infraction, executor.id, evidence, purged))
 		});
 	});
-
-	AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
-	InfractionActions.runCustomActions({ infraction, target, executor, config });
-
-	AuditLog.record(infractionEvent(infraction, data.actor ?? byModerator(executor.id)));
 
 	return {
 		response: config.render("mute.done", { ...variables, ...infractionVariables }),
@@ -1193,6 +1236,14 @@ export async function warn(data: WarnOptions): Promise<PunishmentResult> {
 		...createEvidenceListVariables("infraction_evidence", evidence)
 	};
 
+	AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
+	InfractionActions.runCustomActions({ infraction, target, executor, config });
+
+	AuditLog.record(infractionEvent(infraction, data.actor ?? byModerator(executor.id)));
+
+	// Started once they're punished, so the response never waits for it.
+	const purged = data.purge?.();
+
 	InfractionActions.runInBackground(target.guildId, target.id, async () => {
 		await InfractionActions.sendNotification("warn.user_notify", config, infraction, {
 			...variables,
@@ -1200,14 +1251,10 @@ export async function warn(data: WarnOptions): Promise<PunishmentResult> {
 		});
 		await InfractionActions.logInfraction("logging.warn_done", config, {
 			...variables,
-			...infractionVariables
+			...infractionVariables,
+			...(await purgeEvidence(infraction, executor.id, evidence, purged))
 		});
 	});
-
-	AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
-	InfractionActions.runCustomActions({ infraction, target, executor, config });
-
-	AuditLog.record(infractionEvent(infraction, data.actor ?? byModerator(executor.id)));
 
 	return {
 		response: config.render("warn.done", { ...variables, ...infractionVariables }),

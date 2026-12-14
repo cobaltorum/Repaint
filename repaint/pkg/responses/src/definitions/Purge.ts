@@ -60,6 +60,26 @@ export const PurgeResponseDefinitions = defineResponses({
 		}
 	},
 
+	"purge.punishment_invalid_count": {
+		label: "Punishment Purge Invalid Count",
+		type: "error",
+		variables: {},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Argument**\nProvide a whole number from 1 to 100 after `-m`, such as `-m 10`."
+						)
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
 	"purge.invalid_user": {
 		label: "Purge Invalid User",
 		type: "error",

@@ -57,9 +57,10 @@ export interface PurgeOptions {
 	readonly authorId: Snowflake;
 
 	/**
-	 * The reacted message that caused the purge.
+	 * The message that caused the purge, deleted along with the author's latest, or null for
+	 * only their latest.
 	 */
-	readonly triggerMessageId: Snowflake;
+	readonly triggerMessageId: Snowflake | null;
 
 	/**
 	 * The maximum number of messages to delete.
@@ -142,11 +143,11 @@ export async function purgeMessages(options: PurgeOptions): Promise<PurgeResult>
 		.map(message => message.id)
 		.filter(messageId => messageId !== options.triggerMessageId);
 
-	ids.unshift(options.triggerMessageId);
+	if (options.triggerMessageId) ids.unshift(options.triggerMessageId);
 	ids.length = Math.min(ids.length, options.amount);
 
 	const snapshots = new Map(messages.map(message => [message.id, message]));
-	if (!snapshots.has(options.triggerMessageId)) {
+	if (options.triggerMessageId && !snapshots.has(options.triggerMessageId)) {
 		const trigger = await MessageManager.get(options.guildId, options.triggerMessageId);
 		if (trigger?.channel_id === options.channelId) snapshots.set(trigger.id, trigger);
 	}
