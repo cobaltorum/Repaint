@@ -1,15 +1,16 @@
 {
-	"name": "repaint-media",
-	"version": "0.1.0",
+	"name": "@repaint/media-ingestion",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"description": "Repaint's media service: buffers attachments in R2 for transcripts, trimming files over a server's limit, and reads media into frames for AI Auto Moderation.",
-	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/media-ingestion",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/cobaltorum/Repaint.git"
-	},
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/media-ingestion#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/media-ingestion"
 	},
 	"scripts": {
 		"lint": "cargo clippy --all-targets --all-features -- -D warnings",

@@ -1,15 +1,16 @@
 {
-	"name": "repaint-messages",
-	"version": "0.1.0",
+	"name": "@repaint/message-ingestion",
 	"private": true,
-	"description": "Repaint's message store service.",
-	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/message-ingestion",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/cobaltorum/Repaint.git"
-	},
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's message store. It keeps the messages the bot sees for logs, purges, searches and transcripts.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/message-ingestion#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/message-ingestion"
 	},
 	"scripts": {
 		"lint": "cargo clippy --all-targets --all-features -- -D warnings",

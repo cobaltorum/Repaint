@@ -1,8 +1,17 @@
 {
 	"name": "@repaint/devpanel",
-	"version": "0.1.0",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"description": "Repaint's developer panel, for the people who run Repaint. Not for server owners.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/devpanel#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/devpanel"
+	},
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",

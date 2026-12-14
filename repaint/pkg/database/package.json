@@ -1,14 +1,16 @@
 {
 	"name": "@repaint/database",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"description": "Database schemas and shared model types for Repaint.",
-	"homepage": "https://github.com/cobaltorum/Repaint/blob/main/repaint/pkg/database/README.md",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/cobaltorum/Repaint.git"
-	},
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/database#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/database"
 	},
 	"type": "module",
 	"main": "./dist/index.cjs",

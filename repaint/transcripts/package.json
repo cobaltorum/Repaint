@@ -1,7 +1,17 @@
 {
 	"name": "@repaint/transcript-viewer",
 	"private": true,
-	"description": "Read-only, browser-decrypted Discord message transcripts.",
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's transcript viewer, which decrypts purge transcripts in the browser.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/transcripts#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/transcripts"
+	},
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",

@@ -56,7 +56,7 @@ RUN apt-get update \
 	&& apt-get install --no-install-recommends -y g++ make python3 \
 	&& rm -rf /var/lib/apt/lists/*
 
-RUN bun install --frozen-lockfile --production --filter @repaint/repaint-mt
+RUN bun install --frozen-lockfile --production --filter @repaint/dashboard
 
 FROM dependencies AS build
 

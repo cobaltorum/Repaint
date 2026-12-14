@@ -2,8 +2,8 @@
 	"name": "repaint",
 	"private": true,
 	"license": "AGPL-3.0-only",
-	"description": "An open-source and fully customizable Discord bot.",
-	"homepage": "https://github.com/cobaltorum/Repaint#readme",
+	"description": "An open-source Discord moderation bot that tries hard not to get in your way.",
+	"homepage": "https://paint.mx",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"
 	},
@@ -13,7 +13,8 @@
 	},
 	"contributors": [
 		{
-			"name": "Eddy <@cobaltorum>"
+			"name": "Eddy",
+			"url": "https://github.com/cobaltorum"
 		}
 	],
 	"packageManager": "bun@1.4.2",

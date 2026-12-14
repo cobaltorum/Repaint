@@ -1,7 +1,17 @@
 {
 	"name": "@repaint/storage",
 	"private": true,
-	"description": "Cloudflare R2 storage for transcript media, shared by Repaint, its media service, and its viewer.",
+	"license": "AGPL-3.0-only",
+	"description": "Cloudflare R2 storage for transcript media, shared by Repaint's bot and transcript viewer.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/storage#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/storage"
+	},
 	"type": "module",
 	"exports": {
 		".": {

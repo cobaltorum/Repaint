@@ -1,15 +1,16 @@
 {
-	"name": "repaint-automod",
-	"version": "0.1.0",
+	"name": "@repaint/automod-engine",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"description": "Repaint's native automod inspection and decision engine.",
-	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/automod-engine",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/cobaltorum/Repaint.git"
-	},
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/automod-engine#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/automod-engine"
 	},
 	"scripts": {
 		"lint": "cargo clippy --all-targets --all-features -- -D warnings",

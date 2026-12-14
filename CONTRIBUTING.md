@@ -9,7 +9,7 @@ Thanks for wanting to help out! This page covers how the repo is laid out, the s
 - **In the bot**, each feature gets one file in `src/lib/`. That file holds its manager, types, queries, messages and dashboard handlers. A feature only becomes a folder once a single file would pass roughly 1,200 lines. Commands, components and gateway listeners each get their own file under `commands/`, `components/` and `events/`.
 - **Messages the bot sends** go through `pkg/responses`, so server owners can edit them. Please don't hardcode user-facing text.
 
-Package names don't always match folder names (the bot is `@repaint/repaint`, the dashboard is `@repaint/repaint-mt`). Check the `package.json` when filtering.
+Package names don't always match folder names (the bot is `@repaint/repaint`). Check the `package.json` when filtering.
 
 ## Style
 

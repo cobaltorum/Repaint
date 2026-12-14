@@ -2,6 +2,16 @@
 	"name": "@repaint/repaint",
 	"private": true,
 	"license": "AGPL-3.0-only",
+	"description": "The Repaint Discord bot: commands, events and every moderation workflow.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/backend/bot#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/backend/bot"
+	},
 	"type": "module",
 	"main": "./dist/index.js",
 	"scripts": {

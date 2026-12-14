@@ -1,14 +1,16 @@
 {
 	"name": "@repaint/discord-core",
 	"private": true,
-	"description": "A minimal Discord API and Gateway wrapper.",
-	"homepage": "https://github.com/cobaltorum/Repaint/blob/main/repaint/pkg/discord-core/README.md",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/cobaltorum/Repaint.git"
-	},
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's small Discord API and gateway client.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/discord-core#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/discord-core"
 	},
 	"type": "module",
 	"main": "./dist/index.cjs",

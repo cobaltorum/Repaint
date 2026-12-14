@@ -10,7 +10,7 @@
 	</p>
 </div>
 
-Repaint's web dashboard (`@repaint/repaint-mt`), the one at dashboard.paint.mx. Server owners sign in with Discord and change everything from here: moderation, automod, logging, commands, highlights, and every message Repaint sends.
+Repaint's web dashboard (`@repaint/dashboard`), the one at dashboard.paint.mx. Server owners sign in with Discord and change everything from here: moderation, automod, logging, commands, highlights, and every message Repaint sends.
 
 It's a [TanStack Start](https://tanstack.com/start) app with React, Tailwind and shadcn/ui.
 
@@ -24,7 +24,7 @@ So if a page loads nothing, check that the bot is running with the same `DASHBOA
 
 ```sh
 cp repaint/dashboard/.env.example repaint/dashboard/.env   # then fill it in
-bun run compile --filter=@repaint/repaint-mt^...           # build its dependencies
+bun run compile --filter=@repaint/dashboard^...           # build its dependencies
 bun run --cwd repaint/dashboard dev
 ```
 

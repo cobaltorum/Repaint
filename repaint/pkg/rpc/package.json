@@ -1,7 +1,17 @@
 {
 	"name": "@repaint/rpc",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"description": "Typed request and response calls between services over Redis.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/rpc#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/rpc"
+	},
 	"type": "module",
 	"main": "./dist/index.cjs",
 	"module": "./dist/index.js",

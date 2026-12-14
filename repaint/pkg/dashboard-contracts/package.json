@@ -1,6 +1,17 @@
 {
 	"name": "@repaint/dashboard-contracts",
 	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Typed calls between Repaint's dashboard and the bot.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/dashboard-contracts#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/dashboard-contracts"
+	},
 	"type": "module",
 	"main": "./dist/index.cjs",
 	"module": "./dist/index.js",

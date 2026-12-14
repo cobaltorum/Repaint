@@ -1,7 +1,17 @@
 {
 	"name": "@repaint/transcripts",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"description": "Encrypted transcript contracts shared by Repaint and its viewer.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/transcripts#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/transcripts"
+	},
 	"type": "module",
 	"exports": {
 		".": {

@@ -1,6 +1,17 @@
 {
 	"name": "@repaint/responses",
 	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's editable message templates, with their compiler and renderer.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/responses#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/responses"
+	},
 	"type": "module",
 	"main": "./dist/index.cjs",
 	"types": "./dist/index.d.ts",

@@ -184,7 +184,7 @@ function isLoopbackHostname(hostname: string): boolean {
  * its level and context. LOG_LEVEL sets how much is written.
  */
 export const log = pino({
-	name: "repaint-mt",
+	name: "repaint-dashboard",
 	level: process.env.LOG_LEVEL ?? "info",
 	// Session secrets and tokens never reach the log.
 	redact: ["*.token", "*.accessToken", "*.refreshToken", "*.secret", "*.csrfToken", "cookie"]

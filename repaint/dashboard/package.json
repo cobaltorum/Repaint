@@ -1,8 +1,17 @@
 {
-	"name": "@repaint/repaint-mt",
-	"version": "0.1.0",
+	"name": "@repaint/dashboard",
 	"private": true,
-	"description": "Repaint's dashboard, at dashboard.repaint.mt.",
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's dashboard, at dashboard.paint.mx.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/dashboard#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/dashboard"
+	},
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",

@@ -1,6 +1,17 @@
 {
 	"name": "@repaint/config",
 	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's settings schemas and defaults: guild config, user config and repaint.config.yml.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/config#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/config"
+	},
 	"type": "module",
 	"main": "./dist/index.cjs",
 	"types": "./dist/index.d.ts",

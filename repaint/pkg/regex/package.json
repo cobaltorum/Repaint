@@ -1,15 +1,16 @@
 {
 	"name": "@repaint/regex",
-	"version": "0.1.0",
 	"private": true,
+	"license": "AGPL-3.0-only",
 	"description": "Memory-bounded native regular expression and literal matchers for Repaint.",
-	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/regex",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/cobaltorum/Repaint.git"
-	},
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/regex#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/regex"
 	},
 	"type": "module",
 	"main": "./index.js",
@@ -37,4 +38,3 @@
 		"typescript": "6"
 	}
 }
-

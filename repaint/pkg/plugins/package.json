@@ -1,6 +1,17 @@
 {
 	"name": "@repaint/plugins",
 	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Plugin API contracts shared by Repaint's API service and the bot.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/pkg/plugins#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/pkg/plugins"
+	},
 	"type": "module",
 	"main": "./dist/index.cjs",
 	"module": "./dist/index.js",

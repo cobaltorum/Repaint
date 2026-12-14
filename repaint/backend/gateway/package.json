@@ -2,7 +2,16 @@
 	"name": "@repaint/gateway",
 	"private": true,
 	"license": "AGPL-3.0-only",
-	"description": "Repaint's Discord gateway relay; publishes gateway events to bot workers through Redis.",
+	"description": "Repaint's gateway relay. It holds the Discord gateway connection and writes its events to Redis Streams.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/backend/gateway#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/backend/gateway"
+	},
 	"type": "module",
 	"main": "./dist/index.js",
 	"scripts": {
