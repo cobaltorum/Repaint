@@ -77,11 +77,13 @@ export class Args {
 	/**
 	 * Attempts to retrieve a member from the argument stream.
 	 *
+	 * @param fallbackId The user to look up when the next argument names no one, such as the author
+	 * of the message a command replies to.
 	 * @returns A promise that resolves to the member if found, or null if not found or if the stream is finished.
 	 * @throws The REST error when Discord fails to resolve a syntactically valid member for a reason other than not found.
 	 */
-	public async getMember(): Promise<Member | null> {
-		const memberId = this._nextEntityId();
+	public async getMember(fallbackId?: Snowflake): Promise<Member | null> {
+		const memberId = this._nextEntityId() ?? fallbackId;
 		if (!memberId) return null;
 
 		try {
@@ -99,12 +101,13 @@ export class Args {
 	 *
 	 * @remarks Commands that work on anyone, such as banning someone before they join, use this
 	 * instead of {@link getMember}, which fails for users outside the guild.
+	 * @param fallbackId The user to look up when the next argument names no one.
 	 * @returns A promise that resolves to the member, the user when they aren't in the guild, or null
 	 * if no such user exists or the stream is finished.
 	 * @throws The REST error when Discord fails for a reason other than not found.
 	 */
-	public async getMemberOrUser(): Promise<Member | User | null> {
-		const userId = this._nextEntityId();
+	public async getMemberOrUser(fallbackId?: Snowflake): Promise<Member | User | null> {
+		const userId = this._nextEntityId() ?? fallbackId;
 		if (!userId) return null;
 
 		try {

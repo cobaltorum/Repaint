@@ -96,13 +96,15 @@ export default class Kick extends Command {
 		args: Args,
 		config: GuildConfig
 	): Promise<ResponseRenderResult> {
-		if (args.finished)
+		const replied = PunishmentPurge.replied(message);
+
+		if (args.finished && !replied)
 			return config.render(
 				"kick.target_required",
 				createExecutorMemberVariables(message.member!)
 			);
 
-		const target = await args.getMember();
+		const target = await args.getMember(replied?.author.id);
 
 		if (!target)
 			return config.render(
@@ -124,7 +126,7 @@ export default class Kick extends Command {
 			count: args.getOption(...PURGE_FLAG.keys),
 			channelId: message.channelId,
 			targetId: target.id,
-			repliedId: null,
+			repliedId: replied?.author.id === target.id ? replied.id : null,
 			executor: message.member!,
 			config
 		});

@@ -1,6 +1,6 @@
 import { ApplicationCommandOptionType, PermissionFlagsBits, Snowflake } from "@discordjs/core";
 import { EvidenceKind } from "@repaint/database";
-import { Member } from "@repaint/discord-core";
+import { GuildMessage, Member } from "@repaint/discord-core";
 import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
 import { client } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
@@ -45,6 +45,19 @@ export type PreparedPurge =
 	| { readonly refusal: ResponseRenderResult; readonly run?: never };
 
 export class PunishmentPurge {
+	/**
+	 * Gets the message a punishment command replies to, when it's in the same channel, so its
+	 * author can be punished without naming them.
+	 *
+	 * @param message The command's message.
+	 * @returns The replied message, or null.
+	 */
+	public static replied(message: GuildMessage): GuildMessage["referencedMessage"] {
+		const replied = message.referencedMessage;
+
+		return replied?.channelId === message.channelId ? replied : null;
+	}
+
 	/**
 	 * Checks a purge asked for with a punishment, before the punishment runs.
 	 *
