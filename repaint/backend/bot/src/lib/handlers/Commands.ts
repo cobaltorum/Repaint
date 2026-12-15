@@ -304,6 +304,11 @@ export type CommandResponse = ResponseRenderResult & {
 	 * Files attached to the response when it's delivered.
 	 */
 	readonly files?: readonly RawFile[];
+
+	/**
+	 * A second response sent after this one, for something that finishes later. Null sends nothing.
+	 */
+	readonly followUp?: Promise<ResponseRenderResult | null>;
 };
 
 /**

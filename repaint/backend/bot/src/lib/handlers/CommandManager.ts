@@ -1,12 +1,15 @@
 import { createHash } from "node:crypto";
 import {
-	CreateMessageOptions,
 	RESTPostAPIApplicationCommandsJSONBody,
 	MessageFlags,
 	PermissionFlagsBits
 } from "@discordjs/core";
 import { RawFile } from "@discordjs/rest";
-import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
+import {
+	ResponseReadyResult,
+	ResponseRenderResult,
+	createExecutorMemberVariables
+} from "@repaint/responses";
 import {
 	ApplicationCommandInteraction,
 	AutocompleteInteraction,
@@ -365,6 +368,13 @@ export class CommandManager {
 			});
 		}
 
+		void CommandManager._sendFollowUp(response, config, body =>
+			client.createInteractionFollowUp(interaction, {
+				...body,
+				flags: Number(body.flags ?? 0) | MessageFlags.Ephemeral
+			})
+		);
+
 		const ttl = config.responseDeleteAfterMs(commandName, response.type);
 
 		if (ttl !== null)
@@ -521,20 +531,25 @@ export class CommandManager {
 
 		if (response === null) return null;
 
-		if (response.status !== "ready") return response;
+		const reference = inputWillBeDeleted
+			? {}
+			: { message_reference: { message_id: message.id, fail_if_not_exists: false } };
+		const sendFollowUp = () =>
+			void CommandManager._sendFollowUp(response, config, body =>
+				client.createChannelMessage(message.channelId, { ...body, ...reference })
+			);
 
-		const body: CreateMessageOptions = {
-			...response.body,
-			...CommandManager._getFiles(response)
-		};
-		if (!inputWillBeDeleted) {
-			body.message_reference = {
-				message_id: message.id,
-				fail_if_not_exists: false
-			};
+		if (response.status !== "ready") {
+			sendFollowUp();
+			return response;
 		}
 
-		const output = await client.createChannelMessage(message.channelId, body);
+		const output = await client.createChannelMessage(message.channelId, {
+			...response.body,
+			...CommandManager._getFiles(response),
+			...reference
+		});
+		sendFollowUp();
 
 		const ttl = config.responseDeleteAfterMs(command.name, response.type);
 
@@ -724,6 +739,27 @@ export class CommandManager {
 		}
 
 		return matchedPrefix === null ? null : content.slice(matchedPrefix.length);
+	}
+
+	/**
+	 * Sends a response's follow-up once it's ready.
+	 *
+	 * @param response The response it follows.
+	 * @param config The server's configuration.
+	 * @param send Sends the follow-up's message.
+	 */
+	private static async _sendFollowUp(
+		response: CommandResponse,
+		config: GuildConfig,
+		send: (body: ResponseReadyResult["body"]) => Promise<unknown>
+	): Promise<void> {
+		try {
+			const followUp = await response.followUp;
+
+			if (followUp?.status === "ready") await send(followUp.body);
+		} catch (error) {
+			captureError(error, "Send a command's second response.", { guildId: config.id });
+		}
 	}
 
 	/**
