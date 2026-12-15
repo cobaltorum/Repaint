@@ -972,7 +972,7 @@ function JsonDialog({
 						</Button>
 					</DialogClose>
 					<Button
-						className="rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
+						className="rounded-[6px]"
 						disabled={isChecking}
 						onClick={() => void apply()}
 					>

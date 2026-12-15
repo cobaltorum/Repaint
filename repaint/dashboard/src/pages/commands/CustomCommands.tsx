@@ -258,10 +258,7 @@ function NewCommandMenu({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button
-					disabled={disabled}
-					className="group rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
-				>
+				<Button disabled={disabled} className="group rounded-[6px]">
 					<Plus aria-hidden="true" />
 					New command
 					<ChevronDown

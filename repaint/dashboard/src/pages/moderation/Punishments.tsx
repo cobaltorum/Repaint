@@ -763,10 +763,7 @@ function RuleDialog({
 							Cancel
 						</Button>
 					</DialogClose>
-					<Button
-						className="rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
-						onClick={save}
-					>
+					<Button className="rounded-[6px]" onClick={save}>
 						{rule ? "Apply" : "Add rule"}
 					</Button>
 				</div>
@@ -1278,10 +1275,7 @@ function StepDialog({
 							Cancel
 						</Button>
 					</DialogClose>
-					<Button
-						className="rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
-						onClick={save}
-					>
+					<Button className="rounded-[6px]" onClick={save}>
 						{isNew ? "Add step" : "Apply"}
 					</Button>
 				</div>
