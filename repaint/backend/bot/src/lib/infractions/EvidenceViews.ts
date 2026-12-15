@@ -87,7 +87,11 @@ export async function getEvidence(
 	const guildId = context.guild.id;
 	const query = database
 		.selectFrom("InfractionEvidence as evidence")
-		.innerJoin("Infraction as infraction", "infraction.id", "evidence.infraction_id")
+		.innerJoin("Infraction as infraction", join =>
+			join
+				.onRef("infraction.guild_id", "=", "evidence.guild_id")
+				.onRef("infraction.id", "=", "evidence.infraction_id")
+		)
 		.where("evidence.guild_id", "=", guildId)
 		.$if(filter.targetId !== undefined, query =>
 			query.where("infraction.target_id", "=", filter.targetId!)
