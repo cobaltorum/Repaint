@@ -1,5 +1,6 @@
 import {
 	AuditActorType,
+	ModerationSource,
 	InfractionAction as InfractionActionValue,
 	InfractionAction,
 	InfractionFlag
@@ -97,7 +98,8 @@ export default class GuildAuditLogEntryCreate extends EventListener<
 			infractionEvent(infraction, {
 				type: AuditActorType.Moderator,
 				id: entry.userId,
-				isReasonHidden: executor?.bot !== false
+				isReasonHidden: executor?.bot !== false,
+				source: executor?.bot ? ModerationSource.Automatic : ModerationSource.Native
 			})
 		);
 

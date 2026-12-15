@@ -4,6 +4,7 @@ import {
 	DB,
 	Infraction,
 	InfractionAction,
+	ModerationSource,
 	NewAuditEntry,
 	nextIds
 } from "@repaint/database";
@@ -18,6 +19,7 @@ import { TIERS, tierLimit } from "@repaint/config";
 import { captureError } from "@lib/Utils.js";
 import { database } from "@root/Runtime.js";
 import { TierManager } from "@lib/Tiers.js";
+import { countModeration } from "@lib/ModerationTotals.js";
 
 /**
  * The records an entry can point to.
@@ -81,6 +83,9 @@ export interface AuditActor {
 	 * message, as a custom command's is.
 	 */
 	readonly isReasonHidden?: boolean;
+
+	/** How the action counts in the daily totals, when the actor's type doesn't say. */
+	readonly source?: ModerationSource;
 }
 
 /**
@@ -116,6 +121,17 @@ export interface AuditEvent {
 
 	/** A few words of Repaint's own that the action doesn't say. */
 	readonly note?: string | null;
+}
+
+/**
+ * Something that was done, and when.
+ */
+export interface RecordedEvent {
+	/** What was done. */
+	readonly event: AuditEvent;
+
+	/** When. */
+	readonly at: Date;
 }
 
 /**
@@ -447,17 +463,18 @@ const CLEANUP_BATCH = 1_000;
 const MAX_CLEANUP_BATCHES = 100;
 
 /**
- * Records what Repaint and moderators do in each server's audit log. Whatever calls it has already done
- * what it records: recording only queues the entry, and one write runs at a time, taking what has
- * gathered meanwhile, so a raid's many entries take few writes. A failed write is reported apart,
- * and never reaches what was recorded. Entries that can't be written are lost, as are those still
+ * Records what Repaint and moderators do in each server's audit log, and counts it in the daily
+ * totals the Statistics page shows. Whatever calls it has already done what it records: recording
+ * only queues the entry, and one write runs at a time, taking what has gathered meanwhile, so a
+ * raid's many entries take few writes. A failed write is reported apart, and never reaches what was
+ * recorded. Entries that can't be written are lost, as are those still
  * waiting if the bot is killed; a normal shutdown writes them first.
  */
 export class AuditLog {
 	/**
-	 * Entries waiting to be written, the oldest first.
+	 * What waits to be written, the oldest first.
 	 */
-	private static readonly _waiting: Omit<NewAuditEntry, "id">[] = [];
+	private static readonly _waiting: RecordedEvent[] = [];
 
 	/**
 	 * The writing under way, which ends once nothing waits.
@@ -480,7 +497,7 @@ export class AuditLog {
 			return;
 		}
 
-		this._waiting.push(buildAuditEntry(event, new Date()));
+		this._waiting.push({ event, at: new Date() });
 		this._writing ??= this._write();
 	}
 
@@ -528,9 +545,20 @@ export class AuditLog {
 			const batch = this._waiting.splice(0, WRITE_BATCH);
 
 			try {
-				await insertAuditEntries(database, batch);
+				await insertAuditEntries(
+					database,
+					batch.map(({ event, at }) => buildAuditEntry(event, at))
+				);
 			} catch (error) {
 				captureError(error, "Could not record actions in the audit log.", {
+					entries: batch.length
+				});
+			}
+
+			try {
+				await countModeration(database, batch);
+			} catch (error) {
+				captureError(error, "Could not count actions in the daily totals.", {
 					entries: batch.length
 				});
 			}

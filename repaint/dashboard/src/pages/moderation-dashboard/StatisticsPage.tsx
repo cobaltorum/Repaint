@@ -2,17 +2,22 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+	MODERATION_ACTION_LABELS,
+	MODERATION_SOURCE_LABELS,
 	STATISTICS_PERIODS,
 	falsePositiveShare,
 	typicalReview,
+	type DashboardModerationAction,
+	type DashboardModerationSource,
+	type DashboardModerationStatistics,
 	type DashboardOutcomeStatistics,
 	type DashboardStatistics,
 	type DashboardStatisticsDays
 } from "@repaint/dashboard-contracts";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { formatPerson } from "@/lib/ModerationDashboard";
+import { AUTOMATIC_MODERATION, formatPerson, tabulateModeration } from "@/lib/ModerationDashboard";
 import { loadStatistics } from "@/server/ModerationDashboard";
-import { Section, Select, Fold } from "./Controls";
+import { Empty, Section, Select, Fold } from "./Controls";
 
 /**
  * Properties for the Statistics page.
@@ -38,7 +43,7 @@ interface FigureRow {
 
 /**
  * The Statistics page: which flows need tuning, how the reports and ban requests made in the
- * period went, and, for those who can change settings, who decided them.
+ * period went, and, for those who can change settings, what each moderator did.
  *
  * @param props The server and period.
  * @returns The page.
@@ -88,7 +93,7 @@ export function StatisticsPage({ guildId, days }: StatisticsPageProps) {
 			/>
 		);
 
-	const { flows, kinds, reports, banRequests, moderators } = statistics;
+	const { flows, kinds, reports, banRequests, moderation } = statistics;
 
 	return (
 		<div
@@ -128,10 +133,10 @@ export function StatisticsPage({ guildId, days }: StatisticsPageProps) {
 			</div>
 			<Section title="Flows">
 				{statistics.keptDays === 0 ? (
-					<p className="text-[15.5px] text-muted-foreground">
+					<Empty>
 						This server keeps no daily totals, so there are no flow figures. Turn
 						them on under AI Auto Moderation's Review settings.
-					</p>
+					</Empty>
 				) : flows.length ? (
 					<Figures
 						head={[
@@ -161,12 +166,10 @@ export function StatisticsPage({ guildId, days }: StatisticsPageProps) {
 						}))}
 					/>
 				) : (
-					<p className="text-[15.5px] text-muted-foreground">
-						No case was counted in this period.
-					</p>
+					<Empty>No case was counted in this period.</Empty>
 				)}
 				{statistics.keptDays && statistics.keptDays < days ? (
-					<p className="text-[15px] text-muted-foreground">
+					<p className="ml-1 text-[15px] text-muted-foreground">
 						This server keeps {statistics.keptDays} days of totals, so earlier
 						days aren't counted.
 					</p>
@@ -247,34 +250,130 @@ export function StatisticsPage({ guildId, days }: StatisticsPageProps) {
 					noun="ban requests"
 				/>
 			</Section>
-			{moderators?.length ? (
-				<Section title="Decisions by moderator">
-					<Figures
-						head={[
-							"Moderator",
-							"Reports upheld",
-							"Reports not upheld",
-							"Bans accepted",
-							"Bans denied"
-						]}
-						rows={moderators.map(entry => ({
-							key: entry.person.id,
-							cells: [
-								formatPerson(entry.person),
-								formatCount(entry.reportsUpheld),
-								formatCount(entry.reportsNotUpheld),
-								formatCount(entry.banRequestsAccepted),
-								formatCount(entry.banRequestsDenied)
-							]
-						}))}
-					/>
-					<p className="text-[15px] text-muted-foreground">
-						Listed by name, and shown only to those who can change settings.
-					</p>
-				</Section>
+			{moderation ? (
+				<Moderation entries={moderation} days={days} keptDays={statistics.keptDays} />
 			) : null}
-			<p className="text-[15px] text-muted-foreground">Days are UTC.</p>
+			<p className="ml-1 text-[15px] text-muted-foreground">Days are UTC.</p>
 		</div>
+	);
+}
+
+/**
+ * What each moderator did in the period, filtered by who, what and how.
+ *
+ * @param props The figures, the period, and how many days of them the server keeps.
+ * @returns The section.
+ */
+function Moderation({
+	entries,
+	days,
+	keptDays
+}: {
+	readonly entries: readonly DashboardModerationStatistics[];
+	readonly days: number;
+	readonly keptDays: number;
+}) {
+	const [moderator, setModerator] = useState("");
+	const [action, setAction] = useState<DashboardModerationAction | "">("");
+	const [source, setSource] = useState<DashboardModerationSource | "">("");
+	const people = new Map(
+		entries.flatMap(({ person }) => (person ? [[person.id, formatPerson(person)]] : []))
+	);
+	// Someone picked in one period may have done nothing in another.
+	const picked = moderator === AUTOMATIC_MODERATION || people.has(moderator) ? moderator : "";
+	const { actions, rows } = tabulateModeration(entries, {
+		moderator: picked || undefined,
+		action: action || undefined,
+		source: source || undefined
+	});
+
+	if (!keptDays)
+		return (
+			<Section title="Moderation">
+				<Empty>
+					This server keeps no daily totals, so what moderators do isn't counted.
+					Turn them on under AI Auto Moderation's Review settings.
+				</Empty>
+			</Section>
+		);
+
+	return (
+		<Section
+			title="Moderation"
+			action={
+				<>
+					<Select
+						label="Moderator"
+						value={picked}
+						options={[
+							{ value: "", label: "Everyone" },
+							{ value: AUTOMATIC_MODERATION, label: "Automatic actions" },
+							...[...people]
+								.map(([value, label]) => ({ value, label }))
+								.sort((first, second) =>
+									first.label.localeCompare(second.label)
+								)
+						]}
+						onChange={setModerator}
+					/>
+					<Select
+						label="Action"
+						value={action}
+						options={[
+							{ value: "", label: "Every action" },
+							...Object.entries(MODERATION_ACTION_LABELS).map(
+								([value, label]) => ({
+									value: value as DashboardModerationAction,
+									label
+								})
+							)
+						]}
+						onChange={value => setAction(value as DashboardModerationAction | "")}
+					/>
+					<Select
+						label="How"
+						value={source}
+						options={[
+							{ value: "", label: "Every way" },
+							...Object.entries(MODERATION_SOURCE_LABELS).map(
+								([value, label]) => ({
+									value: value as DashboardModerationSource,
+									label
+								})
+							)
+						]}
+						onChange={value => setSource(value as DashboardModerationSource | "")}
+					/>
+				</>
+			}
+		>
+			{rows.length ? (
+				<Figures
+					head={[
+						"Moderator",
+						...actions.map(name => MODERATION_ACTION_LABELS[name])
+					]}
+					rows={rows.map(row => ({
+						key: row.key,
+						cells: [
+							row.person ? formatPerson(row.person) : "Automatic actions",
+							...row.counts.map(formatCount)
+						]
+					}))}
+				/>
+			) : (
+				<Empty>
+					{entries.length
+						? "Nothing in this period matches these filters."
+						: "Nothing was counted in this period."}
+				</Empty>
+			)}
+			<p className="ml-1 text-[15px] text-muted-foreground">
+				Shown only to those who can change settings. Deleting an infraction doesn't
+				lower these counts: it's counted as deleted, for whoever deleted it.
+				{keptDays < days ? ` This server keeps ${keptDays} days of totals.` : null}
+			</p>
+		</Section>
 	);
 }
 
@@ -338,12 +437,7 @@ function Outcomes({
 	readonly names: { readonly upheld: string; readonly notUpheld: string };
 	readonly noun: string;
 }) {
-	if (!outcomes.total)
-		return (
-			<p className="text-[15.5px] text-muted-foreground">
-				No {noun} were made in this period.
-			</p>
-		);
+	if (!outcomes.total) return <Empty>No {noun} were made in this period.</Empty>;
 
 	const totals = [
 		`${formatCount(outcomes.total)} ${noun}`,
@@ -384,7 +478,9 @@ function Outcomes({
 				</div>
 			</dl>
 			<div
-				className="mt-2 flex h-20 items-end gap-0.5 rounded-[10px] bg-card px-5 py-3 [&>span]:min-h-0.5 [&>span]:flex-1 [&>span]:rounded-t-[3px] [&>span]:bg-primary/75 [&>span]:transition-colors [&>span:hover]:bg-primary"
+				className="mt-2 flex h-20 items-end gap-0.5 rounded-[10px] bg-card px-5 py-3 data-dense:gap-0 [&>span]:min-h-0.5 [&>span]:flex-1 [&>span]:rounded-t-[3px] [&>span]:bg-primary/75 [&>span]:transition-colors [&>span:hover]:bg-primary"
+				// A year's bars leave no room for gaps.
+				data-dense={outcomes.days.length > 90 || undefined}
 				role="img"
 				aria-label={`${capitalize(noun)} made each day. ${totals.join(", ")}.`}
 			>

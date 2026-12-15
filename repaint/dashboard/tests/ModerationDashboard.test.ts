@@ -4,7 +4,8 @@ import {
 	formatPerson,
 	parseCaseSearch,
 	parseMemberSearch,
-	describePipeline
+	describePipeline,
+	tabulateModeration
 } from "@/lib/ModerationDashboard";
 import { RETURN_PATH_PATTERN } from "@/server/Session";
 
@@ -62,4 +63,30 @@ test("parseMemberSearch drops an ID the router read as a number", () => {
 		member: "123",
 		section: "notes"
 	});
+});
+
+test("tabulateModeration adds up the ways a moderator acted, and filters", () => {
+	const ann = { id: "1", name: "Ann", username: "ann" };
+	const entries = [
+		{ person: ann, source: "Moderator", counts: { warn: 2, ban: 1 } },
+		{ person: ann, source: "Native", counts: { ban: 4 } },
+		{ person: null, source: "Automatic", counts: { mute: 9 } }
+	] as const;
+
+	expect(tabulateModeration(entries, {})).toEqual({
+		actions: ["warn", "mute", "ban"],
+		rows: [
+			{ key: "1", person: ann, counts: [2, 0, 5] },
+			{ key: "automatic", person: null, counts: [0, 9, 0] }
+		]
+	});
+	expect(tabulateModeration(entries, { source: "Native" })).toEqual({
+		actions: ["ban"],
+		rows: [{ key: "1", person: ann, counts: [4] }]
+	});
+	expect(tabulateModeration(entries, { action: "ban" }).rows).toEqual([
+		{ key: "1", person: ann, counts: [5] }
+	]);
+	expect(tabulateModeration(entries, { moderator: "automatic" }).actions).toEqual(["mute"]);
+	expect(tabulateModeration(entries, { moderator: "1", action: "mute" }).rows).toEqual([]);
 });

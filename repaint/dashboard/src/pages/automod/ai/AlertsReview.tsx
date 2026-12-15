@@ -136,7 +136,7 @@ export function AlertsReview() {
 					/>
 					<NumberRow
 						title="Keep daily figures for"
-						description="In days, for the Statistics page, after cases are cleaned up. At 0 none are kept."
+						description="In days, for the Statistics page: what flows found and what moderators did. At 0 none are kept."
 						value={detection.statistics_days}
 						minimum={0}
 						maximum={730}

@@ -172,7 +172,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 			</div>
 			<Fold>
 				{notice ? (
-					<p role="status" className="text-[15px] text-muted-foreground">
+					<p role="status" className="ml-1 text-[15px] text-muted-foreground">
 						{notice}
 					</p>
 				) : null}

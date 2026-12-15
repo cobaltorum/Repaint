@@ -30,6 +30,7 @@ import type {
 	DetectionGapReason,
 	AuditKind,
 	AuditActorType,
+	ModerationSource,
 	DetectionDepartureKind,
 	ErasureStatus
 } from "./Enums.js";
@@ -1074,6 +1075,26 @@ export type MessageReportTable = {
 export type MessageReport = Selectable<MessageReportTable>;
 export type NewMessageReport = Insertable<MessageReportTable>;
 export type MessageReportUpdate = Updateable<MessageReportTable>;
+export type ModerationDayTable = {
+	guild_id: string;
+	/**
+	 * The UTC day, such as "2026-12-15".
+	 */
+	day: string;
+	/**
+	 * Who did it, or empty for automatic actions, which are counted together.
+	 */
+	moderator_id: string;
+	/**
+	 * The audit log's code for the action.
+	 */
+	action: string;
+	source: ModerationSource;
+	count: number;
+};
+export type ModerationDay = Selectable<ModerationDayTable>;
+export type NewModerationDay = Insertable<ModerationDayTable>;
+export type ModerationDayUpdate = Updateable<ModerationDayTable>;
 export type ModeratorNoteTable = {
 	/**
 	 * A snowflake generated when the note is created.
@@ -1427,6 +1448,7 @@ export type DB = {
 	InfractionRemovalJob: InfractionRemovalJobTable;
 	LockdownExpiration: LockdownExpirationTable;
 	MessageReport: MessageReportTable;
+	ModerationDay: ModerationDayTable;
 	ModeratorNote: ModeratorNoteTable;
 	PluginAppState: PluginAppStateTable;
 	PluginKey: PluginKeyTable;

@@ -45,7 +45,7 @@ import {
 	unmute,
 	warn
 } from "@lib/infractions/Punishments.js";
-import { AuditActor, AuditLog } from "@lib/AuditLog.js";
+import { AuditActor, AuditLog, deletedInfractionEvent } from "@lib/AuditLog.js";
 import { isDiscordNotFoundError, getKnownChannelName, captureError } from "@lib/Utils.js";
 import { client, database } from "@root/Runtime.js";
 import { CommandReplier } from "./Replies.js";
@@ -967,9 +967,27 @@ class CommandRun {
 						break;
 					}
 
-					if (source.undo)
-						await undoInfractionPunishment(found, executor, auditReason);
-					await InfractionManager.deleteGuildInfraction(config.id, found.id);
+					const undone = source.undo
+						? await undoInfractionPunishment(found, executor, auditReason)
+						: null;
+					const deleted = await InfractionManager.deleteGuildInfraction(
+						config.id,
+						found.id
+					);
+
+					if (deleted)
+						AuditLog.record(
+							deletedInfractionEvent(
+								deleted,
+								{
+									type: AuditActorType.Moderator,
+									id: executor.id,
+									name: this._input.command.name
+								},
+								undone === "undone",
+								null
+							)
+						);
 					break;
 				}
 			}

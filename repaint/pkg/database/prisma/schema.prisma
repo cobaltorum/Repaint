@@ -1125,6 +1125,32 @@ model AuditEntry {
   @@index([at])
 }
 
+/// How a counted moderation action came about.
+enum ModerationSource {
+  /// A person, through Repaint.
+  Moderator
+  /// Automod, a threshold, a flow, a timer, or another bot.
+  Automatic
+  /// A person, in Discord itself.
+  Native
+}
+
+/// How often one moderator took one action on one UTC day. Counted as it happens and never lowered,
+/// so it outlasts the records it counted. It names no member and holds no reason.
+model ModerationDay {
+  guild_id     String
+  /// The UTC day, such as "2026-12-15".
+  day          String
+  /// Who did it, or empty for automatic actions, which are counted together.
+  moderator_id String
+  /// The audit log's code for the action.
+  action       String
+  source       ModerationSource
+  count        Int
+
+  @@id([guild_id, day, moderator_id, action, source])
+}
+
 /// How someone stopped being barred from or a member of a server, kept for Risk Analysis.
 enum DetectionDepartureKind {
   Banned

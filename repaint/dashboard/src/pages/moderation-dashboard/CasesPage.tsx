@@ -328,7 +328,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 				{isQueue ? null : <HistoryFilters search={search} onChange={update} />}
 			</div>
 			{isQueue && list ? (
-				<p className="text-[15px] text-muted-foreground">
+				<p className="ml-1 text-[15px] text-muted-foreground">
 					Also waiting: {list.queue.reports.open} member{" "}
 					{list.queue.reports.open === 1 ? "report" : "reports"} and{" "}
 					{list.queue.banRequests.open} ban{" "}

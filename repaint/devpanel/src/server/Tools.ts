@@ -94,6 +94,12 @@ export const PERSONAL_DATA = [
 		role: "actor"
 	},
 	{
+		table: "ModerationDay",
+		column: "moderator_id",
+		label: "Daily counts of their moderation",
+		role: "actor"
+	},
+	{
 		table: "CustomCommandRun",
 		column: "executor_id",
 		label: "Custom commands they ran",

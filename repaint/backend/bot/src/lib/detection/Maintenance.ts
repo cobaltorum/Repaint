@@ -15,6 +15,7 @@ import { GuildTransaction, runForGuild } from "@lib/detection/Transaction.js";
 import { dropSkips, expireSkips } from "@lib/detection/Skips.js";
 import { expireNames } from "@lib/detection/Profiles.js";
 import { deleteTotals, utcDayOf } from "@lib/detection/Totals.js";
+import { deleteModerationDays } from "@lib/ModerationTotals.js";
 import { DetectionDependencies, DetectionGuildContext } from "@lib/detection/Types.js";
 
 /**
@@ -217,9 +218,14 @@ export class DetectionMaintenance {
 	public async findDailyGuilds(): Promise<string[]> {
 		const { database } = this._dependencies;
 		const queries = await Promise.all(
-			(["DetectionName", "DetectionFlowDay", "DetectionKindDay"] as const).map(table =>
-				database.selectFrom(table).select("guild_id").distinct().execute()
-			)
+			(
+				[
+					"DetectionName",
+					"DetectionFlowDay",
+					"DetectionKindDay",
+					"ModerationDay"
+				] as const
+			).map(table => database.selectFrom(table).select("guild_id").distinct().execute())
 		);
 
 		return [...new Set(queries.flat().map(row => row.guild_id))];
@@ -254,7 +260,14 @@ export class DetectionMaintenance {
 
 				transaction.usedBytes -= gone.bytes;
 
-				return gone.rows;
+				return (
+					gone.rows +
+					(await deleteModerationDays(
+						transaction.trx,
+						context.guildId,
+						utcDayOf(from)
+					))
+				);
 			}
 		);
 

@@ -1,16 +1,17 @@
 import { z } from "zod";
 
+import type { DashboardAuditAction } from "./Audit.js";
 import type { DashboardPerson } from "./Cases.js";
 
 /**
  * The periods the Statistics page shows, in days.
  */
-export const STATISTICS_PERIODS = [7, 30, 90] as const;
+export const STATISTICS_PERIODS = [7, 30, 90, 365] as const;
 
 /**
  * A period the Statistics page shows, in days.
  */
-export const DashboardStatisticsDays = z.union([z.literal(7), z.literal(30), z.literal(90)]);
+export const DashboardStatisticsDays = z.literal(STATISTICS_PERIODS);
 
 /**
  * A period the Statistics page shows, in days.
@@ -151,23 +152,54 @@ export interface DashboardReportStatistics extends DashboardOutcomeStatistics {
 }
 
 /**
- * What one moderator decided in the period.
+ * The moderation actions counted each day, by the audit log's codes, as the page titles them.
  */
-export interface DashboardModeratorStatistics {
-	/** The moderator. */
-	readonly person: DashboardPerson;
+export const MODERATION_ACTION_LABELS = {
+	warn: "Warnings",
+	mute: "Mutes",
+	kick: "Kicks",
+	ban: "Bans",
+	unmute: "Unmutes",
+	unban: "Unbans",
+	infraction_deleted: "Infractions deleted",
+	report_resolved: "Reports upheld",
+	report_disregarded: "Reports not upheld",
+	ban_request_accepted: "Ban requests accepted",
+	ban_request_denied: "Ban requests denied",
+	ban_request_disregarded: "Ban requests disregarded"
+} as const satisfies Partial<Record<DashboardAuditAction, string>>;
 
-	/** Reports they upheld. */
-	readonly reportsUpheld: number;
+/**
+ * A moderation action counted each day.
+ */
+export type DashboardModerationAction = keyof typeof MODERATION_ACTION_LABELS;
 
-	/** Reports they didn't uphold. */
-	readonly reportsNotUpheld: number;
+/**
+ * How counted actions came about, as the page names it.
+ */
+export const MODERATION_SOURCE_LABELS = {
+	Moderator: "Through Repaint",
+	Native: "In Discord",
+	Automatic: "Automatic"
+} as const;
 
-	/** Ban requests they accepted. */
-	readonly banRequestsAccepted: number;
+/**
+ * How a counted action came about.
+ */
+export type DashboardModerationSource = keyof typeof MODERATION_SOURCE_LABELS;
 
-	/** Ban requests they denied. */
-	readonly banRequestsDenied: number;
+/**
+ * What one moderator did in the period in one way, or everything that was automatic.
+ */
+export interface DashboardModerationStatistics {
+	/** The moderator, or null for automatic actions. */
+	readonly person: DashboardPerson | null;
+
+	/** How it came about. */
+	readonly source: DashboardModerationSource;
+
+	/** How often they took each action. One they didn't take is missing. */
+	readonly counts: Readonly<Partial<Record<DashboardModerationAction, number>>>;
 }
 
 /**
@@ -177,7 +209,7 @@ export interface DashboardStatistics {
 	/** The period, in days. */
 	readonly days: DashboardStatisticsDays;
 
-	/** How many days of flow totals the server keeps. */
+	/** How many days of daily totals the server keeps. */
 	readonly keptDays: number;
 
 	/** Each flow's cases, the most opened first. */
@@ -192,8 +224,8 @@ export interface DashboardStatistics {
 	/** The ban requests. */
 	readonly banRequests: DashboardOutcomeStatistics;
 
-	/** What each moderator decided, by name, or null for a viewer without settings access. */
-	readonly moderators: readonly DashboardModeratorStatistics[] | null;
+	/** What was done, the most active first, or null for a viewer without settings access. */
+	readonly moderation: readonly DashboardModerationStatistics[] | null;
 }
 
 /**

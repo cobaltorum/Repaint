@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { formatChannel, formatPerson, formatTime } from "@/lib/ModerationDashboard";
 import type { MemberSearch } from "@/lib/ModerationDashboard";
 import { findMembers, loadMember } from "@/server/ModerationDashboard";
-import { Section, Segmented, Fold } from "./Controls";
+import { Empty, Section, Segmented, Fold } from "./Controls";
 import { EvidenceContent } from "./EvidencePage";
 import { AgeConfirmationDialog, useAgeConfirmation } from "./AgeConfirmation";
 import { QueueRow } from "./CasesPage";
@@ -142,10 +142,10 @@ export function MembersPage({ guildId, search }: MembersPageProps) {
 				) : null}
 			</Fold>
 			{!search.member ? (
-				<p className="text-[15.5px] text-muted-foreground">
+				<Empty>
 					Find a member by name, ID, or mention. Someone who left is found by their
 					ID.
-				</p>
+				</Empty>
 			) : shown ? (
 				<Section
 					title={formatPerson(shown.person)}
@@ -154,7 +154,7 @@ export function MembersPage({ guildId, search }: MembersPageProps) {
 						<span className="text-[15px] text-subtle">{shown.person.id}</span>
 					}
 				>
-					<p className="text-[15px] text-muted-foreground">
+					<p className="ml-1 text-[15px] text-muted-foreground">
 						{describeMember(shown)}
 					</p>
 					<Segmented
@@ -299,7 +299,7 @@ function Finder({ guildId }: { readonly guildId: string }) {
 						))}
 					</div>
 				) : (
-					<p className="text-[15.5px] text-muted-foreground">Nobody was found.</p>
+					<Empty>Nobody was found.</Empty>
 				)
 			) : null}
 		</Section>
@@ -338,9 +338,7 @@ function SectionContent({
 	if (content.section === "hidden")
 		return (
 			<>
-				<p className="text-[15.5px] text-muted-foreground">
-					{HIDDEN_SECTIONS[content.why]}
-				</p>
+				<Empty>{HIDDEN_SECTIONS[content.why]}</Empty>
 				{content.why === "unconfirmed" ? (
 					<ShowNames guildId={guildId} onConfirmed={onReload} />
 				) : null}

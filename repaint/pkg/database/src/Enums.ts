@@ -199,6 +199,12 @@ export const AuditActorType = {
 	Repaint: "Repaint"
 } as const;
 export type AuditActorType = (typeof AuditActorType)[keyof typeof AuditActorType];
+export const ModerationSource = {
+	Moderator: "Moderator",
+	Automatic: "Automatic",
+	Native: "Native"
+} as const;
+export type ModerationSource = (typeof ModerationSource)[keyof typeof ModerationSource];
 export const DetectionDepartureKind = {
 	Banned: "Banned",
 	Unbanned: "Unbanned",

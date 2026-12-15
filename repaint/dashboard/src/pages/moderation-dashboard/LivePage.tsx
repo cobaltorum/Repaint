@@ -29,7 +29,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { loadLive } from "@/server/ModerationDashboard";
-import { Section, Select, Fold } from "./Controls";
+import { Empty, Section, Select, Fold } from "./Controls";
 import { openRecord } from "./OpenRecord";
 
 /**
@@ -48,12 +48,7 @@ export function LastMinute({
 	 */
 	readonly countingSince: number;
 }) {
-	if (!counts)
-		return (
-			<p className="text-[15.5px] text-muted-foreground">
-				Nothing is counted while AI Auto Moderation is off.
-			</p>
-		);
+	if (!counts) return <Empty>Nothing is counted while AI Auto Moderation is off.</Empty>;
 
 	const isNew = Date.now() - countingSince < 60_000;
 
@@ -72,7 +67,7 @@ export function LastMinute({
 				))}
 			</dl>
 			{isNew ? (
-				<p className="text-[15px] text-muted-foreground">
+				<p className="ml-1 text-[15px] text-muted-foreground">
 					Repaint started counting less than a minute ago, so these cover only part
 					of it.
 				</p>
@@ -417,12 +412,12 @@ export function LivePage({ guildId, search }: LivePageProps) {
 						now={history.now}
 					/>
 				) : (
-					<p className="text-[15.5px] text-muted-foreground">
+					<Empty>
 						The history couldn't be read just now. That doesn't mean nothing
 						happened.
-					</p>
+					</Empty>
 				)}
-				<p className="text-[15px] text-muted-foreground">
+				<p className="ml-1 text-[15px] text-muted-foreground">
 					Your plan keeps {live.kept.secondMinutes} minutes by second and{" "}
 					{live.kept.minuteHours} hours by minute. Seconds are kept only while
 					someone has this page open.
@@ -434,7 +429,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					onPick={channel => update({ channel: channel ?? undefined })}
 					picked={search.channel}
 				/>
-				<p className="text-[15px] text-muted-foreground">
+				<p className="ml-1 text-[15px] text-muted-foreground">
 					Hot channels are busier than usual. Show its signals limits Newest signals,
 					below, to that channel.
 				</p>
@@ -618,12 +613,7 @@ function ChannelBoard({
 	 */
 	readonly onPick: (channelId: string | null) => void;
 }) {
-	if (!live.channels.length)
-		return (
-			<p className="text-[15.5px] text-muted-foreground">
-				No channel has had anything happen lately.
-			</p>
-		);
+	if (!live.channels.length) return <Empty>No channel has had anything happen lately.</Empty>;
 
 	const isSampled = live.channels.some(row => row.sampledPercent !== null);
 

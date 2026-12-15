@@ -17,7 +17,7 @@ export const Route = createFileRoute("/privacy")({
 });
 
 /** When this policy last changed. Change it with every edit that changes what it says. */
-const UPDATED = "December 11, 2026";
+const UPDATED = "December 15, 2026";
 
 const Mail = () => <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
 
@@ -143,6 +143,11 @@ const SECTIONS: readonly LegalSection[] = [
 							"Quick actions, purges, channel locks and lockdowns",
 							"Carrying them out and undoing them on time",
 							"Until they end, then kept in the server's history"
+						],
+						[
+							"Daily counts of moderation actions: which moderator, which kind of action, and how many",
+							"Statistics for the server's administrators, with nothing about the members acted on",
+							"Up to 2 years, as the server chooses"
 						],
 						[
 							"The audit log: settings changes and moderation actions, and who made them",

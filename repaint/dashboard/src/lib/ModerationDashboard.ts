@@ -7,6 +7,7 @@ import {
 	DASHBOARD_AUDIT_KINDS,
 	LIVE_COUNTERS,
 	MEMBER_SECTIONS,
+	MODERATION_ACTION_LABELS,
 	type DashboardCaseQuery,
 	type DashboardCaseSource,
 	type DashboardCaseStatus,
@@ -19,6 +20,9 @@ import {
 	type DashboardAuditFilter,
 	type DashboardAuditKind,
 	type DashboardLiveCounter,
+	type DashboardModerationAction,
+	type DashboardModerationSource,
+	type DashboardModerationStatistics,
 	type DashboardMemberSection,
 	type DashboardPipeline
 } from "@repaint/dashboard-contracts";
@@ -218,6 +222,80 @@ export function formatPerson(person: DashboardPerson): string {
 	if (!person.username || person.username === person.name) return person.name;
 
 	return `${person.name} (@${person.username})`;
+}
+
+/**
+ * The Statistics page's choice of everything automatic, beside the moderators.
+ */
+export const AUTOMATIC_MODERATION = "automatic";
+
+/**
+ * Which moderation figures to show. A filter left out keeps everything.
+ */
+export interface ModerationFilter {
+	/** A moderator's ID, or {@link AUTOMATIC_MODERATION}. */
+	readonly moderator?: string;
+
+	/** The one action. */
+	readonly action?: DashboardModerationAction;
+
+	/** How it came about. */
+	readonly source?: DashboardModerationSource;
+}
+
+/**
+ * Lays out what was done as a table: a row for each moderator, whichever way they acted, and a
+ * column for each action someone took.
+ *
+ * @param entries The period's figures.
+ * @param filter Which of them to show.
+ * @returns The columns, and the rows by name.
+ */
+export function tabulateModeration(
+	entries: readonly DashboardModerationStatistics[],
+	filter: ModerationFilter
+): {
+	readonly actions: readonly DashboardModerationAction[];
+	readonly rows: readonly {
+		readonly key: string;
+		readonly person: DashboardPerson | null;
+		readonly counts: readonly number[];
+	}[];
+} {
+	const shown = entries.filter(
+		entry =>
+			(!filter.source || entry.source === filter.source) &&
+			(!filter.moderator ||
+				(entry.person?.id ?? AUTOMATIC_MODERATION) === filter.moderator)
+	);
+	const actions = (Object.keys(MODERATION_ACTION_LABELS) as DashboardModerationAction[]).filter(
+		action =>
+			filter.action ? action === filter.action : shown.some(entry => entry.counts[action])
+	);
+	const rows = new Map<
+		string,
+		{ key: string; person: DashboardPerson | null; counts: number[] }
+	>();
+
+	for (const { person, counts } of shown) {
+		const key = person?.id ?? AUTOMATIC_MODERATION;
+		const row = rows.get(key) ?? { key, person, counts: actions.map(() => 0) };
+
+		row.counts = actions.map((action, index) => row.counts[index]! + (counts[action] ?? 0));
+		rows.set(key, row);
+	}
+
+	return {
+		actions,
+		// By name, since this is no ranking, with automatic actions last.
+		rows: [...rows.values()]
+			.filter(row => row.counts.some(Boolean))
+			.sort((first, second) => {
+				if (!first.person || !second.person) return first.person ? -1 : 1;
+
+				return formatPerson(first.person).localeCompare(formatPerson(second.person));
+			})
+	};
 }
 
 /**

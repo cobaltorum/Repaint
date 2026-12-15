@@ -7,6 +7,7 @@ import {
 import {
 	DashboardFlowStatistics,
 	DashboardOutcomeStatistics,
+	DashboardModerationStatistics,
 	DashboardStatisticsDay,
 	DashboardPerson,
 	rpcRequestStatistics
@@ -30,7 +31,8 @@ const DAY_MS = 86_400_000;
 export const RANKED_PEOPLE = 10;
 
 /**
- * The most moderators listed.
+ * The most moderators listed, the most active kept. One who acts both through Repaint and in
+ * Discord counts twice.
  */
 const MAX_MODERATORS = 100;
 
@@ -97,24 +99,12 @@ export type ReportFigures = DashboardOutcomeStatistics & {
 };
 
 /**
- * A moderator's decisions before they're named.
+ * What one moderator did in one way, or everything automatic, before they're named.
  */
-export interface ModeratorFigures {
-	/** The moderator. */
-	readonly userId: string;
-
-	/** Reports they upheld. */
-	reportsUpheld: number;
-
-	/** Reports they didn't uphold. */
-	reportsNotUpheld: number;
-
-	/** Ban requests they accepted. */
-	banRequestsAccepted: number;
-
-	/** Ban requests they denied. */
-	banRequestsDenied: number;
-}
+export type ModerationFigures = Omit<DashboardModerationStatistics, "person"> & {
+	/** The moderator, or null for automatic actions. */
+	readonly userId: string | null;
+};
 
 /**
  * Counts of one outcome on one day.
@@ -378,83 +368,36 @@ export async function readBanRequestFigures(
 }
 
 /**
- * Reads what each moderator decided on the reports and ban requests made in a period.
+ * Adds up the daily totals of what was done in a period, by who did it and how.
  *
  * @param database The database.
  * @param guildId The server.
  * @param period The period.
- * @returns The moderators, by ID.
+ * @returns The figures, the most active first.
  */
-export async function readModeratorFigures(
+export async function readModerationFigures(
 	database: Kysely<DB>,
 	guildId: string,
 	period: Period
-): Promise<ModeratorFigures[]> {
-	const [reports, requests] = await Promise.all([
-		database
-			.selectFrom("MessageReport")
-			.select(["resolved_by", "status", sql<string>`count(*)`.as("count")])
-			.where("guild_id", "=", guildId)
-			.where("reported_at", ">=", period.since)
-			.where("status", "in", [
-				MessageReportStatus.Resolved,
-				MessageReportStatus.Disregarded
-			])
-			.where("resolved_by", "is not", null)
-			.groupBy(["resolved_by", "status"])
-			.execute(),
-		database
-			.selectFrom("BanRequest")
-			.select(["resolved_by", "status", sql<string>`count(*)`.as("count")])
-			.where("guild_id", "=", guildId)
-			.where("requested_at", ">=", period.since)
-			.where("status", "in", [BanRequestStatus.Accepted, BanRequestStatus.Denied])
-			.where("resolved_by", "is not", null)
-			.groupBy(["resolved_by", "status"])
-			.execute()
-	]);
-	const moderators = new Map<string, ModeratorFigures>();
-	const moderator = (userId: string): ModeratorFigures => {
-		const known = moderators.get(userId);
+): Promise<ModerationFigures[]> {
+	const rows = await database
+		.selectFrom("ModerationDay")
+		.select(["moderator_id", "source", "action", sql<string>`sum("count")`.as("count")])
+		.where("guild_id", "=", guildId)
+		.where("day", ">=", period.days[0]!)
+		.groupBy(["moderator_id", "source", "action"])
+		.execute();
 
-		if (known) return known;
-
-		const added = {
-			userId,
-			reportsUpheld: 0,
-			reportsNotUpheld: 0,
-			banRequestsAccepted: 0,
-			banRequestsDenied: 0
-		};
-
-		moderators.set(userId, added);
-
-		return added;
-	};
-
-	for (const row of reports) {
-		if (!row.resolved_by) continue;
-
-		const figures = moderator(row.resolved_by);
-
-		if (row.status === MessageReportStatus.Resolved)
-			figures.reportsUpheld += Number(row.count);
-		else figures.reportsNotUpheld += Number(row.count);
-	}
-
-	for (const row of requests) {
-		if (!row.resolved_by) continue;
-
-		const figures = moderator(row.resolved_by);
-
-		if (row.status === BanRequestStatus.Accepted)
-			figures.banRequestsAccepted += Number(row.count);
-		else figures.banRequestsDenied += Number(row.count);
-	}
-
-	return [...moderators.values()]
-		.sort((first, second) => first.userId.localeCompare(second.userId))
-		.slice(0, MAX_MODERATORS);
+	return [...Map.groupBy(rows, row => `${row.moderator_id}:${row.source}`).values()]
+		.map(own => ({
+			userId: own[0]!.moderator_id || null,
+			source: own[0]!.source,
+			counts: Object.fromEntries(own.map(row => [row.action, Number(row.count)])),
+			total: own.reduce((total, row) => total + Number(row.count), 0)
+		}))
+		.sort((first, second) => second.total - first.total)
+		.slice(0, MAX_MODERATORS)
+		.map(({ total: _total, ...figures }) => figures);
 }
 
 /**
@@ -506,8 +449,8 @@ function medianMs(made: string): RawBuilder<number | null> {
 
 /**
  * Reads the Statistics page: each flow's cases from the daily totals, and how the reports and ban
- * requests made in the period stand. What each moderator decided is shown only to those with
- * settings access.
+ * requests made in the period stand. What each moderator did, from the daily totals, is shown only to
+ * those with settings access.
  *
  * @param context The authorized guild and viewer.
  * @param request The period.
@@ -519,12 +462,12 @@ export async function getStatistics(
 ): Promise<ResponseInput<typeof rpcRequestStatistics>> {
 	const { guild, config, access } = context;
 	const period = periodOf(new Date(), days);
-	const [flows, kinds, reports, banRequests, moderators, lookups] = await Promise.all([
+	const [flows, kinds, reports, banRequests, moderation, lookups] = await Promise.all([
 		readFlowFigures(database, guild.id, period),
 		readKindFigures(database, guild.id, period),
 		readReportFigures(database, guild.id, period),
 		readBanRequestFigures(database, guild.id, period),
-		access.allowed ? readModeratorFigures(database, guild.id, period) : null,
+		access.allowed ? readModerationFigures(database, guild.id, period) : null,
 		createLookups(context)
 	]);
 	const named = <Entry extends { readonly userId: string }>(
@@ -537,7 +480,6 @@ export async function getStatistics(
 			}))
 		);
 	const current = new Map(config.data.detection.flows.map(flow => [flow.id, flow.name]));
-	const decided = moderators ? await named(moderators) : null;
 
 	return {
 		days,
@@ -559,12 +501,13 @@ export async function getStatistics(
 			reported: await named(reports.reported)
 		},
 		banRequests,
-		// By name, since this is no ranking.
-		moderators:
-			decided?.sort((first, second) =>
-				(first.person.username ?? first.person.id).localeCompare(
-					second.person.username ?? second.person.id
-				)
-			) ?? null
+		moderation:
+			moderation &&
+			(await Promise.all(
+				moderation.map(async ({ userId, ...figures }) => ({
+					...figures,
+					person: userId ? await lookups.person(userId) : null
+				}))
+			))
 	};
 }
