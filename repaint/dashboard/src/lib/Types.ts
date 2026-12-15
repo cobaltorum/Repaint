@@ -52,6 +52,10 @@ export interface Channel {
 	readonly id: string;
 	readonly name: string;
 	readonly type: number;
+	/** Whether everyone in the server can see it. */
+	readonly isPublic: boolean;
+	/** Whether Repaint can delete other senders' messages in it. */
+	readonly isManageable: boolean;
 }
 
 /**

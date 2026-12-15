@@ -88,7 +88,8 @@ export const LOG_SECTIONS: readonly {
 				],
 				messages: [
 					["logging.evidence_added", "Evidence added"],
-					["logging.evidence_deleted", "Evidence deleted"]
+					["logging.evidence_deleted", "Evidence deleted"],
+					["evidence.stored", "Message in the evidence channel"]
 				]
 			},
 			{

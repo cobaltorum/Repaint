@@ -59,6 +59,16 @@ export interface GuildState {
 	channels: ChannelJSON[];
 
 	/**
+	 * Channels everyone in the guild can see.
+	 */
+	publicChannelIds: string[];
+
+	/**
+	 * Channels where Repaint can delete other senders' messages.
+	 */
+	manageableChannelIds: string[];
+
+	/**
 	 * Guild roles serialized using Client's native JSON contract.
 	 */
 	roles: RoleJSON[];

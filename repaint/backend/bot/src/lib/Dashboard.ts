@@ -1,6 +1,7 @@
 import { DashboardAccess, DashboardConfig } from "@repaint/config";
 import { RpcError, RequestOutput, ResponseInput } from "@repaint/rpc";
-import { Guild } from "@repaint/discord-core";
+import { PermissionFlagsBits } from "@discordjs/core";
+import { Guild, Member, Role } from "@repaint/discord-core";
 import { ResponseRenderResult } from "@repaint/responses";
 import { z } from "zod";
 import { DB } from "@repaint/database";
@@ -327,6 +328,38 @@ export function getGuildAccess(
 }
 
 /**
+ * Finds which channels everyone can see, and where Repaint can delete messages, for settings that
+ * warn about the channel picked.
+ *
+ * @param guildId The guild.
+ * @returns The channels' IDs.
+ */
+function findChannelAccess(
+	guildId: string
+): Pick<ResponseInput<typeof rpcRequestGuildState>, "publicChannelIds" | "manageableChannelIds"> {
+	const everyone = client.state.roles.get(guildId);
+	const repaint = client.state.members.get(`${guildId}:${client.user.id}`);
+	const channels = client.state
+		.getGuildChannels(guildId)
+		.filter(channel => channel.isGuildBased())
+		.filter(channel => !channel.isThread() && !isHiddenChannel(channel));
+	const listWhere = (target: Role | Member | undefined, permissions: bigint) =>
+		target
+			? channels
+					.filter(channel => channel.permissionsFor(target).has(permissions))
+					.map(channel => channel.id)
+			: [];
+
+	return {
+		publicChannelIds: listWhere(everyone, PermissionFlagsBits.ViewChannel),
+		manageableChannelIds: listWhere(
+			repaint,
+			PermissionFlagsBits.ViewChannel | PermissionFlagsBits.ManageMessages
+		)
+	};
+}
+
+/**
  * Reads the guild's identity, channels and roles from the worker's cache.
  *
  * @param context The authorized guild.
@@ -354,6 +387,7 @@ export function getGuildState({
 					}
 				: channel.toJSON()
 		),
+		...findChannelAccess(guild.id),
 		roles: client.state.getGuildRoles(guild.id).map(role => role.toJSON()),
 		updatedAt: new Date().toISOString()
 	};

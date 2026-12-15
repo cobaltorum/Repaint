@@ -71,23 +71,33 @@ export function PickerBox({
 }
 
 /**
- * Where something is posted for review. Saving makes a webhook in the channel picked.
+ * Where something is posted, usually for review. Saving makes a webhook in the channel picked.
  */
 export function ReviewChannelBox({
 	title,
 	description,
+	purpose = "be reviewed",
+	warn,
 	value,
 	onChange
 }: {
 	readonly title: string;
 	readonly description: ReactNode;
+	/** What can't happen without a channel, worded to follow "nothing can". */
+	readonly purpose?: string;
+	/** Finds what's wrong with the channel picked, or null when nothing is. */
+	readonly warn?: (channel: Channel) => string | null;
 	readonly value: { readonly channel_id: string } | null;
 	readonly onChange: (value: { channel_id: string; url: string } | null) => void;
 }) {
 	const { workspace } = useDraft();
 	const channelId = value?.channel_id ?? "";
-	const isDeleted =
-		Boolean(channelId) && !workspace.channels.some(entry => entry.id === channelId);
+	const channel = workspace.channels.find(entry => entry.id === channelId);
+	const warning = !channelId
+		? `Nothing can ${purpose} until you pick a channel.`
+		: channel
+			? (warn?.(channel) ?? null)
+			: `This channel was deleted. Pick another one, or nothing can ${purpose}.`;
 
 	return (
 		<SettingBox
@@ -104,12 +114,8 @@ export function ReviewChannelBox({
 				/>
 			}
 			details={
-				<Reveal isOpen={!channelId || isDeleted}>
-					<p className="pt-2 text-[15px] text-warning">
-						{isDeleted
-							? "This channel was deleted. Pick another one, or nothing can be reviewed."
-							: "Nothing can be reviewed until you pick a channel."}
-					</p>
+				<Reveal isOpen={warning !== null}>
+					<p className="pt-2 text-[15px] text-warning">{warning}</p>
 				</Reveal>
 			}
 		/>

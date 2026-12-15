@@ -96,6 +96,9 @@ export const loadWorkspace = createServerFn({ method: "GET" })
 			callBot(rpcRequestConfig, { guildId: guild.id, actor: session.user.id })
 		]);
 
+		const publicChannels = new Set(state.publicChannelIds);
+		const manageableChannels = new Set(state.manageableChannelIds);
+
 		return {
 			server: {
 				id: guild.id,
@@ -125,7 +128,9 @@ export const loadWorkspace = createServerFn({ method: "GET" })
 			channels: state.channels.map(channel => ({
 				id: channel.id,
 				name: channel.name ?? "",
-				type: channel.type
+				type: channel.type,
+				isPublic: publicChannels.has(channel.id),
+				isManageable: manageableChannels.has(channel.id)
 			})),
 			tier: result.plan.tier,
 			plan: {
