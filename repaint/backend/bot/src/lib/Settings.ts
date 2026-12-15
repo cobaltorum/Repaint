@@ -24,6 +24,7 @@ import { Guild, Member } from "@repaint/discord-core";
 import {
 	DashboardLimit,
 	DashboardPlan,
+	MEDIA_EVIDENCE_WARNING,
 	rpcRequestKeyPreview,
 	rpcRequestRedeemKey,
 	rpcRequestConfig,
@@ -506,6 +507,35 @@ export async function redeemKey(
 }
 
 /**
+ * Makes sure someone accepted the warning before a server saves files as evidence, and records
+ * who and when itself. Only the version comes from the dashboard.
+ *
+ * @param next The settings being saved, whose acceptance is replaced.
+ * @param current The saved settings.
+ * @param actorId Who is saving.
+ * @throws DashboardError when it's on and nobody accepted the warning as it is now.
+ */
+export function recordMediaAcceptance(
+	next: RawGuildConfig,
+	current: DeepReadonly<RawGuildConfig>,
+	actorId: string
+): void {
+	const settings = next.infractions.media_evidence;
+	const { version } = MEDIA_EVIDENCE_WARNING;
+	const sent = settings.acceptance;
+
+	settings.acceptance = current.infractions.media_evidence.acceptance;
+	if (!settings.enabled || settings.acceptance?.version === version) return;
+
+	if (sent?.version !== version)
+		throw new DashboardError(
+			"Accept the warning for saving files as evidence, under Moderation > Punishments, then save again."
+		);
+
+	settings.acceptance = { version, user_id: actorId, accepted_at: Date.now() };
+}
+
+/**
  * Reads the saved configuration, its revision and the guild's plan.
  *
  * @param context The authorized guild and its configuration.
@@ -608,6 +638,7 @@ export async function saveConfig(
 		}
 
 		await assertEditorMaySave({ guild, actorId: actor, current: latest.data, next });
+		recordMediaAcceptance(next, latest.data, actor);
 
 		// Only a newly chosen alert channel is checked here, so a channel that stops being
 		// age-restricted doesn't block unrelated settings. Using it is checked every time.

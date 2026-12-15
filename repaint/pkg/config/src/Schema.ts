@@ -397,6 +397,53 @@ export const InfractionConfigSchema = z
 			.max(100)
 			.default([]),
 
+		/** Re-posting files given as evidence to a channel of the server's own. */
+		media_evidence: z
+			.object({
+				/** Whether files are saved. Turning it on takes accepting the warning. */
+				enabled: z.boolean().default(false),
+
+				/** Where the files are posted. */
+				webhook: z
+					.object({
+						/** The channel where the webhook is located. */
+						channel_id: z.string().regex(/^\d{17,20}$/),
+
+						/** The webhook's URL. */
+						url: z.url()
+					})
+					.nullable()
+					.default(null),
+
+				/**
+				 * Whether the files of the message a moderator replies to are saved too. Flags
+				 * override it for one command.
+				 */
+				save_replied_files: z.boolean().default(true),
+
+				/** Whether deleting evidence, or its infraction, deletes its files. */
+				delete_stored_files: z.boolean().default(true),
+
+				/** Whether files are posted as spoilers. */
+				spoiler: z.boolean().default(true),
+
+				/** Who accepted the warning. The bot records it, whatever the dashboard sends. */
+				acceptance: z
+					.object({
+						/** The version of the warning they were shown. */
+						version: z.number().int().min(1),
+
+						/** Who accepted it. */
+						user_id: z.string(),
+
+						/** When, in milliseconds since 1970. */
+						accepted_at: z.number().int().min(0)
+					})
+					.nullable()
+					.default(null)
+			})
+			.prefault({}),
+
 		/** Default values. */
 		defaults: z
 			.object({

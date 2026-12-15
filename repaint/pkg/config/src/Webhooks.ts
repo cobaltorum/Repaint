@@ -12,6 +12,7 @@ export function getWebhookDestinations(config: {
 	message_reports: WebhookDestination;
 	ban_requests: WebhookDestination;
 	detection: { alerts: WebhookDestination; risk_analysis: { peaks: WebhookDestination } };
+	infractions: { media_evidence: WebhookDestination };
 	logging: Record<string, WebhookDestination>;
 }): WebhookDestination[] {
 	return [
@@ -19,6 +20,7 @@ export function getWebhookDestinations(config: {
 		config.ban_requests,
 		config.detection.alerts,
 		config.detection.risk_analysis.peaks,
+		config.infractions.media_evidence,
 		...Object.values(config.logging)
 	];
 }
