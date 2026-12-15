@@ -33,6 +33,7 @@ async function describeEvidence(
 		id: row.id,
 		kind: row.kind,
 		content: row.content,
+		files: row.attachment_ids.length,
 		by: await lookups.person(row.author_id),
 		at: row.created_at.getTime()
 	};

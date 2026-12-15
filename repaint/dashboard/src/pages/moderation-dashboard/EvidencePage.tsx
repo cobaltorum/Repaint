@@ -250,7 +250,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 }
 
 /**
- * One piece of evidence: the link or text, its infraction, who added it and when, and, for
+ * One piece of evidence: the link, text or files, its infraction, who added it and when, and, for
  * evidence managers, a Delete button that asks once more.
  */
 function EvidenceRow({
@@ -315,12 +315,12 @@ function EvidenceRow({
 }
 
 /**
- * Shows a piece of evidence: a link opens in a new tab and is never previewed, so opening the
+ * Shows a piece of evidence: a link, or the message holding its files, opens in a new tab and is never previewed, so opening the
  * page doesn't contact the linked site. Text keeps its line breaks.
  */
 export function EvidenceContent({ evidence }: { readonly evidence: DashboardEvidence }) {
 	// The bot only stores http and https links; this guards against anything else regardless.
-	if (evidence.kind === "Link" && /^https?:\/\//i.test(evidence.content))
+	if (evidence.kind !== "Text" && /^https?:\/\//i.test(evidence.content))
 		return (
 			<a
 				className={cn(LINK, "text-[16px] break-all")}
@@ -329,7 +329,9 @@ export function EvidenceContent({ evidence }: { readonly evidence: DashboardEvid
 				rel="noopener noreferrer nofollow"
 				referrerPolicy="no-referrer"
 			>
-				{evidence.content}
+				{evidence.kind === "Media"
+					? `${evidence.files} ${evidence.files === 1 ? "file" : "files"} in the evidence channel`
+					: evidence.content}
 			</a>
 		);
 

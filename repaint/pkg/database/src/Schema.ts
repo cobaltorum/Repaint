@@ -906,6 +906,36 @@ export type ErasureRequestTable = {
 export type ErasureRequest = Selectable<ErasureRequestTable>;
 export type NewErasureRequest = Insertable<ErasureRequestTable>;
 export type ErasureRequestUpdate = Updateable<ErasureRequestTable>;
+export type EvidenceMessageTable = {
+	guild_id: string;
+	message_id: string;
+	channel_id: string;
+	/**
+	 * The webhook that sent it, the only one that can edit it.
+	 */
+	webhook_id: string;
+	infraction_id: number;
+	/**
+	 * The files Repaint keeps on it. Ones no evidence lists anymore are deleted.
+	 */
+	attachment_ids: string[];
+	/**
+	 * Whether its unlisted files go whatever the server chose, for a person's erasure request.
+	 */
+	erase: Generated<boolean>;
+	/**
+	 * How many times in a row deleting its files failed.
+	 */
+	attempts: Generated<number>;
+	/**
+	 * When deleting its files may be tried again.
+	 */
+	retry_at: Generated<Date>;
+	created_at: Generated<Date>;
+};
+export type EvidenceMessage = Selectable<EvidenceMessageTable>;
+export type NewEvidenceMessage = Insertable<EvidenceMessageTable>;
+export type EvidenceMessageUpdate = Updateable<EvidenceMessageTable>;
 export type GuildApplicationCommandDeploymentTable = {
 	application_id: string;
 	guild_id: string;
@@ -987,9 +1017,17 @@ export type InfractionEvidenceTable = {
 	author_id: string;
 	kind: EvidenceKind;
 	/**
-	 * An http(s) URL for a link, or the text itself.
+	 * An http(s) URL for a link, the text itself, or a link to the message holding the files.
 	 */
 	content: string;
+	/**
+	 * The evidence channel's message holding its files.
+	 */
+	message_id: string | null;
+	/**
+	 * Which of that message's files are this evidence's.
+	 */
+	attachment_ids: Generated<string[]>;
 	created_at: Generated<Date>;
 };
 export type InfractionEvidence = Selectable<InfractionEvidenceTable>;
@@ -1438,6 +1476,7 @@ export type DB = {
 	DetectionWithheldValue: DetectionWithheldValueTable;
 	DevAuditEntry: DevAuditEntryTable;
 	ErasureRequest: ErasureRequestTable;
+	EvidenceMessage: EvidenceMessageTable;
 	GuildApplicationCommandDeployment: GuildApplicationCommandDeploymentTable;
 	GuildStorageUsage: GuildStorageUsageTable;
 	Highlight: HighlightTable;

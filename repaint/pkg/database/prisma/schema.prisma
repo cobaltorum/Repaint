@@ -436,6 +436,8 @@ model Infraction {
 enum EvidenceKind {
   Link
   Text
+  /// Files posted to the server's evidence channel.
+  Media
 }
 
 /// One piece of evidence attached to an infraction. Deleted with its infraction.
@@ -447,16 +449,45 @@ model InfractionEvidence {
   /// The moderator who added it.
   author_id     String
   kind          EvidenceKind
-  /// An http(s) URL for a link, or the text itself.
+  /// An http(s) URL for a link, the text itself, or a link to the message holding the files.
   content       String
+  /// The evidence channel's message holding its files.
+  message_id     String?
+  /// Which of that message's files are this evidence's.
+  attachment_ids String[]     @default([])
   created_at    DateTime     @default(now()) @db.Timestamptz(3)
 
   infraction Infraction @relation(fields: [guild_id, infraction_id], references: [guild_id, id], onDelete: Cascade)
 
   @@index([guild_id, infraction_id, created_at])
   @@index([guild_id, created_at(sort: Desc)])
+  @@index([guild_id, message_id])
 
   @@id([guild_id, id])
+}
+
+/// A message in a server's evidence channel holding an infraction's files. It isn't deleted with
+/// its infraction, so that its files still can be.
+model EvidenceMessage {
+  guild_id       String
+  message_id     String
+  channel_id     String
+  /// The webhook that sent it, the only one that can edit it.
+  webhook_id     String
+  infraction_id  Int
+  /// The files Repaint keeps on it. Ones no evidence lists anymore are deleted.
+  attachment_ids String[]
+  /// Whether its unlisted files go whatever the server chose, for a person's erasure request.
+  erase          Boolean  @default(false)
+  /// How many times in a row deleting its files failed.
+  attempts       Int      @default(0)
+  /// When deleting its files may be tried again.
+  retry_at       DateTime @default(now()) @db.Timestamptz(3)
+  created_at     DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([guild_id, infraction_id])
+
+  @@id([guild_id, message_id])
 }
 
 model InfractionRemovalJob {

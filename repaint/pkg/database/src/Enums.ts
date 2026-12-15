@@ -65,7 +65,8 @@ export const TierGrantSource = {
 export type TierGrantSource = (typeof TierGrantSource)[keyof typeof TierGrantSource];
 export const EvidenceKind = {
 	Link: "Link",
-	Text: "Text"
+	Text: "Text",
+	Media: "Media"
 } as const;
 export type EvidenceKind = (typeof EvidenceKind)[keyof typeof EvidenceKind];
 export const CustomCommandRunStatus = {
