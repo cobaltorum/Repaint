@@ -26,17 +26,18 @@ export const EvidenceItemVariableDefinitions = {
 	},
 	kind: {
 		type: "string",
-		description: "Link or Text.",
+		description: "Link, Text, or Media for files in the evidence channel.",
 		example: "Link"
 	},
 	is_link: {
 		type: "boolean",
-		description: "Whether it's a link. Links are always http or https URLs.",
+		description:
+			"Whether it's a link, which files are too. Links are always http or https URLs.",
 		example: true
 	},
 	content: {
 		type: "string",
-		description: "The link or the text.",
+		description: "The link, the text, or a link to the message holding the files.",
 		example: "https://discord.com/channels/1/2/3"
 	},
 	author_id: {
@@ -141,7 +142,7 @@ export function createEvidenceListVariables<const Name extends string>(
 		id: item.id,
 		position: start + index,
 		kind: item.kind,
-		is_link: item.kind === "Link",
+		is_link: item.kind !== "Text",
 		content: item.content,
 		author_id: item.author_id,
 		author_mention: `<@${item.author_id}>`,
