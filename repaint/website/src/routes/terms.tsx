@@ -17,7 +17,7 @@ export const Route = createFileRoute("/terms")({
 });
 
 /** When these terms last changed. Change it with every edit that changes what they say. */
-const UPDATED = "December 11, 2026";
+const UPDATED = "December 15, 2026";
 
 const Mail = () => <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
 
@@ -125,6 +125,11 @@ const SECTIONS: readonly LegalSection[] = [
 					<li>
 						Take responsibility for how you set Repaint up and for the moderation
 						decisions made in your server, including automatic ones.
+					</li>
+					<li>
+						If you turn on saving files as evidence, take responsibility for
+						what's kept in your evidence channel and who can see it. Never keep
+						illegal content there: report it to Discord and delete it.
 					</li>
 					<li>
 						Only give staff access to people you trust, and keep transcript links
