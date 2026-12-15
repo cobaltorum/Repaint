@@ -17,6 +17,8 @@ import { GuildConfig } from "@config/GuildConfig.js";
 import { AuditActor } from "@lib/AuditLog.js";
 import { ThresholdBasis } from "@lib/infractions/Automatic.js";
 import { EvidenceItem } from "@lib/infractions/EvidenceInput.js";
+import { MediaEvidence } from "@lib/infractions/MediaEvidence.js";
+import { MediaUpload } from "@lib/infractions/MediaUpload.js";
 
 /**
  * The immune role list that protects members from each punishment.
@@ -518,6 +520,11 @@ export interface BanOptions {
 	readonly evidence?: readonly EvidenceItem[];
 
 	/**
+	 * Files to save as evidence. The punishment never waits for them.
+	 */
+	readonly media?: MediaUpload;
+
+	/**
 	 * Starts a purge of the target's messages once they're punished. The punishment's log waits
 	 * for it, so it shows the evidence the purge adds; the response doesn't.
 	 */
@@ -558,6 +565,11 @@ export interface KickOptions {
 	 * Evidence to store with the infraction, which its log then shows.
 	 */
 	readonly evidence?: readonly EvidenceItem[];
+
+	/**
+	 * Files to save as evidence. The punishment never waits for them.
+	 */
+	readonly media?: MediaUpload;
 
 	/**
 	 * Starts a purge of the target's messages once they're punished. The punishment's log waits
@@ -607,6 +619,11 @@ export interface MuteOptions {
 	readonly evidence?: readonly EvidenceItem[];
 
 	/**
+	 * Files to save as evidence. The punishment never waits for them.
+	 */
+	readonly media?: MediaUpload;
+
+	/**
 	 * Starts a purge of the target's messages once they're punished. The punishment's log waits
 	 * for it, so it shows the evidence the purge adds; the response doesn't.
 	 */
@@ -647,6 +664,11 @@ export interface UnbanOptions {
 	 * Evidence to store with the infraction, which its log then shows.
 	 */
 	readonly evidence?: readonly EvidenceItem[];
+
+	/**
+	 * Files to save as evidence. The punishment never waits for them.
+	 */
+	readonly media?: MediaUpload;
 }
 
 /**
@@ -683,6 +705,11 @@ export interface UnmuteOptions {
 	 * Evidence to store with the infraction, which its log then shows.
 	 */
 	readonly evidence?: readonly EvidenceItem[];
+
+	/**
+	 * Files to save as evidence. The punishment never waits for them.
+	 */
+	readonly media?: MediaUpload;
 }
 
 /**
@@ -724,6 +751,11 @@ export interface WarnOptions {
 	 * Evidence to store with the infraction, which its log then shows.
 	 */
 	readonly evidence?: readonly EvidenceItem[];
+
+	/**
+	 * Files to save as evidence. The punishment never waits for them.
+	 */
+	readonly media?: MediaUpload;
 
 	/**
 	 * Starts a purge of the target's messages once they're punished. The punishment's log waits
@@ -792,12 +824,7 @@ export class InfractionManager {
 	public static async deleteInfraction(
 		infraction: Pick<Infraction, "guild_id" | "id">
 	): Promise<Infraction | undefined> {
-		return database
-			.deleteFrom("Infraction")
-			.where("guild_id", "=", infraction.guild_id)
-			.where("id", "=", infraction.id)
-			.returningAll()
-			.executeTakeFirst();
+		return InfractionManager.deleteGuildInfraction(infraction.guild_id, infraction.id);
 	}
 
 	/**
@@ -875,12 +902,9 @@ export class InfractionManager {
 		guildId: Snowflake,
 		id: number
 	): Promise<Infraction | undefined> {
-		return database
-			.deleteFrom("Infraction")
-			.where("guild_id", "=", guildId)
-			.where("id", "=", id)
-			.returningAll()
-			.executeTakeFirst();
+		const [deleted] = await InfractionManager.deleteGuildInfractions(guildId, [id]);
+
+		return deleted;
 	}
 
 	/**
@@ -931,8 +955,8 @@ export class InfractionManager {
 	}
 
 	/**
-	 * Deletes several of a guild's infractions at once. Scheduled unbans are kept, as with
-	 * {@link InfractionManager.deleteGuildInfraction}.
+	 * Deletes several of a guild's infractions at once, with the files of their evidence.
+	 * Scheduled unbans are kept, as with {@link InfractionManager.deleteGuildInfraction}.
 	 *
 	 * @param guildId The guild that owns the infractions.
 	 * @param ids The infraction IDs to delete.
@@ -944,12 +968,18 @@ export class InfractionManager {
 	): Promise<Infraction[]> {
 		if (!ids.length) return [];
 
-		return database
+		const deleted = await database
 			.deleteFrom("Infraction")
 			.where("guild_id", "=", guildId)
 			.where("id", "in", [...ids])
 			.returningAll()
 			.execute();
+
+		void MediaEvidence.settle(
+			guildId,
+			deleted.map(infraction => infraction.id)
+		);
+		return deleted;
 	}
 }
 

@@ -39,7 +39,10 @@ import {
 	WarnOptions,
 	InfractionManager
 } from "@lib/infractions/Infractions.js";
+import { GuildConfig } from "@config/GuildConfig.js";
 import { EvidenceManager } from "@lib/infractions/Evidence.js";
+import { MediaUpload } from "@lib/infractions/MediaUpload.js";
+import { CommandResponse } from "@handlers/Commands.js";
 import { EvidenceItem } from "@lib/infractions/EvidenceInput.js";
 import { client, database } from "@root/Runtime.js";
 import { hasRoleHierarchy } from "@lib/Permissions.js";
@@ -1262,6 +1265,86 @@ export async function warn(data: WarnOptions): Promise<PunishmentResult> {
 	};
 }
 
+/**
+ * Gives a punishment while its files download, and saves them once it's given.
+ *
+ * @param data The punishment's files, who's giving it, and the server's configuration.
+ * @param punish Gives the punishment.
+ * @returns The punishment's response, followed by another when files couldn't be saved.
+ */
+async function withMedia(
+	data: {
+		readonly media?: MediaUpload;
+		readonly executor: Member;
+		readonly config: GuildConfig;
+	},
+	punish: () => Promise<PunishmentResult>
+): Promise<CommandResponse> {
+	const { media } = data;
+	if (!media) return (await punish()).response;
+
+	let infraction: Infraction | null = null;
+	void media.start();
+
+	try {
+		const result = await punish();
+		infraction = result.infraction;
+
+		return infraction
+			? {
+					...result.response,
+					followUp: saveMedia({ ...data, media, infraction })
+				}
+			: result.response;
+	} finally {
+		if (!infraction) void media.finish(null);
+	}
+}
+
+/**
+ * Saves a punishment's files and shows them in its log.
+ *
+ * @param data The files, the infraction, who gave it, and the server's configuration.
+ * @returns The response naming the files that couldn't be saved, or null when all were. It never
+ * rejects.
+ */
+async function saveMedia(data: {
+	readonly media: MediaUpload;
+	readonly infraction: Infraction;
+	readonly executor: Member;
+	readonly config: GuildConfig;
+}): Promise<ResponseRenderResult | null> {
+	const { media, executor, config } = data;
+	const { guild_id: guildId, id, target_id: targetId } = data.infraction;
+
+	try {
+		const result = await media.finish(data.infraction);
+
+		if (result.stored.length) {
+			// The log has to be sent before it can be edited to show the files.
+			await InfractionActions.waitForBackground(guildId, targetId);
+
+			const infraction = await InfractionManager.getGuildInfraction(guildId, id);
+			if (infraction)
+				await EvidenceManager.add({
+					infraction,
+					executor,
+					items: [],
+					media: result.stored,
+					config
+				});
+		}
+
+		return result.failed.length ? media.renderFailure(id, result.failed) : null;
+	} catch (error) {
+		captureError(error, "Show a punishment's files in its log.", {
+			guildId,
+			infractionId: id
+		});
+		return null;
+	}
+}
+
 export class ModerationManager {
 	/**
 	 * Performs the shared ban workflow for any invocation source.
@@ -1269,8 +1352,8 @@ export class ModerationManager {
 	 * @param data The data required to perform the ban.
 	 * @returns The rendered command response.
 	 */
-	public static async ban(data: BanOptions): Promise<ResponseRenderResult> {
-		return (await ban(data)).response;
+	public static async ban(data: BanOptions): Promise<CommandResponse> {
+		return withMedia(data, () => ban(data));
 	}
 
 	/**
@@ -1279,8 +1362,8 @@ export class ModerationManager {
 	 * @param data The data required to perform the kick.
 	 * @returns The rendered command response.
 	 */
-	public static async kick(data: KickOptions): Promise<ResponseRenderResult> {
-		return (await kick(data)).response;
+	public static async kick(data: KickOptions): Promise<CommandResponse> {
+		return withMedia(data, () => kick(data));
 	}
 
 	/**
@@ -1289,8 +1372,8 @@ export class ModerationManager {
 	 * @param data The data required to perform the mute.
 	 * @returns The rendered command response.
 	 */
-	public static async mute(data: MuteOptions): Promise<ResponseRenderResult> {
-		return (await mute(data)).response;
+	public static async mute(data: MuteOptions): Promise<CommandResponse> {
+		return withMedia(data, () => mute(data));
 	}
 
 	/**
@@ -1299,8 +1382,8 @@ export class ModerationManager {
 	 * @param data The data required to perform the unban.
 	 * @returns The rendered command response.
 	 */
-	public static async unban(data: UnbanOptions): Promise<ResponseRenderResult> {
-		return (await unban(data)).response;
+	public static async unban(data: UnbanOptions): Promise<CommandResponse> {
+		return withMedia(data, () => unban(data));
 	}
 
 	/**
@@ -1309,8 +1392,8 @@ export class ModerationManager {
 	 * @param data The data required to perform the unmute.
 	 * @returns The rendered command response.
 	 */
-	public static async unmute(data: UnmuteOptions): Promise<ResponseRenderResult> {
-		return (await unmute(data)).response;
+	public static async unmute(data: UnmuteOptions): Promise<CommandResponse> {
+		return withMedia(data, () => unmute(data));
 	}
 
 	/**
@@ -1319,7 +1402,7 @@ export class ModerationManager {
 	 * @param data The data required to issue the warning.
 	 * @returns The rendered command response.
 	 */
-	public static async warn(data: WarnOptions): Promise<ResponseRenderResult> {
-		return (await warn(data)).response;
+	public static async warn(data: WarnOptions): Promise<CommandResponse> {
+		return withMedia(data, () => warn(data));
 	}
 }

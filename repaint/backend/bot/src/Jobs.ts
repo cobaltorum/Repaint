@@ -1,5 +1,6 @@
 import { startIntervalJob, IntervalJob, captureError } from "@lib/Utils.js";
 import { processRemovalJobs } from "@lib/infractions/Punishments.js";
+import { MediaEvidence } from "@lib/infractions/MediaEvidence.js";
 import { deleteExpiredRuns, processCustomCommandSessions } from "@lib/custom-commands/Runs.js";
 import { processReviewReminders } from "@lib/Reviews.js";
 import { AuditLog } from "@lib/AuditLog.js";
@@ -43,6 +44,12 @@ const PEAK_INTERVAL_MS = 10_000;
  * How often a page of a member list is read for account fingerprints, in milliseconds.
  */
 const ACCOUNT_INTERVAL_MS = 1_000;
+
+/**
+ * The delay between checks for files in evidence channels whose evidence was deleted, in
+ * milliseconds.
+ */
+const EVIDENCE_FILES_INTERVAL_MS = 600_000;
 
 /**
  * Periodic work owned by this worker's lifecycle.
@@ -111,6 +118,11 @@ export function startJobs(): void {
 			monitorSlug: "infraction_removals",
 			interval: config.infractions.removal_job_interval,
 			onTick: () => processRemovalJobs()
+		}),
+		startIntervalJob({
+			monitorSlug: "evidence_files",
+			interval: EVIDENCE_FILES_INTERVAL_MS,
+			onTick: () => MediaEvidence.sweep()
 		}),
 		startIntervalJob({
 			monitorSlug: "audit_log_cleanup",

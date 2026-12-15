@@ -14,6 +14,8 @@ import { GuildConfig } from "@config/GuildConfig.js";
 import { sendLog } from "@lib/Logging.js";
 import { parseDiscordWebhookURL } from "@lib/Utils.js";
 import { resolveInfractionUsers } from "@lib/infractions/Infractions.js";
+import { MediaEvidence } from "@lib/infractions/MediaEvidence.js";
+import { EvidenceFiles, MediaUpload, selectFiles } from "@lib/infractions/MediaUpload.js";
 import {
 	EVIDENCE_LIMITS,
 	EvidenceItem,
@@ -64,23 +66,28 @@ export const EVIDENCE_OPTION = {
 } as const;
 
 /**
- * Evidence read from a command, or the response refusing it.
+ * Evidence read from a command, with its files when there are any to save, or the response
+ * refusing it.
  */
 export type CommandEvidence =
-	| { readonly items: readonly EvidenceItem[]; readonly refusal?: never }
-	| { readonly refusal: ResponseRenderResult; readonly items?: never };
+	| {
+			readonly items: readonly EvidenceItem[];
+			readonly media?: MediaUpload;
+			readonly refusal?: never;
+	  }
+	| { readonly refusal: ResponseRenderResult; readonly items?: never; readonly media?: never };
 
 export class EvidenceManager {
 	/**
 	 * Reads the evidence given to a command and checks it against the limits.
 	 *
-	 * @param data The words given, where a slash option's text is split on spaces, how many files
-	 * the command's message has, who ran it, and the config.
+	 * @param data The words given, where a slash option's text is split on spaces, the command's
+	 * files, who ran it, and the config.
 	 * @returns The evidence, or the response refusing it.
 	 */
 	public static read(data: {
 		readonly words: readonly string[];
-		readonly attachments: number;
+		readonly files: EvidenceFiles;
 		readonly executor: Member;
 		readonly config: GuildConfig;
 	}): CommandEvidence {
@@ -88,7 +95,11 @@ export class EvidenceManager {
 		const variables = createExecutorMemberVariables(data.executor);
 		const items = parseEvidence(data.words);
 
-		if (items.length && data.attachments)
+		const files = selectFiles(data.files, items.length > 0, config);
+
+		if (files === "conflict")
+			return { refusal: config.render("evidence.files_conflict", variables) };
+		if (files === "disabled")
 			return { refusal: config.render("evidence.attachments_refused", variables) };
 
 		switch (checkEvidence(items)) {
@@ -108,7 +119,9 @@ export class EvidenceManager {
 					})
 				};
 			case null:
-				return { items };
+				return files.length
+					? { items, media: new MediaUpload(files, data.executor, config) }
+					: { items };
 		}
 	}
 
@@ -179,20 +192,27 @@ export class EvidenceManager {
 	/**
 	 * Adds evidence to an infraction, then shows it in the infraction's log or an evidence log.
 	 *
-	 * @param data The infraction, the member adding the evidence, the evidence, and the config.
+	 * @param data The infraction, the member adding the evidence, the evidence, the files already
+	 * stored as evidence, and the config.
 	 * @returns The stored evidence.
 	 */
 	public static async add(data: {
 		readonly infraction: Infraction;
 		readonly executor: Member;
 		readonly items: readonly EvidenceItem[];
+		readonly media?: readonly InfractionEvidence[];
 		readonly config: GuildConfig;
 	}): Promise<InfractionEvidence[]> {
-		const added = await EvidenceManager.store({
-			infraction: data.infraction,
-			authorId: data.executor.id,
-			items: data.items
-		});
+		// The files were stored first, so they come first in the infraction's list too.
+		const added = [
+			...(data.media ?? []),
+			...(await EvidenceManager.store({
+				infraction: data.infraction,
+				authorId: data.executor.id,
+				items: data.items
+			}))
+		];
+		if (!added.length) return added;
 
 		void EvidenceManager._announce(data.infraction, data.executor, data.config, {
 			kind: "added",
@@ -224,6 +244,8 @@ export class EvidenceManager {
 			.execute();
 
 		const byInfraction = Map.groupBy(deleted, item => item.infraction_id);
+
+		void MediaEvidence.settle(data.config.id, [...byInfraction.keys()]);
 
 		for (const [infractionId, items] of byInfraction) {
 			const infraction = await database

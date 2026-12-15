@@ -69,7 +69,9 @@ export function runningCommandUsage(
 
 	return {
 		command_usage: usage || null,
-		command_help: isMessage ? `${prefix}help ${command.name}` : `/help command:${command.name}`
+		command_help: isMessage
+			? `${prefix}help ${command.name}`
+			: `/help command:${command.name}`
 	};
 }
 
@@ -91,7 +93,8 @@ export function formatUsage(data: {
 	const registration = command.applicationCommand;
 	const chatInput =
 		registration &&
-		(registration.type === undefined || registration.type === ApplicationCommandType.ChatInput);
+		(registration.type === undefined ||
+			registration.type === ApplicationCommandType.ChatInput);
 	const options = chatInput ? (registration.options ?? []) : [];
 
 	if (!message) {
@@ -155,7 +158,11 @@ function usageLines(data: {
 		);
 	}
 
-	const argumentsList = data.options.map(option => {
+	// A message has its files attached, not typed.
+	const options = data.message
+		? data.options.filter(option => option.type !== ApplicationCommandOptionType.Attachment)
+		: data.options;
+	const argumentsList = options.map(option => {
 		const flag = data.message
 			? data.command.flags.find(flag => flag.keys.includes(option.name))
 			: undefined;

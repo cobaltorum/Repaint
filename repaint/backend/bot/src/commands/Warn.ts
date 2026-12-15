@@ -1,4 +1,4 @@
-import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
+import { createExecutorMemberVariables } from "@repaint/responses";
 import { ChatInputCommandInteraction, GuildMessage } from "@repaint/discord-core";
 import {
 	ApplicationCommandOptionType,
@@ -11,8 +11,14 @@ import {
 import { ModerationManager } from "@lib/infractions/Punishments.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Args } from "@handlers/Arguments.js";
-import { Command } from "@handlers/Commands.js";
+import { Command, CommandResponse } from "@handlers/Commands.js";
 import { EVIDENCE_FLAG, EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+import {
+	FILES_FLAGS,
+	FILE_OPTION,
+	messageFiles,
+	optionFiles
+} from "@lib/infractions/MediaUpload.js";
 import { PURGE_FLAG, PURGE_OPTION, PunishmentPurge } from "@lib/infractions/PunishmentPurge.js";
 
 export default class Warn extends Command {
@@ -22,7 +28,7 @@ export default class Warn extends Command {
 			category: "Moderation",
 			examples: ["@member Please keep the chat on topic"],
 			defaultAliases: ["w"],
-			flags: [EVIDENCE_FLAG, PURGE_FLAG],
+			flags: [EVIDENCE_FLAG, PURGE_FLAG, ...FILES_FLAGS],
 			description: "Record a warning for a user."
 		});
 	}
@@ -58,6 +64,7 @@ export default class Warn extends Command {
 					max_length: 1024
 				},
 				EVIDENCE_OPTION,
+				FILE_OPTION,
 				PURGE_OPTION
 			]
 		};
@@ -66,14 +73,14 @@ export default class Warn extends Command {
 	public async executeInteraction(
 		interaction: ChatInputCommandInteraction<"guild">,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> {
+	): Promise<CommandResponse> {
 		const target = interaction.options.getMember("target", true);
 		const expiration = interaction.options.getString("expiration");
 		const reason = interaction.options.getString("reason");
 
 		const evidence = EvidenceManager.read({
 			words: EvidenceManager.words(interaction.options.getString("evidence")),
-			attachments: 0,
+			files: optionFiles(interaction.options.getAttachment("file")),
 			executor: interaction.member,
 			config
 		});
@@ -96,6 +103,7 @@ export default class Warn extends Command {
 			executor: interaction.member,
 			expiration,
 			evidence: evidence.items,
+			media: evidence.media,
 			purge: purge.run
 		});
 	}
@@ -104,7 +112,7 @@ export default class Warn extends Command {
 		message: GuildMessage,
 		args: Args,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> {
+	): Promise<CommandResponse> {
 		const replied = PunishmentPurge.replied(message);
 
 		if (args.finished && !replied)
@@ -126,7 +134,9 @@ export default class Warn extends Command {
 
 		const evidence = EvidenceManager.read({
 			words: args.getOptions(...EVIDENCE_FLAG.keys),
-			attachments: message.attachments.length,
+			files: messageFiles(message, args, {
+				isAutomatic: replied?.author.id === target.id
+			}),
 			executor: message.member!,
 			config
 		});
@@ -149,6 +159,7 @@ export default class Warn extends Command {
 			executor: message.member!,
 			expiration,
 			evidence: evidence.items,
+			media: evidence.media,
 			purge: purge.run
 		});
 	}

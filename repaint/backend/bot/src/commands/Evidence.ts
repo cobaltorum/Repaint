@@ -17,15 +17,27 @@ import {
 import { MAX_RECORD_ID, parseRecordId } from "@repaint/database";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Args } from "@handlers/Arguments.js";
-import { Command } from "@handlers/Commands.js";
+import { Command, CommandResponse } from "@handlers/Commands.js";
 import { InfractionManager, resolveInfractionUsers } from "@lib/infractions/Infractions.js";
 import { EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+import {
+	EvidenceFiles,
+	FILES_FLAGS,
+	FILE_OPTION,
+	messageFiles,
+	optionFiles
+} from "@lib/infractions/MediaUpload.js";
 
 /**
  * The words that pick a mode. Without one, the command adds evidence.
  */
 const ADD = new Set(["add"]);
 const DELETE = new Set(["delete", "remove"]);
+
+/**
+ * The slash command's file options, since each takes one file.
+ */
+const FILE_OPTION_NAMES = ["file", "file2", "file3", "file4", "file5"];
 
 /**
  * Attaches evidence to infractions, and deletes it for members allowed to manage evidence.
@@ -40,9 +52,13 @@ export default class Evidence extends Command {
 				"https://discord.com/channels/1/2/3",
 				"123456789012345678 https://discord.com/channels/1/2/3",
 				"add 123456789012345678 https://example.com/a.png Spammed in general",
+				"123456789012345678 --files",
 				"delete 223456789012345678 323456789012345678"
 			],
 			defaultAliases: ["proof"],
+			flags: FILES_FLAGS,
+			// Saving files can take longer than Discord waits for an answer.
+			acknowledgement: "defer",
 			description: "Add evidence to an infraction, or delete evidence."
 		});
 	}
@@ -58,10 +74,10 @@ export default class Evidence extends Command {
 			options: [
 				{
 					name: "add",
-					description: "Add links or text to an infraction.",
+					description: "Add links, text or files to an infraction.",
 					type: ApplicationCommandOptionType.Subcommand,
 					options: [
-						{ ...EVIDENCE_OPTION, required: true },
+						EVIDENCE_OPTION,
 						{
 							name: "infraction",
 							description:
@@ -70,7 +86,8 @@ export default class Evidence extends Command {
 							required: false,
 							min_value: 1,
 							max_value: MAX_RECORD_ID
-						}
+						},
+						...FILE_OPTION_NAMES.map(name => ({ ...FILE_OPTION, name }))
 					]
 				},
 				{
@@ -95,7 +112,7 @@ export default class Evidence extends Command {
 	public executeInteraction(
 		interaction: ChatInputCommandInteraction<"guild">,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> | ResponseRenderResult {
+	): Promise<CommandResponse> | CommandResponse {
 		const executor = interaction.member;
 
 		if (interaction.options.getSubcommand() === "delete")
@@ -107,8 +124,10 @@ export default class Evidence extends Command {
 
 		return Evidence._add({
 			id: interaction.options.getInteger("infraction"),
-			words: EvidenceManager.words(interaction.options.getString("evidence", true)),
-			attachments: 0,
+			words: EvidenceManager.words(interaction.options.getString("evidence")),
+			files: optionFiles(
+				...FILE_OPTION_NAMES.map(name => interaction.options.getAttachment(name))
+			),
 			executor,
 			config
 		});
@@ -118,7 +137,7 @@ export default class Evidence extends Command {
 		message: GuildMessage,
 		args: Args,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> | ResponseRenderResult {
+	): Promise<CommandResponse> | CommandResponse {
 		const executor = message.member!;
 		const mode = args.getParsed(value => {
 			const word = value.toLowerCase();
@@ -134,7 +153,7 @@ export default class Evidence extends Command {
 		return Evidence._add({
 			id,
 			words: id === null ? words : words.slice(1),
-			attachments: message.attachments.length,
+			files: messageFiles(message, args, { isAutomatic: true, isDeliberate: true }),
 			executor,
 			config
 		});
@@ -157,24 +176,24 @@ export default class Evidence extends Command {
 	/**
 	 * Adds evidence to one of the server's infractions.
 	 *
-	 * @param data The infraction ID, the evidence's words, how many files the command's message
-	 * has, who's adding it, and the config.
+	 * @param data The infraction ID, the evidence's words, the command's files, who's adding it,
+	 * and the config.
 	 * @returns The response.
 	 */
 	private static async _add(data: {
 		readonly id: number | null;
 		readonly words: readonly string[];
-		readonly attachments: number;
+		readonly files: EvidenceFiles;
 		readonly executor: Member;
 		readonly config: GuildConfig;
-	}): Promise<ResponseRenderResult> {
+	}): Promise<CommandResponse> {
 		const { id, executor, config } = data;
 		const variables = createExecutorMemberVariables(executor);
 
 		const read = EvidenceManager.read(data);
 		if (read.refusal) return read.refusal;
 
-		if (!read.items.length)
+		if (!read.items.length && !read.media)
 			return config.render("evidence.items_required", { ...variables, infraction_id: id });
 
 		const infraction =
@@ -190,18 +209,25 @@ export default class Evidence extends Command {
 				? config.render("evidence.not_found", { ...variables, infraction_id: id })
 				: config.render("evidence.id_required", variables);
 
+		const media = await read.media?.finish(infraction);
 		const added = await EvidenceManager.add({
 			infraction,
 			executor,
 			items: read.items,
+			media: media?.stored,
 			config
 		});
+		const failure = media?.failed.length
+			? read.media!.renderFailure(infraction.id, media.failed)
+			: null;
+		if (failure && !added.length) return failure;
+
 		const [users, evidence] = await Promise.all([
 			resolveInfractionUsers(infraction),
 			EvidenceManager.list(infraction)
 		]);
 
-		return config.render("evidence.added", {
+		const response = config.render("evidence.added", {
 			...variables,
 			...createTargetMemberVariables(users.target),
 			...createInfractionVariables(infraction),
@@ -212,6 +238,8 @@ export default class Evidence extends Command {
 				evidence.length - added.length + 1
 			)
 		});
+
+		return failure ? { ...response, followUp: Promise.resolve(failure) } : response;
 	}
 
 	/**
