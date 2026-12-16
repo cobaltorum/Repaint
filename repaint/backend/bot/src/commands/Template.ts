@@ -8,6 +8,7 @@ import {
 	Snowflake
 } from "@discordjs/core";
 import {
+	BuiltInCommandDefinitions,
 	DefaultGuildConfig,
 	RawGuildConfig,
 	RiskCheck,
@@ -591,6 +592,11 @@ async function buildSettings(
 	config.lockdown.lockdown_channels = [channel("lockdownOne"), channel("lockdownTwo")];
 	config.lockdown.locked_roles = [roles.get("lockdown")!];
 
+	for (const command of BuiltInCommandDefinitions)
+		if (command.isOffByDefault) config.commands.overrides[command.name] = { enabled: true };
+
+	config.message_reports.enabled = true;
+	config.ban_requests.enabled = true;
 	config.quick_actions.mutes.enabled = true;
 	config.quick_actions.purges.enabled = true;
 	config.highlights.enabled = true;
