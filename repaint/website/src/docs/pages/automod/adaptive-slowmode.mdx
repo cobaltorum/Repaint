@@ -1,0 +1,50 @@
+Adaptive slowmode turns on slowmode when a channel gets busy, and turns it off when the channel calms down.
+
+## Set it up
+
+1. Open <Where path="Auto Moderation › Adaptive Slowmode" />.
+2. Add a group and choose its channels.
+3. Choose **Automatic** or **Thresholds**. Both are explained below.
+4. Save your changes.
+
+Repaint needs **Manage Channels** in every channel you choose.
+
+## Automatic
+
+Repaint learns how busy each channel normally is, and turns on slowmode when it's much busier. This is the easiest option, and works well for most servers.
+
+| Sensitivity | Slowmode starts when the channel is |
+| ----------- | ----------------------------------- |
+| Low         | 4 times busier than normal          |
+| Normal      | 3 times busier than normal          |
+| High        | 2 times busier than normal          |
+
+You also choose the longest slowmode Repaint can set. The default is 30 seconds.
+
+Repaint needs about 10 minutes to learn how busy a channel is. It never starts slowmode below 15 messages in 10 seconds, so a short chat in a quiet channel doesn't trigger it.
+
+## Thresholds
+
+With thresholds, you decide exactly when slowmode starts. For example:
+
+| Messages | From at least | Within     | Slowmode   |
+| -------- | ------------- | ---------- | ---------- |
+| 15       | 3 people      | 10 seconds | 5 seconds  |
+| 30       | 5 people      | 10 seconds | 15 seconds |
+| 60       | 10 people     | 10 seconds | 1 minute   |
+
+A group can have up to 10 thresholds. If several match, Repaint uses the longest slowmode.
+
+The number of people makes sure that one person can't cause slowmode by sending many messages. To stop one person, use a [message spam rule](/docs/guides/block-scams-and-spam#stop-floods-and-repeated-messages).
+
+## When slowmode ends
+
+After the channel has been calm for the **calm period** (2 minutes by default), Repaint lowers slowmode by one step. It continues until the channel is back to its original slowmode. If the channel gets busy again, slowmode goes back up.
+
+## Limits
+
+- A channel can only be in one group.
+- You can have up to 25 groups, with up to 100 channels in total.
+- Messages from members with **Manage Messages** or **Manage Channels** don't count, because Discord's slowmode doesn't apply to them.
+
+To change slowmode yourself, use [`/slowmode`](/docs/commands/slowmode).
