@@ -1,0 +1,83 @@
+This page covers two things that can happen automatically after a punishment:
+
+- **Escalation** gives a stronger punishment when a member collects several infractions.
+- **Extra steps** give a role, remove a role, or send a message after a punishment.
+
+Both are under <Where path="Moderation › Punishments" />. For a set of escalation rules to copy, see [Punish repeat offenders automatically](/docs/guides/repeat-offenders).
+
+## Escalation rules
+
+Each rule says how many infractions a member needs, and what Repaint does then. For example: when a member collects **3 warnings** from **moderators** within **30 days**, **mute** them for **1 day**.
+
+<Options>
+	<Option name="Who gave them">
+		Whether the rule counts infractions from moderators or from Repaint. A rule can't count
+		both.
+	</Option>
+	<Option name="Counted over">
+		How far back the rule counts, such as 30 days. Without a time, it counts all infractions.
+	</Option>
+	<Option name="Punishment lasts">
+		How long the warning, mute, or ban lasts. A mute must have a length.
+	</Option>
+	<Option name="Punish again for each one after" initial="Off">
+		When this is on, each further infraction gives the punishment again. When it's off, the
+		punishment isn't repeated until the rule's time has passed.
+	</Option>
+</Options>
+
+### What counts
+
+| Infraction                                                         | Does it count?                      |
+| ------------------------------------------------------------------ | ----------------------------------- |
+| From a command or a [quick action](/docs/moderation/quick-actions) | Yes, as given by a moderator        |
+| From Auto Moderation                                               | Yes, as given by Repaint            |
+| From another escalation rule                                       | Yes, as given by Repaint            |
+| From Discord's own menu                                            | No                                  |
+| Expired                                                            | Yes, if it's within the rule's time |
+| Deleted                                                            | No                                  |
+
+### When a member reaches several rules
+
+Only one rule runs: the one with the highest count. If two rules have the same count, the one with the shorter time runs. You can't save two rules that count the same infractions over the same time.
+
+### When the member has left
+
+A rule that bans still works after a member leaves. Rules that warn, mute, or kick don't.
+
+### When an infraction was a mistake
+
+If you mark an AI case as a **false positive**, Repaint removes the infractions that the case gave. If an escalation rule no longer has enough infractions, Repaint also lifts the mute or ban from that rule.
+
+## Extra steps
+
+Extra steps run after a moderator warns, mutes, kicks, bans, unmutes, or unbans someone. Each punishment can have up to 10 steps.
+
+| Step                | Available after    |
+| ------------------- | ------------------ |
+| Give roles          | Warn, mute, unmute |
+| Take roles          | Warn, mute, unmute |
+| Replace their roles | Warn, mute, unmute |
+| Create a message    | All of them        |
+
+Extra steps don't run after Auto Moderation. Its rules have [their own actions](/docs/automod/rules#actions).
+
+When a mute or temporary ban ends, the steps for unmute or unban also run.
+
+### Example: a Muted role
+
+1. Under **Mute**, add **Give roles** and choose your Muted role.
+2. Under **Unmute**, add **Take roles** and choose the same role.
+
+Members get the role while they're muted, and lose it when the mute ends.
+
+### Example: tell your staff about bans
+
+1. Under **Ban**, add **Create a message** and choose your staff channel.
+2. Write the message. You can use [variables](/docs/messages/variables), such as `${target_mention}` and `${infraction_id}`.
+
+### Example: remove all roles after a warning
+
+Under **Warn**, add **Replace their roles** and don't choose any roles. The member loses every role that Repaint can remove.
+
+If you need conditions, such as "only if the member has this role", build a [custom command](/docs/custom-commands/first-command) instead.

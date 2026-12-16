@@ -1,0 +1,101 @@
+An infraction is the record of a punishment. It stores who was punished, who punished them, the reason, and when the punishment ends. Infractions are numbered from 1 in each server, and you use that number as the ID in commands.
+
+## Look up infractions
+
+List a member's infractions:
+
+```
+/list-infractions user:@toast
+```
+
+Members can run `/list-infractions` without a user to see their own. To see someone else's, you need access to `/inspect-infraction`.
+
+You can filter the list, and use several filters together:
+
+| Option      | What it shows                                                                             |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `action`    | One type of punishment, such as mutes                                                     |
+| `source`    | Infractions from a command, from Repaint, from a quick action, or from Discord's own menu |
+| `moderator` | Infractions given by one moderator                                                        |
+
+To see the details and evidence of one infraction:
+
+```
+/inspect-infraction id:128
+```
+
+You can also open the member's page on the [moderation dashboard](/docs/moderation/dashboard), which shows their infractions, notes, and cases together.
+
+## Change an infraction
+
+### Change the reason
+
+```
+!update-infraction-reason 128 Posted the same invite in four channels
+```
+
+### Change when it ends
+
+```
+!update-infraction-expiration 128 3d
+```
+
+This also changes the mute or ban in Discord. The time counts from now, so this punishment ends 3 days from today.
+
+If you leave out the ID in either command, Repaint changes your own latest infraction. The member gets a DM about the change, unless you've turned that off.
+
+## Delete infractions
+
+<Warning>
+	You can't restore a deleted infraction. To end a punishment but keep the record, use `/unmute`
+	or `/unban` instead.
+</Warning>
+
+You need **Manage Server** to delete infractions, unless you change who can use these commands.
+
+### Delete one infraction
+
+```
+/delete-infraction id:128
+```
+
+This only deletes the record. If the member is muted or banned, they stay muted or banned. To lift the punishment too, add `undo-punishment:True`, or `--undo-punishment` in a message command.
+
+Deleted infractions don't count toward [escalation](/docs/moderation/escalation).
+
+### Delete several infractions
+
+```
+/clear-infractions target:@toast
+/clear-infractions target:@toast count:5 order:Oldest
+```
+
+Without a count, this deletes all of the member's infractions. Repaint asks you to confirm within a minute.
+
+If you add `undo-punishment`, Repaint also lifts the latest mute or ban that's still active.
+
+## Notes
+
+Use notes to share information with other moderators that isn't a punishment, such as "Warned verbally in voice chat".
+
+```
+/note add user:@toast content:Warned verbally in voice chat
+/note list user:@toast
+/note edit id:12 content:…
+/note remove id:12
+```
+
+Members can't see notes, and aren't told about them. Notes don't count toward escalation. A note can be up to 1,000 characters long.
+
+## Where infractions come from
+
+Each infraction has a source:
+
+| Source        | Meaning                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Manual**    | A moderator used a command, or a punish button on a report, request, or case.                                                  |
+| **Automatic** | Repaint gave it, through Auto Moderation, join protection, or escalation. This includes unmutes and unbans when time runs out. |
+| **Quick**     | A moderator used a [quick action](/docs/moderation/quick-actions).                                                             |
+| **Native**    | A moderator used Discord's own menu.                                                                                           |
+
+To see new infractions as they happen, send **Infractions** to a [log channel](/docs/server/logging).

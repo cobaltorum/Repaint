@@ -1,0 +1,64 @@
+The moderation dashboard is where your moderators review reports, ban requests, and AI cases, and look up members. It's separate from Repaint's settings, so you can give moderators access without letting them change how Repaint works.
+
+## Give moderators access
+
+1. Open <Where path="General settings" />.
+2. Add your moderator roles to **Moderation dashboard access**.
+3. Save your changes.
+
+Moderators can then open your server on [dashboard.paint.mx](https://dashboard.paint.mx).
+
+## Pages
+
+<Options>
+	<Option name="Overview">What's waiting for review, and recent activity.</Option>
+	<Option name="Queue">All open AI cases, message reports, and ban requests.</Option>
+	<Option name="Live">New signals from AI Auto Moderation, and how busy each channel is.</Option>
+	<Option name="Members">The history of any member, including people who have left.</Option>
+	<Option name="Evidence">All evidence in your server, newest first.</Option>
+	<Option name="Audit log">Everything done through Repaint, and who did it.</Option>
+	<Option name="Statistics">
+		Numbers about cases, false positives, and your moderators' work.
+	</Option>
+</Options>
+
+## Review a case
+
+Open a case from the **Queue** to see what was flagged and why. Then choose an answer:
+
+| Button              | What it does                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| **Confirm**         | Says the case is right, and runs any actions that were waiting for your answer.                    |
+| **False positive**  | Says the case is wrong. Repaint lifts punishments from this case, and its signals no longer count. |
+| **Delete messages** | Deletes the flagged messages. The case stays open.                                                 |
+| **Punish**          | Punishes the member. The case stays open.                                                          |
+| **Move**            | Sends the case to another flow.                                                                    |
+
+To answer a case, report, or request, you need a [reviewer role](/docs/start/permissions#reviewers) for it.
+
+Flagged content can be sexual or violent. Repaint hides it until you confirm that you're old enough to see it.
+
+### Open a case yourself
+
+Use **Flag a member** to open a case about someone. Choose a flow, and the case waits there for another moderator to review. Nothing happens to the member until then.
+
+## Look up a member
+
+Search **Members** by name or ID. For people who have left your server, you need their ID.
+
+The member's page shows their infractions, notes, cases, signals, and linked accounts. If you use [Member profiles](/docs/ai/member-profiles), it also shows their earlier names.
+
+You only see the parts you have access to. For example, you see infractions if you can use `/inspect-infraction`, and notes if you can use `/note`.
+
+## Use the audit log
+
+The audit log lists every punishment, review, changed setting, and deleted record. You can filter it by person or by type, and export it as a CSV file. Nobody can edit it or delete entries.
+
+<Limits only="audit_log_retention_days" />
+
+## Read the statistics
+
+- **False positives per flow** show how often a flow is wrong. If the number is high, raise the flow's score or change its signals.
+- **Work per moderator** shows who reviews the most.
+
+Repaint keeps daily numbers for a year by default. To change this, open <Where path="AI Auto Moderation › Alerts and review" /> and use **Keep daily figures for**.
