@@ -329,7 +329,7 @@ export const EvidenceResponseDefinitions = defineResponses({
 								$each: "evidence_added",
 								$as: "evidence",
 								$template:
-									"${evidence.position}. ${evidence.content|truncate:300}",
+									"`ID: ${evidence.id}` ${evidence.content|truncate:300}",
 								$separator: "\n"
 							}
 						}
@@ -373,7 +373,7 @@ export const EvidenceResponseDefinitions = defineResponses({
 								$each: "evidence_deleted",
 								$as: "evidence",
 								$template:
-									"${evidence.position}. ${evidence.content|truncate:300}",
+									"`ID: ${evidence.id}` ${evidence.content|truncate:300}",
 								$separator: "\n"
 							}
 						}
