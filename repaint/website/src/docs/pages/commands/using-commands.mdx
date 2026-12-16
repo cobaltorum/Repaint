@@ -1,0 +1,126 @@
+Most of Repaint's commands work in two ways:
+
+- **Slash commands** start with `/`. Discord shows you each option to fill in.
+- **Message commands** start with your server's prefix, which is `!` by default. They're faster to type.
+
+Both do the same thing and need the same permissions:
+
+```
+/warn target:@toast reason:Spoilers in general
+!warn @toast Spoilers in general
+```
+
+You can change the prefix, or add more, under <Where path="Commands" />. You can also mention the bot instead of using a prefix, such as `@Repaint warn @toast Spoilers`.
+
+For the arguments of every command, see [All commands](/docs/commands). In your server, run `/help` for a list, or `/help command:ban` for one command.
+
+## Read a command's usage
+
+Usage lines show what a command accepts:
+
+```
+!ban <target> [expiration] <reason> [--evidence <evidence>]
+```
+
+| Part             | Meaning                                                             |
+| ---------------- | ------------------------------------------------------------------- |
+| `<target>`       | Required.                                                           |
+| `[expiration]`   | Optional.                                                           |
+| `[--evidence …]` | An optional flag. You can put it anywhere after the first argument. |
+
+Some arguments depend on your settings. For example, the reason is optional if your server doesn't require one.
+
+If you leave out something required, Repaint shows you the usage:
+
+<Chat channel="mod-chat">
+	<Says who="toast">!ban @sly.fox</Says>
+	<MissingArgument usage="!ban <target> [expiration] <reason>" help="!help ban">
+		You must provide a reason for the ban.
+	</MissingArgument>
+</Chat>
+
+## Choose a member
+
+Use a mention or a user ID. To copy a user ID, turn on **Developer Mode** in Discord's advanced settings, then right-click the person and choose **Copy User ID**.
+
+With a message command, you can also reply to a message and leave the member out. Repaint uses the author of the message you replied to:
+
+```
+!warn Spoilers in general
+```
+
+## Durations
+
+Write a number and a unit, such as `30s`, `10m`, `2h`, `7d`, `2w`, or `1y`.
+
+- Use one unit only. For an hour and a half, write `90m`.
+- A number without a unit means seconds.
+- For no end date, write `permanent`. You can also write `perm`, `p`, `forever`, `never`, `infinity`, or `inf`.
+
+## Flags
+
+Flags add options to a message command. For example, this bans a member and deletes their last 20 messages in the channel:
+
+```
+!ban @sly.fox Scam links -m 20
+```
+
+| Flag         | Short | What it does                                                                                       |
+| ------------ | ----- | -------------------------------------------------------------------------------------------------- |
+| `--evidence` | `-e`  | Adds evidence. Everything after it, up to the next flag, is treated as evidence, so put it last.   |
+| `--messages` | `-m`  | Deletes this many of the member's recent messages in the channel, up to 100. `--purge` also works. |
+| `--files`    | `-f`  | Saves the files from the message you replied to as evidence.                                       |
+| `--no-files` | `-nf` | Doesn't save any files for this command.                                                           |
+| `--user`     | `-u`  | Chooses whose messages to use in `!purge` and `!search-messages`.                                  |
+| `--channel`  | `-c`  | Chooses the channel in `!purge` and `!search-messages`.                                            |
+
+## Change who can use a command
+
+Use Discord's **Server Settings › Integrations › Repaint**. What you set there applies to message commands too. See [Permissions](/docs/start/permissions#choose-who-can-use-a-command).
+
+## Change a command's settings
+
+Open <Where path="Commands › Built-in" /> and choose a command.
+
+<Options>
+	<Option name="Enabled" initial="Depends on the command">
+		Turns the command on or off. A command that's off doesn't appear in Discord or in `/help`.
+	</Option>
+	<Option name="Aliases" initial="Depends on the command">
+		Other names for the message command, up to 25. For example, the alias `b` lets you type
+		`!b` instead of `!ban`.
+	</Option>
+	<Option name="Reply ephemerally" initial="Off">
+		Only the person who ran the slash command sees Repaint's reply.
+	</Option>
+	<Option name="Delete input message" initial="Don't delete">
+		Deletes the moderator's `!command` message after the time you choose.
+	</Option>
+	<Option name="Delete output message" initial="Don't delete">
+		Deletes Repaint's reply after the time you choose. Error messages have [their own
+		setting](/docs/messages/responses#error-messages).
+	</Option>
+</Options>
+
+To make every reply ephemeral, use **Reply ephemerally** at the top of the Commands page. If a command has its own setting, that one is used instead.
+
+## Commands that are off by default
+
+These commands belong to features you have to turn on first:
+
+| Commands                                                                 | Turn on under                                 |
+| ------------------------------------------------------------------------ | --------------------------------------------- |
+| `/warn`, `/mute`, `/kick`, `/ban`, and the commands for past infractions | <Where path="Moderation › Punishments" />     |
+| `/request`, `/clear-ban-requests`                                        | <Where path="Moderation › Ban requests" />    |
+| **Report Message**, `/reports`, `/clear-reports`                         | <Where path="Moderation › Message reports" /> |
+| `/quick`                                                                 | <Where path="Moderation › Quick actions" />   |
+
+Slash commands appear a few seconds after you save. If they don't, restart Discord with Ctrl R.
+
+## Other commands
+
+- `/userinfo` shows when someone joined, when their account was created, and their roles. It also works for people who aren't in your server.
+- `/avatar` shows someone's profile picture at full size.
+- `/nickname set` changes a member's nickname, and `/nickname clear` removes it.
+- `/nickname censor` gives a member a neutral nickname, such as _User A1B2C3D4_.
+- `/ping` shows how quickly Repaint is responding.

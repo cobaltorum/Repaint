@@ -1,0 +1,72 @@
+This guide explains how to review an appeal, and how to shorten, lift, or delete a punishment.
+
+## 1. Find out what happened
+
+Look up the member's infractions, then open the one they're appealing:
+
+```
+/list-infractions user:123456789012345678
+/inspect-infraction id:128
+```
+
+`/inspect-infraction` shows who gave the punishment, the reason, when it ends, and its evidence. You can use an ID for people who are no longer in your server.
+
+To see what the member wrote, including deleted messages, run `/search-messages`. It finds messages from the last 7 days on the Free plan, or 14 days on the Go plan.
+
+The [moderation dashboard](/docs/moderation/dashboard) shows the same information on the member's page.
+
+## 2. Choose what to do
+
+### Keep the punishment
+
+Tell the member why. You can also add a note, so other moderators know the appeal was reviewed:
+
+```
+/note add user:@sly.fox content:Appealed the ban on Dec 12. Upheld, see ticket 41.
+```
+
+### Change when it ends
+
+```
+/update-infraction-expiration id:128 expiration:7d
+```
+
+The new time counts from now. In this example, the ban ends 7 days from today, not 7 days after it was given.
+
+### Lift it and keep the record
+
+Use this when the punishment was right, but you want to give the member another chance:
+
+```
+/unban target:123456789012345678 reason:Appeal accepted
+```
+
+The ban stays in the member's history, and the unban is added after it. For a mute, use `/unmute`.
+
+### Delete it
+
+Use this when the punishment was a mistake, such as the wrong person:
+
+```
+/delete-infraction id:128 undo-punishment:True reason:Wrong person
+```
+
+This deletes the infraction and lifts the ban or mute. The infraction no longer counts toward [escalation](/docs/guides/repeat-offenders).
+
+<Warning>You can't restore a deleted infraction.</Warning>
+
+## Clear several infractions
+
+`/clear-infractions` deletes all of a member's infractions, or some of them:
+
+```
+/clear-infractions target:@toast count:3 order:Oldest reason:Good behavior for a year
+```
+
+Repaint asks you to confirm first. Active mutes and bans stay in place, unless you add `undo-punishment`.
+
+## If Repaint gave the punishment
+
+**AI Auto Moderation:** open the case on the moderation dashboard and press **False positive**. This lifts the mute or ban, and removes the infraction.
+
+**An Auto Moderation rule:** the infraction's reason names the rule. Lift the punishment, then check whether the rule needs to change so it doesn't happen to someone else.
