@@ -1,4 +1,4 @@
-import type { RawGuildConfig } from "@repaint/config";
+import type { BuiltInCommandDefinition, RawGuildConfig } from "@repaint/config";
 import type { DashboardPlan } from "@repaint/dashboard-contracts";
 
 /**
@@ -61,10 +61,7 @@ export interface Channel {
 /**
  * A built-in command, as the commands page lists it.
  */
-export interface BuiltInCommand {
-	readonly name: string;
-	readonly aliases: readonly string[];
-}
+export type BuiltInCommand = Readonly<BuiltInCommandDefinition>;
 
 /**
  * One server's settings, open for editing.
