@@ -1,4 +1,4 @@
-import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
+import { createExecutorMemberVariables } from "@repaint/responses";
 import { ChatInputCommandInteraction, GuildMessage } from "@repaint/discord-core";
 import {
 	ApplicationCommandOptionType,
@@ -11,8 +11,14 @@ import {
 import { ModerationManager } from "@lib/infractions/Punishments.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Args } from "@handlers/Arguments.js";
-import { Command } from "@handlers/Commands.js";
+import { Command, CommandResponse } from "@handlers/Commands.js";
 import { EVIDENCE_FLAG, EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+import {
+	FILES_FLAGS,
+	FILE_OPTION,
+	messageFiles,
+	optionFiles
+} from "@lib/infractions/MediaUpload.js";
 
 export default class Unmute extends Command {
 	public constructor() {
@@ -21,7 +27,7 @@ export default class Unmute extends Command {
 			category: "Moderation",
 			examples: ["@member Appeal accepted"],
 			defaultAliases: ["untimeout", "um", "ut"],
-			flags: [EVIDENCE_FLAG],
+			flags: [EVIDENCE_FLAG, ...FILES_FLAGS],
 			description: "Remove a member's active mute."
 		});
 	}
@@ -49,7 +55,8 @@ export default class Unmute extends Command {
 					min_length: 1,
 					max_length: 1_024
 				},
-				EVIDENCE_OPTION
+				EVIDENCE_OPTION,
+				FILE_OPTION
 			]
 		};
 	}
@@ -57,13 +64,13 @@ export default class Unmute extends Command {
 	public async executeInteraction(
 		interaction: ChatInputCommandInteraction<"guild">,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> {
+	): Promise<CommandResponse> {
 		const target = interaction.options.getMember("target", true);
 		const reason = interaction.options.getString("reason");
 
 		const evidence = EvidenceManager.read({
 			words: EvidenceManager.words(interaction.options.getString("evidence")),
-			attachments: 0,
+			files: optionFiles(interaction.options.getAttachment("file")),
 			executor: interaction.member,
 			config
 		});
@@ -74,7 +81,8 @@ export default class Unmute extends Command {
 			reason,
 			config,
 			executor: interaction.member,
-			evidence: evidence.items
+			evidence: evidence.items,
+			media: evidence.media
 		});
 	}
 
@@ -82,7 +90,7 @@ export default class Unmute extends Command {
 		message: GuildMessage,
 		args: Args,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> {
+	): Promise<CommandResponse> {
 		if (args.finished)
 			return config.render(
 				"unmute.target_required",
@@ -100,7 +108,7 @@ export default class Unmute extends Command {
 		const reason = args.restString();
 		const evidence = EvidenceManager.read({
 			words: args.getOptions(...EVIDENCE_FLAG.keys),
-			attachments: message.attachments.length,
+			files: messageFiles(message, args, { isAutomatic: false }),
 			executor: message.member!,
 			config
 		});
@@ -111,7 +119,8 @@ export default class Unmute extends Command {
 			reason,
 			config,
 			executor: message.member!,
-			evidence: evidence.items
+			evidence: evidence.items,
+			media: evidence.media
 		});
 	}
 }

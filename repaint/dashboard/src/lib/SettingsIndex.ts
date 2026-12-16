@@ -239,6 +239,59 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
+		title: "Save files as evidence",
+		description:
+			"Files attached to a punishment or the evidence command are copied to a channel in your server, and the infraction links to that message.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
+		title: "Evidence channel",
+		description:
+			"Where files are posted. Pick an age-restricted channel only staff can see. Files already posted stay where they are if you change it.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
+		title: "Save files from replied messages",
+		description:
+			"When a moderator punishes someone or adds evidence by replying to a message, its files are saved too. --files and --no-files override this for one command.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
+		title: "Delete files with their evidence",
+		description:
+			"Deleting evidence, or its infraction, also deletes its files from the channel.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
+		title: "Delete evidence with its message",
+		description:
+			"Deleting a message in the evidence channel also deletes the evidence on it. Anyone who can delete messages there can then delete evidence, even without an evidence manager role.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
+		title: "Post files as spoilers",
+		description: "Files stay hidden until someone clicks them.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
 		title: "For each action",
 		description: "Whether moderators must give a reason, and whether the member gets a DM.",
 		page: "moderation",

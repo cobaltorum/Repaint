@@ -130,6 +130,11 @@ const SECTIONS: readonly LegalSection[] = [
 							"Until the server's staff remove them, or we delete them (see below)"
 						],
 						[
+							"Files given as evidence, where a server turns that on: copies posted in a channel of the server's own on Discord. Repaint keeps a link to the message and the files' IDs, and who turned it on and when",
+							"Keeping proof after the original message is gone, for staff who can see that channel",
+							"Until the evidence is deleted. The server chooses whether its files go with it; they always do when we erase that evidence for a request"
+						],
+						[
 							"Moderator notes about members",
 							"Context staff keep for each other",
 							"Until the server's staff remove them"

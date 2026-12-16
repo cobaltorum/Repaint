@@ -85,6 +85,8 @@ function stored(count: number, content: string): InfractionEvidence[] {
 		infraction_id: 1,
 		author_id: "2",
 		kind: EvidenceKind.Link,
+		message_id: null,
+		attachment_ids: [],
 		content,
 		created_at: new Date(0)
 	}));

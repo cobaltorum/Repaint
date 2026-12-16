@@ -374,7 +374,7 @@ export const BanResponseDefinitions = defineResponses({
 									$each: "infraction_evidence",
 									$as: "evidence",
 									$template:
-										"${evidence.position}. ${evidence.content|truncate:95}",
+										"`ID: ${evidence.id}` ${evidence.content|truncate:95}",
 									$separator: "\n"
 								}
 							}

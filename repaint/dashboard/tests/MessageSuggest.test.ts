@@ -33,7 +33,15 @@ test("an ID field suggests channels and roles by name, and ID variables after $"
 	const source = {
 		mode: "id" as const,
 		variables,
-		channels: [{ id: "111111111111111111", name: "general", type: 0 }],
+		channels: [
+			{
+				id: "111111111111111111",
+				name: "general",
+				type: 0,
+				isPublic: true,
+				isManageable: true
+			}
+		],
 		roles: [{ id: "222222222222222222", name: "Generals", color: 0 }]
 	};
 

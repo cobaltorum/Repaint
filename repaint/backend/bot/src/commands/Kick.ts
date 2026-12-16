@@ -1,4 +1,4 @@
-import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
+import { createExecutorMemberVariables } from "@repaint/responses";
 import { ChatInputCommandInteraction, GuildMessage } from "@repaint/discord-core";
 import {
 	ApplicationCommandOptionType,
@@ -11,8 +11,14 @@ import {
 import { ModerationManager } from "@lib/infractions/Punishments.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Args } from "@handlers/Arguments.js";
-import { Command } from "@handlers/Commands.js";
+import { Command, CommandResponse } from "@handlers/Commands.js";
 import { EVIDENCE_FLAG, EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+import {
+	FILES_FLAGS,
+	FILE_OPTION,
+	messageFiles,
+	optionFiles
+} from "@lib/infractions/MediaUpload.js";
 import { PURGE_FLAG, PURGE_OPTION, PunishmentPurge } from "@lib/infractions/PunishmentPurge.js";
 
 export default class Kick extends Command {
@@ -23,7 +29,7 @@ export default class Kick extends Command {
 			examples: ["@member Repeated harassment"],
 			description: "Remove a member from the server.",
 			defaultAliases: ["k", "boot"],
-			flags: [EVIDENCE_FLAG, PURGE_FLAG]
+			flags: [EVIDENCE_FLAG, PURGE_FLAG, ...FILES_FLAGS]
 		});
 	}
 
@@ -51,6 +57,7 @@ export default class Kick extends Command {
 					max_length: 1_024
 				},
 				EVIDENCE_OPTION,
+				FILE_OPTION,
 				PURGE_OPTION
 			]
 		};
@@ -59,13 +66,13 @@ export default class Kick extends Command {
 	public async executeInteraction(
 		interaction: ChatInputCommandInteraction<"guild">,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> {
+	): Promise<CommandResponse> {
 		const target = interaction.options.getMember("target", true);
 		const reason = interaction.options.getString("reason");
 
 		const evidence = EvidenceManager.read({
 			words: EvidenceManager.words(interaction.options.getString("evidence")),
-			attachments: 0,
+			files: optionFiles(interaction.options.getAttachment("file")),
 			executor: interaction.member,
 			config
 		});
@@ -87,6 +94,7 @@ export default class Kick extends Command {
 			config,
 			executor: interaction.member,
 			evidence: evidence.items,
+			media: evidence.media,
 			purge: purge.run
 		});
 	}
@@ -95,7 +103,7 @@ export default class Kick extends Command {
 		message: GuildMessage,
 		args: Args,
 		config: GuildConfig
-	): Promise<ResponseRenderResult> {
+	): Promise<CommandResponse> {
 		const replied = PunishmentPurge.replied(message);
 
 		if (args.finished && !replied)
@@ -116,7 +124,9 @@ export default class Kick extends Command {
 
 		const evidence = EvidenceManager.read({
 			words: args.getOptions(...EVIDENCE_FLAG.keys),
-			attachments: message.attachments.length,
+			files: messageFiles(message, args, {
+				isAutomatic: replied?.author.id === target.id
+			}),
 			executor: message.member!,
 			config
 		});
@@ -138,6 +148,7 @@ export default class Kick extends Command {
 			config,
 			executor: message.member!,
 			evidence: evidence.items,
+			media: evidence.media,
 			purge: purge.run
 		});
 	}

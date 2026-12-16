@@ -1000,7 +1000,7 @@ function ComponentSettings({
 						</Button>
 					) : null}
 					<Button
-						className="ml-auto rounded-[6px] shadow-none active:translate-y-0"
+						className="ml-auto rounded-[6px]"
 						onClick={() => changeOpen(false)}
 					>
 						Done

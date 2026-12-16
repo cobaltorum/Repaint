@@ -29,14 +29,14 @@ describe("running command usage", () => {
 	test("describes the message form, with required reasons", () => {
 		expect(runCommand(command, true, () => runningCommandUsage(config, "1"))).toEqual({
 			command_usage:
-				"!warn <target> [expiration] <reason> [--evidence <evidence>] [--messages <purge>]",
+				"!warn <target> [expiration] <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]",
 			command_help: "!help warn"
 		});
 	});
 
 	test("describes the slash command", () => {
 		expect(runCommand(command, false, () => runningCommandUsage(config, "1"))).toEqual({
-			command_usage: "/warn <target> [expiration] <reason> [evidence] [purge]",
+			command_usage: "/warn <target> [expiration] <reason> [evidence] [file] [purge]",
 			command_help: "/help command:warn"
 		});
 	});

@@ -654,10 +654,7 @@ function ArgumentPanel({
 								Cancel
 							</Button>
 						</DialogClose>
-						<Button
-							className="rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
-							onClick={apply}
-						>
+						<Button className="rounded-[6px]" onClick={apply}>
 							{isNew ? "Add argument" : "Apply"}
 						</Button>
 					</div>

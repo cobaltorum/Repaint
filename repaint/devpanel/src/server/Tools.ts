@@ -524,6 +524,27 @@ export const resolveErasure = createServerFn({ method: "POST" })
 			const chosen = PERSONAL_DATA.filter(entry => data.keys.includes(dataKey(entry)));
 			const erased = await sql().begin(async transaction => {
 				const lines: string[] = [];
+				const erases = (table: string, column: string) =>
+					chosen.some(entry => entry.table === table && entry.column === column);
+
+				// The bot deletes files left without evidence. These go even where the server
+				// chose to keep files.
+				if (erases("InfractionEvidence", "author_id"))
+					await transaction`
+						UPDATE "EvidenceMessage" AS message SET erase = true, retry_at = now()
+						FROM "InfractionEvidence" AS evidence
+						WHERE evidence.guild_id = message.guild_id
+							AND evidence.message_id = message.message_id
+							AND evidence.author_id = ${request.user_id}`;
+
+				for (const column of ["target_id", "executor_id"])
+					if (erases("Infraction", column))
+						await transaction`
+							UPDATE "EvidenceMessage" AS message SET erase = true, retry_at = now()
+							FROM "Infraction" AS infraction
+							WHERE infraction.guild_id = message.guild_id
+								AND infraction.id = message.infraction_id
+								AND infraction.${transaction(column)} = ${request.user_id}`;
 
 				for (const entry of chosen) {
 					const deleted =

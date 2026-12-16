@@ -3,6 +3,7 @@ import type {
 	InfractionCustomAction,
 	InfractionThreshold
 } from "@repaint/config";
+import { MEDIA_EVIDENCE_WARNING } from "@repaint/dashboard-contracts";
 import type { ResponseVariableDefinitions } from "@repaint/responses";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -60,7 +61,13 @@ import {
 } from "@/pages/commands/editor/Fields";
 import { MessageField } from "@/pages/commands/editor/Messages";
 import { loadInfractionStepVariables } from "@/server/Settings";
-import { Labeled, PickerBox, SwitchBox } from "./Shared";
+import {
+	Modal,
+	ModalCancel,
+	ModalFooter,
+	useModalClose
+} from "@/pages/moderation-dashboard/Controls";
+import { Labeled, PickerBox, ReviewChannelBox, SwitchBox } from "./Shared";
 
 type Change = (edit: (infractions: InfractionConfig) => void) => void;
 
@@ -237,12 +244,153 @@ export function Punishments() {
 						)
 					}
 				/>
+				<MediaEvidence change={change} />
 			</SettingSection>
 
 			<Escalation change={change} />
 
 			<ExtraSteps change={change} />
 		</>
+	);
+}
+
+/**
+ * Saving files as evidence: turning it on takes accepting a warning, and the rest shows once it's
+ * on.
+ */
+function MediaEvidence({ change }: { readonly change: Change }) {
+	const { draft } = useDraft();
+	const [isAsking, setAsking] = useState(false);
+	const settings = draft.infractions.media_evidence;
+	const isAccepted = settings.acceptance?.version === MEDIA_EVIDENCE_WARNING.version;
+	const set = (edit: (settings: InfractionConfig["media_evidence"]) => void) =>
+		change(infractions => edit(infractions.media_evidence));
+
+	return (
+		<div className="flex flex-col gap-2">
+			<SettingBox
+				title="Save files as evidence"
+				description="Files attached to a punishment or the evidence command are copied to a channel in your server, and the infraction links to that message."
+				control={
+					<Switch
+						checked={settings.enabled}
+						aria-label="Save files as evidence"
+						onCheckedChange={checked => {
+							if (checked && !isAccepted) setAsking(true);
+							else set(media => void (media.enabled = checked));
+						}}
+					/>
+				}
+				details={
+					<Reveal isOpen={settings.enabled && !isAccepted}>
+						<div className="flex flex-wrap items-center gap-3 pt-3">
+							<p className="text-[15px] text-warning">
+								The warning for this changed. Accept it before you save.
+							</p>
+							<Button
+								variant="secondary"
+								className="rounded-[6px]"
+								onClick={() => setAsking(true)}
+							>
+								Read the warning
+							</Button>
+						</div>
+					</Reveal>
+				}
+			/>
+			<Reveal isOpen={settings.enabled} gap={8}>
+				<div className="grid grid-cols-[minmax(0,1fr)] gap-2">
+					<ReviewChannelBox
+						title="Evidence channel"
+						description="Where files are posted. Pick an age-restricted channel only staff can see. Files already posted stay where they are if you change it."
+						purpose="be saved"
+						warn={channel =>
+							channel.isPublic
+								? "Everyone in the server can see this channel."
+								: channel.isManageable
+									? null
+									: "Repaint can't manage messages here, so it can't delete files if you pick another channel later."
+						}
+						value={settings.webhook}
+						onChange={webhook => set(media => void (media.webhook = webhook))}
+					/>
+					<SwitchBox
+						title="Save files from replied messages"
+						description="When a moderator punishes someone or adds evidence by replying to a message, its files are saved too. --files and --no-files override this for one command."
+						checked={settings.save_replied_files}
+						onChange={checked =>
+							set(media => void (media.save_replied_files = checked))
+						}
+					/>
+					<SwitchBox
+						title="Delete files with their evidence"
+						description="Deleting evidence, or its infraction, also deletes its files from the channel."
+						checked={settings.delete_stored_files}
+						onChange={checked =>
+							set(media => void (media.delete_stored_files = checked))
+						}
+					/>
+					<SwitchBox
+						title="Delete evidence with its message"
+						description="Deleting a message in the evidence channel also deletes the evidence on it. Anyone who can delete messages there can then delete evidence, even without an evidence manager role."
+						checked={settings.delete_with_message}
+						onChange={checked =>
+							set(media => void (media.delete_with_message = checked))
+						}
+					/>
+					<SwitchBox
+						title="Post files as spoilers"
+						description="Files stay hidden until someone clicks them."
+						checked={settings.spoiler}
+						onChange={checked => set(media => void (media.spoiler = checked))}
+					/>
+				</div>
+			</Reveal>
+			{isAsking ? (
+				<Modal title={MEDIA_EVIDENCE_WARNING.title} onClose={() => setAsking(false)}>
+					{MEDIA_EVIDENCE_WARNING.paragraphs.map(paragraph => (
+						<p key={paragraph} className="text-[15.5px] text-muted-foreground">
+							{paragraph}
+						</p>
+					))}
+					<ModalFooter>
+						<ModalCancel />
+						<AcceptWarning
+							onAccept={() =>
+								set(media => {
+									media.enabled = true;
+									// The bot fills in who accepted it and when as it saves.
+									media.acceptance = {
+										version: MEDIA_EVIDENCE_WARNING.version,
+										user_id: "",
+										accepted_at: 0
+									};
+								})
+							}
+						/>
+					</ModalFooter>
+				</Modal>
+			) : null}
+		</div>
+	);
+}
+
+/**
+ * Accepts the warning and closes the dialog it's in.
+ */
+function AcceptWarning({ onAccept }: { readonly onAccept: () => void }) {
+	const close = useModalClose();
+
+	return (
+		<Button
+			className="rounded-[6px]"
+			onClick={() => {
+				onAccept();
+				close();
+			}}
+		>
+			{MEDIA_EVIDENCE_WARNING.confirm}
+		</Button>
 	);
 }
 
@@ -763,10 +911,7 @@ function RuleDialog({
 							Cancel
 						</Button>
 					</DialogClose>
-					<Button
-						className="rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
-						onClick={save}
-					>
+					<Button className="rounded-[6px]" onClick={save}>
 						{rule ? "Apply" : "Add rule"}
 					</Button>
 				</div>
@@ -1278,10 +1423,7 @@ function StepDialog({
 							Cancel
 						</Button>
 					</DialogClose>
-					<Button
-						className="rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
-						onClick={save}
-					>
+					<Button className="rounded-[6px]" onClick={save}>
 						{isNew ? "Add step" : "Apply"}
 					</Button>
 				</div>

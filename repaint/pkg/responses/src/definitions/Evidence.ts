@@ -50,6 +50,25 @@ const LogURLVariableDefinitions = {
 	}
 } as const;
 
+/** Variables describing one file that couldn't be saved as evidence. */
+const FailedFileVariableDefinitions = {
+	name: {
+		type: "string",
+		description: "The file's name.",
+		example: "screenshot.png"
+	},
+	is_too_big: {
+		type: "boolean",
+		description: "Whether it was too big for the server, or for one command.",
+		example: true
+	},
+	is_unavailable: {
+		type: "boolean",
+		description: "Whether it couldn't be downloaded from Discord.",
+		example: false
+	}
+} as const;
+
 /**
  * Builds a red error embed.
  *
@@ -100,7 +119,7 @@ export const EvidenceResponseDefinitions = defineResponses({
 		},
 		default: error(
 			"Missing Argument",
-			"You must provide evidence{{#if infraction_id}} for infraction #${infraction_id}{{/if}}: links or text."
+			"You must provide evidence{{#if infraction_id}} for infraction #${infraction_id}{{/if}}: links, text or files."
 		)
 	},
 
@@ -149,8 +168,78 @@ export const EvidenceResponseDefinitions = defineResponses({
 		variables: ExecutorMemberVariableDefinitions,
 		default: error(
 			"Invalid Argument",
-			"Evidence can only be links and text. Upload files somewhere else and link them."
+			"Files can't be saved as evidence here. Upload them somewhere else and link them, or ask an admin to turn on media evidence in the dashboard."
 		)
+	},
+
+	"evidence.files_conflict": {
+		label: "Evidence Files Conflict",
+		type: "error",
+		variables: ExecutorMemberVariableDefinitions,
+		default: error("Invalid Argument", "Use either `--files` or `--no-files`, not both.")
+	},
+
+	"evidence.files_failed": {
+		label: "Evidence Files Not Saved",
+		type: "error",
+		variables: {
+			...ExecutorMemberVariableDefinitions,
+			...InfractionIDVariableDefinitions,
+			file_limit_mb: {
+				type: "number",
+				description: "The biggest file that can be saved here, in megabytes.",
+				example: 20
+			},
+			failed_files: {
+				type: "collection",
+				description: "The files that couldn't be saved. Loop over them with `$each`.",
+				items: FailedFileVariableDefinitions,
+				example: [{ name: "screenshot.png", is_too_big: true, is_unavailable: false }]
+			}
+		},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Files Not Saved**\nThese files aren't in the evidence for infraction `#${infraction_id}`:"
+						),
+						{
+							type: ComponentType.TextDisplay,
+							content: {
+								$each: "failed_files",
+								$as: "file",
+								$template:
+									"- ${file.name}: {{#if file.is_too_big}}bigger than ${file_limit_mb} MB, or over 100 MB together{{else}}{{#if file.is_unavailable}}couldn't be downloaded{{else}}couldn't be posted in the evidence channel{{/if}}{{/if}}",
+								$separator: "\n"
+							}
+						}
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"evidence.stored": {
+		label: "Evidence Channel Message",
+		type: "normal",
+		variables: {
+			...ExecutorMemberVariableDefinitions,
+			...TargetMemberVariableDefinitions,
+			...InfractionVariableDefinitions,
+			file_count: {
+				type: "number",
+				description: "How many files the message holds.",
+				example: 2
+			}
+		},
+		default: {
+			content: "Evidence stored for infraction `#${infraction_id}`, issued by ${executor_mention} (`${executor_id}`) against ${target_mention} (`${target_id}`).",
+			allowed_mentions: { parse: [] }
+		}
 	},
 
 	"evidence.added": {
@@ -240,7 +329,7 @@ export const EvidenceResponseDefinitions = defineResponses({
 								$each: "evidence_added",
 								$as: "evidence",
 								$template:
-									"${evidence.position}. ${evidence.content|truncate:300}",
+									"`ID: ${evidence.id}` ${evidence.content|truncate:300}",
 								$separator: "\n"
 							}
 						}
@@ -255,14 +344,23 @@ export const EvidenceResponseDefinitions = defineResponses({
 	"logging.evidence_deleted": {
 		label: "Log Evidence Deleted",
 		type: "normal",
-		variables: { ...DeletedVariables, ...LogURLVariableDefinitions },
+		variables: {
+			...DeletedVariables,
+			...LogURLVariableDefinitions,
+			evidence_message_deleted: {
+				type: "boolean",
+				description:
+					"Whether the evidence went because its message in the evidence channel was deleted. Discord doesn't say who did that, so the executor is Repaint.",
+				example: false
+			}
+		},
 		default: {
 			flags: CARD_FLAGS,
 			components: [
 				card(
 					[
 						text(
-							"### Evidence Deleted - ${infraction_action} #${infraction_id}\n-# <t:${current_unix_timestamp}:f>\n**Deleted By:** ${executor_mention} (`${executor_id}`)\n**Target:** ${target_mention} (`${target_id}`)" +
+							"### Evidence Deleted - ${infraction_action} #${infraction_id}\n-# <t:${current_unix_timestamp}:f>\n{{#if evidence_message_deleted}}**Cause:** Its message in the evidence channel was deleted{{else}}**Deleted By:** ${executor_mention} (`${executor_id}`){{/if}}\n**Target:** ${target_mention} (`${target_id}`)" +
 								"{{#if infraction_log_url}}\n[Jump to the infraction log](${infraction_log_url}){{/if}}"
 						),
 						divider,
@@ -275,7 +373,7 @@ export const EvidenceResponseDefinitions = defineResponses({
 								$each: "evidence_deleted",
 								$as: "evidence",
 								$template:
-									"${evidence.position}. ${evidence.content|truncate:300}",
+									"`ID: ${evidence.id}` ${evidence.content|truncate:300}",
 								$separator: "\n"
 							}
 						}

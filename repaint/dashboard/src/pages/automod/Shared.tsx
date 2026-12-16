@@ -286,10 +286,7 @@ export function EditorDialog({
 							Cancel
 						</Button>
 					</DialogClose>
-					<Button
-						className="rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
-						onClick={onSave}
-					>
+					<Button className="rounded-[6px]" onClick={onSave}>
 						{saveLabel}
 					</Button>
 				</div>

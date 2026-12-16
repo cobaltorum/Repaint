@@ -16,7 +16,7 @@ import {
 	Routes,
 	Snowflake
 } from "@discordjs/core";
-import { DiscordAPIError, RequestData, RequestMethod } from "@discordjs/rest";
+import { DiscordAPIError, RawFile, RequestData, RequestMethod } from "@discordjs/rest";
 import {
 	Client,
 	GuildChannel,
@@ -44,6 +44,9 @@ export interface DiscordRequest {
 	readonly route: string;
 	readonly body: unknown;
 	readonly reason: string | undefined;
+
+	/** The files uploaded with it. */
+	readonly files?: readonly RawFile[];
 }
 
 /**
@@ -281,7 +284,13 @@ export class TestDiscord {
 		route: string,
 		options: RequestData | undefined
 	): Promise<unknown> {
-		const request = { method, route, body: options?.body, reason: options?.reason };
+		const request = {
+			method,
+			route,
+			body: options?.body,
+			reason: options?.reason,
+			files: options?.files
+		};
 		this.requests.push(request);
 
 		const answer = this._answers.get(`${method} ${route}`);

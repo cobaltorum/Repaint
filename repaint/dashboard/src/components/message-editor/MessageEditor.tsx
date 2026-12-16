@@ -760,7 +760,7 @@ function EditorSession({
 										</Button>
 									) : null}
 									<Button
-										className="rounded-[6px] shadow-none active:translate-y-0 active:shadow-none"
+										className="rounded-[6px]"
 										disabled={!canSave}
 										onClick={() => void save()}
 									>
@@ -801,7 +801,7 @@ function EditorSession({
 									Cancel
 								</Button>
 								<Button
-									className="rounded-[6px] shadow-none active:translate-y-0"
+									className="rounded-[6px]"
 									onClick={() => {
 										applyLayout(true, pendingLayout?.after);
 										setPendingLayout(null);

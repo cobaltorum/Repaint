@@ -14,11 +14,17 @@ export interface DashboardEvidence {
 	/** The evidence's ID, which deleting it takes. */
 	readonly id: number;
 
-	/** Whether it's a link or a piece of text. A link is always an http or https URL. */
-	readonly kind: "Link" | "Text";
+	/**
+	 * Whether it's a link, a piece of text, or files in the server's evidence channel. A link is
+	 * always an http or https URL.
+	 */
+	readonly kind: "Link" | "Text" | "Media";
 
-	/** The link or the text. */
+	/** The link, the text, or the link to the message holding the files. */
 	readonly content: string;
+
+	/** How many files it has, 0 unless it's media. */
+	readonly files: number;
 
 	/** Who added it. */
 	readonly by: DashboardPerson;
@@ -43,6 +49,22 @@ export interface DashboardEvidenceEntry extends DashboardEvidence {
 		readonly target: DashboardPerson;
 	};
 }
+
+/**
+ * What someone accepts before a server saves files as evidence. The dashboard shows this wording
+ * and the bot records which version was accepted, so both read it from here. Raise the version
+ * whenever the wording's meaning changes, and servers are asked again the next time they save.
+ */
+export const MEDIA_EVIDENCE_WARNING = {
+	version: 1,
+	title: "Save files as evidence?",
+	paragraphs: [
+		"Repaint will copy files moderators give as evidence into a channel in your server. They can include explicit or disturbing material. Your server is responsible for what's kept there, who can see it, and following Discord's rules and the law.",
+		"Use a channel only staff who need it can see, and make it age-restricted. Never keep illegal content, such as sexual content involving minors. Report it to Discord and delete it.",
+		"Repaint saves that you accepted this for the server, with your Discord account's ID and the time."
+	],
+	confirm: "I accept, for this server"
+} as const;
 
 /**
  * Which evidence the Evidence page lists.
