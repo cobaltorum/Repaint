@@ -1,0 +1,69 @@
+Quick actions let a moderator mute someone or delete messages by reacting to a message with an emoji.
+
+Each moderator sets up their own emoji. Your 🔇 can mute for an hour, while the same emoji does nothing when another moderator uses it.
+
+There are two types:
+
+- A **quick mute** mutes the author of the message. It can also delete their recent messages.
+- A **quick purge** deletes recent messages in the channel.
+
+## Allow quick actions
+
+1. Open <Where path="Moderation › Quick actions" />.
+2. Turn on quick mutes, quick purges, or both.
+3. Under **Who can use it**, choose the roles that can use each type. Administrators always can.
+4. Save your changes.
+
+Repaint needs **Timeout Members** for quick mutes, and **Manage Messages** to delete messages.
+
+## Set up your emoji
+
+```
+/quick mutes add reaction:🔇 duration:1h reason:Spamming purge_amount:20
+/quick purges add reaction:🧹 amount:50
+```
+
+When you react to a message with 🔇, Repaint now mutes its author for an hour and deletes their last 20 messages in that channel.
+
+To see or remove your emoji, use `/quick mutes list` and `/quick mutes remove`. The same commands exist for `purges`.
+
+<Tip>
+	Choose an emoji that people don't use in normal conversation, so you don't mute someone by
+	accident. You can also upload your own emoji for this.
+</Tip>
+
+## How quick mutes work
+
+A quick mute follows the same rules as `/mute`. Repaint checks the role order and protected roles, sends the member a DM, and creates an infraction with the source **Quick**. The infraction counts toward [escalation](/docs/moderation/escalation).
+
+You can only mute the author while they're in your server. Quick purges also work on messages from people who have left.
+
+## Settings
+
+<Options>
+	<Option name="Largest purge with a mute" initial="100">
+		The most messages one quick mute can delete, up to 500. With 0, quick mutes can't delete
+		messages.
+	</Option>
+	<Option name="Largest purge" initial="100">
+		The most messages one quick purge can delete, up to 500.
+	</Option>
+	<Option name="Only in" initial="Everywhere">
+		The channels where quick actions work. If you choose a category, all its channels are
+		included.
+	</Option>
+	<Option name="Never in" initial="Nowhere">
+		The channels where quick actions don't work.
+	</Option>
+	<Option name="Also need Discord permissions" initial="Off">
+		When this is on, a moderator also needs **Timeout Members** for a quick mute, and **Manage
+		Messages** in the channel for a quick purge.
+	</Option>
+	<Option name="Add purged messages as evidence" initial="On">
+		Saves the messages that a quick mute deletes, and links them to the infraction.
+	</Option>
+</Options>
+
+<Limits only="quick_actions_per_member" />
+
+You can set a lower limit per moderator on the same page. To see who used quick actions, send **Quick actions** and **Quick action results** to a [log channel](/docs/server/logging).

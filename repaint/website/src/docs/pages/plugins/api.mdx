@@ -1,0 +1,225 @@
+This page lists every endpoint of the Plugin API. If you're new to it, start with [Send your first signal](/docs/plugins/first-signal).
+
+The base address is `https://api.paint.mx`. Requests and responses use JSON.
+
+## Authentication
+
+Send your key with every request:
+
+```http
+Authorization: Bearer tk1.…
+```
+
+Each key belongs to one app in one server, so you don't send a server ID. If your app is used in several servers, you need a key for each one.
+
+## Endpoints
+
+| Endpoint             | What it does                                            |
+| -------------------- | ------------------------------------------------------- |
+| `GET /v1/me`         | Shows which server and app a key belongs to             |
+| `PUT /v1/manifest`   | Declares your kinds of signals                          |
+| `POST /v1/signals`   | Sends signals and gaps                                  |
+| `POST /v1/heartbeat` | Tells Repaint that your app is running                  |
+| `GET /v1/cases`      | Lists cases that contain your signals                   |
+| `GET /v1/cases/:id`  | Gets one case                                           |
+| `GET /health`        | Shows whether the API is available. Doesn't need a key. |
+
+## Check a key
+
+`GET /v1/me`
+
+```json
+{
+	"server": "123456789012345678",
+	"app": "game_guard",
+	"key": { "id": "k1", "name": "Production", "expiresAt": null },
+	"detection": true,
+	"kinds": [
+		{
+			"kind": "game_guard.cheating",
+			"version": 1,
+			"on": true,
+			"allowed": true,
+			"expiresAfterMs": 1209600000
+		}
+	]
+}
+```
+
+| Field                    | Meaning                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `key.expiresAt`          | When the key stops working. Only set for a key that was replaced.              |
+| `detection`              | Whether AI Auto Moderation is on in the server.                                |
+| `kinds[].on`             | Whether the server has turned on this kind.                                    |
+| `kinds[].allowed`        | Whether this key can send this kind.                                           |
+| `kinds[].expiresAfterMs` | How long a signal of this kind counts in this server. Null if the kind is off. |
+
+## Declare your signals
+
+`PUT /v1/manifest`
+
+The manifest replaces the one you sent before. It can have 1 to 30 kinds, and be up to 16 KB. Each kind has these fields:
+
+| Field           | Type                  | Description                                                      |
+| --------------- | --------------------- | ---------------------------------------------------------------- |
+| `kind`          | Text                  | Your app's ID, a dot, and a name, such as `game_guard.cheating`. |
+| `version`       | Integer               | Raise this when you change the kind.                             |
+| `label`         | Text, up to 60        | The name in the dashboard.                                       |
+| `description`   | Text, up to 200       | What the signal means.                                           |
+| `display`       | Text, up to 200       | What moderators see in a case. Use `{name}` to insert a field.   |
+| `fields`        | List, up to 10        | The evidence you send with a signal.                             |
+| `weight`        | Number, 0 to 1,000    | The weight you suggest. The default is 0.                        |
+| `expires_after` | Duration, up to `90d` | How long you suggest the signal counts. The default is `14d`.    |
+
+Each entry in `fields` has these properties:
+
+| Property   | Description                                                       |
+| ---------- | ----------------------------------------------------------------- |
+| `name`     | Lowercase letters, digits, and underscores. Starts with a letter. |
+| `type`     | `text`, `integer`, `number`, or `boolean`.                        |
+| `values`   | Optional. For text, the only values you can send. Up to 20.       |
+| `optional` | Optional. Set it to true if you don't always send this field.     |
+
+<Tip>
+	Use `values` for text fields when you can. Text without `values` could contain something a
+	member wrote. Repaint hides it from moderators until they choose to see it, and deletes it
+	sooner.
+</Tip>
+
+If you change a kind without raising its `version`, or send a lower version than before, you get a `409 conflict`. After you raise a version, Repaint still accepts signals for the older version for a while, so you have time to update your app.
+
+## Send signals
+
+`POST /v1/signals`
+
+Send `signals`, `gaps`, or both, with 1 to 50 entries in total. Each signal has these fields:
+
+| Field         | Type            | Description                                                                  |
+| ------------- | --------------- | ---------------------------------------------------------------------------- |
+| `kind`        | Text            | **Required.** A kind from your manifest.                                     |
+| `version`     | Integer         | **Required.** The version of the kind.                                       |
+| `member`      | ID              | **Required.** The member the signal is about.                                |
+| `key`         | Text, up to 200 | **Required.** Identifies what you observed. Use the same key when you retry. |
+| `confidence`  | Number, 0 to 1  | How sure you are. The default is 1.                                          |
+| `evidence`    | Object          | The fields you declared. Text can be up to 100 characters.                   |
+| `related`     | IDs, up to 10   | Other members involved.                                                      |
+| `observed_at` | ISO 8601 date   | When you observed it. The default is now.                                    |
+| `expires_at`  | ISO 8601 date   | When the signal stops counting, if that's sooner than normal.                |
+| `gaps`        | List, up to 10  | Checks that failed while you created this signal.                            |
+
+The response has a status for each signal, in the same order:
+
+| Status      | Meaning                                    | Send it again?        |
+| ----------- | ------------------------------------------ | --------------------- |
+| `stored`    | The signal was saved.                      | No                    |
+| `duplicate` | You already sent a signal with this `key`. | No                    |
+| `rejected`  | The signal isn't valid. See `reason`.      | Only after you fix it |
+| `refused`   | The server's storage is full.              | Later                 |
+| `disabled`  | AI Auto Moderation is off in the server.   | Later                 |
+
+A `200` response doesn't mean that every signal was saved. Always check each status.
+
+### Gaps
+
+A gap tells Repaint that your app couldn't check a member. You can send it by itself, as in this example, or inside a signal.
+
+```json
+{
+	"gaps": [
+		{
+			"member": "234567890123456789",
+			"input": "match_history",
+			"reason": "timeout"
+		}
+	]
+}
+```
+
+- `input` is optional. It's a short name for what you couldn't check.
+- `reason` is `timeout`, `unavailable`, `unsupported`, `over_budget`, `missing_permission`, or `failed`.
+
+Inside a signal, leave out `member`.
+
+## Send a heartbeat
+
+`POST /v1/heartbeat` returns `{ "heard": true }`.
+
+Call it about every 5 minutes. If Repaint doesn't hear from your app, it shows moderators that the app may be offline. Sending signals also counts.
+
+## Read cases
+
+`GET /v1/cases` lists the cases that contain your signals, starting with the one that changed longest ago.
+
+```json
+{
+	"cases": [
+		{
+			"case": 42,
+			"member": "234567890123456789",
+			"status": "confirmed",
+			"updated_at": "2026-12-16T16:20:00.000Z",
+			"keys": ["match-8812-player-77"]
+		}
+	],
+	"next": "1797438000000.42"
+}
+```
+
+Save the value of `next`. Send it as `?after=…` in your next request to get only the cases that changed since then. If nothing changed, `cases` is empty.
+
+| Status           | Meaning                                                             |
+| ---------------- | ------------------------------------------------------------------- |
+| `open`           | Waiting for a moderator.                                            |
+| `confirmed`      | A moderator said the case was right.                                |
+| `dismissed`      | A moderator marked it as a false positive.                          |
+| `closed_by_flow` | The flow closed it without a moderator.                             |
+| `expired`        | Nobody answered it in time.                                         |
+| `moved`          | It continues as another case. The field `to` has the new case's ID. |
+
+`keys` has the keys of your signals in the case, up to 50. If there are more, `more` is true.
+
+You can't see the score, the moderator, the flow, or signals from other sources.
+
+To get changes right away instead of asking for them, use [webhooks](/docs/plugins/webhooks).
+
+## Rate limits
+
+<Limits only="api_requests_per_minute" />
+
+All apps in a server share this limit. A key can also have a lower limit of its own. Each response shows how many requests you have left:
+
+```http
+RateLimit-Limit: 60
+RateLimit-Remaining: 41
+RateLimit-Reset: 23
+```
+
+If you get a `429` response, wait for the number of seconds in the `Retry-After` header. To make fewer requests, send up to 50 signals in one request.
+
+A request body can be up to 64 KB.
+
+## Errors
+
+```json
+{
+	"error": {
+		"code": "invalid",
+		"message": "The request isn't what this call takes.",
+		"problems": ["signals.0.member: Invalid string"]
+	}
+}
+```
+
+| Code                 | Status | What to do                                                              |
+| -------------------- | ------ | ----------------------------------------------------------------------- |
+| `invalid`            | 400    | Fix the problems listed in `problems`.                                  |
+| `unauthorized`       | 401    | Check your key. It may be wrong, revoked, or expired.                   |
+| `not_connected`      | 403    | The server disconnected your app. Stop sending requests with this key.  |
+| `not_found`          | 404    | Check the path, or the case's ID.                                       |
+| `method_not_allowed` | 405    | Use the right HTTP method for this path.                                |
+| `conflict`           | 409    | Raise the `version` of the kind named in `kind`.                        |
+| `too_large`          | 413    | Send less data in one request.                                          |
+| `rate_limited`       | 429    | Wait for the time in `Retry-After`, then try again.                     |
+| `unavailable`        | 503    | Repaint isn't available right now. Try again with the same signal keys. |
+
+Only retry after `429`, `503`, or a timeout. Wait longer after each failed try.

@@ -1,0 +1,95 @@
+Custom commands can store information in two ways:
+
+|                    | Tables                         | Memory                                                |
+| ------------------ | ------------------------------ | ----------------------------------------------------- |
+| **Who changes it** | You, in the dashboard          | Your commands, when they run                          |
+| **Use it for**     | Rules, FAQ answers, shop items | Points, counters, votes                               |
+| **Steps**          | **Look up**                    | **Remember**, **Recall**, **Forget**, **Leaderboard** |
+
+## Tables
+
+A table is a list of keys and values. This table, named `rules`, uses the rule's number as the key:
+
+| Key | Value                                     |
+| --- | ----------------------------------------- |
+| 1   | Be kind. Disagree with ideas, not people. |
+| 2   | No advertising, also not in DMs.          |
+| 3   | Use `#spoilers` for spoilers.             |
+
+### Create a table
+
+1. Open <Where path="Commands › Custom" /> and scroll to the tables below your commands.
+2. Add a table, give it a name, and fill in the keys and values.
+3. Save your changes.
+
+### Use a table in a command
+
+Add a **Look up** step, choose the table, and enter a key, such as `${args.rule}`. The step has three results:
+
+- `found` is true if the key exists.
+- `key` is the key.
+- `value` is its value.
+
+Capitals don't matter in keys. To show members the available keys while they type a slash command, turn on **Suggest from a table** for the argument.
+
+To get a random entry, turn on **Pick at random**. You can use this for trivia questions or a magic 8-ball.
+
+<Limits only="custom_command_tables custom_command_table_entries" />
+
+## Remember a value
+
+The **Remember** step saves a value with a key, so your commands can use it later. A value belongs to one of these:
+
+- **A member:** each member has their own value. For example, the key `points` is a different number for each member.
+- **The server:** there's one value for everyone.
+
+You can save in two ways:
+
+- **This value** replaces the old value.
+- **Its number plus this** adds to the old value. If there's no value yet, it starts at 0. To subtract, use a negative number.
+
+Use **Its number plus this** for counting. It gives the right result even if two people run the command at the same time.
+
+### Read a value
+
+The **Recall** step gets a saved value. Its results are `found` and `value`. The value is text, so turn it into a number before you calculate with it:
+
+```
+coalesce(number(steps.points.value), 0) >= 100
+```
+
+`number` turns the text into a number. `coalesce` gives 0 if nothing is saved yet.
+
+### Use variables in keys
+
+A key can contain variables. Use this to keep separate values for different things:
+
+| Key                              | What it saves                   |
+| -------------------------------- | ------------------------------- |
+| `points`                         | One number per member           |
+| `raffle.${args.event}`           | A separate value for each event |
+| `vote.${steps.vote.session}.yes` | A separate value for each vote  |
+
+A key can be up to 100 characters long. Your server can save up to 5,000 values. Use the **Forget** step to delete values you no longer need.
+
+## Show a leaderboard
+
+The **Leaderboard** step lists up to 25 members with the highest number for a key. Its results are `count` and `entries`.
+
+To show the list, [repeat a line for each entry](/docs/messages/templates#repeat-a-line-for-each-item). For a complete command, see [Points and a leaderboard](/docs/custom-commands/recipes#points-and-a-leaderboard).
+
+## Example: a daily reward
+
+This command gives a member 50 points once a day. It saves the time of the last reward, and checks it the next time:
+
+```
+Recall    member value "daily", named "last"
+If  now() - coalesce(number(steps.last.value), 0) < 86400
+  Then
+    Fail: You already got your reward today.
+Remember  member value "daily" = now()
+Remember  member value "points", add 50
+Reply: You got 50 points!
+```
+
+`now()` is the current time in seconds, and 86,400 seconds is one day.

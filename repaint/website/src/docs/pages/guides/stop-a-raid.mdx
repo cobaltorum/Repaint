@@ -1,0 +1,64 @@
+A raid is when many accounts join your server at once to spam or harass members. This page explains how to stop a raid that's happening now, and how to have Repaint stop the next one automatically.
+
+## Stop a raid that's happening now
+
+1. **Lock your channels.** Run `/lockdown start reason:Raid`. This stops members from writing in every lockdown channel. If you haven't chosen any lockdown channels, run `/lock` in your busiest channels instead.
+2. **Pause invites.** In Discord, open **Server Settings › Safety Setup** and pause invites, so no more accounts can join.
+3. **Ban the raiders.** Run `/ban target:@raider reason:Raid purge:100` for each account. This also deletes their last 100 messages in the channel.
+4. **Unlock your channels.** When the raid has stopped, run `/lockdown end`. Every channel gets its old permissions back.
+
+<Chat channel="mod-chat">
+	<Says who="mira">/lockdown start duration:30m reason:Raid</Says>
+	<Repaint color="orange" title="Server Locked">
+		This server has been put into lockdown.
+		<br />
+		<b>Reason:</b> Raid
+		<br />
+		<b>Ends:</b> Today at 4:42 PM (in 30 minutes)
+	</Repaint>
+</Chat>
+
+If you add a duration, such as `30m`, the lockdown ends by itself after that time.
+
+To ban someone who has already left, use their user ID: `/ban target:123456789012345678 reason:Raid`.
+
+## Detect raids automatically
+
+Join protection counts how many people join within a short time. When too many join at once, Repaint starts **raid mode** and acts on everyone who joins until it ends.
+
+1. Open <Where path="Auto Moderation › Join Protection" /> and turn on **Detect raids**.
+2. Choose how many joins count as a raid. The default is 10 joins in 10 seconds. Use a higher number if your server sometimes gets many new members at once.
+3. Under **What happens to raiders**, choose **Kick them** or **Ban them**.
+4. Turn on **Start a lockdown** if you also want to lock your channels during a raid.
+5. Open <Where path="Moderation › Lockdown" /> and choose the channels to lock. Pick the channels your members can write in.
+6. Save your changes.
+
+<Warning>
+	Raid mode treats everyone who joins as a raider, including real people who join at that moment.
+	**Kick them** is safer than **Ban them**, because they can join again after the raid.
+</Warning>
+
+See [Join protection](/docs/automod/join-protection) for every setting.
+
+## Make raids harder
+
+Most raids use new accounts. On the same page, turn on **Screen new members** and choose which accounts to stop:
+
+- **Youngest account allowed:** one or two days stops most accounts that were created for a raid.
+- **Require a profile picture:** stops accounts without one. Some real members don't have a picture either.
+- **Blocked name patterns:** stops accounts with similar names, such as `raid-1` and `raid-2`.
+
+Also add a [message spam rule](/docs/guides/block-scams-and-spam#stop-floods-and-repeated-messages), which mutes accounts that send many messages quickly.
+
+## Detect slow raids
+
+In a slow raid, the accounts join over an hour or more, so raid detection doesn't notice them. Two checks in [Risk analysis](/docs/ai/risk-analysis) can find them:
+
+- **Join wave** counts joins over a longer time.
+- **Copied messages from new members** notices when several new members post nearly the same message.
+
+Both alert your moderators, and don't punish anyone by default.
+
+## After the raid
+
+Run `/search-messages` on one of the accounts to see which channels it posted in. Then check that each of those channels is in your lockdown list.

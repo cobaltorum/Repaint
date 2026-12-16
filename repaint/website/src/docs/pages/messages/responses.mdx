@@ -1,0 +1,57 @@
+You can change every message Repaint sends, including replies, error messages, DMs, and logs. Open <Where path="Responses" /> to see them all.
+
+## Edit a message
+
+This example adds appeal information to the DM that members get when they're banned.
+
+1. Open <Where path="Responses" /> and search for `ban`.
+2. Choose the message that's sent to the member.
+3. Click the text and change it. You can use bold, links, and headings, like in Discord.
+4. To add information such as the reason, open **Variables** and choose one. It's inserted as `${infraction_reason}`, and Repaint replaces it when it sends the message.
+5. Open **Preview** to see the message with example values.
+6. Press **Done**, then save your changes.
+
+<Chat>
+	<Repaint color="red" title="You were banned from Pixel Garden">
+		<b>Reason:</b> Scam links in three channels
+		<br />
+		<b>Ends:</b> Never
+		<br />
+		<br />
+		To appeal, write to us at pixelgarden.example/appeals.
+	</Repaint>
+</Chat>
+
+To go back to Repaint's own message, press **Use default**. To reset every message at once, use the option at the bottom of the Responses page.
+
+[Templates](/docs/messages/templates) explains how to use variables, and how to show a text only sometimes.
+
+## Choose a message type
+
+- **Classic messages** have text and embeds.
+- **Components V2** messages are made of blocks, such as text, images, separators, and buttons. You can arrange the blocks in any order. Repaint's default messages use this type.
+
+To switch, use the **Components V2** toggle. Repaint converts your content, and you can undo it.
+
+## Choose who gets pinged
+
+Under **Pings**, choose whether the message can ping members, roles, or @everyone. Mentions that aren't allowed still show the name, but don't notify anyone. Repaint's default messages don't ping.
+
+## Turn a message off
+
+Turn off **Send this message**. Repaint then never sends it. The action itself still happens. For example, if you turn off the reply to `/ban`, the member is still banned.
+
+## Error messages
+
+Use **Delete error messages after** at the top of the page to delete error messages automatically, after up to 20 seconds. It applies to the errors of every command.
+
+## Edit as JSON
+
+The **Raw** tab shows the message as JSON. You can use it to copy a message to another server, or to use features that the visual editor doesn't have. See [Conditions and lists in JSON](/docs/messages/templates#conditions-and-lists-in-json).
+
+## If a message looks wrong
+
+| Problem             | Cause                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| It isn't sent       | The message is empty, or Discord doesn't accept it. Check the preview and the <Where path="Error log" />.              |
+| The text is cut off | A value is longer than Discord allows. Set your own limit with `truncate`, such as `${message_content\|truncate:500}`. |

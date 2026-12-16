@@ -1,0 +1,77 @@
+Repaint saves recent messages, transcripts, and AI Auto Moderation data for your server. This page explains what's saved, how long it's kept, and what happens when your storage is full. To see how much you use, open <Where path="Plan & storage" />.
+
+## What Repaint saves
+
+| Type                        | What it contains                                           | What it's used for                                     |
+| --------------------------- | ---------------------------------------------------------- | ------------------------------------------------------ |
+| **Message cache**           | Recent messages                                            | Message logs, search, purges, reports, and transcripts |
+| **Transcripts**             | Copies of messages that were purged or found with a search | Reading messages after they're deleted                 |
+| **Transcript media**        | Images and files from transcripts                          | Showing them after Discord's own links stop working    |
+| **AI Auto Moderation data** | Signals and cases                                          | Scores and reviews                                     |
+
+<Limits only="message_age_days message_storage_bytes transcript_retention_days transcript_storage_bytes media_storage_bytes media_file_bytes detection_storage_bytes signal_retention_days" />
+
+Infractions, notes, evidence, and settings don't count toward these limits, and aren't deleted after a set time.
+
+## Transcripts
+
+A transcript is a web page that shows a list of messages as they looked in Discord. Repaint creates one when messages are purged or deleted in bulk, and when you use `/search-messages`. You get the link in the reply or in the log.
+
+<Warning>
+	Anyone with the link can read the transcript, without signing in. Only share transcript links
+	with your staff.
+</Warning>
+
+The messages are encrypted, and the key is part of the link. Repaint can't read a transcript without its link, and can't recover a link you've lost. Saved images and files aren't covered by this encryption.
+
+<Options>
+	<Option name="Create transcripts" initial="On">
+		When this is off, purged messages can't be read afterwards.
+	</Option>
+	<Option name="Keep transcripts for" initial="As long as your plan allows">
+		Transcripts are deleted after this time.
+	</Option>
+</Options>
+
+## When storage is full
+
+When one type of storage is full, Repaint stops saving new data of that type. The existing data stays.
+
+When the **message cache** is full:
+
+- Logs can't show the text of newly deleted or edited messages.
+- `/search-messages` doesn't find new messages.
+- Deleting messages with a punishment doesn't find the newest messages.
+- Quick actions can't tell who wrote a message.
+- Reports can't show which message was replied to.
+
+When **AI Auto Moderation data** is full, Repaint doesn't save new signals, so no new cases open.
+
+## Clean up automatically
+
+Cleanup deletes the oldest data before storage is full. It's on by default for the message cache and for AI Auto Moderation data. It's off for transcripts and transcript media.
+
+<Options>
+	<Option name="Start cleanup at" initial="90% full">
+		When cleanup starts.
+	</Option>
+	<Option name="Clean down to" initial="80% for messages, 75% for the others">
+		When cleanup stops.
+	</Option>
+	<Option
+		name="Only remove things older than"
+		initial="Any age, or 30 days for transcripts and media"
+	>
+		Cleanup doesn't delete anything newer than this.
+	</Option>
+	<Option name="Remove newer ones if that isn't enough" initial="Off">
+		When this is on, cleanup also deletes newer data if it can't free enough space otherwise.
+		When it's off, storage can still become full.
+	</Option>
+</Options>
+
+Cleanup never deletes open cases.
+
+## Keep data for less time
+
+You can keep data for less time than your plan allows. This is better for your members' privacy. The tradeoff is that you can't look as far back. See [Privacy for server owners](/docs/server/privacy).

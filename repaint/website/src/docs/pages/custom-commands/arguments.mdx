@@ -1,0 +1,91 @@
+Arguments are the values members fill in when they run your command. For example, `/award` can ask for a member, a number of points, and a reason. A command can have up to 25 arguments.
+
+## Types
+
+The type decides what members can enter. In a slash command, Discord shows a matching field, such as a list of members.
+
+| Type                | What members enter      | Extra variables                                                                             |
+| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
+| **Word**            | One word                |                                                                                             |
+| **Rest of message** | Any text                |                                                                                             |
+| **Whole number**    | `3`                     |                                                                                             |
+| **Number**          | `3.5`                   |                                                                                             |
+| **Yes or no**       | Yes or no               |                                                                                             |
+| **User**            | Anyone on Discord       | `.mention`, `.username`, `.display_name`, `.avatar_url`, and more                           |
+| **Member**          | Someone in your server  | The same as User, plus `.joined_timestamp`, `.highest_role_name`, `.is_timed_out`, and more |
+| **Channel**         | A channel               | `.name`, `.mention`                                                                         |
+| **Role**            | A role                  | `.name`, `.mention`                                                                         |
+| **Duration**        | `1h`, `7d`, `permanent` | `.ms`, the length in milliseconds                                                           |
+| **Choice**          | One of your options     | `.name`, the text the member saw                                                            |
+
+## Use an argument
+
+Use `args.` and the argument's name. For an argument named `friend`:
+
+- In text, write `${args.friend.mention}` to mention the member.
+- In a step that asks for a member, write `args.friend`.
+
+Without an ending such as `.mention`, a user, member, channel, or role argument is its ID.
+
+## Required and optional arguments
+
+Members must fill in a **required** argument. They can leave out an optional one. You can give an optional argument a **default**, which is used when it's left out.
+
+Required arguments must come before optional ones.
+
+If an optional argument has no default, it can be empty. Use one of these functions in a condition or value:
+
+| Expression                                 | Result                                         |
+| ------------------------------------------ | ---------------------------------------------- |
+| `exists(args.reason)`                      | True if the member filled it in                |
+| `coalesce(args.reason, "No reason given")` | The reason, or "No reason given" if it's empty |
+
+In text, use an [if block](/docs/messages/templates#show-text-only-when-a-value-exists).
+
+## Arguments in message commands
+
+In a message command, Repaint reads the arguments in order. If `award` has the arguments member, points, and reason, then this gives 50 points to @toast:
+
+```
+!award @toast 50 Won the art contest
+```
+
+**Rest of message** takes all the remaining text, so it must be the last argument.
+
+### Named arguments
+
+Turn on **Named** for optional settings. Members then write the argument's name with two dashes, in any position:
+
+```
+!award @toast 50 Won the art contest --channel #winners
+!award @toast 50 Won the art contest --silent
+```
+
+A named **Yes or no** argument doesn't need a value. Writing `--silent` means yes.
+
+You can also choose a one-letter short name, such as `-s` for `--silent`. Named arguments look like normal options in slash commands.
+
+## Limit what members can enter
+
+<Options>
+	<Option name="Range">The lowest and highest number allowed.</Option>
+	<Option name="Length">The fewest and most characters allowed.</Option>
+	<Option name="Choices">
+		Up to 25 fixed options. Each has a name that members see, and a value that your steps use.
+	</Option>
+	<Option name="Suggest from a table">
+		Suggests the keys of a [table](/docs/custom-commands/tables-and-memory#tables) while a
+		member types in a slash command. Members can still enter something else.
+	</Option>
+</Options>
+
+Use **Choices** for a short list that rarely changes. Use a table for a long list, or one that your moderators update.
+
+## Write your own error messages
+
+For each argument, you can write what Repaint says when it's missing or not valid. Tell members what to enter:
+
+| Unclear           | Better                                                          |
+| ----------------- | --------------------------------------------------------------- |
+| Invalid argument. | Enter a number from 1 to 100, such as `!award @toast 50`.       |
+| Member not found. | This person isn't in the server. Check the mention or their ID. |

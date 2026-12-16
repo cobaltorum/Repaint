@@ -1,0 +1,49 @@
+As a server owner, you choose which features to use, and some of them process your members' messages. This page explains what to tell your members and how to limit what's processed. It isn't legal advice. For the full details, see the [privacy policy](/privacy).
+
+## Tell your members
+
+Add a text like this to your rules. Remove the parts that don't apply to your server.
+
+> We use **Repaint** to moderate this server. It keeps recent messages for a short time, so moderators can look into problems, and it keeps a record of warnings and punishments.
+>
+> Some messages, images, and profiles are checked automatically by AI services (TypeSafe and OpenAI) to find content that breaks our rules. Moderators make the final decision.
+>
+> To learn more, or to have your data deleted, see https://paint.mx/privacy
+
+If you let AI Auto Moderation [act automatically](/docs/ai/flows#let-a-level-act-automatically), don't say that moderators make the final decision.
+
+## Where data goes
+
+| Feature                                                          | Who gets the data                                                                                     |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| All features                                                     | Repaint's servers in the United States store recent messages and moderation records.                  |
+| [Content scanning](/docs/ai/content-scanning)                    | TypeSafe and OpenAI get the scanned messages, and some earlier messages as context.                   |
+| [Member profiles](/docs/ai/member-profiles)                      | TypeSafe and OpenAI get the names, pictures, and statuses you choose to check.                        |
+| The risk check [Channel turning hostile](/docs/ai/risk-analysis) | OpenAI gets a sample of a channel's messages.                                                         |
+| [Plugins](/docs/plugins/connect)                                 | The app's developer sees the result of cases that contain the app's signals. They can't see messages. |
+
+All AI features are off by default. Your server's data isn't sold or used to train AI.
+
+## Process less data
+
+- **Exclude private channels** from content scanning, such as vent channels, support tickets, and staff chats. Use **Never in**.
+- **Let members opt out.** Create a role for it, and add it under **Never members with**. Messages from members with this role aren't scanned or sent as context.
+- **Send fewer earlier messages** with each scan. Lower **Earlier messages in the channel**.
+- **Turn off checks you don't use.**
+- **Keep name history for less time**, or turn it off.
+
+## Transcripts and evidence
+
+Anyone with a [transcript](/docs/server/storage#transcripts) link can read it, so only share links with your staff. [Saved evidence files](/docs/moderation/evidence#save-files-as-evidence) are stored in a channel in your own server. You decide who can see them and when to delete them.
+
+## Answer requests from members
+
+**"Delete my data."** Send them to the [erasure form](/privacy#rights). They sign in with Discord to confirm it's their account. Repaint can keep moderation records if a server has a good reason for them, such as keeping out someone who was banned.
+
+**"Why was I banned?"** Your server made this decision, so you need to answer it. See [Handle an appeal](/docs/guides/appeals).
+
+**"What data do you have about me?"** They can email privacy@paint.mx. If `/list-infractions` is on in your server, members can use it to see their own infractions.
+
+## Age restrictions
+
+Discord requires members to be at least 13, and older in some countries. Mark channels with adult content as **age-restricted** in Discord. This includes your AI alert channel and your evidence channel.

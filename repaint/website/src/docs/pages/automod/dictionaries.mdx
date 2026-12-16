@@ -1,0 +1,47 @@
+A dictionary is a list of words, patterns, or domains. Your rules use dictionaries to know what to look for. Several rules can share one dictionary, so you only have to update the list in one place.
+
+Create them under <Where path="Auto Moderation › Dictionaries" />. A dictionary does nothing until a [rule](/docs/automod/rules) uses it.
+
+## Types of dictionaries
+
+| Type         | What to write on each line                                               | Used by                                                           |
+| ------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| **Words**    | A word or phrase. Capitals don't matter, unless the rule says so.        | Word triggers, filter bypass                                      |
+| **Patterns** | A regular expression.                                                    | Pattern triggers, blocked names in join protection, filter bypass |
+| **Domains**  | A domain such as `example.com`, without `https://` or anything after it. | Link triggers                                                     |
+
+A dictionary can have up to 5,000 entries, and a trigger can use up to 25 dictionaries.
+
+Create one dictionary per topic, such as `slurs` and `scam-phrases`. You can then give each topic a different punishment.
+
+## Write patterns
+
+A pattern is a regular expression. It describes what a text looks like instead of listing every version of it. Here are some common ones:
+
+| To match                        | Pattern                                   |
+| ------------------------------- | ----------------------------------------- |
+| Discord invites                 | `discord(?:app)?\.(?:com/invite\|gg)/\w+` |
+| Names such as raid-1 or raid-27 | `^raid-\d+$`                              |
+| Ten or more of the same letter  | `a{10,}`                                  |
+| Phone numbers                   | `\b\d{3}[-. ]\d{3}[-. ]\d{4}\b`           |
+| Many stacked marks on a letter  | `\p{M}{4,}`                               |
+
+A pattern can match anywhere in a message. To limit it:
+
+- `^` matches the start of the text, and `$` matches the end.
+- `\b` on both sides of a word matches the whole word only.
+
+<Tip>
+	Test a new pattern before you use it to punish members. Give its rule only the **Alert
+	moderators** action for a day.
+</Tip>
+
+### Unsupported patterns
+
+Lookarounds, such as `(?=…)` and `(?!…)`, and backreferences, such as `\1`, don't work. The editor shows an error if you use one.
+
+To make an exception, create a second rule above the first one. Give it a pattern for the exception, a harmless action such as an alert, and turn on **Stop here**.
+
+## Allow only certain links
+
+Create a **Domains** dictionary with the sites you allow. Then add a **Links** trigger to a rule and choose **The only ones allowed**. Every other link now matches the rule.

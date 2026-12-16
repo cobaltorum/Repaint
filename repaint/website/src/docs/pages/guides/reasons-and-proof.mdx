@@ -1,0 +1,62 @@
+This guide makes moderators give a reason for every punishment, and saves proof that stays available after the original message is deleted. Both help when a member appeals months later.
+
+## Require a reason
+
+Open <Where path="Moderation › Punishments" />, find **Reasons and DMs**, and tick **Needs a reason** for each punishment. All of them are ticked by default.
+
+Moderators then can't use the command without a reason:
+
+<Chat channel="mod-chat">
+	<Says who="toast">!ban @sly.fox</Says>
+	<MissingArgument usage="!ban <target> [expiration] <reason>" help="!help ban">
+		You must provide a reason for the ban.
+	</MissingArgument>
+</Chat>
+
+Ask your moderators to write specific reasons. For example, write "Posted the same invite in 4 channels after a warning" instead of "Spam". The member sees the reason too.
+
+## Add proof to a punishment
+
+You can add links and text as evidence when you punish someone:
+
+```
+/ban target:@sly.fox reason:Scam links evidence:https://discord.com/channels/…
+!ban @sly.fox Scam links -e https://discord.com/channels/…
+```
+
+In a message command, put `-e` after the reason. Everything after `-e` is saved as evidence.
+
+You can also add evidence later. If you leave out the infraction's ID, Repaint adds it to your own latest infraction:
+
+```
+!evidence https://discord.com/channels/…
+!evidence 128 Admitted it in a ticket
+```
+
+## Keep proof after a message is deleted
+
+A message link stops working when the message is deleted. There are two ways to keep the content.
+
+**Save the text.** Add `-m` and a number to delete that many of the member's messages. Repaint saves them as a [transcript](/docs/server/storage#transcripts) and adds the link to the evidence:
+
+```
+!ban @sly.fox Scam links -m 20
+```
+
+**Save images and files.** Turn on **Save files as evidence** under <Where path="Moderation › Punishments" /> and choose a private channel. Repaint then copies the files to that channel. See [Save files as evidence](/docs/moderation/evidence#save-files-as-evidence) before you turn it on.
+
+The fastest way to do this is to reply to the message with `!ban Scam links`. Repaint bans the author and saves the files from their message.
+
+## Let staff check each other's work
+
+- **Log infractions.** Under <Where path="Logging" />, send **Infractions** to a channel all your staff can read. Each entry shows the reason and the evidence.
+- **Limit who can delete evidence.** Only roles you choose under **Can delete evidence**, and people with Manage Server or Administrator, can delete it.
+- **Use the audit log.** The [moderation dashboard](/docs/moderation/dashboard) lists who punished whom and who deleted what. Nobody can edit it.
+
+## Fix a vague reason
+
+`/update-infraction-reason` changes the reason of an infraction. To review one moderator's punishments of a member, use a filter:
+
+```
+/list-infractions user:@sly.fox moderator:@toast
+```

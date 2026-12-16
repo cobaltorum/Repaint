@@ -1,0 +1,60 @@
+Escalation punishes members automatically when they collect too many infractions. For example, Repaint can mute a member for a day after three warnings.
+
+## Set up a ladder
+
+Open <Where path="Moderation › Punishments" />, find **Escalation**, and add these three rules:
+
+| When a member collects     | Within  | Repaint will    |
+| -------------------------- | ------- | --------------- |
+| 3 warnings from moderators | 30 days | Mute for 1 day  |
+| 5 warnings from moderators | 30 days | Mute for 7 days |
+| 7 warnings from moderators | 60 days | Ban             |
+
+When a member gets their third warning within 30 days, Repaint mutes them:
+
+<Chat channel="mod-logs">
+	<Repaint color="mute" title="Mute - ID #131">
+		<b>Target:</b> <Person who="toast" />
+		<br />
+		<b>Reason:</b> Reaching or exceeding 3 manual warnings within 30 days.
+	</Repaint>
+</Chat>
+
+<Tip>
+	Start without the ban rule. After a month, check which members were muted. If the mutes look
+	fair, add the ban.
+</Tip>
+
+## Count automatic warnings separately
+
+Each rule counts warnings from **moderators** or warnings from **Repaint**, never both. Filters make more mistakes than people do, so allow more warnings from Repaint:
+
+| When a member collects   | Within | Repaint will    |
+| ------------------------ | ------ | --------------- |
+| 5 warnings from Repaint  | 1 day  | Mute for 1 hour |
+| 10 warnings from Repaint | 7 days | Mute for 1 day  |
+
+For this to work, your Auto Moderation rules must give warnings. Open each rule and add the action **Punish them** with a warning.
+
+## When a member reaches two rules at once
+
+Only one rule runs: the one with the highest number of infractions. If two rules have the same number, the one with the shorter time runs.
+
+## What happens after the next warning
+
+The setting **Punish again for each one after** decides what happens when a member gets another infraction after the rule has already run.
+
+- **Off** (the default): the punishment isn't given again until the rule's time has passed. For a rule with 30 days, that's at most once every 30 days. A rule without a time limit only runs once per member.
+- **On:** each further infraction gives the punishment again. Use this for the last rule in your ladder.
+
+## When old infractions stop counting
+
+The time in **Counted over** decides this. With 30 days, an infraction that's 31 days old no longer counts. It stays in the member's history.
+
+<Warning>
+	Expired warnings still count. If a warning expires after 7 days but the rule counts 30 days,
+	the warning counts for the full 30 days. To remove one from the count, [delete
+	it](/docs/moderation/infractions#delete-one-infraction).
+</Warning>
+
+For the full list of what counts and what doesn't, see [Escalation and extra steps](/docs/moderation/escalation).

@@ -1,0 +1,125 @@
+A template is a message with variables in it. Repaint replaces the variables when it sends the message. You can use templates in [responses](/docs/messages/responses), Auto Moderation messages, extra steps, and [custom commands](/docs/custom-commands/first-command).
+
+## Use a variable
+
+Write the variable's name inside `${…}`:
+
+```
+${target_mention} was muted for ${infraction_reason}
+```
+
+Repaint sends:
+
+> @toast was muted for spamming emotes
+
+When you type `$` in the editor, it suggests the variables you can use. If a name doesn't exist, the editor shows an error. See [Variables](/docs/messages/variables) for the full list.
+
+## Change how a value looks
+
+Add a filter after the name, separated by `|`. These examples use the username `sly.fox`:
+
+| Template                         | Result                    |
+| -------------------------------- | ------------------------- |
+| `${target_username\|upper}`      | `SLY.FOX`                 |
+| `${target_username\|lower}`      | `sly.fox`                 |
+| `${target_username\|capitalize}` | `Sly.fox`                 |
+| `${target_username\|truncate:5}` | Shortened to 5 characters |
+
+You can use several filters, such as `${target_username|upper|truncate:20}`.
+
+Use `truncate` for text that members write, such as message content. Discord limits how long a message can be.
+
+## Show a date
+
+Variables that end in `_timestamp` work with Discord's date format. Each member sees the date in their own time zone.
+
+| Template                                | Result                    |
+| --------------------------------------- | ------------------------- |
+| `<t:${infraction_expires_timestamp}>`   | December 16, 2026 5:12 PM |
+| `<t:${infraction_expires_timestamp}:R>` | in 2 hours                |
+| `<t:${infraction_expires_timestamp}:d>` | 12/16/2026                |
+
+## Show text only when a value exists
+
+Some values can be empty. For example, a permanent ban has no end date. Use an if block to show a text only when there's a value:
+
+```
+{{#if infraction_expires_timestamp}}Ends <t:${infraction_expires_timestamp}:R>{{/if}}
+```
+
+Add `{{else}}` to show something else when the value is empty:
+
+```
+**Reason:** {{#if infraction_reason}}${infraction_reason}{{else}}None given{{/if}}
+```
+
+Inside `{{#if …}}`, write the name without `${…}`.
+
+## Compare values
+
+You can also compare values in an if block:
+
+```
+${infraction_evidence_count} {{#if infraction_evidence_count == 1}}item{{else}}items{{/if}}
+```
+
+| Operator                                 | Meaning                                  |
+| ---------------------------------------- | ---------------------------------------- |
+| `==`, `!=`                               | Equal, not equal                         |
+| `<`, `<=`, `>`, `>=`                     | Less, less or equal, more, more or equal |
+| `&&`                                     | And                                      |
+| `\|\|`                                   | Or                                       |
+| `!`                                      | Not                                      |
+| `contains(infraction_reason, "scam")`    | The reason contains "scam"               |
+| `starts_with(infraction_reason, "Spam")` | The reason starts with "Spam"            |
+| `ends_with(infraction_reason, "spam")`   | The reason ends with "spam"              |
+
+Capitals matter, so "Scam" doesn't match "scam". You can put an if block inside another one.
+
+If blocks can compare values, but they can't calculate. In a custom command, calculate the value in a **Set variable** step with an [expression](/docs/messages/expressions), and use the variable here.
+
+## Show a button or block only sometimes
+
+1. In the visual editor, open the menu of the block, button, or embed.
+2. Choose **When it shows…**, then **Only when…**.
+3. Enter a condition, such as `infraction_evidence_count > 0`.
+
+To show something else when the condition isn't true, turn on **Show a different version otherwise**.
+
+## Repeat a line for each item
+
+Some variables are lists, such as the entries of a leaderboard. You can show one line for each item:
+
+1. Open the menu of the text and choose **Repeat for each list item**.
+2. Choose the list, and enter a name for each item, such as `entry`.
+3. Write one line with that name, such as `**${entry.rank}.** ${entry.user_mention}`.
+4. Under **Between items**, choose what separates the lines. A new line is the most common choice.
+
+You can repeat fields, embeds, and buttons in the same way.
+
+## Conditions and lists in JSON
+
+In the **Raw** tab, you can use a condition in place of any value:
+
+```json
+{
+	"$if": "infraction_reason",
+	"$then": { "type": 10, "content": "**Reason:** ${infraction_reason}" },
+	"$else": { "type": 10, "content": "No reason given." }
+}
+```
+
+If you leave out `$else`, the value is removed when the condition isn't true.
+
+To repeat something for each item in a list, use `$each`:
+
+```json
+{
+	"$each": "steps.top.entries",
+	"$as": "entry",
+	"$template": "**${entry.rank}.** ${entry.user_mention}",
+	"$separator": "\n"
+}
+```
+
+With `$separator`, the result is one text. Without it, the result is a list, which you can use for `fields` or `components`.

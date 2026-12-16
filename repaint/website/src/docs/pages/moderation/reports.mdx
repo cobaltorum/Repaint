@@ -1,0 +1,110 @@
+Message reports let members send a message to your moderators for review. The report appears in a private channel, with buttons to punish the author, delete the message, or close the report.
+
+## Set up reports
+
+1. Open <Where path="Moderation › Message reports" />.
+2. Turn on **Let members report messages**.
+3. Choose a **Review channel** that only staff can see.
+4. Choose at least one role under **Reviewers**.
+5. Save your changes.
+
+<Warning>
+	Only the reviewer roles can answer reports. Administrators can't, unless they have one of these
+	roles.
+</Warning>
+
+Then tell your members how to report a message. You can copy this text:
+
+> To report a message, right-click it (or hold it on a phone), choose **Apps**, then **Report Message**. Only staff can see your report.
+
+## Review a report
+
+A report shows the message, its author, who reported it, and why:
+
+<Chat channel="reports">
+	<MessageReport who="sly.fox" by="toast" reason="Scam link, I got it in DMs too">
+		free nitro for the first 50 people, hurry
+	</MessageReport>
+</Chat>
+
+- Choose **Resolve** if the report is right. You can then punish the author, delete the message, or only close the report.
+- Choose **Disregard** if nothing is wrong with the message.
+
+The report keeps a copy of the message, so you can still read it after it's deleted. If the author edits the message, the report shows that. If several members report the same message, you get one report.
+
+You can also review reports in the queue on the [moderation dashboard](/docs/moderation/dashboard).
+
+## Block a member from reporting
+
+If someone sends false reports, you can block them for a time or permanently:
+
+```
+/reports blacklist user:@toast duration:7d
+/reports unblacklist user:@toast
+```
+
+## Other report commands
+
+- `/reports search` finds past reports.
+- `/reports leaderboard` shows who reports and reviews the most.
+- `/clear-reports` closes every open report, after you confirm.
+
+## When the message is deleted before review
+
+You can choose what happens to a report when its message is deleted. There's a separate setting for each case:
+
+- **The author deleted it.** You may want to keep the report open, because they may be hiding something.
+- **A moderator deleted it.** You may want to resolve the report, because someone has already dealt with it.
+- **Repaint deleted it.** For example, an Auto Moderation rule removed it.
+
+Repaint needs **View Audit Log** to know who deleted a message.
+
+## Settings
+
+<Options>
+	<Option name="Pinged for new reports" initial="Nobody">
+		Roles to mention when a report comes in. To mention @here, turn on **Also ping @here**.
+	</Option>
+	<Option name="Can't be reported" initial="Nobody">
+		Roles whose messages can't be reported.
+	</Option>
+	<Option name="Blocked from reporting" initial="Nobody">
+		Members who can't send reports. This includes members you block from a report or with a
+		command.
+	</Option>
+	<Option name="Reviewers also need Discord permissions" initial="Off">
+		When this is on, reviewers need the matching Discord permission too. For example, they
+		need **Ban Members** to ban from a report.
+	</Option>
+	<Option name="Ask for a reason" initial="On">
+		Members fill in a short form when they report. You can change its title, question, and
+		hint. When this is off, every report has the same reason, which you choose.
+	</Option>
+	<Option name="Only members' messages" initial="On">
+		Messages from people who have left your server can't be reported.
+	</Option>
+	<Option name="Delete reviewed reports" initial="Off">
+		Deletes a report from the review channel after it's answered.
+	</Option>
+	<Option name="Resolving deletes the message" initial="Off">
+		Deletes the reported message when you resolve the report.
+	</Option>
+	<Option name="Disregard untouched reports after" initial="Never">
+		Closes reports that nobody has answered after this time.
+	</Option>
+	<Option name="Remind reviewers" initial="Off">
+		Posts a reminder in the review channel while reports are waiting. By default, the first
+		comes after 1 hour, then one every 6 hours.
+	</Option>
+</Options>
+
+<Limits only="open_message_reports" />
+
+## Turn reports into AI signals
+
+If you use [AI Auto Moderation](/docs/ai/overview), a report can also add 40 points to the author's score.
+
+1. Open <Where path="AI Auto Moderation › Alerts and review" /> and turn on **Count members' reports**.
+2. Make sure a [flow](/docs/ai/flows) uses the **Member reports** source.
+
+One report isn't enough to open a case by itself. Together with other signals about the same member, it can be.

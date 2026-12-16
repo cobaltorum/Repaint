@@ -1,0 +1,153 @@
+An expression calculates a value or checks a condition. For example, `args.points * 2` doubles a number, and `member.joined_hours < 24` is true for members who joined today. You use expressions in custom commands, flows, and scan conditions.
+
+## Write values
+
+| Type          | Example                                   |
+| ------------- | ----------------------------------------- |
+| Number        | `5`, `2.5`, `-3`                          |
+| Text          | `"hello"` or `'hello'`                    |
+| True or false | `true`, `false`                           |
+| Empty         | `null`                                    |
+| Variable      | `args.member`, `vars.total`, `case.score` |
+
+In an expression, write a variable without `${…}`.
+
+Always put Discord IDs in quotes:
+
+```
+channel_id == "123456789012345678"
+```
+
+## Compare values
+
+| Operator             | True when                       | Example                      |
+| -------------------- | ------------------------------- | ---------------------------- |
+| `==`                 | Both are equal                  | `args.color == "red"`        |
+| `!=`                 | They're different               | `args.color != "red"`        |
+| `<`, `<=`, `>`, `>=` | One number is smaller or larger | `steps.history.count >= 3`   |
+| `&&`                 | Both conditions are true        | `args.a > 1 && args.b > 1`   |
+| `\|\|`               | At least one condition is true  | `args.a > 1 \|\| args.b > 1` |
+| `!`                  | The condition is not true       | `!args.silent`               |
+
+When you combine `&&` and `||`, use parentheses to show which belongs together.
+
+If one of the values isn't a number, `<`, `<=`, `>`, and `>=` are always false.
+
+## Calculate
+
+Use `+`, `-`, `*`, and `/`. `%` gives the remainder of a division. `+` also joins text.
+
+| Expression     | Result    |
+| -------------- | --------- |
+| `(2 + 3) * 4`  | `20`      |
+| `7 % 3`        | `1`       |
+| `"Level " + 5` | `Level 5` |
+
+Dividing by zero causes an error.
+
+## Handle empty values
+
+Optional arguments and values that aren't saved yet are empty. Use these functions to handle them:
+
+| Expression                  | Result  |
+| --------------------------- | ------- |
+| `coalesce(null, "None")`    | `None`  |
+| `exists(null)`              | `false` |
+| `if(5 > 3, "more", "less")` | `more`  |
+
+- `coalesce` returns the first value that isn't empty.
+- `exists` is true when a value isn't empty.
+- `if` returns the second value when the condition is true, and the third when it isn't.
+
+## Text functions
+
+| Expression                       | Result     |
+| -------------------------------- | ---------- |
+| `lower("Hi There")`              | `hi there` |
+| `upper("Hi There")`              | `HI THERE` |
+| `trim("  hi  ")`                 | `hi`       |
+| `length("hello")`                | `5`        |
+| `contains("hello world", "wor")` | `true`     |
+| `starts_with("hello", "he")`     | `true`     |
+| `ends_with("hello", "lo")`       | `true`     |
+| `replace("a-b-c", "-", " ")`     | `a b c`    |
+| `substring("hello", 2, 3)`       | `ell`      |
+| `index_of("hello", "l")`         | `3`        |
+| `repeat("ab", 3)`                | `ababab`   |
+| `word("one two three", 2)`       | `two`      |
+| `word_count("one two three")`    | `3`        |
+| `char_at("hello", 1)`            | `h`        |
+| `set_char("hello", 1, "j")`      | `jello`    |
+| `reveal("hello", "lo", "_")`     | `__llo`    |
+| `text(5)`                        | `5`        |
+
+Positions start at 1, so the first character is 1. `substring("hello", 2, 3)` starts at character 2 and takes 3 characters. `index_of` returns 0 when it doesn't find the text.
+
+`reveal` hides every character except the ones you list. You can use it for a hangman game.
+
+## Number functions
+
+| Expression     | Result |
+| -------------- | ------ |
+| `number("42")` | `42`   |
+| `round(2.6)`   | `3`    |
+| `floor(2.6)`   | `2`    |
+| `ceil(2.1)`    | `3`    |
+| `abs(-5)`      | `5`    |
+| `min(4, 9)`    | `4`    |
+| `max(4, 9)`    | `9`    |
+
+- `random(1, 6)` returns a random number from 1 to 6, including both.
+- `now()` returns the current time in seconds. You can use it in a Discord date, such as `<t:…>`.
+
+`number` returns an empty value when the text isn't a number. To use 0 instead, write `coalesce(number(steps.points.value), 0)`.
+
+## List functions
+
+| Expression                               | Result    |
+| ---------------------------------------- | --------- |
+| `join(list("a", "b", "c"), ", ")`        | `a, b, c` |
+| `item(split("a,b,c", ","), 2)`           | `b`       |
+| `length(list("a", "b"))`                 | `2`       |
+| `contains(list("a", "b"), "b")`          | `true`    |
+| `join(append(list("a"), "b"), "+")`      | `a+b`     |
+| `join(remove(list("a", "b"), "a"), "+")` | `b`       |
+
+- `pick(list)` returns a random item from the list.
+- `shuffle(list)` returns the list in a random order.
+
+## Examples
+
+Check that a member joined less than a day ago and has no active infractions:
+
+```
+member.joined_hours < 24 && member.active_infractions == 0
+```
+
+Check that a member has a role:
+
+```
+contains(member.roles, "123456789012345678")
+```
+
+Keep a number between 1 and 10, and use 1 if it's empty:
+
+```
+max(1, min(10, coalesce(args.amount, 1)))
+```
+
+Flip a coin:
+
+```
+if(random(1, 2) == 1, "Heads", "Tails")
+```
+
+Calculate a level, where each level takes 100 points:
+
+```
+floor(coalesce(number(steps.points.value), 0) / 100) + 1
+```
+
+## Limits
+
+An expression can be up to 1,024 characters long. A text result can be up to 2,000 characters. If your expression gets too long, split it into several **Set variable** steps.

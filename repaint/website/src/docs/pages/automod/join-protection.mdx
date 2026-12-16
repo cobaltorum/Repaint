@@ -1,0 +1,74 @@
+Join protection checks people when they join your server. It has two parts, and you can use either one or both:
+
+- **Screening** checks each new account, such as how old it is.
+- **Raid detection** counts how many accounts join at the same time.
+
+Both are under <Where path="Auto Moderation › Join Protection" />. If you're being raided right now, see [Stop a raid](/docs/guides/stop-a-raid).
+
+## Screening
+
+Turn on **Screen new members**, then choose which accounts fail:
+
+<Options>
+	<Option name="Youngest account allowed" initial="Any age">
+		Accounts newer than this fail. One day stops most accounts that were created to cause
+		trouble. A week also stops some real people.
+	</Option>
+	<Option name="Require a profile picture" initial="Off">
+		Accounts with Discord's default picture fail.
+	</Option>
+	<Option name="Blocked name patterns" initial="None">
+		Accounts fail when their username or display name matches a [Patterns
+		dictionary](/docs/automod/dictionaries).
+	</Option>
+</Options>
+
+Then choose what happens under **When a member fails**:
+
+- **Kick them** (the default). They can try again later, for example when their account is old enough.
+- **Ban them.**
+- **Give them roles.** For example, give a quarantine role that can only see one channel, and let your moderators decide.
+- **Only log them.**
+
+Screening doesn't apply to bots.
+
+<Tip>
+	Start with **Only log them**. After a week, check the **Join protection** log to see who would
+	have been stopped. If you see real members there, make the checks less strict.
+</Tip>
+
+## Raid detection
+
+Turn on **Detect raids**. When too many people join within a short time, Repaint starts **raid mode**. Everyone who joins during raid mode is treated as a raider, including the people whose joins started it.
+
+<Options>
+	<Option name="Joins that start a raid" initial="10">
+		How many people must join.
+	</Option>
+	<Option name="Within" initial="10 seconds">
+		The time in which they must join, up to 10 minutes.
+	</Option>
+	<Option name="Raid mode lasts" initial="10 minutes">
+		How long raid mode stays on, up to a day.
+	</Option>
+	<Option name="What happens to raiders" initial="Only log them">
+		Kick them, ban them, give them roles, or only log them.
+	</Option>
+	<Option name="Start a lockdown" initial="Off">
+		Locks your [lockdown channels](/docs/moderation/lockdown#lock-the-whole-server) when raid
+		mode starts, and unlocks them when it ends.
+	</Option>
+</Options>
+
+### Choose how many joins count as a raid
+
+Think of the most people who join your server at once on a normal busy day, and choose a higher number. For example:
+
+- A small server with a few joins per day can use 5 joins in 30 seconds.
+- A large server that's sometimes shared on social media may get 30 joins in a minute, and needs a higher number.
+
+If the number is too low, Repaint can act on real new members.
+
+### Slow raids
+
+Raid detection doesn't notice accounts that join slowly, over several hours. [Risk analysis](/docs/ai/risk-analysis) has checks for those.

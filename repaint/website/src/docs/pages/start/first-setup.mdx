@@ -1,0 +1,78 @@
+This guide sets up the five features that most servers need. Each step works without the others, so you can stop at any point and come back later. Everything together takes about twenty minutes.
+
+Before you start, [add Repaint and move its role up](/docs/start/add-repaint).
+
+## 1. Choose a log channel
+
+Logs show you what Repaint does, so set them up first.
+
+1. In Discord, create a channel that only staff can see, such as `#mod-logs`.
+2. In the dashboard, open <Where path="Logging" />.
+3. Choose that channel for **Infractions**, **Messages**, and **Auto Moderation alerts**.
+4. Save your changes.
+
+Repaint now logs every punishment, every deleted or edited message, and every alert from your filters. You can log more later. See [Logging](/docs/server/logging).
+
+## 2. Turn on punishments
+
+1. Open <Where path="Moderation › Punishments" />.
+2. Turn on **Punishment commands**.
+3. Check the three settings below, then save.
+
+<Options>
+	<Option name="Mutes last" initial="Ask every time">
+		How long a mute lasts when a moderator doesn't say. If you choose a default, such as 1
+		hour, moderators can run `/mute` without typing a length.
+	</Option>
+	<Option name="Needs a reason" initial="On for every punishment">
+		Moderators have to give a reason. We recommend leaving this on.
+	</Option>
+	<Option name="DMs the member" initial="On for every punishment">
+		The member gets a DM that says what happened and why. We recommend leaving this on.
+	</Option>
+</Options>
+
+## 3. Block spam
+
+This step creates a rule that deletes spam and mutes the person who sent it.
+
+1. Open <Where path="Auto Moderation › Advanced Auto Moderation" /> and add a message rule.
+2. Add the trigger **Message spam**, and set it to 6 messages in 5 seconds.
+3. Add three actions: **Delete the message**, **Punish them** with a 10 minute mute, and **Alert moderators**.
+4. Save your changes.
+
+<Tip>
+	To test a rule safely, start with only the **Alert moderators** action. You'll see which
+	messages it catches, and nothing is deleted. Add the other actions when you're happy with the
+	results.
+</Tip>
+
+[Block scams and spam](/docs/guides/block-scams-and-spam) has more rules to copy, including ones for scam links and server invites.
+
+## 4. Prepare for raids
+
+A raid is when many accounts join at once to disrupt your server.
+
+1. Open <Where path="Auto Moderation › Join Protection" /> and turn on **Detect raids**. By default, Repaint only logs a raid. You can also have it kick or ban the accounts.
+2. Open <Where path="Moderation › Lockdown" /> and choose your public channels. The `/lockdown` command locks these channels, and does nothing until you choose some.
+3. Save your changes.
+
+[Stop a raid](/docs/guides/stop-a-raid) explains what to do when one happens.
+
+## 5. Let members report messages
+
+Message reports let a member send a message to your moderators for review.
+
+1. Open <Where path="Moderation › Message reports" /> and turn on **Let members report messages**.
+2. Choose a **Review channel** that only staff can see.
+3. Choose at least one role under **Reviewers**. Only these roles can answer reports. Administrators can't, unless they have one of the roles.
+4. Save your changes.
+
+Members can now right-click a message and choose **Apps › Report Message**. See [Message reports](/docs/moderation/reports).
+
+## What to set up later
+
+- [Automatic punishments for repeat offenders](/docs/guides/repeat-offenders): for example, mute a member after three warnings.
+- [AI Auto Moderation](/docs/ai/overview): find messages that break your rules even when no word list would catch them.
+- [Custom commands](/docs/custom-commands/first-command): build commands that Repaint doesn't have.
+- [Custom messages](/docs/messages/responses): change the text of anything Repaint sends.

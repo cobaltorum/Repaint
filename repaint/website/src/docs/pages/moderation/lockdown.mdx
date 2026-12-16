@@ -1,0 +1,74 @@
+A **lock** stops members from writing in one channel. A **lockdown** locks several channels at once. When a lock ends, the channel gets its old permissions back.
+
+## Lock one channel
+
+```
+/lock
+/lock channel:#general duration:15m reason:Cool down
+/unlock channel:#general
+```
+
+If you don't choose a channel, Repaint locks the one you're in. If you add a duration, the lock ends automatically. The duration can be from 1 minute to 1 year.
+
+## Lock the whole server
+
+Before you can use `/lockdown`, choose which channels it locks:
+
+1. Open <Where path="Moderation › Lockdown" />.
+2. Under **Lockdown channels**, choose the channels your members can write in. You can choose up to 250. Leave out staff channels and read-only channels.
+3. Save your changes.
+
+Then use these commands:
+
+```
+/lockdown start reason:Raid
+/lockdown start duration:1h reason:Raid
+/lockdown end
+```
+
+<Chat channel="general">
+	<Repaint color="orange" title="Server Locked">
+		This server has been put into lockdown.
+		<br />
+		<b>Reason:</b> Raid
+	</Repaint>
+</Chat>
+
+When it's done, Repaint tells you how many channels it locked, and which ones it couldn't lock. In a server with many channels, this can take a while.
+
+Repaint posts a notice in each locked channel, and an announcement in the channel where you ran the command. Add `silent` to skip the notices, or `silent-announcement` to skip the announcement.
+
+[Join protection](/docs/automod/join-protection#raid-detection) can also start a lockdown automatically during a raid.
+
+## Settings
+
+<Options>
+	<Option name="Permissions taken away" initial="Sending messages, threads and reactions">
+		What members can't do while a channel is locked. If you also take away **View channel**,
+		they can't see the channel at all.
+	</Option>
+	<Option name="Locked roles" initial="Only @everyone">
+		The roles that a lock applies to.
+	</Option>
+	<Option name="Locking needs a reason" initial="Off">
+		Moderators must give a reason to lock or unlock a channel.
+	</Option>
+</Options>
+
+## Members can still talk in a locked channel
+
+This happens when a role is allowed to write in that channel. In Discord, a role's permission overrides @everyone's permission.
+
+For example, if the channel allows **Verified** to send messages, then locking @everyone doesn't affect verified members. To fix this, add **Verified** to **Locked roles**. Do the same for any other role that's allowed to write in your channels, except your staff roles.
+
+You can't lock out administrators.
+
+## What happens when a lock ends
+
+Repaint saves each role's permissions before it locks a channel, and restores them when the lock ends. Don't change these permissions while a channel is locked. Repaint will overwrite your changes when it unlocks the channel.
+
+If Repaint can't unlock a channel at the end of a timed lock, it tries again every 10 minutes for a day. If a channel stays locked after a lockdown, the <Where path="Error log" /> shows why. Fix the problem, then run `/unlock` in that channel.
+
+## Permissions
+
+By default, you need **Manage Messages** to use `/lock` and **Manage Channels** to use `/lockdown`. Repaint needs **View Channel** and **Manage Roles**.

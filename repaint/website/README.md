@@ -10,9 +10,9 @@
 	</p>
 </div>
 
-Repaint's public site at `paint.mx` (`@repaint/website`): the home page, the privacy policy and the terms of service. It's a TanStack Start app, server rendered so every page ships its own title, description and embed tags. Paste any link in Discord and it unfurls properly.
+Repaint's public site at `paint.mx` (`@repaint/website`): the home page, the docs, the privacy policy and the terms of service. It's a TanStack Start app, server rendered so every page ships its own title, description and embed tags. Paste any link in Discord and it unfurls properly.
 
-It talks to nothing. No database, no Redis, no bot. It just needs to know where to send people.
+It never talks to the bot or to Redis. Apart from the form for erasure requests, it only needs to know where to send people.
 
 ## Running it
 
@@ -22,12 +22,12 @@ bun run --cwd repaint/website dev
 
 It runs on `http://127.0.0.1:3005`.
 
-| Variable            | What it's for                                                            |
-| ------------------- | ------------------------------------------------------------------------ |
-| `DISCORD_CLIENT_ID` | The bot's application ID. Without it, the "Add to Discord" buttons hide  |
-| `WEBSITE_ORIGIN`    | The site's own URL, for canonical and embed links (`https://paint.mx`) |
-| `DASHBOARD_ORIGIN`  | Where "Open dashboard" goes (`https://dashboard.paint.mx`)             |
-| `API_ORIGIN`        | The Plugin API's address in the code sample (`https://api.paint.mx`)   |
+| Variable            | What it's for                                                           |
+| ------------------- | ----------------------------------------------------------------------- |
+| `DISCORD_CLIENT_ID` | The bot's application ID. Without it, the "Add to Discord" buttons hide |
+| `WEBSITE_ORIGIN`    | The site's own URL, for canonical and embed links (`https://paint.mx`)  |
+| `DASHBOARD_ORIGIN`  | Where "Open dashboard" goes (`https://dashboard.paint.mx`)              |
+| `API_ORIGIN`        | The Plugin API's address in the code sample (`https://api.paint.mx`)    |
 
 "Add to Discord" links to Discord's install page with only the client ID, so it uses the install settings (scopes and permissions) from the Developer Portal.
 
@@ -42,6 +42,23 @@ The motion is plain CSS and React state, with no animation library:
 - **Sections** rise in once as they scroll into view. They're only hidden once a script has run, so nothing is lost without JavaScript.
 
 With reduced motion on, every demo shows its final state, still.
+
+## Docs
+
+The docs at `/docs` are MDX files in `src/docs/pages`. To add a guide:
+
+1. Add it to `src/docs/Navigation.ts`, which holds its title, its description and its place in the sidebar.
+2. Write `src/docs/pages/<slug>.mdx`. The components it can use, such as `<Chat>`, `<Options>` and `<Limits>`, are listed in `src/components/docs/Prose.tsx`.
+
+A link to a docs page or heading that doesn't exist fails the build.
+
+Commands, plan limits, variables, signals and default messages aren't written by hand. A bot test reads them from the bot's code and writes `src/docs/reference/*.json`. It fails when they're out of date. To refresh them, compile the bot and run this from `repaint/backend/bot`:
+
+```sh
+bunx vitest run tests/docs -u
+```
+
+Guides are written by hand, so a change to a feature or to a setting's name has to reach its guide too.
 
 ## Legal pages
 

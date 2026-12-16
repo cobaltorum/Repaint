@@ -1,0 +1,154 @@
+Steps are the actions in a [flow](/docs/ai/flows), such as sending an alert or muting a member. They run from top to bottom. With conditions, you can run different steps for different members, channels, or signals.
+
+## Where you can use steps
+
+| Place                     | When the steps run                    | Which steps you can use                |
+| ------------------------- | ------------------------------------- | -------------------------------------- |
+| **When a signal arrives** | Before the signal counts              | Ignore the signal, move it, conditions |
+| **A level**               | Once, when the case reaches the score | All steps                              |
+| **After a review**        | When a moderator closes the case      | Alerts and log entries                 |
+
+## All steps
+
+### Actions
+
+<Options>
+	<Option name="Alert moderators">
+		Posts the case in your alert channel. If it's already there, updates it.
+	</Option>
+	<Option name="Delete the flagged messages">
+		Deletes the messages in the case. Other messages from the member stay.
+	</Option>
+	<Option name="Punish the member">
+		Warns, mutes, kicks, or bans. The [usual
+		checks](/docs/moderation/punishments#when-a-punishment-is-refused) apply. If you leave the
+		reason empty, Repaint uses the case's own reason.
+	</Option>
+	<Option name="Log it">Adds an entry to the AI Auto Moderation log channel.</Option>
+	<Option name="Ask Jev">
+		Asks the AI a second question about the case. See [Ask Jev](#ask-jev).
+	</Option>
+</Options>
+
+### Case steps
+
+<Options>
+	<Option name="Ignore the signal">
+		The signal doesn't count in this flow. Only available when a signal arrives.
+	</Option>
+	<Option name="Move to another flow">
+		Sends the signal or the case to another flow. A case that's moved waits for a moderator.
+	</Option>
+	<Option name="Wait for a moderator">
+		Alerts your moderators again, and stops automatic actions for this case.
+	</Option>
+	<Option name="Close the case">Closes the case without doing anything to the member.</Option>
+</Options>
+
+### Conditions and variables
+
+<Options>
+	<Option name="If">
+		Runs the steps under **Then** when a condition is true, and the steps under **Otherwise**
+		when it isn't.
+	</Option>
+	<Option name="Switch">
+		Compares one value with up to 25 cases, and runs the steps of the case that matches.
+	</Option>
+	<Option name="Set a variable">Saves a value that later steps can use as `vars.name`.</Option>
+	<Option name="Stop">Ends the list of steps.</Option>
+</Options>
+
+A flow can have up to 100 steps. Steps can be nested up to 8 levels deep.
+
+## Conditions
+
+You write conditions as [expressions](/docs/messages/expressions). For example:
+
+| Condition                                                    | When it's true                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `case.score >= 200`                                          | The case has at least 200 points                                     |
+| `member.joined_hours < 24 && member.active_infractions == 0` | The member joined less than a day ago, and has no active infractions |
+| `contains(case.kinds, "repaint.risk.linked_banned")`         | One of the signals says the member is linked to a banned account     |
+| `contains(member.roles, "123456789012345678")`               | The member has this role                                             |
+
+Variables about the case, for steps in a level:
+
+<Variables of="case" />
+
+Variables about the member:
+
+<Variables of="member" />
+
+Variables about the signal, for steps that run when a signal arrives:
+
+<Variables of="signal" />
+
+Conditions can't read what a member wrote. To act on the content of a message, create a [custom signal](/docs/ai/custom-signals) and check whether the case has it.
+
+If Repaint can't find a value, for example because the member just left, the level waits for a moderator.
+
+## Examples
+
+### Don't mute regular members automatically
+
+Put this in a level that acts by itself:
+
+```
+If  member.joined_hours > 720 && member.active_infractions == 0
+  Then
+    Alert moderators
+  Otherwise
+    Delete the flagged messages
+    Mute for 1 hour
+    Alert moderators
+```
+
+Members who joined more than 30 days ago and have no active infractions aren't muted. Your moderators only get an alert. Everyone else is muted.
+
+### Leave ban evasion to a moderator
+
+```
+If  contains(case.kinds, "repaint.risk.linked_banned")
+  Then
+    Wait for a moderator
+  Otherwise
+    Delete the flagged messages
+    Warn
+```
+
+### Sort signals as they arrive
+
+Put these under **When a signal arrives**. The first example sends signals from one category to another flow, and ignores signals from a second category:
+
+```
+Switch  signal.category_id
+  123456789012345678    Move to another flow: Adults only
+  876543210987654321    Ignore the signal
+```
+
+The second example ignores uncertain signals about members with a trusted role:
+
+```
+If  contains(member.roles, "123456789012345678") && signal.confidence < 0.9
+  Then
+    Ignore the signal
+```
+
+A signal can be moved up to three times.
+
+## Ask Jev
+
+A normal scan looks at one message. **Ask Jev** looks at up to 20 recent messages from the case together, and checks them against one custom signal. Use it for questions about a whole conversation, such as "are several people bullying one person?"
+
+1. Create a [custom signal](/docs/ai/custom-signals) with your question, and turn on **Only when a flow asks**.
+2. Add the **Ask Jev** step to a level, and choose that signal.
+
+If the answer is yes, the signal is added to the case with its own weight. This can raise the score to the next level. For example:
+
+| Level | Mode                  | Steps                                                                |
+| ----- | --------------------- | -------------------------------------------------------------------- |
+| 60    | Acts by itself        | Ask Jev whether several people are attacking one person (100 points) |
+| 160   | Waits for a moderator | Alert moderators, mute for 1 hour                                    |
+
+Repaint asks each question once per case. Each question uses one scan.

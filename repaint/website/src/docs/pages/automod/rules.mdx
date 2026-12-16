@@ -1,0 +1,155 @@
+A rule looks for something and then acts on it. **Message rules** check every new and edited message. **Name rules** check members' names. Both are under <Where path="Auto Moderation › Advanced Auto Moderation" />.
+
+For rules you can copy, see [Block scams and spam](/docs/guides/block-scams-and-spam).
+
+## Create a rule
+
+1. Add a message rule and give it a name.
+2. Add at least one **trigger**. Triggers say what to look for.
+3. Add at least one **action**. Actions say what to do.
+4. Choose which channels and members the rule covers.
+5. Save your changes.
+
+For example, a rule can look for words from your `slurs` dictionary, delete the message, and mute the member for a day.
+
+## Triggers
+
+### Content triggers
+
+<Options>
+	<Option name="Words">
+		Looks for words from your **Words** dictionaries. You can match *anywhere in the text*,
+		*whole words only*, or *the whole text exactly*. For example, `ass` matches `class` with
+		the first option, but not with the second.
+	</Option>
+	<Option name="Patterns">
+		Looks for regular expressions from your **Patterns** dictionaries. Use these for things
+		with a fixed format, such as invites or phone numbers.
+	</Option>
+	<Option name="Links">
+		Looks for links. You can block the domains in a dictionary, or allow only those domains
+		and block every other link.
+	</Option>
+	<Option name="Too many capitals">
+		Looks for messages where too many letters are capitals. Set a minimum length of about 10,
+		so short messages such as "OK" don't match.
+	</Option>
+	<Option name="Long messages">Looks for messages with more characters than you allow.</Option>
+	<Option name="Channel content">
+		Looks for messages that don't belong in a channel, such as text in an images-only channel.
+		Use **Only in** to choose the channel.
+	</Option>
+</Options>
+
+### Spam triggers
+
+These count what one member sends. You choose the number and the time, up to an hour.
+
+<Options>
+	<Option name="Too many mentions">
+		Looks for more mentions in one message than you allow. You can choose whether role
+		mentions and @everyone count.
+	</Option>
+	<Option name="Message spam">Looks for many messages in a short time.</Option>
+	<Option name="Repeated messages">Looks for the same message sent several times.</Option>
+	<Option name="Attachment spam">Looks for many files in a short time.</Option>
+</Options>
+
+### Use several triggers
+
+If a rule has more than one trigger, choose when it acts:
+
+- **Any:** one matching trigger is enough. For example, act on a scam phrase or a scam link.
+- **All:** every trigger has to match. For example, act only when a message has a link and also mentions @everyone.
+
+## Catch disguised words
+
+Members sometimes change how a word looks to avoid a filter. Word and pattern triggers have four switches that catch this. All of them are off by default.
+
+| Switch                 | What it catches                                                    | Example                               |
+| ---------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| **Look-alike letters** | Letters from other alphabets that look the same                    | `ѕсаm` (Cyrillic letters), `ｓｃａｍ` |
+| **Hidden characters**  | Invisible characters between letters, and stacked marks on letters | `s​c​a​m`                             |
+| **Leetspeak**          | Numbers and symbols used as letters                                | `sc4m`, `$cam`                        |
+| **Spaced-out letters** | Spaces or dots between letters                                     | `s c a m`, `s.c.a.m`                  |
+
+With the right switch on, each example matches the word `scam`. Repaint still checks the original message too.
+
+**Look-alike letters** and **Hidden characters** rarely cause mistakes. **Leetspeak** and **Spaced-out letters** can match normal messages, so test them with alerts first.
+
+You only need the normal spelling in your dictionary. You don't need to add `sc4m` or `s c a m` yourself.
+
+## Actions
+
+Actions run in order, from top to bottom.
+
+<Options>
+	<Option name="Delete the message">Deletes the message that matched.</Option>
+	<Option name="Punish them">
+		Warns, mutes, kicks, or bans the member. Protected roles and the role order still apply.
+		To make the rule count toward [escalation](/docs/moderation/escalation), add a warning.
+	</Option>
+	<Option name="Alert moderators">
+		Posts a message in the log channel for **Auto Moderation alerts**.
+	</Option>
+	<Option name="Create a message">
+		Posts a message in the same channel or in another one. It can reply to the member, and
+		delete itself within a minute.
+	</Option>
+	<Option name="DM the member">Sends the member a DM, if their DMs are open.</Option>
+	<Option name="Give, take or replace roles">Changes the member's roles.</Option>
+</Options>
+
+You write the messages for these actions once, under **Your messages**, and can use them in several rules. They can contain [variables](/docs/messages/variables), such as `${automod_rule_name}` and `${automod_matched_keyword}`.
+
+<Warning>
+	Don't show the matched word in a public message. Members could trigger the rule on purpose to
+	make Repaint repeat the word.
+</Warning>
+
+## Choose where a rule applies
+
+<Options>
+	<Option name="Only in / Never in" initial="Every channel">
+		The channels and categories the rule checks or skips. A category includes its channels,
+		and a channel includes its threads.
+	</Option>
+	<Option name="Never members with" initial="Nobody">
+		Roles the rule skips. You can also skip individual members.
+	</Option>
+	<Option name="Check administrators" initial="Off">
+		Also checks administrators.
+	</Option>
+	<Option name="Check webhooks" initial="Off">
+		Also checks messages from webhooks.
+	</Option>
+</Options>
+
+## Choose which rule runs first
+
+Repaint checks your rules from top to bottom. When a rule has **Stop here** on, Repaint doesn't check the rules below it after a match. This is on by default, so one message only triggers one rule.
+
+Put your most important rules at the top. For example, if a rule about capitals is above your rule about slurs, a slur in capitals only triggers the rule about capitals.
+
+## Avoid repeated punishments
+
+**Cooldown** is how long a rule waits before it acts on the same member again. Set one for every rule with a spam trigger. Without it, a member who sends 40 messages in a row can be punished several times.
+
+## Name rules
+
+A name rule checks usernames, display names, and nicknames, when a member joins and when they change their name. It can use **Words** and **Patterns** triggers.
+
+Name rules have an extra action, **Give them a neutral name**. It sets a nickname such as _User A1B2C3D4_.
+
+**Remove leading symbols** is a separate setting. It removes symbols such as `!` from the start of a name, which some members use to appear at the top of the member list. Roles under **Members who keep them** are skipped.
+
+## Pause all rules
+
+Turn off **Run rules** at the top of the page. Your rules stay saved, and nothing runs until you turn it on again.
+
+## Limits
+
+- A rule can have up to 10 triggers and 10 actions.
+- All rules together can have up to 100 triggers, including up to 8 that count over time.
+
+<Limits only="automod_rules automod_name_rules automod_messages" />

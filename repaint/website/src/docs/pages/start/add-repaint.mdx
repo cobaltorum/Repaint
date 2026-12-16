@@ -1,0 +1,61 @@
+This guide adds Repaint to your server, gives its role the right position, and turns on the moderation commands. It takes a few minutes.
+
+## Invite the bot
+
+You need the **Manage Server** permission in the server you're adding Repaint to.
+
+1. Press **Add to Discord** at the top of this site.
+2. Choose your server.
+3. Leave the permissions ticked, and press **Authorize**.
+
+Repaint joins your server and gets its own role, named Repaint.
+
+## Move Repaint's role up
+
+Discord only lets a bot punish members whose highest role is **below** the bot's highest role. New roles start near the bottom of the list, so you have to move Repaint's role up before it can moderate your members.
+
+1. In Discord, open **Server Settings › Roles**.
+2. Drag the **Repaint** role above every role your regular members can have, such as color, level, and booster roles.
+
+Here's an example of a good order:
+
+```
+Owner
+Admins
+Repaint
+Moderators
+Boosters, levels, colors
+@everyone
+```
+
+In this example, Repaint can punish moderators but not admins. If you don't want Repaint to punish your moderators, you can [protect their role](/docs/start/permissions#protect-members-from-punishment).
+
+## Turn on the moderation commands
+
+Commands such as `/warn` and `/ban` are off by default, so they don't clash with a bot you already use.
+
+1. Open the [dashboard](https://dashboard.paint.mx) and choose your server.
+2. Go to <Where path="Moderation › Punishments" />.
+3. Turn on **Punishment commands**.
+4. Save your changes.
+
+After a few seconds, your server has `/warn`, `/mute`, `/kick`, `/ban`, and the commands that look up past punishments. If you don't want all of them, turn off the ones you don't need in the list below the switch.
+
+## Test it
+
+Warn a friend or a second account. You can't warn yourself.
+
+<Chat channel="mod-chat">
+	<Says who="mira">/warn target:@toast reason:Just testing</Says>
+	<Punished action="Warned" who="toast" id="1" reason="Just testing" />
+</Chat>
+
+The warning is now saved as infraction #1. To remove it, run `/delete-infraction id:1`.
+
+## If something goes wrong
+
+- **You don't see the commands.** Restart Discord with Ctrl R. Discord sometimes shows an old list.
+- **Repaint says it can't punish a member.** The member's highest role is above Repaint's role or above yours. Check the role order again.
+- **Something else is wrong.** See [Troubleshooting](/docs/server/troubleshooting).
+
+Next, follow the [recommended setup](/docs/start/first-setup).

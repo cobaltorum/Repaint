@@ -1,0 +1,40 @@
+This guide gives new moderators the commands they need, without letting them ban members on their own. They can warn and mute, and they ask a senior moderator when someone should be banned.
+
+## Set it up
+
+1. **Create a role.** In Discord, create a role named Trial Moderator, below your Moderator role. Don't give it any moderation permissions.
+2. **Give it commands.** Open **Server Settings › Integrations › Repaint**. Allow the role to use `/warn`, `/mute`, `/unmute`, `/list-infractions`, `/inspect-infraction`, `/evidence`, `/note`, and `/request`.
+3. **Turn on ban requests.** In the dashboard, open <Where path="Moderation › Ban requests" />. Turn them on, choose a review channel, and choose your senior moderators' role as reviewers.
+4. **Give access to the moderation dashboard.** Open <Where path="General settings" /> and add the role to **Moderation dashboard access**. Trial moderators can then look up a member's history, but can't change settings.
+
+Trial moderators can now only punish through Repaint, so every action has a reason and a record.
+
+<Warning>
+	Don't give the role **Timeout Members** in Discord. With that permission, they can mute members
+	from Discord's own menu, where Repaint can't ask for a reason.
+</Warning>
+
+## How a ban request works
+
+A trial moderator runs `/request ban` with a member and a reason. The request appears in your review channel, and a reviewer accepts or denies it:
+
+<Chat channel="ban-requests">
+	<BanRequest
+		who="sly.fox"
+		by="toast"
+		duration="Permanent"
+		reason="Third account posting the same scam"
+	/>
+</Chat>
+
+To mute the member until someone answers, turn on **Time out while waiting**. See [Ban requests](/docs/moderation/ban-requests).
+
+## Quick actions
+
+[Quick actions](/docs/moderation/quick-actions) let a moderator mute someone by reacting to a message. It's easy to react by accident, so we recommend waiting before you give them to new moderators. If you do, set **Largest purge with a mute** to 0, so they can't delete messages.
+
+## Review their work
+
+- On the moderation dashboard, filter the **Audit log** by moderator to see everything they did.
+- Open **Statistics** to see how many cases they confirmed or marked as false positives.
+- Ask them to add [evidence](/docs/moderation/evidence) to every mute, so you can check it.

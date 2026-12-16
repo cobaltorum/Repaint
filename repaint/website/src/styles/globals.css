@@ -355,3 +355,254 @@
 		text-underline-offset: 3px;
 	}
 }
+
+/* The docs: a guide's text, set for long reading. */
+.docs-body {
+	font-size: 17.5px;
+	line-height: 1.7;
+	color: #cfd6e0;
+
+	& :is(p, ul, ol) {
+		margin-top: 1.1rem;
+	}
+	& > :first-child,
+	& :is(aside > div, dd) > :first-child {
+		margin-top: 0;
+	}
+	& h2 {
+		margin-top: 3.25rem;
+		font-size: 28px;
+		line-height: 1.2;
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		color: var(--foreground);
+		text-wrap: balance;
+	}
+	& h3 {
+		margin-top: 2.25rem;
+		font-size: 20.5px;
+		line-height: 1.3;
+		font-weight: 700;
+		letter-spacing: -0.01em;
+		color: var(--foreground);
+	}
+	& h2 + h3 {
+		margin-top: 1.5rem;
+	}
+	& ul:not(.docs-plain) {
+		list-style: disc;
+		padding-left: 1.4rem;
+	}
+	& .docs-plain {
+		list-style: none;
+		padding: 0;
+	}
+	& li + li {
+		margin-top: 0.45rem;
+	}
+	& .docs-plain li + li {
+		margin-top: 0;
+	}
+	& li::marker {
+		color: var(--subtle);
+	}
+	/* Steps to follow in order, with their number beside them. */
+	& ol {
+		counter-reset: step;
+		list-style: none;
+		padding: 0;
+	}
+	& ol > li {
+		position: relative;
+		counter-increment: step;
+		padding-left: 3rem;
+	}
+	& ol > li + li {
+		margin-top: 1.1rem;
+	}
+	& ol > li::before {
+		content: counter(step);
+		position: absolute;
+		top: 0;
+		left: 0;
+		display: grid;
+		place-items: center;
+		width: 1.9rem;
+		height: 1.9rem;
+		border-radius: 999px;
+		background: var(--secondary);
+		font-size: 15px;
+		font-weight: 700;
+		color: var(--foreground);
+	}
+	& li > p {
+		margin-top: 0.5rem;
+	}
+	& li > p:first-child {
+		margin-top: 0;
+	}
+	& strong {
+		font-weight: 650;
+		color: var(--foreground);
+	}
+	& a:not(.docs-heading):not(.docs-plain a) {
+		color: var(--lilac);
+		text-decoration: underline;
+		text-decoration-color: rgb(165 173 248 / 0.4);
+		text-underline-offset: 3px;
+		transition: text-decoration-color 150ms;
+	}
+	& a:not(.docs-heading):hover {
+		text-decoration-color: currentcolor;
+	}
+	& :not(pre) > code {
+		border-radius: 6px;
+		background: var(--secondary);
+		padding: 0.12em 0.38em;
+		font-size: 0.86em;
+		color: var(--foreground);
+		overflow-wrap: anywhere;
+	}
+	& blockquote {
+		margin-top: 1.4rem;
+		padding-left: 1.2rem;
+		border-left: 3px solid var(--secondary);
+		color: var(--foreground);
+	}
+}
+
+/* Discord examples and tables keep their own text. */
+.docs-body .discord :is(p, ul, ol) {
+	margin: 0;
+}
+
+.docs-body .discord code {
+	border-radius: 4px;
+	background: #1e1f22;
+	color: inherit;
+}
+
+.docs-table table {
+	width: 100%;
+	text-align: left;
+	font-size: 16px;
+	line-height: 1.55;
+
+	& thead {
+		background: rgb(45 55 67 / 0.6);
+		color: var(--foreground);
+	}
+	& th {
+		padding: 0.7rem 1rem;
+		font-weight: 600;
+	}
+	& td {
+		padding: 0.75rem 1rem;
+		vertical-align: top;
+		border-top: 1px solid var(--border);
+	}
+	& td:first-child {
+		color: var(--foreground);
+	}
+}
+
+/* Up to three columns fit a phone. More scroll sideways. */
+.docs-table table:has(th:nth-child(4)) {
+	min-width: 560px;
+}
+
+@media (max-width: 39.99rem) {
+	.docs-table :is(th, td) {
+		padding-inline: 0.75rem;
+	}
+}
+
+/* A part of the docs' sidebar, or a row of a list, unfolding to its height. */
+.docs-fold {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition:
+		grid-template-rows 180ms var(--ease-out-quint),
+		opacity 120ms ease-out;
+}
+
+.docs-fold[data-open="true"] {
+	grid-template-rows: 1fr;
+	opacity: 1;
+	transition:
+		grid-template-rows 280ms var(--ease-out-quint),
+		opacity 200ms ease-out;
+}
+
+/* The docs' search and its phone menu arriving and leaving. */
+@keyframes fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes search-in {
+	from {
+		opacity: 0;
+		transform: translate(-50%, -10px) scale(0.985);
+	}
+}
+
+@keyframes drawer-in {
+	from {
+		transform: translateX(-100%);
+	}
+}
+
+/* Closing needs names of its own: the same name wouldn't play again, and Radix wouldn't wait for it. */
+@keyframes fade-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes search-out {
+	to {
+		opacity: 0;
+		transform: translate(-50%, -10px) scale(0.985);
+	}
+}
+
+@keyframes drawer-out {
+	to {
+		transform: translateX(-100%);
+	}
+}
+
+.docs-overlay {
+	animation: fade 180ms ease-out;
+}
+
+.docs-search {
+	transform: translateX(-50%);
+	animation: search-in 220ms var(--ease-out-quint);
+}
+
+.docs-drawer {
+	animation: drawer-in 300ms var(--ease-out-quint);
+}
+
+.docs-overlay[data-state="closed"] {
+	animation: fade-out 150ms ease-in forwards;
+}
+
+.docs-search[data-state="closed"] {
+	animation: search-out 150ms ease-in forwards;
+}
+
+.docs-drawer[data-state="closed"] {
+	animation: drawer-out 180ms ease-in forwards;
+}
+
+/* On a phone the docs have a second bar, which a heading jumped to must clear. */
+@media (max-width: 63.99rem) {
+	.docs-body :is(h2, h3) {
+		scroll-margin-top: 56px;
+	}
+}

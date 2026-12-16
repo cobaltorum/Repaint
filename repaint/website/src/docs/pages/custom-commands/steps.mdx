@@ -1,0 +1,112 @@
+This page lists every step you can use in a custom command. If you haven't made one yet, start with [Build your first command](/docs/custom-commands/first-command).
+
+Some steps have **results** that later steps can use. To use them, give the step a name. For example, if a Recall step is named `points`, its result `value` is `steps.points.value`. In text, write `${steps.points.value}`.
+
+## Message steps
+
+| Step                      | What it does                               | Results                     |
+| ------------------------- | ------------------------------------------ | --------------------------- |
+| **Reply**                 | Replies to the person who ran the command  | `message.id`                |
+| **Send message**          | Posts a message in a channel               | `message.id`                |
+| **Direct message**        | Sends a member a DM                        | `ok`, `error`, `message.id` |
+| **Edit message**          | Changes a message that Repaint sent        | `ok`, `error`               |
+| **Delete or pin message** | Deletes, pins, or unpins a message         | `ok`, `error`               |
+| **Fail**                  | Replies with an error and ends the command |                             |
+
+If a slash command ends without a reply, Repaint says _Done_. You can change or remove this text under the command's messages.
+
+## Steps that wait for something
+
+| Step         | What it does                                     | Results                                                            |
+| ------------ | ------------------------------------------------ | ------------------------------------------------------------------ |
+| **Prompt**   | Shows buttons, a menu, or a form, and waits      | `choice`, `choices`, `choice.label`, `user.…`, `form.…`, `session` |
+| **Wait**     | Waits up to 10 seconds                           |                                                                    |
+| **Schedule** | Runs other steps later, from 1 minute to 30 days |                                                                    |
+
+After a **Schedule** step, the command continues right away. The scheduled steps run by themselves later. Before they run, Repaint checks that the member can still use the command.
+
+See [Prompts, forms, and loops](/docs/custom-commands/prompts-and-loops).
+
+## Logic steps
+
+| Step             | What it does                                                            | Results                             |
+| ---------------- | ----------------------------------------------------------------------- | ----------------------------------- |
+| **If**           | Runs **Then** when a condition is true, and **Otherwise** when it isn't |                                     |
+| **Switch**       | Compares a value with several cases, and runs the one that matches      |                                     |
+| **For each**     | Runs steps once for each item in a list, up to 25 items                 | The item, with the name you give it |
+| **Repeat**       | Runs steps again while a condition is true, up to 50 times              |                                     |
+| **Set variable** | Saves a value for this run                                              | `vars.<name>`                       |
+| **Stop**         | Ends the command without an error                                       |                                     |
+
+A variable is gone when the command ends. To keep a value for the next run, use **Remember**.
+
+## Data steps
+
+| Step                | What it does                                     | Results                 |
+| ------------------- | ------------------------------------------------ | ----------------------- |
+| **Get member**      | Gets information about a member                  | `found`, `member.…`     |
+| **Get infractions** | Gets up to 25 of a member's latest infractions   | `count`, `infractions`  |
+| **Look up**         | Finds an entry in a table, or picks a random one | `found`, `key`, `value` |
+| **Remember**        | Saves a value, or adds to a saved number         |                         |
+| **Recall**          | Gets a saved value                               | `found`, `value`        |
+| **Forget**          | Deletes a saved value                            |                         |
+| **Leaderboard**     | Lists the members with the highest saved number  | `count`, `entries`      |
+
+Check `found` before you use a result. For example, **Recall** finds nothing the first time someone runs the command.
+
+See [Tables and memory](/docs/custom-commands/tables-and-memory).
+
+## Moderation steps
+
+| Step                            | What it does                                                | Results                       |
+| ------------------------------- | ----------------------------------------------------------- | ----------------------------- |
+| **Punish**                      | Warns, mutes, kicks, bans, unmutes, or unbans a member      | `ok`, `error`, `infraction.…` |
+| **Timeout**                     | Times a member out without an infraction, or ends a timeout | `ok`, `error`                 |
+| **Update infraction**           | Changes an infraction's reason or end date                  | `ok`, `error`, `infraction.…` |
+| **Delete infraction**           | Deletes an infraction, and can undo the punishment          | `ok`, `error`                 |
+| **Add roles**, **Remove roles** | Adds or removes up to 25 roles                              | `ok`, `error`                 |
+| **Set nickname**                | Changes a nickname, or resets it if you leave it empty      | `ok`, `error`                 |
+
+**Punish** works like the built-in commands. It makes the same checks, sends the same DM and log, and counts toward [escalation](/docs/moderation/escalation). Turn on **Reply with the usual message** to use Repaint's normal reply.
+
+## When a step fails
+
+A step can fail, for example because a member has DMs turned off. **If it fails** decides what happens next:
+
+- **Stop the command** (the default). The member sees the error.
+- **Continue.** The next steps run. They can use the results `ok` and `error` to see what happened.
+
+This example sends a DM and reports whether it worked. The DM step is named `dm` and set to **Continue**:
+
+```
+If  steps.dm.ok
+  Then
+    Reply: Sent!
+  Otherwise
+    Reply: I couldn't send the DM: ${steps.dm.error}
+```
+
+## Limits
+
+Each time a command runs, it can do at most this much:
+
+| In one run                            | Limit      |
+| ------------------------------------- | ---------- |
+| Steps, counting each repeat in a loop | 250        |
+| Moderation actions                    | 10         |
+| Messages sent                         | 5          |
+| Running time, not counting waits      | 15 seconds |
+
+Scheduled steps and button presses each start a new run with new limits.
+
+A command can have up to 100 steps, nested up to 8 levels deep. A server can save up to 5,000 values with **Remember**. These limits are the same on every plan.
+
+## Find a problem
+
+The editor shows problems while you build, such as a variable that doesn't exist. You can't save until you fix them.
+
+If a command stops while it runs, the member sees your **Stopped unexpectedly** message. To find the cause:
+
+1. Check the <Where path="Error log" />. It lists actions that Discord refused, such as a missing permission.
+2. If there's nothing there, set **If it fails** to **Continue** on the step you suspect.
+3. Below that step, add a **Reply** with the text `${steps.<name>.error}`, and run the command again.

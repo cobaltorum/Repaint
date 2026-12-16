@@ -1,0 +1,160 @@
+In this tutorial, you'll send a signal from your own code and see it open a case. The examples use `curl` and JavaScript, but you can use any language that can send HTTP requests.
+
+Before you start, [connect an app](/docs/plugins/connect) with the ID `game_guard` in a test server, and create a key. The examples read the key from an environment variable named `REPAINT_KEY`.
+
+<Warning>
+	Only use the key on a server. If you put it in a website or a game, anyone can copy it.
+</Warning>
+
+## 1. Check your key
+
+```bash
+curl https://api.paint.mx/v1/me \
+  -H "Authorization: Bearer $REPAINT_KEY"
+```
+
+The response shows which server and app the key belongs to:
+
+```json
+{
+	"server": "123456789012345678",
+	"app": "game_guard",
+	"key": { "id": "k1", "name": "Test", "expiresAt": null },
+	"detection": true,
+	"kinds": []
+}
+```
+
+- `detection` is true when AI Auto Moderation is on in the server. If it's false, turn it on before you continue.
+- `kinds` lists the types of signals your app can send. It's empty because you haven't declared any.
+
+## 2. Declare your signals
+
+A **manifest** tells Repaint which kinds of signals your app sends. Save this as `manifest.json`:
+
+```json
+{
+	"kinds": [
+		{
+			"kind": "game_guard.cheating",
+			"version": 1,
+			"label": "Caught cheating",
+			"description": "Our anti-cheat caught this player.",
+			"display": "Caught using {tool}, {count} times",
+			"fields": [
+				{
+					"name": "tool",
+					"type": "text",
+					"values": ["aimbot", "wallhack", "other"]
+				},
+				{ "name": "count", "type": "integer" }
+			],
+			"weight": 60,
+			"expires_after": "14d"
+		}
+	]
+}
+```
+
+- `kind` is your app's ID, a dot, and a name.
+- `display` is the text that moderators see in a case. Repaint fills in your fields.
+- `weight` and `expires_after` are suggestions. The server can change them.
+
+Then send it:
+
+```bash
+curl -X PUT https://api.paint.mx/v1/manifest \
+  -H "Authorization: Bearer $REPAINT_KEY" \
+  -H "Content-Type: application/json" \
+  -d @manifest.json
+```
+
+Send the manifest each time your app starts. If nothing changed, the request has no effect.
+
+## 3. Turn on the signal
+
+1. In the dashboard, open <Where path="Auto Moderation › Plugins" /> and choose your app.
+2. Turn on **Count Caught cheating**, and set its weight to 100 for this test.
+3. Save your changes.
+4. Make sure a flow uses the **Plugins** source, and opens cases at 100 points or fewer.
+
+## 4. Send a signal
+
+Replace the `member` value with the ID of a member in your test server:
+
+```bash
+curl -X POST https://api.paint.mx/v1/signals \
+  -H "Authorization: Bearer $REPAINT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "signals": [{
+      "kind": "game_guard.cheating",
+      "version": 1,
+      "member": "234567890123456789",
+      "confidence": 0.9,
+      "evidence": { "tool": "aimbot", "count": 3 },
+      "key": "match-8812-player-77"
+    }]
+  }'
+```
+
+The response shows that the signal was stored:
+
+```json
+{ "signals": [{ "key": "match-8812-player-77", "status": "stored" }], "gaps": 0 }
+```
+
+Because the weight is 100, a case opens and your alert channel gets a message:
+
+<Chat channel="ai-alerts">
+	<CaseAlert
+		flow="Game Guard"
+		who="sly.fox"
+		score="100"
+		signals="Caught using aimbot, 3 times"
+		actions="Alert moderators"
+	/>
+</Chat>
+
+## Send a signal with JavaScript
+
+```ts
+async function reportCheater(member: string, matchId: string, tool: string, count: number) {
+	const response = await fetch("https://api.paint.mx/v1/signals", {
+		method: "POST",
+		headers: {
+			Authorization: `Bearer ${process.env.REPAINT_KEY}`,
+			"Content-Type": "application/json"
+		},
+		body: JSON.stringify({
+			signals: [
+				{
+					kind: "game_guard.cheating",
+					version: 1,
+					member,
+					evidence: { tool, count },
+					key: `match-${matchId}-${member}`
+				}
+			]
+		})
+	});
+
+	if (!response.ok) throw new Error(`Repaint answered ${response.status}`);
+
+	const { signals } = await response.json();
+	if (signals[0].status === "rejected") console.error(signals[0].reason);
+}
+```
+
+## Before you use it in production
+
+**Use a stable `key`.** The key identifies what you observed, not the request. If a request times out, send it again with the same key, and Repaint only counts it once. Use something you already have, such as the match ID and the player ID. Don't use a random value.
+
+**Report checks that failed.** If your app couldn't check a member, send a [gap](/docs/plugins/api#gaps). Moderators then see that the check is missing, instead of assuming the member is fine.
+
+**Send a heartbeat.** Call `POST /v1/heartbeat` every few minutes, so Repaint knows your app is running even when it has nothing to report.
+
+## Next steps
+
+- [Plugin API reference](/docs/plugins/api) lists every endpoint and field.
+- [Webhooks](/docs/plugins/webhooks) tell your app when a moderator answers a case.

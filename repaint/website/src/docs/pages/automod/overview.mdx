@@ -1,0 +1,37 @@
+Auto Moderation finds messages, names, and accounts that break your rules, and acts on them. It has several tools. Start with the one that solves your problem:
+
+| Problem                                                     | Tool                                                 |
+| ----------------------------------------------------------- | ---------------------------------------------------- |
+| Bad words, links, invites, or spam                          | [Message rules](/docs/automod/rules)                 |
+| Offensive or unreadable names                               | [Name rules](/docs/automod/rules#name-rules)         |
+| New throwaway accounts and raids                            | [Join protection](/docs/automod/join-protection)     |
+| Channels that move too fast to read                         | [Adaptive slowmode](/docs/automod/adaptive-slowmode) |
+| Insults, threats, and other messages that depend on meaning | [AI Auto Moderation](/docs/ai/overview)              |
+| You want Discord's AutoMod rules to punish members          | [Discord's AutoMod](/docs/automod/native)            |
+| Another bot has information about your members              | [Plugins](/docs/plugins/connect)                     |
+
+Several tools use [dictionaries](/docs/automod/dictionaries), which are lists of words, patterns, or domains.
+
+## Where to start
+
+1. Log **Auto Moderation alerts**, **Join protection**, and **Infractions** to a [channel](/docs/server/logging), so you can see what Repaint does.
+2. Create [message rules for scams and spam](/docs/guides/block-scams-and-spam).
+3. Turn on [join protection](/docs/automod/join-protection).
+4. After a few weeks, try [AI Auto Moderation](/docs/ai/overview) for the messages your rules miss.
+
+## Message rules or AI?
+
+|                         | Message rules                                                    | AI Auto Moderation                     |
+| ----------------------- | ---------------------------------------------------------------- | -------------------------------------- |
+| **Looks for**           | Exact things, such as a word, a link, or 6 messages in 5 seconds | Meaning, such as an insult or a threat |
+| **Result**              | The same every time                                              | Usually right, but it can be wrong     |
+| **What it does**        | Acts immediately                                                 | Waits for a moderator by default       |
+| **Understands context** | No                                                               | Yes                                    |
+
+Use a rule when you can describe exactly what to block. Use AI for everything else. You can use both at the same time.
+
+## Who Auto Moderation checks
+
+Message rules skip administrators and webhooks by default. They check everyone else, including your moderators.
+
+To exclude your staff from a rule, add their roles under **Never members with**. To protect a role from all punishments, see [Protect members from punishment](/docs/start/permissions#protect-members-from-punishment).

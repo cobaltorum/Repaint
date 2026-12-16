@@ -1,0 +1,59 @@
+A variable is a placeholder that Repaint replaces when it sends a message. For example, `${guild_name}` becomes the name of your server. [Templates](/docs/messages/templates) explains how to use them.
+
+## How variables are named
+
+The first part of a name says who or what it's about:
+
+| Starts with   | What it's about                                       |
+| ------------- | ----------------------------------------------------- |
+| `executor_`   | The person who ran the command or gave the punishment |
+| `target_`     | The person the command or punishment is about         |
+| `guild_`      | Your server                                           |
+| `bot_`        | Repaint                                               |
+| `infraction_` | The infraction                                        |
+| `channel_`    | The channel                                           |
+| `message_`    | The message                                           |
+
+The last part says which detail you get:
+
+| Ends with       | What you get                                         |
+| --------------- | ---------------------------------------------------- |
+| `_mention`      | A mention, such as @toast                            |
+| `_username`     | The unique username, such as `toast`                 |
+| `_display_name` | The name shown in your server                        |
+| `_id`           | The ID, which never changes                          |
+| `_avatar_url`   | The address of the profile picture, for image fields |
+| `_timestamp`    | A time, for Discord's date format                    |
+
+For example, `${target_username}` is the username of the person who was punished.
+
+In logs, include both the mention and the ID. If someone leaves your server, you can still find them by their ID.
+
+## Available in every message
+
+<Variables of="common" />
+
+## Available in custom commands
+
+Custom commands can use all the variables above, and these:
+
+<Variables of="command" />
+
+You can also use your arguments with `args.<name>`, the results of named steps with `steps.<name>.…`, and your own variables with `vars.<name>`.
+
+## Available in Auto Moderation messages
+
+<Variables of="automod" />
+
+## Available in AI conditions
+
+Flows and scan conditions have their own variables:
+
+- [Variables for flow steps](/docs/ai/flow-steps#conditions)
+- [Variables for scan conditions](/docs/ai/content-scanning#conditions)
+
+## Find the variables of one message
+
+Choose one of Repaint's messages to see every variable it can use:
+
+<MessageVariables />

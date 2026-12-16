@@ -1,0 +1,76 @@
+Ban requests let a moderator ask for a ban instead of giving it. A reviewer then accepts or denies the request. They're useful for trial moderators, or if you want two people to agree on every ban.
+
+## Set up ban requests
+
+1. Open <Where path="Moderation › Ban requests" />.
+2. Turn on **Let moderators request bans**.
+3. Choose a **Review channel**.
+4. Choose at least one role under **Reviewers**. Only these roles can answer requests. Administrators can't, unless they have one of the roles.
+5. Save your changes.
+
+By default, members with **Timeout Members** can use `/request`. To allow other roles, use **Server Settings › Integrations** in Discord.
+
+## Request a ban
+
+```
+/request ban target:@sly.fox reason:Third account posting the same scam
+!request ban @sly.fox 30d Third account posting the same scam
+```
+
+The request appears in the review channel:
+
+<Chat channel="ban-requests">
+	<BanRequest
+		who="sly.fox"
+		by="toast"
+		duration="Permanent"
+		reason="Third account posting the same scam"
+	/>
+</Chat>
+
+## Answer a request
+
+- **Accept** bans the member with the reason and length from the request. The infraction shows the reviewer as the moderator.
+- **Deny** closes the request with a reason.
+- **Disregard** closes the request without an answer.
+- **User Info** shows details about the member.
+
+The moderator who sent the request gets a DM with the answer.
+
+You can also answer requests in the queue on the [moderation dashboard](/docs/moderation/dashboard). To close all open requests, run `/clear-ban-requests`.
+
+## Settings
+
+<Options>
+	<Option name="Pinged for new requests" initial="Nobody">
+		Roles to mention when a request comes in.
+	</Option>
+	<Option name="Can't be requested" initial="Nobody">
+		Roles that nobody can request a ban for.
+	</Option>
+	<Option name="Reviewers also need Discord permissions" initial="Off">
+		When this is on, reviewers also need **Ban Members** and access to `/ban`.
+	</Option>
+	<Option name="Requests need a reason" initial="On">
+		Moderators must give a reason when they request a ban.
+	</Option>
+	<Option name="Denials need a reason" initial="On">
+		Reviewers must give a reason when they deny a request.
+	</Option>
+	<Option name="Time out while waiting" initial="Off">
+		Mutes the member until someone answers the request. Everyone who can request a ban can
+		then also mute members this way.
+	</Option>
+	<Option name="DM the member" initial="On">
+		Tells the member about the ban before it happens.
+	</Option>
+	<Option name="Delete their recent messages" initial="Don't delete">
+		When a request is accepted, deletes the member's messages from all channels, going back as
+		far as you choose. The maximum is 7 days.
+	</Option>
+	<Option name="Remind reviewers" initial="Off">
+		Posts a reminder in the review channel while requests are waiting.
+	</Option>
+</Options>
+
+<Limits only="pending_ban_requests" />

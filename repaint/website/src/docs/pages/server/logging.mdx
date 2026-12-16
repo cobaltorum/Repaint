@@ -1,0 +1,61 @@
+Repaint can log punishments, deleted messages, new members, and more. You choose a channel for each type of log. Nothing is logged until you choose one.
+
+## Set up logging
+
+1. In Discord, create a channel that only staff can see. Give Repaint **Manage Webhooks** in it.
+2. Open <Where path="Logging" />.
+3. Choose the channel next to each type of log you want.
+4. Save your changes.
+
+We recommend two channels:
+
+- `#mod-logs` for **Infractions**, **Evidence**, **Join protection**, and **Auto Moderation alerts**. These are the logs your moderators should read.
+- `#server-logs` for **Messages**, **Members**, **Channels**, and **Roles**. These get a lot of entries, and are mostly useful when you need to look something up.
+
+## Types of logs
+
+### Moderation
+
+| Type                     | What it logs                                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Infractions**          | Every punishment, and changes to infractions                                                                                  |
+| **Evidence**             | Evidence that's added or deleted. If you don't choose a channel, new evidence only appears in the infraction's own log entry. |
+| **Quick actions**        | Mutes and purges from a reaction                                                                                              |
+| **Quick action results** | What the moderator sees after a quick action, including errors                                                                |
+
+### Server activity
+
+| Type         | What it logs                                               |
+| ------------ | ---------------------------------------------------------- |
+| **Messages** | Deleted and edited messages                                |
+| **Members**  | Members who join, leave, or change their nickname or roles |
+| **Channels** | Created, changed, and deleted channels                     |
+| **Roles**    | Created, changed, and deleted roles                        |
+
+### Protection
+
+| Type                       | What it logs                                      |
+| -------------------------- | ------------------------------------------------- |
+| **Auto Moderation alerts** | Alerts from your rules and from Discord's AutoMod |
+| **Join protection**        | Members who failed screening, and raids           |
+| **Name filter**            | Names that Repaint changed                        |
+| **Detection cases**        | Cases that your AI Auto Moderation flows log      |
+
+## Log less
+
+- Use **What gets logged** to turn off parts of a type. For example, log members who leave, but not members who join.
+- Turn on **Ignore bots** for **Messages** and **Members** to skip bots.
+- Use the ignore lists to skip certain channels, members, or roles. If you ignore a category, its channels and threads are ignored too.
+
+## What message logs can't show
+
+- **Who deleted a message.** Discord doesn't tell bots this directly. If a moderator deleted someone else's message, you can find it in Discord's own audit log.
+- **The text of old messages.** Repaint can only show the text if it saved the message. It can't show messages from before it joined, or messages older than your server [keeps them](/docs/server/storage).
+
+## Change how logs look
+
+Press **Edit the message for…** next to a type. It opens the same editor as [Responses](/docs/messages/responses).
+
+## If logs stop
+
+The Logging page shows a warning next to the channel and explains the problem. In most cases, you can fix it by choosing the channel again and saving. Repaint then creates a new webhook.

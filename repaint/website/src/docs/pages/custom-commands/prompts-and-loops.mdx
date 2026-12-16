@@ -1,0 +1,118 @@
+A **Prompt** step shows buttons, a menu, or a form, and continues when someone answers. **Loops** run the same steps several times. With them you can build confirmations, applications, votes, and small games.
+
+## Ask for confirmation
+
+This example asks before it gives a role to many members.
+
+1. Add a **Prompt** step with the text _Give everyone the Winner role?_
+2. Add a button named **Yes**. Under it, add the steps that give the role.
+3. Add a button named **Cancel**. Under it, add a **Reply** that says _Canceled_, and a **Stop** step.
+
+When someone presses a button, Repaint runs the steps under that button. Then it continues with the steps below the prompt. If nobody presses a button, the steps below don't run.
+
+You can also use the answer in a later step. If the prompt is named `sure`, the value of the pressed button is `steps.sure.choice`.
+
+## Buttons or a menu
+
+- Use **buttons** for a few short answers. You can have up to 5 rows.
+- Use a **menu** for a longer list. It can have up to 25 options with descriptions, and can let members choose several.
+
+If members can choose several options, `steps.<name>.choices` is the list of what they chose.
+
+## Prompt settings
+
+<Options>
+	<Option name="Who can press" initial="The member who ran it">
+		Who can answer. You can also choose everyone who can run the command, or one specific
+		member, such as `args.opponent`.
+	</Option>
+	<Option name="Expires after" initial="10 minutes">
+		How long the prompt waits for an answer, from 1 minute to 1 day. Steps under **when it
+		expires** run when the time is up.
+	</Option>
+	<Option name="Presses" initial="The first press">
+		Whether the prompt closes after the first answer, or stays open for more answers until it
+		expires.
+	</Option>
+	<Option name="One press per member" initial="On">
+		Each member can only answer once. This applies to prompts that stay open.
+	</Option>
+	<Option name="Actions after a press" initial="The member who pressed">
+		Whose permissions Repaint checks for the steps after an answer.
+	</Option>
+</Options>
+
+<Warning>
+	Be careful if you change **Actions after a press** to *the member who ran it*. If everyone can
+	press the button, they can all use that member's permissions. For example, anyone could ban
+	with a moderator's permissions.
+</Warning>
+
+If a reply is ephemeral, Discord only lets Repaint change it for 15 minutes. After that, the buttons of an expired prompt stay visible, but they no longer work.
+
+## Ask questions with a form
+
+A button can open a form with up to 5 fields. Each field has a label that members see, and a name that your steps use.
+
+For example, a prompt named `apply` has a button that opens a form with the fields `age` and `experience`. After a member sends the form, a **Send message** step can post the answers:
+
+```
+**${steps.apply.user.display_name}** applied.
+**Age:** ${steps.apply.form.age}
+${steps.apply.form.experience}
+```
+
+For a complete command, see [An application form](/docs/custom-commands/recipes#an-application-form).
+
+## Run a vote
+
+For a vote, set **Presses** so that the prompt stays open, and count the answers with [Remember](/docs/custom-commands/tables-and-memory#remember-a-value).
+
+1. Under each button, add a **Remember** step that adds 1. Choose **Its number plus this**, so votes at the same moment are counted correctly.
+2. Use a key that contains the prompt's `session`, such as `vote.${steps.vote.session}.yes`. The session is different for each vote, so the counts don't mix.
+3. Under **when it expires**, use **Recall** to get the counts, and post the result.
+
+Each press starts a separate run, so you can't count votes with a normal variable.
+
+For a complete command, see [A vote](/docs/custom-commands/recipes#a-vote).
+
+## Run steps for each item in a list
+
+**For each** runs its steps once for each item, up to 25 times. You can use a list from another step, such as `steps.history.infractions`, or create one from text.
+
+In this example, the argument `names` is a text such as `anna, ben, chris`:
+
+```
+Set variable  names = split(args.names, ",")
+For each  vars.names, as "name"
+  Remember  server value "raffle.${trim(name)}", add 1
+```
+
+Inside the loop, use the name you chose for the item. Here, it's `name`.
+
+If you only want to show a list in a message, you don't need a loop. A message can [repeat a line for each item](/docs/messages/templates#repeat-a-line-for-each-item).
+
+## Repeat steps while a condition is true
+
+**Repeat** checks its condition before each round, and stops when it's no longer true. You also set the maximum number of rounds, up to 50.
+
+This example is the main part of a tic-tac-toe game. The board is a text with 9 characters, one for each square:
+
+```
+Set variable  board = "---------"
+Set variable  turn = "X"
+Repeat  while contains(vars.board, "-"), at most 9 times
+  Prompt "move"  with 9 buttons, 3 per row
+    Button label      ${char_at(vars.board, 1)}
+    Greyed out when   char_at(vars.board, 1) != "-"
+  Set variable  board = set_char(vars.board, number(steps.move.choice), vars.turn)
+  Set variable  turn = if(vars.turn == "X", "O", "X")
+```
+
+- `char_at` reads one square of the board, and `set_char` changes one.
+- **Greyed out when** turns off the buttons of squares that are already taken.
+- Turn on **Update in place each turn** on the prompt. Repaint then edits the same message instead of posting a new one each round.
+
+## Editing a command stops open prompts
+
+When you save a command or turn it off, its open prompts and scheduled steps are canceled. If a vote is running, wait until it ends before you edit the command.

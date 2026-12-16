@@ -1,0 +1,78 @@
+This page explains where Repaint posts new cases, who can answer them, and what each answer does. The settings are under <Where path="AI Auto Moderation › Alerts and review" />.
+
+## Choose an alert channel
+
+Choose a channel that's **age-restricted** and that only your reviewers can see. Alerts can show sexual, violent, or offensive content. Repaint only scans images and videos if you have an age-restricted alert channel.
+
+<Chat channel="ai-alerts">
+	<CaseAlert
+		flow="Harassment"
+		who="sly.fox"
+		score="165"
+		signals="Insults, Member reports, Young account"
+		actions="Delete the flagged messages, Mute"
+	/>
+</Chat>
+
+Each case has one alert. When something changes, Repaint updates that alert instead of posting a new one.
+
+If you don't choose a channel, cases still open. You can find them in the queue on the [moderation dashboard](/docs/moderation/dashboard).
+
+## Choose who gets pinged
+
+Under **Mention**, choose the roles to ping when a case opens.
+
+Under **Mention again**, choose whether Repaint can ping them again for the same case:
+
+- **Never** (the default).
+- **When a flow escalates it:** when a **Wait for a moderator** step runs.
+- **When it escalates or gets worse:** also when the score rises. This happens at most every 10 minutes.
+
+## Reviewers
+
+Choose the roles that can answer cases. Administrators can always answer them.
+
+These roles are separate from the reviewers for [message reports](/docs/moderation/reports) and [ban requests](/docs/moderation/ban-requests).
+
+## Answer a case
+
+| Answer              | What happens                                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Confirm**         | Steps that were waiting for a moderator run, and the case closes.                                                                                                                      |
+| **False positive**  | Steps that were waiting don't run, and the case closes. If the case already caused a warning, mute, or ban, Repaint undoes it, along with any escalation. The signals no longer count. |
+| **Punish**          | You choose a punishment yourself. The case stays open until you confirm it or mark it as a false positive.                                                                             |
+| **Delete messages** | Deletes the flagged messages. The case stays open.                                                                                                                                     |
+| **Move**            | Sends the case to another flow, where it waits for review.                                                                                                                             |
+
+Before you confirm, the dashboard shows which steps will run.
+
+Mark every wrong case as a **False positive**. This removes its points from the member's score, and the statistics show you which signals need to change.
+
+## Open a case yourself
+
+On the dashboard's cases page, press **Flag a member**. Choose the member and a flow. The case always waits for a moderator.
+
+## Settings
+
+<Options>
+	<Option name="Punishment cooldown" initial="1 minute">
+		After an automatic punishment, flows don't punish the same member again for this long,
+		unless the next punishment is more severe.
+	</Option>
+	<Option name="Count members' reports" initial="Off">
+		Each [message report](/docs/moderation/reports) also adds 40 points. A flow must use
+		**Member reports** for this to work.
+	</Option>
+	<Option name="Keep daily figures for" initial="365 days">
+		How long Repaint keeps the numbers for the Statistics page. With 0, it doesn't keep any.
+	</Option>
+	<Option name="Live page" initial="2 signals in 5 minutes, or 5 in 15">
+		When the Live page marks a channel as hot.
+	</Option>
+</Options>
+
+## If you get too many cases
+
+- Raise the score that opens a case.
+- Lower the weight of the signal that causes the most false positives.
+- Let a level [act automatically](/docs/ai/flows#let-a-level-act-automatically) on the clearest cases.

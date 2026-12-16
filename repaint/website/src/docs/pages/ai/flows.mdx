@@ -1,0 +1,132 @@
+A flow decides what happens with signals. It chooses which signals to use, at which score a case opens, and what Repaint does at each score.
+
+When you turn on content scanning or risk analysis, Repaint creates a flow for you. You only need to change flows if you want something different, such as automatic mutes or a separate flow for one type of problem.
+
+If you don't know what signals, scores, and cases are, read [How AI Auto Moderation works](/docs/ai/overview) first.
+
+## Example flow
+
+This flow handles harassment:
+
+| Part             | Setting                                                                        |
+| ---------------- | ------------------------------------------------------------------------------ |
+| **Signals**      | Insults, Threats, and Member reports                                           |
+| **Opens at**     | 100                                                                            |
+| **Level at 100** | Waits for a moderator. Alerts your moderators.                                 |
+| **Level at 200** | Acts by itself. Deletes the messages, mutes for 1 hour, and alerts moderators. |
+| **Level at 300** | Waits for a moderator. Bans the member if a moderator confirms.                |
+
+If each insult is worth 100 points, the first insult opens a case. If the member writes a second one, Repaint mutes them without waiting. At the third, Repaint prepares a ban, and a moderator decides.
+
+## Choose the signals
+
+Under **Takes**, choose which signals the flow uses:
+
+- **Every signal from these sources** uses everything from a source, such as content scanning.
+- **Signals** lets you choose them one by one.
+
+Several flows can use the same signal. Each flow keeps its own score.
+
+To handle one signal in its own flow only, choose it there, and check that no other flow uses its whole source.
+
+## Choose what a case is about
+
+Under **One case per**, choose one:
+
+- **Member:** all signals about a member go into one case. This is right for most flows.
+- **Message:** each message gets its own case. Use this when you want to judge each message separately, such as images in an art channel.
+
+## Choose the score that opens a case
+
+**Opens at** is the score a member needs before a case opens. Compare it with the weights of your signals. With 100, a signal worth 100 points opens a case by itself, while a signal worth 40 needs others.
+
+Two more settings prevent cases from weak signals. A case only opens if one of them is also met:
+
+<Options>
+	<Option name="Strong signal weight" initial="60">
+		One signal with at least this weight is enough.
+	</Option>
+	<Option name="Kinds that open a case" initial="2">
+		Without a strong signal, there must be at least this many different kinds of signals.
+	</Option>
+</Options>
+
+## Levels
+
+A level is a score with a list of [steps](/docs/ai/flow-steps), such as alerting your moderators or muting the member. Repaint runs the steps when the case reaches that score. Each level runs once per case. A flow can have up to 10 levels.
+
+Each level has one of two modes:
+
+<Options>
+	<Option name="Waits for a moderator">
+		Alerts are sent right away. Steps that affect the member, such as a mute, only run when a
+		moderator confirms the case. This is the default.
+	</Option>
+	<Option name="Acts by itself">
+		All steps run right away. The case stays open, so a moderator can check it later.
+	</Option>
+</Options>
+
+## Let a level act automatically
+
+AI can be wrong, so prepare before you choose **Acts by itself**:
+
+1. **Let the level wait for a moderator first.** After about 30 cases, check the flow's false positives on the **Statistics** page. If fewer than 1 in 20 are wrong, you can consider it.
+2. **Choose actions you can undo.** Use a mute or delete messages. Don't start with a ban.
+3. **Use a high score**, such as 200, so one wrong signal isn't enough.
+
+Repaint also limits automatic actions:
+
+- **Confidence needed to act** is 50 percent by default. The level doesn't act on results below that.
+- Levels don't act on results from the backup model, unless you turn on **Let fallback results act**.
+- After an automatic punishment, flows don't punish the same member again for 1 minute, unless the next punishment is more severe.
+- If Repaint can't check one of your conditions, the level waits for a moderator.
+
+If an automatic action was wrong, press **False positive** on the case. Repaint lifts the mute or ban, and removes the infraction. It can't undo a kick or restore deleted messages.
+
+## Test a flow
+
+Press **Test flows** to try your flows with the signals your server already has. You see which cases would have opened, and what each level would have done. Nothing happens to your members, and you can test changes before you save them.
+
+## Steps after a review
+
+Use **When a moderator confirms** and **When a moderator calls it a false positive** to run steps after a case is closed. These steps can only send alerts and write to the log.
+
+## When you have too many open cases
+
+Your plan limits how many cases can be open at the same time:
+
+<Limits only="open_cases case_age_days detection_flows" />
+
+For each flow, choose what happens when the limit is reached:
+
+<Options>
+	<Option name="Don't open new cases">
+		New cases aren't created until you close some. This is the default for flows you create.
+	</Option>
+	<Option name="Expire this flow's oldest case">
+		The oldest case closes to make room. This is the default for flows Repaint creates.
+	</Option>
+	<Option name="Act on new cases without review">
+		Every level acts by itself while the limit is reached. Only use this for a flow you trust
+		completely.
+	</Option>
+</Options>
+
+Cases that nobody answers close as **expired** when they reach your plan's age limit. Steps that were waiting for a moderator don't run.
+
+## Other settings
+
+<Options>
+	<Option name="Alert again every" initial="50">
+		How many points the score must rise before the alert notifies your moderators again.
+	</Option>
+	<Option name="When a signal arrives" initial="Count it">
+		Steps that run before a signal counts. You can ignore the signal or move it to another
+		flow. See [Sort signals as they arrive](/docs/ai/flow-steps#sort-signals-as-they-arrive).
+	</Option>
+</Options>
+
+## How many flows to use
+
+Most servers need one or two. If the same moderators handle two problems in the same way, use one flow for both. Create a separate flow when you need different scores, different steps, or no automatic actions.

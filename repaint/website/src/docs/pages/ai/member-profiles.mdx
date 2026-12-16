@@ -1,0 +1,34 @@
+Member profiles uses AI to check names, profile pictures, and statuses. Use it to find members who pretend to be staff, advertise in their status, or have an offensive picture.
+
+## Set it up
+
+1. Turn on [content scanning](/docs/ai/content-scanning).
+2. Create a [custom signal](/docs/ai/custom-signals) and set **Reads** to **Member profiles** or **Both**. For example, look for: _Pretends to be staff, support, or a well-known bot of this server. Not members who mention a job or a role in passing._
+3. To check pictures, choose an age-restricted [alert channel](/docs/ai/alerts-and-review).
+4. Open <Where path="AI Auto Moderation › Member profiles" /> and choose what to check.
+5. Save your changes.
+
+Repaint checks a profile when a member joins, and when they change it. It doesn't check members who were already in your server until they change something.
+
+## What you can check
+
+| Part of the profile                  | Recommended?                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------- |
+| **Username, display name, nickname** | Yes. Most problems are here.                                                          |
+| **Avatar, server avatar**            | Yes, if your server has problems with pictures.                                       |
+| **Custom status**                    | Yes, if members advertise in their status.                                            |
+| **Server tag**                       | Only if you need it.                                                                  |
+| **Banner, server banner**            | Only if you need it. Repaint can miss a change if the member only changes the banner. |
+| **Avatar decoration**                | Rarely useful, because Discord makes these.                                           |
+
+If you only want to block certain words in names, use a [name rule](/docs/automod/rules#name-rules) instead. It's faster and doesn't use any scans.
+
+## Limit how many scans it uses
+
+Profiles and messages share your plan's scans. **Share of scans for profiles** sets the highest percentage that profiles can use, so your messages still get scanned when many people join.
+
+Turn on **Reuse answers for identical images** to scan the same picture only once an hour. This saves scans when many accounts with the same picture join.
+
+## Keep earlier names
+
+**Keep name history for** saves the names a member has used, for as many days as you choose. They appear under **Names** on the member's page on the moderation dashboard.

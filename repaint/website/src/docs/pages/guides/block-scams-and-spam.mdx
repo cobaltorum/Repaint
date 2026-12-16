@@ -1,0 +1,72 @@
+This guide creates four rules that block scam links, server invites, mass mentions, and message floods. You create all of them under <Where path="Auto Moderation › Advanced Auto Moderation" />.
+
+Each rule has **triggers**, which say what to look for, and **actions**, which say what to do about it. For every option, see [Message and name rules](/docs/automod/rules).
+
+## Block scam links
+
+This rule looks for links to scam sites and for phrases that scammers use.
+
+First, create two lists under <Where path="Auto Moderation › Dictionaries" />:
+
+1. Create a **Domains** dictionary named `scam-domains`. Add the scam sites you know, one per line, such as `dlscord-gift.example`. Subdomains are included.
+2. Create a **Words** dictionary named `scam-phrases`. Add phrases such as `free nitro` and `claim your gift`.
+
+Then create the rule:
+
+1. Add a message rule named **Scams**.
+2. Add a **Links** trigger that blocks the domains in `scam-domains`.
+3. Add a **Words** trigger that looks for `scam-phrases`. Turn on **Look-alike letters**, **Hidden characters**, and **Spaced-out letters**.
+4. Set the rule to act when **any** trigger matches.
+5. Add the actions **Delete the message**, **Punish them** with a 1 day mute, and **Alert moderators**.
+
+The three switches catch phrases that are written in disguise. With them on, all of these messages match `free nitro`:
+
+<Chat channel="general">
+	<Says who="sly.fox">frее nіtrо for everyone</Says>
+	<Says who="sly.fox">f r e e n i t r o</Says>
+	<Says who="sly.fox">ｆｒｅｅ ｎｉｔｒｏ here</Says>
+</Chat>
+
+<Note>
+	We recommend a mute instead of a ban. Many scam links come from real members whose accounts
+	were stolen.
+</Note>
+
+## Block server invites
+
+1. Create a **Patterns** dictionary with this line:
+
+     ```
+     discord(?:app)?\.(?:com/invite|gg)/\w+
+     ```
+
+2. Add a message rule named **Invites** with a **Patterns** trigger that uses this dictionary.
+3. Add the actions **Delete the message** and **DM the member**. Use the DM to say where members can advertise.
+4. Under **Never in**, choose the channels where invites are allowed, such as `#partners`.
+5. Under **Never members with**, choose your staff roles.
+
+## Block mass mentions
+
+1. Add a message rule with the trigger **Too many mentions**, and allow up to 5.
+2. Add the actions **Delete the message** and **Punish them** with a 1 hour mute.
+
+## Stop floods and repeated messages
+
+1. Add a message rule with two triggers, and set it to act when **any** of them matches:
+     - **Message spam:** 6 messages in 5 seconds.
+     - **Repeated messages:** the same message 3 times in 30 seconds.
+2. Add the actions **Delete the message** and **Punish them** with a 10 minute mute.
+3. Set the **Cooldown** to 30 seconds. Otherwise, a member who sends many messages can be punished several times.
+4. Under **Never in**, choose channels where people send many short messages, such as a counting or bot channel.
+
+## Avoid mistakes
+
+- **Test with alerts first.** Give a new rule only the **Alert moderators** action for a day. Add the other actions when the alerts look right.
+- **Exclude your staff.** Rules skip administrators by default, but not moderators. Add your moderator roles under **Never members with**.
+- **Use "whole words only" for short words.** Otherwise, `ass` also matches `class`.
+- **Be careful with Leetspeak.** It reads `4` as `a` and `5` as `s`, so it can match part numbers and codes.
+- **Tell the member what happened.** Add a **DM the member** action, so people who triggered the rule by accident know why their message was deleted.
+
+## What word lists can't catch
+
+A word list can't tell an insult from a joke, and it can't read images. To find messages by their meaning, use [AI Auto Moderation](/docs/ai/overview).

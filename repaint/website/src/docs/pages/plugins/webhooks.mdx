@@ -1,0 +1,93 @@
+With a webhook, Repaint tells your app when one of its cases changes. For example, your app can lift a game ban when a moderator marks the case as a false positive.
+
+## Set up a webhook
+
+1. Open <Where path="Auto Moderation › Plugins" /> and choose your app.
+2. Press **Set a webhook** and enter your address. It must start with `https`, use the standard port, and be reachable from the internet.
+3. Copy the **signing secret**. You only see it once.
+
+If you change the address, you get a new secret.
+
+## Receive a webhook
+
+Repaint sends a `POST` request with a JSON body:
+
+```json
+{
+	"id": 1042,
+	"event": "confirmed",
+	"at": "2026-12-16T16:20:00.000Z",
+	"case": 42,
+	"member": "234567890123456789",
+	"status": "confirmed",
+	"keys": ["match-8812-player-77"]
+}
+```
+
+- `event` is `opened`, `confirmed`, `dismissed`, `closed_by_flow`, `expired`, or `moved`.
+- `id` is the number of this change. It gets higher with each change in the server.
+- The other fields are the same as in [Read cases](/docs/plugins/api#read-cases).
+
+Respond with a `2xx` status within **5 seconds**. If your app needs more time, respond first and do the work afterwards.
+
+## Verify the signature
+
+Anyone can send a request to your address, so check that it comes from Repaint. Each request has two headers:
+
+```http
+Repaint-Timestamp: 1797438000
+Repaint-Signature: v1=5f2b…
+```
+
+To check the signature:
+
+1. Join the timestamp, a dot, and the request body.
+2. Calculate the HMAC-SHA256 of that text, with your signing secret as the key.
+3. Compare the result with the signature.
+4. Reject requests where the timestamp is more than 5 minutes old.
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function isFromRepaint(headers: Headers, body: string): boolean {
+	const timestamp = Number(headers.get("Repaint-Timestamp"));
+
+	// Reject old requests, so nobody can send a copied one again.
+	if (!Number.isInteger(timestamp) || Math.abs(Date.now() / 1000 - timestamp) > 300)
+		return false;
+
+	const expected = Buffer.from(
+		`v1=${createHmac("sha256", process.env.REPAINT_SECRET!).update(`${timestamp}.${body}`).digest("hex")}`
+	);
+	const given = Buffer.from(headers.get("Repaint-Signature") ?? "");
+
+	return given.length === expected.length && timingSafeEqual(given, expected);
+}
+```
+
+<Warning>
+	Use the request body exactly as you received it. If your framework parses the JSON first and
+	you turn it back into text, the signature won't match.
+</Warning>
+
+## Handle repeated and late webhooks
+
+Repaint can send the same webhook twice, and webhooks can arrive in the wrong order. For each case, save the highest `id` you've processed, and ignore any webhook with the same or a lower `id`:
+
+```ts
+const last = await db.lastNotice(notice.case);
+
+if (notice.id <= last) return new Response(null, { status: 204 });
+```
+
+## When your app is offline
+
+If a request fails, Repaint tries again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours, and 24 hours. After that, it stops trying for that webhook. The app's page in the dashboard shows the error.
+
+To catch up, call [`GET /v1/cases`](/docs/plugins/api#read-cases) with the last `next` value you saved.
+
+## Test your webhook
+
+1. Set the webhook to an address that shows you incoming requests, such as a tunnel to your computer.
+2. Send a signal that opens a case. You receive an `opened` event.
+3. Mark the case as a **False positive** in the dashboard. You receive a `dismissed` event.

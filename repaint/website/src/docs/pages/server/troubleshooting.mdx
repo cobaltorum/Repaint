@@ -1,0 +1,76 @@
+Find your problem on this page, and try the solutions in order.
+
+## Check the Error log
+
+When Repaint can't do something, it adds an entry to the <Where path="Error log" />. Each entry shows what Repaint tried, what went wrong, and what to check.
+
+After you fix a problem, press **Mark as fixed**. If it happens again, the entry comes back.
+
+## Commands don't appear
+
+1. **Check that the command is on.** Punishments, ban requests, message reports, and quick actions are [off by default](/docs/commands/using-commands#commands-that-are-off-by-default).
+2. **Restart Discord.** Press Ctrl R on a computer, or close and open the app on a phone.
+3. **Check who can use it.** In Discord, open **Server Settings › Integrations › Repaint**. Discord hides commands you can't use.
+4. **Invite Repaint again.** If no commands appear at all, use the same invite link again. You don't have to remove Repaint first, and you won't lose your settings.
+
+## Message commands don't work
+
+1. Check that you're using the right prefix. You can find it under <Where path="Commands" />.
+2. Check that Repaint has **View Channel** and **Send Messages** in that channel.
+3. If only one command doesn't work, check that it's turned on.
+
+## Repaint is missing permissions
+
+1. **Check the role order.** Repaint's role must be above the member's highest role. See [Move Repaint's role up](/docs/start/add-repaint#move-repaints-role-up).
+2. **Check the channel's permissions.** A channel can block something that Repaint's role allows.
+3. **Check who you're punishing.** Nobody can mute an administrator, or punish the server owner.
+
+## Members can still write in a locked channel
+
+One of their roles is allowed to write in that channel. Add the role to **Locked roles**. See [Members can still talk in a locked channel](/docs/moderation/lockdown#members-can-still-talk-in-a-locked-channel).
+
+## An Auto Moderation rule doesn't work
+
+1. Check that the rule is on, and that **Run rules** is on at the top of the page.
+2. Check that the rule isn't marked **Paused**. This means you have more rules than your plan allows.
+3. Test with an account that isn't an administrator. Rules skip administrators by default.
+4. Check that the rule covers the channel, and doesn't exclude the member's roles.
+5. Check the rules above it. If one of them matches first and has **Stop here** on, Repaint doesn't check the rules below it.
+6. If the trigger uses **whole words only**, check that the word isn't part of a longer word.
+
+## An Auto Moderation rule catches too much
+
+1. Change the word trigger from **anywhere in the text** to **whole words only**.
+2. Turn off **Leetspeak** and **Spaced-out letters**.
+3. To see which word matched, add `${automod_matched_keyword}` to your alert message.
+
+## AI Auto Moderation doesn't open cases
+
+1. Check that **Run AI Auto Moderation** is on.
+2. Check that a [flow](/docs/ai/flows#choose-the-signals) uses the signals you turned on.
+3. Open **Live** on the [moderation dashboard](/docs/moderation/dashboard). If you see signals there, but no cases open, the [score that opens a case](/docs/ai/flows#choose-the-score-that-opens-a-case) is too high.
+4. For images and videos, check that you have an age-restricted alert channel.
+5. Check whether you've used all your scans for today.
+
+## Logs are missing or have no text
+
+- **No logs appear.** Open <Where path="Logging" />, choose the channel again, and save.
+- **A log doesn't show the message's text.** Repaint didn't save that message. See [When storage is full](/docs/server/storage#when-storage-is-full).
+
+## A member didn't get a DM
+
+The member has turned off DMs from your server, or has blocked Repaint. You can't change this. The punishment still applies.
+
+## Repaint is slow or offline
+
+Run `/ping`. If Repaint replies, it's online, and the problem is with one feature. If it doesn't, wait a minute and try again. Repaint sometimes restarts for an update. Anything that should have happened during the restart, such as the end of a temporary ban, happens afterwards.
+
+## The dashboard doesn't save
+
+The dashboard shows which setting has a problem. If it says you don't have permission, the setting makes Repaint do something that you can't do yourself in Discord. See [Permission checks when saving](/docs/start/permissions#permission-checks-when-saving). The server owner can always save.
+
+## Get more help
+
+Open an issue on [GitHub](https://github.com/cobaltorum/Repaint/issues). Describe what you did, what you expected, and what happened instead. If the Error log shows a **Reference** for the problem, include it.
+
+<Warning>Never share a plugin key, a webhook address, or a transcript link in an issue.</Warning>

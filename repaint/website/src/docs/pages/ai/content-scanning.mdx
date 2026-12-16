@@ -1,0 +1,147 @@
+Content scanning uses AI to read your members' messages, images, and videos. You describe what to look for, and the AI finds messages that match the description, even when they don't contain a certain word.
+
+## Set it up
+
+1. Under [Alerts and review](/docs/ai/alerts-and-review), choose an age-restricted **alert channel**. Without one, Repaint scans text but not images or videos.
+2. Open <Where path="AI Auto Moderation › Content scanning" /> and turn on **Scan content**. If you don't have a flow for these signals yet, Repaint creates one named **Content Analysis**.
+3. Create at least one [custom signal](/docs/ai/custom-signals) that describes what to look for. You can also turn on [filter bypass](#catch-filter-bypass). Repaint doesn't scan anything until you've done one of these.
+4. Save your changes.
+
+Tell your members that messages are scanned. [Privacy for server owners](/docs/server/privacy) has a text you can copy.
+
+## Who reads the messages
+
+<Options>
+	<Option name="Jev, from TypeSafe">
+		The main AI. It reads the message and your descriptions, and rates how well each
+		description fits, from 0 to 4.
+	</Option>
+	<Option name="OpenAI's moderation">
+		A general check. It looks at images and videos first, and helps with text when there are
+		too many messages or when Jev isn't available.
+	</Option>
+</Options>
+
+When OpenAI replaces Jev, Repaint marks the result as coming from the **backup model**. By default, flows don't punish anyone automatically based on those results.
+
+### Choose how sure the AI must be
+
+The setting **Signal at** is the lowest rating that creates a signal:
+
+| Signal at       | Result                                                      |
+| --------------- | ----------------------------------------------------------- |
+| 1               | Weak evidence is enough. Expect many false alarms.          |
+| **2** (default) | Moderate evidence. Good for cases that a moderator reviews. |
+| 3               | Only clear evidence.                                        |
+| 4               | Only overwhelming evidence. Misses many messages.           |
+
+## Choose what to scan
+
+Scan only what you need. Fewer scans mean less data sent to AI services, and your plan's scans last longer.
+
+<Options>
+	<Option name="Only in / Never in" initial="Every channel">
+		The channels and categories to scan or skip. We recommend skipping staff channels, vent
+		channels, and channels where strong language is allowed.
+	</Option>
+	<Option name="Never members with" initial="Nobody">
+		Members with these roles are never scanned. Their messages also aren't sent as context for
+		someone else's message.
+	</Option>
+	<Option name="Only read media when" initial="Always">
+		A [condition](#conditions) for images and videos. For example, only scan them when the
+		member joined less than a week ago.
+	</Option>
+	<Option name="Scan edits" initial="Off">
+		Scans a message again when its text changes.
+	</Option>
+	<Option name="Reuse results for reposted media" initial="Off">
+		When the same image is posted again without text, uses the earlier result instead of
+		scanning it again.
+	</Option>
+</Options>
+
+### Conditions
+
+Conditions limit when Repaint scans something. You write them as [expressions](/docs/messages/expressions). They work in **Only read media when** and in a custom signal's **Only ask when**.
+
+| Condition                                                           | When it's true                                                    |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `member.joined_hours < 168`                                         | The member joined less than 7 days ago                            |
+| `member.account_age_hours < 720 \|\| member.active_infractions > 0` | The account is less than 30 days old, or has an active infraction |
+| `!contains(member.roles, "123456789012345678")`                     | The member doesn't have this role                                 |
+| `channel.category_id == "123456789012345678"`                       | The channel is in this category                                   |
+
+Repaint checks the condition before it sends anything. If the condition isn't true, nothing is sent to an AI service.
+
+You can use these variables:
+
+<Variables of="scan" />
+
+## Choose how much context to send
+
+The same sentence can be a joke or a threat, depending on the conversation. For better results, Repaint sends some earlier messages together with the message it checks.
+
+<Options>
+	<Option name="Earlier messages in the channel" initial="10">
+		Up to 20.
+	</Option>
+	<Option name="Messages up the reply chain" initial="3">
+		The message it replies to, the message that one replies to, and so on. Up to 6.
+	</Option>
+	<Option name="Earlier flagged messages" initial="5">
+		Earlier flagged messages from the same member or channel. Up to 10.
+	</Option>
+	<Option name="Characters of each" initial="500">
+		How much of each message is sent, from 100 to 1,000 characters.
+	</Option>
+</Options>
+
+To send less of what other members write, lower **Earlier messages in the channel** first.
+
+## When you run out of scans
+
+Your plan limits how much Repaint can scan:
+
+<Limits only="jev_scans_per_minute jev_scans_per_day jev_tokens_per_month" />
+
+When Repaint reaches a limit, it can't scan every message. Cases show which messages weren't checked. If your server often reaches the limit, use these settings:
+
+<Options>
+	<Option name="Share scans by risk" initial="Off">
+		Spreads your scans over the day, and scans the riskiest messages first. These are messages
+		from new members, and messages in channels with many flagged messages or sudden arguments.
+		We recommend this for busy servers.
+	</Option>
+	<Option name="Scan first at" initial="2">
+		Members with at least this many confirmed cases are scanned before others. Older cases
+		count less.
+	</Option>
+	<Option name="A case counts half after" initial="7 days">
+		How quickly an old case loses its effect on **Scan first at**.
+	</Option>
+	<Option name="Catch up on heated channels" initial="Off">
+		When a channel becomes heated, also scans recent messages that were skipped. Limited to 20
+		messages per member per day.
+	</Option>
+	<Option name="When behind, send text to Jev" initial="Normally">
+		During a rush, OpenAI checks text first, and only suspicious messages go to Jev.
+		*Leniently* sends more messages to Jev, and *strictly* sends fewer.
+	</Option>
+</Options>
+
+## Catch filter bypass
+
+Filter bypass means writing a blocked word in a way that your word list doesn't catch, such as `n1c3 try`. Repaint can ask the AI to look for this.
+
+1. Turn on **Check for filter bypass**.
+2. Choose which words are blocked. Turn on **Use Discord AutoMod's words**, or choose your own [dictionaries](/docs/automod/dictionaries) under **Blocked words** and **Blocked patterns**.
+3. Save your changes.
+
+This signal has a weight of 100, so one match opens a case in a default flow. If it finds too much, raise **Signal at** to 3 or lower the weight.
+
+This check is only for people who avoid the filter. To block the words themselves, use a [message rule](/docs/automod/rules).
+
+## Illegal content
+
+If a scan finds sexual content involving minors, Repaint doesn't store it. The case only says that it was found and where. Report the message to Discord and ban the account.

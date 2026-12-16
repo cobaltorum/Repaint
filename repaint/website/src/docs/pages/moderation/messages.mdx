@@ -1,0 +1,53 @@
+This page covers three commands: `/purge` deletes messages, `/search-messages` finds them, and `/slowmode` limits how often members can write. They're on by default.
+
+## Delete messages
+
+```
+/purge count:50
+/purge count:50 user:@sly.fox
+!purge 50 --user @sly.fox --channel #memes
+```
+
+This deletes the most recent messages in a channel, up to 100 at a time. If you choose a user, it only deletes their messages.
+
+Repaint saves the deleted messages as a [transcript](/docs/server/storage#transcripts), and links to it in the reply.
+
+- You and Repaint both need **View Channel**, **Read Message History**, and **Manage Messages** in the channel.
+- Repaint can't delete messages older than 14 days, because Discord doesn't let bots delete them in bulk.
+
+To punish a member and delete their messages with one command, add `-m` to the punishment: `!mute @toast 1h Flooding -m 50`.
+
+## Find messages
+
+```
+/search-messages count:100 user:@toast
+/search-messages count:200 user:@toast user-2:@juno channel:#general
+!search-messages 100 @toast --after https://discord.com/channels/…
+```
+
+Repaint replies with a transcript of up to 500 messages, including messages that were edited or deleted.
+
+To search before or after a certain message, use `before` or `after` with the message's link or ID.
+
+The search doesn't include:
+
+- Channels you can't read.
+- Messages older than your server keeps them. This is up to 7 days on the Free plan and 14 days on the Go plan.
+- Messages from before Repaint joined, or from channels it couldn't see.
+
+In busy servers, Repaint looks through the latest 5,000 saved messages. If you don't find what you need, choose a channel or use `before`.
+
+## Change slowmode
+
+```
+/slowmode time:10s
+!slowmode +5s
+!slowmode -5s
+!slowmode 0
+```
+
+Use `+` or `-` to raise or lower the current slowmode, and `0` to turn it off. Run `/slowmode` without a time to see the current one. The maximum is 6 hours.
+
+You and Repaint both need **Manage Channels** in the channel.
+
+To have slowmode turn on automatically when a channel gets busy, use [Adaptive slowmode](/docs/automod/adaptive-slowmode).

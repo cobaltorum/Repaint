@@ -1,0 +1,91 @@
+AI Auto Moderation finds problems that word lists miss, such as insults, scams in new wording, and banned members who come back. It collects small hints about a member, adds them up, and alerts your moderators when there are enough of them.
+
+By default, it doesn't punish anyone. A moderator reviews each case first.
+
+## How it works
+
+There are four terms you need to know:
+
+1. A **signal** is one hint, such as "this account is two days old" or "this message is an insult". Each signal has a **weight**, which is the number of points it's worth.
+2. The **score** is the total weight of a member's recent signals.
+3. A **flow** decides what happens at which score. For example: at 60 points, alert the moderators.
+4. A **case** opens when a member reaches the score in a flow. It shows all the signals, and a moderator decides whether it's right.
+
+For example, a new member's account is two days old (25 points), and their name is close to the name of a banned member (40 points). Together that's 65 points. The flow opens cases at 60, so your moderators get an alert.
+
+## Try it
+
+Turn signals on and off to see when a case opens. The example uses the default weights. This flow opens a case at 100 points, which is the default for flows you create. The Risk Analysis flow that Repaint creates uses 60.
+
+<ScoreDemo />
+
+Reaching the score isn't always enough. By default, a case also needs one of these:
+
+- One **strong signal**, with a weight of 60 or more.
+- Signals of at least **two different kinds**.
+
+This prevents one weak signal from opening a case by repeating several times.
+
+## Where signals come from
+
+<Options>
+	<Option name="Content scanning">
+		AI reads messages, images, and videos, and looks for things you describe. See [Content
+		scanning](/docs/ai/content-scanning).
+	</Option>
+	<Option name="Risk analysis">
+		Twelve checks of how accounts and channels behave, such as new accounts and sudden waves
+		of joins. See [Risk analysis](/docs/ai/risk-analysis).
+	</Option>
+	<Option name="Member profiles">
+		AI reads names, profile pictures, and statuses. See [Member
+		profiles](/docs/ai/member-profiles).
+	</Option>
+	<Option name="Member reports">
+		Reports from your members can add points. See [Turn reports into AI
+		signals](/docs/moderation/reports#turn-reports-into-ai-signals).
+	</Option>
+	<Option name="Plugins">
+		Your own bot or service can send signals. See [Connect an app](/docs/plugins/connect).
+	</Option>
+</Options>
+
+## Set it up
+
+We recommend starting with risk analysis, because the first checks don't send anything to an AI service.
+
+1. Open <Where path="Auto Moderation › AI Auto Moderation" /> and turn on **Run AI Auto Moderation**.
+2. Under **Alerts and review**, choose an [alert channel](/docs/ai/alerts-and-review) and your reviewers. The channel should be age-restricted and only visible to staff.
+3. Under **Risk analysis**, turn on **Young account**, **Name like a banned member**, and **Back soon after a kick or ban**. Repaint creates a **Risk Analysis** flow for you.
+4. Save your changes, and review the cases for about a week.
+5. If you also want to check messages, set up [content scanning](/docs/ai/content-scanning).
+
+When a case opens, you get an alert like this one:
+
+<Chat channel="ai-alerts">
+	<CaseAlert
+		flow="Risk Analysis"
+		who="sly.fox"
+		score="65"
+		signals="Name like a banned member, Young account"
+		actions="Alert moderators"
+	/>
+</Chat>
+
+## Which parts use AI
+
+These parts send data to AI services: **content scanning**, **member profiles**, and the risk check **Channel turning hostile**. They use Jev from TypeSafe and OpenAI's moderation service.
+
+Everything else, including the scores and the flows, runs in Repaint and follows the numbers you set.
+
+All of these parts are off by default. Before you turn them on, tell your members. [Privacy for server owners](/docs/server/privacy) has a text you can copy.
+
+## How long signals count
+
+Each kind of signal stops counting after a set time, such as an hour for a join wave or a week for a link to a banned account. After that, it no longer adds to the member's score. Cases that are already open still show it.
+
+## Confidence
+
+Each signal also has a **confidence** from 0 to 100 percent, which says how sure the check was. Confidence doesn't change the number of points. A signal with a weight of 40 always adds 40 points.
+
+Some settings ask for a minimum confidence. If you set the minimum to 70 percent, a signal with 69 percent is ignored, and a signal with 71 percent counts fully.

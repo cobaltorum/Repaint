@@ -1,0 +1,87 @@
+Risk analysis checks how accounts and channels behave, not what people write. It can notice new accounts, banned members who return, and sudden waves of joins or messages. Most of the checks don't use AI.
+
+## Set it up
+
+1. Open <Where path="AI Auto Moderation › Risk analysis" />.
+2. Turn on the checks you want.
+3. Save your changes.
+
+When you turn on your first check, Repaint creates a **Risk Analysis** flow. It opens a case at 60 points, and waits for a moderator.
+
+These are the checks with their default weights:
+
+<Signals source="Risk" />
+
+Most checks have a low weight on purpose. For example, a new account isn't a problem by itself, but a new account with a banned member's name is.
+
+## Checks for new members
+
+<Options>
+	<Option name="Young account" initial="Under 14 days">
+		The Discord account was created recently.
+	</Option>
+	<Option name="Name like a banned member" initial="80% alike, banned in the last 30 days">
+		The member's name is close to the name of someone you banned recently. This check can also
+		compare profile pictures.
+	</Option>
+	<Option name="Back soon after a kick or ban" initial="7 days">
+		The member rejoined shortly after they were kicked, or after their ban ended.
+	</Option>
+	<Option name="Linked to a banned account">
+		The account is linked to an account that's banned in your server. This check has the
+		highest weight, and can open a case by itself.
+	</Option>
+	<Option name="Join wave" initial="10 joins in 60 seconds">
+		Many people joined in a short time. This check only tells your moderators. To act on them
+		automatically, use [raid detection](/docs/automod/join-protection#raid-detection).
+	</Option>
+</Options>
+
+A linked account means that two accounts **may** belong to the same person. You can see why they're linked in the case and on the member's page. A link isn't proof, because family members and friends can share computers or pictures. You can remove a wrong link in the case.
+
+## Checks for what members do
+
+<Options>
+	<Option
+		name="Copied messages from new members"
+		initial="3 members who joined in the last 24 hours"
+	>
+		Several new members posted nearly the same message. This finds slow raids and groups of
+		scammers.
+	</Option>
+	<Option name="Mass mention" initial="8 in one message">
+		A message mentioned many members or roles.
+	</Option>
+	<Option name="Name filter match">
+		A member's name matched one of your [name rules](/docs/automod/rules#name-rules). The
+		rule's own actions still run.
+	</Option>
+	<Option name="Join protection catch">
+		A new member failed [screening](/docs/automod/join-protection#screening). This is useful
+		when screening only logs members or gives them a role.
+	</Option>
+</Options>
+
+## Checks for channels
+
+These checks open a case about a channel, not about a member.
+
+<Options>
+	<Option name="Channel spike" initial="20 messages a minute, and 4 times its usual">
+		A channel is much busier than normal.
+	</Option>
+	<Option name="Flag surge" initial="5 signals in 5 minutes">
+		Many signals came from one channel in a short time, for example during an argument.
+	</Option>
+	<Option name="Channel turning hostile" initial="An average of 0.4 over 20 messages">
+		The messages in a channel are getting more hostile. This check sends a sample of messages
+		to OpenAI's moderation service, and needs content scanning turned on.
+	</Option>
+</Options>
+
+To get a message when a channel is unusually busy, choose a **Peak channel**. Repaint posts one message and updates it until the channel calms down. The message doesn't show what members wrote.
+
+## Get fewer alerts
+
+- Change the numbers of a check to fit your server. For example, if you get many new accounts, set **Young account** to 2 days.
+- Raise **Wait before repeating**, which is how long a check waits before it reports the same member or channel again. The default is 10 minutes.
