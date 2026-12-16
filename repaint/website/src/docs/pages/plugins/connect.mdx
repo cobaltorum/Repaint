@@ -1,0 +1,52 @@
+A plugin lets another bot or service send signals to [AI Auto Moderation](/docs/ai/overview). For example, your game's anti-cheat system can tell Repaint when it catches someone cheating. The signal then adds to that member's score.
+
+A plugin can only send signals and see what happened to its own cases. It can't punish members, read messages, or see your settings.
+
+## Connect an app
+
+1. Make sure **Run AI Auto Moderation** is on. Repaint doesn't save signals while it's off.
+2. Open <Where path="Auto Moderation › Plugins" /> and press **Connect an app**.
+3. Choose your app from the list. If you're building your own, choose **Your own app** and enter an ID, such as `game_guard`.
+4. Save your changes.
+5. Press **Make a key** and copy it. You only see the key once.
+6. Enter the key in the app's settings.
+
+The app now sends Repaint a list of its signals. They're all off by default.
+
+## Turn on its signals
+
+1. Reload the page and open the app.
+2. Turn on the signals you want to count.
+3. Set the **weight** of each signal, and how long it counts. The app suggests values, and you can change them. We recommend starting with a low weight, such as 30 or 40.
+4. Save your changes.
+5. Make sure a [flow](/docs/ai/flows#choose-the-signals) uses **Plugins**, or the app's signals.
+
+## Manage keys
+
+An app can have up to 5 keys. If you use the app in several places, give each one its own key. You can then revoke one key without affecting the others.
+
+<Options>
+	<Option name="Only these signals">Limits which signals the key can send.</Option>
+	<Option name="Own request limit">
+		Limits how many requests the key can make, so it can't use up your server's limit.
+	</Option>
+	<Option name="Replace">
+		Creates a new key. The old key works for another 24 hours, so you have time to switch.
+	</Option>
+	<Option name="Revoke">Stops the key immediately. You can't undo this.</Option>
+</Options>
+
+<Warning>
+	Anyone with a key can send signals about your members. If a key was shared by accident,
+	**revoke** it. Don't use **Replace**, because the old key keeps working for 24 hours.
+</Warning>
+
+## Check that the app works
+
+The app's page shows when Repaint last heard from it, and how many signals were accepted or refused today.
+
+**Call an app quiet after** is the time without contact after which Repaint treats the app as offline. The default is 15 minutes. Cases that open during that time show that the app couldn't check the member.
+
+<Limits only="plugin_apps api_requests_per_minute" />
+
+To build your own app, continue with [Send your first signal](/docs/plugins/first-signal).
