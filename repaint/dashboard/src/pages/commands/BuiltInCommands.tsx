@@ -1,10 +1,18 @@
 import type { RawGuildConfig } from "@repaint/config";
+import { isCommandEnabled, isCommandFeatureEnabled } from "@repaint/config/commands";
 import { ChevronRight, RotateCcw, Search } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { DelayInput, TextChips } from "@/components/settings/Inputs";
 import { HelpTip, SubpageHeader } from "@/components/settings/Layout";
 import { Switch } from "@/components/ui/Switch";
-import { COMMAND_GROUPS, COMMAND_GUIDE, MESSAGE_NAME, commandOwners } from "@/lib/Commands";
+import {
+	COMMAND_FEATURE_NAMES,
+	COMMAND_GROUPS,
+	COMMAND_GUIDE,
+	MESSAGE_NAME,
+	changeCommand,
+	commandOwners
+} from "@/lib/Commands";
 import { useDraft } from "@/lib/Draft";
 import type { BuiltInCommand } from "@/lib/Types";
 import { cn } from "@/lib/Utils";
@@ -18,7 +26,7 @@ const MAXIMUM_ALIASES = 25;
 
 /**
  * Commands › Built-in commands: each of Repaint's own commands, grouped, with a switch to turn it
- * off and its other settings a click away.
+ * on or off and its other settings a click away. Only commands that are on show up in Discord.
  */
 export function BuiltInCommands() {
 	const { workspace, draft } = useDraft();
@@ -116,35 +124,16 @@ function CommandRow({
 	const override = settings.overrides[command.name] ?? {};
 	const description = COMMAND_GUIDE[command.name]?.description;
 	const isMessage = MESSAGE_NAME.test(command.name);
-	const isEnabled = override.enabled !== false;
+	const isEnabled = isCommandEnabled(command.name, draft);
+	const missingFeature =
+		command.feature && !isCommandFeatureEnabled(command.feature, draft)
+			? COMMAND_FEATURE_NAMES[command.feature]
+			: null;
 	const aliases = override.aliases ?? command.aliases;
 	const isChanged = Object.keys(override).length > 0;
 
-	/**
-	 * Saves the changes, dropping any value that matches the command's default.
-	 */
 	const change = (changes: Partial<CommandOverride>) =>
-		update(config => {
-			const defaults: Record<string, unknown> = {
-				enabled: true,
-				ephemeral: config.commands.ephemeral,
-				delete_input_after: null,
-				delete_output_after: null,
-				aliases: command.aliases
-			};
-			const next: Record<string, unknown> = { ...override, ...changes };
-
-			for (const key of Object.keys(next))
-				if (
-					next[key] === undefined ||
-					JSON.stringify(next[key]) === JSON.stringify(defaults[key])
-				)
-					delete next[key];
-
-			if (Object.keys(next).length)
-				config.commands.overrides[command.name] = next as CommandOverride;
-			else delete config.commands.overrides[command.name];
-		});
+		update(config => changeCommand(config, command, changes));
 
 	return (
 		<div>
@@ -169,6 +158,7 @@ function CommandRow({
 							aliases={aliases}
 							description={description}
 							isEnabled={isEnabled}
+							missingFeature={missingFeature}
 							isChanged={isChanged}
 						/>
 					</button>
@@ -178,7 +168,8 @@ function CommandRow({
 							name={command.name}
 							aliases={[]}
 							description={description}
-							isEnabled
+							isEnabled={isEnabled}
+							missingFeature={missingFeature}
 							isChanged={false}
 						/>
 					</div>
@@ -186,6 +177,7 @@ function CommandRow({
 				{isMessage ? (
 					<Switch
 						checked={isEnabled}
+						disabled={missingFeature !== null}
 						aria-label={`${command.name} enabled`}
 						onCheckedChange={checked => change({ enabled: checked })}
 					/>
@@ -322,12 +314,15 @@ function CommandSummary({
 	aliases,
 	description,
 	isEnabled,
+	missingFeature,
 	isChanged
 }: {
 	readonly name: string;
 	readonly aliases: readonly string[];
 	readonly description?: string;
 	readonly isEnabled: boolean;
+	/** The feature that has to be turned on before the command can be, or null when none is. */
+	readonly missingFeature: string | null;
 	readonly isChanged: boolean;
 }) {
 	return (
@@ -349,7 +344,11 @@ function CommandSummary({
 					/>
 				) : null}
 				{!isEnabled ? (
-					<span className="text-[15px] text-muted-foreground">Off</span>
+					<span className="text-[15px] text-muted-foreground">
+						{missingFeature
+							? `Turn on ${missingFeature} under Moderation first`
+							: "Off"}
+					</span>
 				) : null}
 			</span>
 			{description ? (

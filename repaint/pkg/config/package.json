@@ -27,6 +27,11 @@
 			"import": "./dist/expressions.js",
 			"require": "./dist/expressions.cjs"
 		},
+		"./commands": {
+			"types": "./dist/commands.d.ts",
+			"import": "./dist/commands.js",
+			"require": "./dist/commands.cjs"
+		},
 		"./tiers": {
 			"types": "./dist/tiers.d.ts",
 			"import": "./dist/tiers.js",

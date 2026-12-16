@@ -524,7 +524,7 @@ export type ReviewReminderConfig = z.infer<typeof ReviewReminderSchema>;
 /** The schema for guild ban-request behavior. */
 export const BanRequestConfigSchema = z.object({
 	/** Whether members may submit ban requests. */
-	enabled: z.boolean().default(true),
+	enabled: z.boolean().default(false),
 
 	/** The webhook used to publish and update review messages. */
 	webhook: z
@@ -588,7 +588,7 @@ const ReportDeletionOutcomeSchema = z.enum(["none", "resolve", "disregard"]).def
 /** The schema for guild message-report behavior. */
 export const MessageReportConfigSchema = z.object({
 	/** Whether members may report messages. */
-	enabled: z.boolean().default(true),
+	enabled: z.boolean().default(false),
 
 	/** The webhook used to publish and update report review messages. */
 	webhook: z
@@ -852,7 +852,7 @@ function convertPunishmentCommands(value: unknown): unknown {
 /** The schema for command-specific override settings. */
 export const CommandOverrideSchema = z
 	.object({
-		/** Whether this command is enabled. */
+		/** Whether this command is enabled, or nothing to use the command's own default. */
 		enabled: z.boolean().optional(),
 
 		/** Whether this command should respond ephemerally. */

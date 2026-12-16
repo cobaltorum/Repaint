@@ -36,7 +36,7 @@ describe("running command usage", () => {
 
 	test("describes the slash command", () => {
 		expect(runCommand(command, false, () => runningCommandUsage(config, "1"))).toEqual({
-			command_usage: "/warn <target> [expiration] <reason> [evidence] [file] [purge]",
+			command_usage: "/warn <target> <reason> [expiration] [evidence] [file] [purge]",
 			command_help: "/help command:warn"
 		});
 	});

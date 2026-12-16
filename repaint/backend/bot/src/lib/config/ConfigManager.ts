@@ -32,7 +32,7 @@ import { env } from "@root/Env.js";
 import { client, log, automod, database, gatewayRedis } from "@root/Runtime.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { readYamlFile } from "@lib/Utils.js";
-import { GuildCommandManager } from "@handlers/GuildCommands.js";
+import { GuildCommandManager } from "@handlers/Registration.js";
 import { TierManager } from "@lib/Tiers.js";
 import { GuildConfig } from "./GuildConfig.js";
 
@@ -308,7 +308,8 @@ export class ConfigManager {
 		const generation = this._guildGenerations.get(id) ?? 0;
 		const [tier, existing] = await Promise.all([
 			TierManager.getState(id),
-			database.selectFrom("Config").select("data").where("id", "=", id).executeTakeFirst()
+			database.selectFrom("Config").select("data").where("id", "=", id).executeTakeFirst(),
+			GuildCommandManager.load(id)
 		]);
 
 		let stored = existing;
@@ -339,9 +340,9 @@ export class ConfigManager {
 				operation: "Load the saved guild configuration."
 			});
 
+			// Its commands stay registered, because it didn't choose the defaults.
 			const config = new GuildConfig(id, DefaultGuildConfig, tier);
 
-			await GuildCommandManager.synchronize(config);
 			this._cacheGuildConfig(id, config, generation);
 
 			return config;
@@ -351,6 +352,7 @@ export class ConfigManager {
 
 		try {
 			config = new GuildConfig(id, result.data, tier);
+			GuildCommandManager.check(config);
 		} catch (error) {
 			log.error(
 				{ component: "config", err: error, guildId: id },
@@ -359,8 +361,6 @@ export class ConfigManager {
 
 			config = new GuildConfig(id, DefaultGuildConfig, tier);
 		}
-
-		await GuildCommandManager.synchronize(config);
 
 		this._cacheGuildConfig(id, config, generation);
 		return config;
@@ -424,7 +424,7 @@ export class ConfigManager {
 			await sql`SELECT pg_notify('config_updated', ${id})`.execute(transaction);
 		});
 
-		await GuildCommandManager.synchronize(config);
+		GuildCommandManager.check(config, true);
 
 		// Loads that started before this save must not replace it.
 		this._guildGenerations.set(id, (this._guildGenerations.get(id) ?? 0) + 1);

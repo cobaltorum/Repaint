@@ -1,9 +1,4 @@
-import { createHash } from "node:crypto";
-import {
-	RESTPostAPIApplicationCommandsJSONBody,
-	MessageFlags,
-	PermissionFlagsBits
-} from "@discordjs/core";
+import { MessageFlags, PermissionFlagsBits } from "@discordjs/core";
 import { RawFile } from "@discordjs/rest";
 import {
 	ResponseReadyResult,
@@ -17,8 +12,7 @@ import {
 } from "@repaint/discord-core";
 import { Collection } from "@discordjs/collection";
 import { BuiltInCommandDefinitions } from "@repaint/config";
-import { sql } from "kysely";
-import { commandRegistry, log, client, database } from "@root/Runtime.js";
+import { commandRegistry, log, client } from "@root/Runtime.js";
 import { loadHandlers, Command, CommandResponse } from "@handlers/Commands.js";
 import { captureError } from "@lib/Utils.js";
 import { GuildConfig, NoChannelPermissionError } from "@config/GuildConfig.js";
@@ -141,168 +135,6 @@ export class CommandManager {
 
 				aliases.set(alias, command.name);
 			}
-		}
-	}
-
-	/**
-	 * Synchronizes global application commands with Discord and caches their IDs.
-	 *
-	 * @remarks The exact command payload is hashed and compared with the last successful
-	 * deployment. A PostgreSQL advisory lock prevents concurrent Repaint instances from deploying the
-	 * same change more than once.
-	 * @returns A promise that resolves when application commands have been synchronized.
-	 */
-	public static async registerApplicationCommands(): Promise<void> {
-		const commands = this.cache
-			.map(command => command.applicationCommand)
-			.filter(command => command !== null)
-			.sort((left, right) =>
-				left.name < right.name ? -1 : left.name > right.name ? 1 : 0
-			);
-
-		if (commands.length === 0) {
-			log.warn("No application commands to register.");
-			return;
-		}
-
-		const commandHash = this._hashApplicationCommands(commands);
-		const commandNames = commands.map(command => command.name);
-
-		const result: ApplicationCommandDeploymentResult = await database
-			.transaction()
-			.execute(async transaction => {
-				await sql`SELECT pg_advisory_xact_lock(hashtextextended(${client.applicationId}, 0))`.execute(
-					transaction
-				);
-
-				const previous = await transaction
-					.selectFrom("ApplicationCommandDeployment")
-					.select(["command_hash", "command_ids"])
-					.where("application_id", "=", client.applicationId)
-					.executeTakeFirst();
-
-				const previousIds = this._parseApplicationCommandIds(
-					previous?.command_ids,
-					commandNames
-				);
-
-				if (previous?.command_hash === commandHash && previousIds)
-					return { deployed: false, commandIds: previousIds };
-
-				// Commands keep their IDs when they change, so these work until Discord answers.
-				this._cacheApplicationCommandIds(
-					Object.entries((previous?.command_ids ?? {}) as Record<string, string>).map(
-						([name, id]) => ({ name, id })
-					)
-				);
-				log.info({ count: commands.length }, "Registering application commands...");
-
-				const registered = await client.bulkOverwriteGlobalApplicationCommands(
-					client.applicationId,
-					commands
-				);
-
-				const commandIds = Object.fromEntries(
-					Array.from(registered.values(), command => [command.name, command.id])
-				);
-
-				await transaction
-					.insertInto("ApplicationCommandDeployment")
-					.values({
-						application_id: client.applicationId,
-						command_hash: commandHash,
-						commands,
-						command_ids: commandIds
-					})
-					.onConflict(conflict =>
-						conflict.column("application_id").doUpdateSet({
-							command_hash: commandHash,
-							commands,
-							command_ids: commandIds,
-							deployed_at: new Date()
-						})
-					)
-					.executeTakeFirstOrThrow();
-
-				return { deployed: true, commandIds };
-			});
-
-		this._cacheApplicationCommandIds(
-			Object.entries(result.commandIds).map(([name, id]) => ({ name, id }))
-		);
-
-		if (result.deployed) {
-			log.info({ count: commands.length }, "Registered application commands.");
-		} else {
-			log.info("Application commands have not changed. Skipping registration.");
-		}
-	}
-
-	/**
-	 * Serializes a value with deterministically ordered object keys.
-	 *
-	 * Array order is preserved because it is meaningful in Discord command definitions.
-	 *
-	 * @param value The value to serialize.
-	 * @returns The deterministic JSON representation of the value.
-	 */
-	private static _stableStringify(value: unknown): string {
-		return JSON.stringify(value, (_key, nested) => {
-			if (nested === null || typeof nested !== "object" || Array.isArray(nested)) {
-				return nested;
-			}
-
-			return Object.fromEntries(
-				Object.entries(nested as Record<string, unknown>).sort(([left], [right]) =>
-					left < right ? -1 : left > right ? 1 : 0
-				)
-			);
-		});
-	}
-
-	/**
-	 * Creates the hash used to identify one complete application command deployment.
-	 *
-	 * @param commands The application command bodies to hash.
-	 * @returns The SHA-256 hash of the deterministic command representation.
-	 */
-	private static _hashApplicationCommands(
-		commands: readonly RESTPostAPIApplicationCommandsJSONBody[]
-	): string {
-		return createHash("sha256").update(this._stableStringify(commands)).digest("hex");
-	}
-
-	/**
-	 * Validates command IDs loaded from the JSON deployment record.
-	 *
-	 * @param value The stored JSON value.
-	 * @param commandNames The names that must have stored IDs.
-	 * @returns The command IDs, or null when the stored value is invalid.
-	 */
-	private static _parseApplicationCommandIds(
-		value: unknown,
-		commandNames: readonly string[]
-	): Readonly<Record<string, string>> | null {
-		if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
-
-		const commandIds = value as Record<string, unknown>;
-		if (Object.keys(commandIds).length !== commandNames.length) return null;
-		if (commandNames.some(name => typeof commandIds[name] !== "string")) return null;
-
-		return commandIds as Readonly<Record<string, string>>;
-	}
-
-	/**
-	 * Associates Discord application command IDs with their local command instances.
-	 *
-	 * @param commands The registered application commands returned by Discord.
-	 */
-	private static _cacheApplicationCommandIds(
-		commands: Iterable<{ readonly id: string; readonly name: string }>
-	): void {
-		for (const command of commands) {
-			const cached = this.get(command.name);
-			if (cached) cached.id = command.id;
 		}
 	}
 
@@ -447,8 +279,10 @@ export class CommandManager {
 		// request, so messages that only start with a prefix never pay for it.
 		const command = config.resolveMessageCommand(commandName);
 
-		if (!command) return;
-		if (!command.executeMessage) return;
+		if (!command?.executeMessage) return;
+
+		// Nothing is said, because the message may be meant for another bot with the same prefix.
+		if (!config.isCommandEnabled(command.name)) return;
 
 		const member = message.member;
 		if (!member) return;
@@ -520,11 +354,6 @@ export class CommandManager {
 					response = config.render("command.all_disabled_in_channel", variables);
 					break;
 			}
-		} else if (!config.isCommandEnabled(command.name)) {
-			response = config.render("command.disabled", {
-				command_name: command.name,
-				...createExecutorMemberVariables(member)
-			});
 		} else {
 			inputWillBeDeleted = inputDeleteAfter !== null;
 
@@ -798,15 +627,4 @@ export class CommandManager {
 			}
 		};
 	}
-}
-
-interface ApplicationCommandDeploymentResult {
-	/**
-	 * Whether the commands were sent to Discord.
-	 */
-	deployed: boolean;
-	/**
-	 * The registered command IDs, keyed by command name.
-	 */
-	commandIds: Readonly<Record<string, string>>;
 }

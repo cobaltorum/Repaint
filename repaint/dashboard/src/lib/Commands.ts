@@ -1,4 +1,4 @@
-import type { RawGuildConfig } from "@repaint/config";
+import type { CommandFeature, RawGuildConfig } from "@repaint/config";
 
 import type { BuiltInCommand } from "@/lib/Types";
 
@@ -112,6 +112,79 @@ export const COMMAND_GUIDE: Readonly<
 	},
 	ping: { group: "Utility", description: "Get the roundtrip latency and websocket heartbeat." }
 };
+
+/**
+ * What each feature that commands depend on is called on the Moderation page.
+ */
+export const COMMAND_FEATURE_NAMES: Readonly<Record<CommandFeature, string>> = {
+	ban_requests: "ban requests",
+	message_reports: "message reports",
+	quick_actions: "quick mute or quick purge"
+};
+
+/**
+ * Changes a built-in command's settings, dropping any value that matches the command's default, so
+ * only differences are saved.
+ *
+ * @param config The settings being edited, which this changes.
+ * @param command The command.
+ * @param changes The new values. Undefined restores a default.
+ */
+export function changeCommand(
+	config: RawGuildConfig,
+	command: BuiltInCommand,
+	changes: Partial<RawGuildConfig["commands"]["overrides"][string]>
+): void {
+	const { overrides } = config.commands;
+	const defaults: Record<string, unknown> = {
+		enabled: !command.isOffByDefault,
+		ephemeral: config.commands.ephemeral,
+		delete_input_after: null,
+		delete_output_after: null,
+		aliases: command.aliases
+	};
+	const next: Record<string, unknown> = { ...overrides[command.name], ...changes };
+
+	for (const key of Object.keys(next))
+		if (
+			next[key] === undefined ||
+			JSON.stringify(next[key]) === JSON.stringify(defaults[key])
+		)
+			delete next[key];
+
+	if (Object.keys(next).length) overrides[command.name] = next;
+	else delete overrides[command.name];
+}
+
+/**
+ * Lists the commands that punish members or manage their infractions, which servers turn on from
+ * the Punishments page, in the order they're described in.
+ *
+ * @param commands Repaint's built-in commands.
+ * @returns The commands.
+ */
+export function punishmentCommands(commands: readonly BuiltInCommand[]): BuiltInCommand[] {
+	const order = Object.keys(COMMAND_GUIDE);
+
+	return commands
+		.filter(command => command.isOffByDefault)
+		.sort((left, right) => order.indexOf(left.name) - order.indexOf(right.name));
+}
+
+/**
+ * Turns commands on or off, keeping their other settings.
+ *
+ * @param config The settings being edited, which this changes.
+ * @param commands The commands.
+ * @param enabled Whether they should be on.
+ */
+export function switchCommands(
+	config: RawGuildConfig,
+	commands: readonly BuiltInCommand[],
+	enabled: boolean
+): void {
+	for (const command of commands) changeCommand(config, command, { enabled });
+}
 
 /**
  * The names message commands can go by: lowercase words joined by single dashes. Anything else,

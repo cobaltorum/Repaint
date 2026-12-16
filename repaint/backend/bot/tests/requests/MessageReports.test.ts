@@ -35,6 +35,7 @@ function config(changes: Record<string, unknown> = {}): GuildConfig {
 		GUILD_ID,
 		GuildConfigSchema.parse({
 			message_reports: {
+				enabled: true,
 				webhook: { url: WEBHOOK_URL, channel_id: "700000000000000002" },
 				enforce_report_reason: false,
 				...changes
