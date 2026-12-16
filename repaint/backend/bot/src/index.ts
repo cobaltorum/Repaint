@@ -1,4 +1,5 @@
 import { setTimeout } from "node:timers/promises";
+import { RESTEvents } from "@discordjs/rest";
 import { sql } from "kysely";
 import { captureError, initSentry } from "@lib/Utils.js";
 import { initLogger, log } from "@root/Runtime.js";
@@ -22,6 +23,11 @@ const MAX_GATEWAY_LOGIN_ATTEMPTS = 10;
  * The delay between gateway login attempts, in milliseconds.
  */
 const GATEWAY_LOGIN_RETRY_DELAY_MS = 3_000;
+
+/**
+ * The shortest wait for a Discord rate limit that is logged, in milliseconds.
+ */
+const LOGGED_RATE_LIMIT_MS = 10_000;
 
 async function main(): Promise<void> {
 	initSentry(env);
@@ -81,6 +87,15 @@ async function main(): Promise<void> {
 	// Ready starts answering dashboard calls, once the guilds are cached.
 	if (dashboard) registerRpcHandlers(dashboard);
 	if (plugins) PluginManager.register(plugins);
+
+	// Discord's rate limits are waited out, which would otherwise look like the bot hanging.
+	client.rest.on(RESTEvents.RateLimited, ({ method, route, global, retryAfter }) => {
+		if (retryAfter >= LOGGED_RATE_LIMIT_MS)
+			log.warn(
+				{ component: "rest", method, route, global, retryAfter },
+				"Discord rate limited a request; waiting."
+			);
+	});
 
 	// Synchronize with the gateway relay, which may still be starting.
 	await connectGateway();

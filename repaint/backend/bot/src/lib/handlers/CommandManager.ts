@@ -189,6 +189,14 @@ export class CommandManager {
 				if (previous?.command_hash === commandHash && previousIds)
 					return { deployed: false, commandIds: previousIds };
 
+				// Commands keep their IDs when they change, so these work until Discord answers.
+				this._cacheApplicationCommandIds(
+					Object.entries((previous?.command_ids ?? {}) as Record<string, string>).map(
+						([name, id]) => ({ name, id })
+					)
+				);
+				log.info({ count: commands.length }, "Registering application commands...");
+
 				const registered = await client.bulkOverwriteGlobalApplicationCommands(
 					client.applicationId,
 					commands
