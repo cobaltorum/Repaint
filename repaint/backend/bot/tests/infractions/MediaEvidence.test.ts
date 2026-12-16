@@ -438,6 +438,34 @@ describe.skipIf(!TEST_DATABASE_URL)("the evidence channel", () => {
 		await vi.waitFor(() => expect(shown()).toEqual([]));
 	});
 
+	test("deleting a message deletes its evidence only when the server wants that", async () => {
+		const given = await infraction();
+		const other = await infraction();
+		await post(given, use(config()), "a.png");
+		await post(given, use(config()), "b.png");
+		await post(other, use(config()), "c.png");
+		const [messageId] = [...channel.keys()];
+		channel.delete(messageId!);
+
+		await EvidenceManager.messagesDeleted(GUILD_ID, [messageId!]);
+		expect(await evidence(given)).toHaveLength(2);
+
+		use(config({ delete_with_message: true }));
+		await EvidenceManager.messagesDeleted(GUILD_ID, [messageId!]);
+
+		expect(await evidence(given)).toEqual([]);
+		expect(await evidence(other)).toHaveLength(1);
+		expect(shown()).toEqual([["SPOILER_c.png"]]);
+		await vi.waitFor(async () =>
+			expect(
+				await database.database
+					.selectFrom("EvidenceMessage")
+					.select("infraction_id")
+					.execute()
+			).toEqual([{ infraction_id: other.id }])
+		);
+	});
+
 	test("files stay when the server keeps them, unless they're erased for a person", async () => {
 		const settings = use(config({ delete_stored_files: false }));
 		const [kept, erased] = [await infraction(), await infraction()];

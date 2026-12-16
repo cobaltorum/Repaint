@@ -10,6 +10,7 @@ import {
 	createTargetMemberVariables
 } from "@repaint/responses";
 import { client, database, log } from "@root/Runtime.js";
+import { ConfigManager } from "@config/ConfigManager.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { sendLog } from "@lib/Logging.js";
 import { parseDiscordWebhookURL } from "@lib/Utils.js";
@@ -226,12 +227,13 @@ export class EvidenceManager {
 	 * Deletes evidence, then updates each affected infraction's log and sends evidence logs.
 	 *
 	 * @remarks Check {@link EvidenceManager.canManage} first.
-	 * @param data The guild's evidence IDs, the member deleting them, and the config.
+	 * @param data The guild's evidence IDs, the member deleting them or null when their
+	 * message was deleted, and the config.
 	 * @returns The deleted evidence. IDs from other guilds or that don't exist are skipped.
 	 */
 	public static async delete(data: {
 		readonly ids: readonly number[];
-		readonly executor: Member;
+		readonly executor: Member | null;
 		readonly config: GuildConfig;
 	}): Promise<InfractionEvidence[]> {
 		if (!data.ids.length) return [];
@@ -263,6 +265,36 @@ export class EvidenceManager {
 		}
 
 		return deleted;
+	}
+
+	/**
+	 * Deletes the evidence whose files were on deleted messages, when the server wants that.
+	 *
+	 * @param guildId The server.
+	 * @param messageIds The deleted messages.
+	 */
+	public static async messagesDeleted(
+		guildId: Snowflake,
+		messageIds: readonly Snowflake[]
+	): Promise<void> {
+		const config = await ConfigManager.getGuildConfig(guildId);
+		if (!messageIds.length || !config.data.infractions.media_evidence.delete_with_message)
+			return;
+
+		// Repaint's own deletions find nothing here, since it deletes the evidence first.
+		const evidence = await database
+			.selectFrom("InfractionEvidence")
+			.select("id")
+			.where("guild_id", "=", guildId)
+			.where("message_id", "in", [...messageIds])
+			.execute();
+
+		// Discord's audit log leaves out deleted webhook messages, so nobody can be named.
+		await EvidenceManager.delete({
+			ids: evidence.map(item => item.id),
+			executor: null,
+			config
+		});
 	}
 
 	/**
@@ -321,13 +353,13 @@ export class EvidenceManager {
 	 * reach the member, whose evidence is already saved.
 	 *
 	 * @param infraction The infraction.
-	 * @param executor The member who changed its evidence.
+	 * @param executor The member who changed its evidence, or null when its message was deleted.
 	 * @param config The server's configuration.
 	 * @param change What changed.
 	 */
 	private static async _announce(
 		infraction: Infraction,
-		executor: Member,
+		executor: Member | null,
 		config: GuildConfig,
 		change: EvidenceChange
 	): Promise<void> {
@@ -350,7 +382,7 @@ export class EvidenceManager {
 			if (isEdited && !(hasOwnDestination && logging.evidence.always_send)) return;
 
 			const variables = {
-				...createExecutorMemberVariables(executor),
+				...createExecutorMemberVariables(executor ?? client.user),
 				...createTargetMemberVariables(users.target),
 				...infractionVariables,
 				infraction_log_url: infraction.log_message_url
@@ -379,7 +411,8 @@ export class EvidenceManager {
 					key: "logging.evidence_deleted",
 					variables: {
 						...variables,
-						...createEvidenceListVariables("evidence_deleted", change.items)
+						...createEvidenceListVariables("evidence_deleted", change.items),
+						evidence_message_deleted: executor === null
 					}
 				});
 		} catch (error) {

@@ -344,14 +344,23 @@ export const EvidenceResponseDefinitions = defineResponses({
 	"logging.evidence_deleted": {
 		label: "Log Evidence Deleted",
 		type: "normal",
-		variables: { ...DeletedVariables, ...LogURLVariableDefinitions },
+		variables: {
+			...DeletedVariables,
+			...LogURLVariableDefinitions,
+			evidence_message_deleted: {
+				type: "boolean",
+				description:
+					"Whether the evidence went because its message in the evidence channel was deleted. Discord doesn't say who did that, so the executor is Repaint.",
+				example: false
+			}
+		},
 		default: {
 			flags: CARD_FLAGS,
 			components: [
 				card(
 					[
 						text(
-							"### Evidence Deleted - ${infraction_action} #${infraction_id}\n-# <t:${current_unix_timestamp}:f>\n**Deleted By:** ${executor_mention} (`${executor_id}`)\n**Target:** ${target_mention} (`${target_id}`)" +
+							"### Evidence Deleted - ${infraction_action} #${infraction_id}\n-# <t:${current_unix_timestamp}:f>\n{{#if evidence_message_deleted}}**Cause:** Its message in the evidence channel was deleted{{else}}**Deleted By:** ${executor_mention} (`${executor_id}`){{/if}}\n**Target:** ${target_mention} (`${target_id}`)" +
 								"{{#if infraction_log_url}}\n[Jump to the infraction log](${infraction_log_url}){{/if}}"
 						),
 						divider,

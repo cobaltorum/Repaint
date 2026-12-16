@@ -275,6 +275,15 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
+		title: "Delete evidence with its message",
+		description:
+			"Deleting a message in the evidence channel also deletes the evidence on it. Anyone who can delete messages there can then delete evidence, even without an evidence manager role.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
 		title: "Post files as spoilers",
 		description: "Files stay hidden until someone clicks them.",
 		page: "moderation",

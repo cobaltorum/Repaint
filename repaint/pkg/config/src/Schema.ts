@@ -424,6 +424,12 @@ export const InfractionConfigSchema = z
 				/** Whether deleting evidence, or its infraction, deletes its files. */
 				delete_stored_files: z.boolean().default(true),
 
+				/**
+				 * Whether deleting a message in the evidence channel deletes its evidence. Anyone
+				 * who can delete messages there can then delete evidence.
+				 */
+				delete_with_message: z.boolean().default(false),
+
 				/** Whether files are posted as spoilers. */
 				spoiler: z.boolean().default(true),
 

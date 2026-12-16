@@ -331,6 +331,14 @@ function MediaEvidence({ change }: { readonly change: Change }) {
 						}
 					/>
 					<SwitchBox
+						title="Delete evidence with its message"
+						description="Deleting a message in the evidence channel also deletes the evidence on it. Anyone who can delete messages there can then delete evidence, even without an evidence manager role."
+						checked={settings.delete_with_message}
+						onChange={checked =>
+							set(media => void (media.delete_with_message = checked))
+						}
+					/>
+					<SwitchBox
 						title="Post files as spoilers"
 						description="Files stay hidden until someone clicks them."
 						checked={settings.spoiler}

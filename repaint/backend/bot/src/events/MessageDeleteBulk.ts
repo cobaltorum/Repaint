@@ -3,6 +3,7 @@ import { captureError } from "@lib/Utils.js";
 import { EventListener } from "@handlers/Events.js";
 import { ContentAnalysisManager } from "@lib/detection/managers/ContentAnalysisManager.js";
 import { DetectionManager } from "@lib/detection/managers/DetectionManager.js";
+import { EvidenceManager } from "@lib/infractions/Evidence.js";
 import { Logging } from "@lib/Logging.js";
 import { MessageManager } from "@lib/Messages.js";
 import { MessageDeletionGuard } from "@lib/MessageDeletions.js";
@@ -35,6 +36,10 @@ export default class MessageDeleteBulk extends EventListener<typeof Events.Messa
 				deletedAt: Date.now()
 			}).catch(error =>
 				captureError(error, "Mark reported messages as deleted.", { guildId })
+			);
+
+			EvidenceManager.messagesDeleted(guildId, messageIds).catch(error =>
+				captureError(error, "Delete a deleted message's evidence.", { guildId })
 			);
 
 			const unmanaged = await MessageDeletionGuard.filterUnmanaged({
