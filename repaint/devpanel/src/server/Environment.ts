@@ -42,6 +42,9 @@ export interface PanelEnvironment {
 
 	/** Whether to read the caller's address from X-Forwarded-For, behind a reverse proxy. */
 	readonly trustProxy: boolean;
+
+	/** A header the proxy in front always sets to the caller's address, read before the others. */
+	readonly addressHeader: string | null;
 }
 
 /** The panel's logger. Audit entries are logged here too, so they outlive the database. */
@@ -74,7 +77,8 @@ export function getPanelEnvironment(): PanelEnvironment {
 		readDatabaseUrl: required("DEVPANEL_READ_DATABASE_URL"),
 		redisUrl: required("DEVPANEL_REDIS_URL"),
 		isLocal,
-		trustProxy: process.env.DEVPANEL_TRUST_PROXY === "true"
+		trustProxy: process.env.DEVPANEL_TRUST_PROXY === "true",
+		addressHeader: process.env.DEVPANEL_ADDRESS_HEADER || null
 	};
 
 	return environment;

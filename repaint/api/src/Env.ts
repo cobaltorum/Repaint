@@ -21,6 +21,9 @@ export const env = createEnv({
 		/** How many proxies in front are believed about a caller's address. */
 		API_TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(1),
 
+		/** A header the proxy in front always sets to the caller's address, read before the proxies'. */
+		API_ADDRESS_HEADER: z.string().toLowerCase().optional(),
+
 		/** The most requests one address makes in a minute, for each copy of the API. */
 		API_ADDRESS_LIMIT: z.coerce.number().int().min(1).default(1_200)
 	},

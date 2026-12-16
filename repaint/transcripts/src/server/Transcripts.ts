@@ -38,13 +38,15 @@ const MAX_ADDRESSES = 50_000;
 const addresses = new Map<string, number>();
 
 /**
- * Finds the caller's address. The proxy in front adds it last, so entries before it, which the
- * caller could have sent itself, are ignored.
+ * Finds the caller's address: from the header set in TRANSCRIPTS_ADDRESS_HEADER, or the last entry
+ * of X-Forwarded-For. The proxy in front adds that one, so entries before it, which the caller
+ * could have sent itself, are ignored.
  *
  * @returns The address, or "unknown".
  */
 function callerAddress(): string {
-	const forwarded = getRequestHeader("x-forwarded-for")?.split(",").at(-1)?.trim();
+	const header = process.env.TRANSCRIPTS_ADDRESS_HEADER || "x-forwarded-for";
+	const forwarded = getRequestHeader(header)?.split(",").at(-1)?.trim();
 
 	return forwarded || getRequestIP() || "unknown";
 }

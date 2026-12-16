@@ -42,6 +42,7 @@ Dev access can do anything to anyone's data, so the panel is built to be the har
 
 - Give it its own subdomain, such as `dev.paint.blue`, and its own database login with full access, so its access can be revoked without touching the bot's.
 - Set `DEVPANEL_TRUST_PROXY=true` only behind a reverse proxy that sets `X-Forwarded-For` itself, or audit entries could record a forged address.
+- On Railway, set `DEVPANEL_ADDRESS_HEADER=x-real-ip` instead. Railway always overwrites that header with the caller's address, also behind Cloudflare.
 - If you can, put the subdomain behind Cloudflare Access or a VPN as well. Nothing in the panel depends on it, but it keeps the sign-in page itself out of reach.
 
 ## Running it

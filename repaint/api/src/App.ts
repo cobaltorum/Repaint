@@ -86,6 +86,9 @@ export interface AppDependencies {
 	/** How many proxies in front are believed about a caller's address. */
 	readonly trustedProxies: number;
 
+	/** A header the proxy in front always sets to the caller's address, in lowercase. */
+	readonly addressHeader?: string | undefined;
+
 	/** The most requests one address makes in a minute. */
 	readonly addressLimit: number;
 
@@ -142,7 +145,7 @@ function rateHeaders(rate: PluginRate): Record<string, string> {
 /**
  * Finds the caller's address: the one the trusted proxies say, or the connection's.
  *
- * @param forwarded The X-Forwarded-For header.
+ * @param forwarded The X-Forwarded-For header, or the one set to be read instead.
  * @param connection The connection's address.
  * @param trustedProxies How many proxies stand in front.
  * @returns The address, or null where there's none.
@@ -299,11 +302,13 @@ export function createApp(dependencies: AppDependencies): { server(): Server } {
 
 		if (path === "/health") return { status: 200, body: { ok: true } };
 
-		const forwarded = request.headers["x-forwarded-for"];
+		const { addressHeader, trustedProxies } = dependencies;
+		const forwarded = request.headers[addressHeader ?? "x-forwarded-for"];
 		const address = callerAddress(
 			Array.isArray(forwarded) ? forwarded.join(",") : forwarded,
 			request.socket.remoteAddress,
-			dependencies.trustedProxies
+			// The header holds the caller's address alone, whatever stands in front.
+			addressHeader ? 1 : trustedProxies
 		);
 
 		if (address && !counts.allows(address, dependencies.now()))

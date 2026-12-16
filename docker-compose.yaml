@@ -176,6 +176,7 @@ services:
                DEVPANEL_REDIS_URL: ${DEVPANEL_REDIS_URL:-}
                # Only behind a reverse proxy that sets X-Forwarded-For itself.
                DEVPANEL_TRUST_PROXY: ${DEVPANEL_TRUST_PROXY:-false}
+               DEVPANEL_ADDRESS_HEADER: ${DEVPANEL_ADDRESS_HEADER:-}
           expose:
                - 3007
           init: true
@@ -191,6 +192,7 @@ services:
                # A read-only role limited to the Transcript, TranscriptMedia, and
                # TranscriptMediaReference tables, not the bot's database user.
                TRANSCRIPTS_DATABASE_URL: ${TRANSCRIPTS_DATABASE_URL:-}
+               TRANSCRIPTS_ADDRESS_HEADER: ${TRANSCRIPTS_ADDRESS_HEADER:-}
                # Optional: serves saved transcript media through short-lived signed links.
                R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
                R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
@@ -235,6 +237,7 @@ services:
                # A Redis user limited to the plugin calls' names. See repaint/api/README.md.
                PLUGIN_REDIS_URL: ${PLUGIN_REDIS_URL:-}
                API_TRUSTED_PROXIES: ${API_TRUSTED_PROXIES:-1}
+               API_ADDRESS_HEADER: ${API_ADDRESS_HEADER:-}
                API_ADDRESS_LIMIT: ${API_ADDRESS_LIMIT:-1200}
           expose:
                - 3004
