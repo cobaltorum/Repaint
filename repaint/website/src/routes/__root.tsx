@@ -122,28 +122,36 @@ function TopBar({ links }: { readonly links: SiteLinks }) {
 					<Link to="/" hash="plans" className={pill} style={at(200)}>
 						Plans
 					</Link>
-					<Link to="/privacy" className={pill} style={at(250)}>
+					<Link
+						to="/docs"
+						activeProps={{ className: "text-foreground" }}
+						className={pill}
+						style={at(250)}
+					>
+						Docs
+					</Link>
+					<Link to="/privacy" className={pill} style={at(300)}>
 						Privacy
 					</Link>
-					<Link to="/terms" className={pill} style={at(300)}>
+					<Link to="/terms" className={pill} style={at(350)}>
 						Terms
 					</Link>
 				</nav>
 				<div className="ml-auto flex items-center gap-2">
 					{/* The wrappers move, so the buttons keep their own press. */}
-					<span className="header-item hidden sm:block" style={at(360)}>
+					<span className="header-item hidden sm:block" style={at(400)}>
 						<Button asChild variant="secondary">
 							<a href={links.dashboard}>Open dashboard</a>
 						</Button>
 					</span>
 					{links.invite && (
-						<span className="header-item block" style={at(420)}>
+						<span className="header-item block" style={at(460)}>
 							<Button asChild>
 								<a href={links.invite}>Add to Discord</a>
 							</Button>
 						</span>
 					)}
-					<span className="header-item block md:hidden" style={at(460)}>
+					<span className="header-item block md:hidden" style={at(500)}>
 						<Button
 							variant="ghost"
 							size="icon"
@@ -169,6 +177,7 @@ function TopBar({ links }: { readonly links: SiteLinks }) {
 						{[
 							{ to: "/", hash: "features", label: "Features" },
 							{ to: "/", hash: "plans", label: "Plans" },
+							{ to: "/docs", label: "Docs" },
 							{ to: "/privacy", label: "Privacy" },
 							{ to: "/terms", label: "Terms" }
 						].map(item => (
@@ -222,6 +231,7 @@ function Footer({ links }: { readonly links: SiteLinks }) {
 						Plans
 					</Link>
 					<a href={links.dashboard}>Dashboard</a>
+					<Link to="/docs">Docs</Link>
 				</FooterColumn>
 				<FooterColumn title="Legal">
 					<Link to="/privacy">Privacy policy</Link>

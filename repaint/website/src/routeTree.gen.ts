@@ -10,14 +10,22 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as ErasureRouteImport } from './routes/erasure'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as DocsIndexRouteImport } from './routes/docs.index'
+import { Route as DocsSplatRouteImport } from './routes/docs.$'
 import { Route as ErasureCallbackRouteImport } from './routes/erasure.callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ErasureRoute = ErasureRouteImport.update({
@@ -35,6 +43,16 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsIndexRoute = DocsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DocsRoute,
+} as any)
+const DocsSplatRoute = DocsSplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => DocsRoute,
+} as any)
 const ErasureCallbackRoute = ErasureCallbackRouteImport.update({
   id: '/callback',
   path: '/callback',
@@ -43,37 +61,69 @@ const ErasureCallbackRoute = ErasureCallbackRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/docs': typeof DocsRouteWithChildren
   '/erasure': typeof ErasureRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/docs/$': typeof DocsSplatRoute
   '/erasure/callback': typeof ErasureCallbackRoute
+  '/docs/': typeof DocsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/erasure': typeof ErasureRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/docs/$': typeof DocsSplatRoute
   '/erasure/callback': typeof ErasureCallbackRoute
+  '/docs': typeof DocsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/docs': typeof DocsRouteWithChildren
   '/erasure': typeof ErasureRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/docs/$': typeof DocsSplatRoute
   '/erasure/callback': typeof ErasureCallbackRoute
+  '/docs/': typeof DocsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/erasure' | '/privacy' | '/terms' | '/erasure/callback'
+  fullPaths:
+    | '/'
+    | '/docs'
+    | '/erasure'
+    | '/privacy'
+    | '/terms'
+    | '/docs/$'
+    | '/erasure/callback'
+    | '/docs/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/erasure' | '/privacy' | '/terms' | '/erasure/callback'
+  to:
+    | '/'
+    | '/erasure'
+    | '/privacy'
+    | '/terms'
+    | '/docs/$'
+    | '/erasure/callback'
+    | '/docs'
   id:
-    '__root__' | '/' | '/erasure' | '/privacy' | '/terms' | '/erasure/callback'
+    | '__root__'
+    | '/'
+    | '/docs'
+    | '/erasure'
+    | '/privacy'
+    | '/terms'
+    | '/docs/$'
+    | '/erasure/callback'
+    | '/docs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DocsRoute: typeof DocsRouteWithChildren
   ErasureRoute: typeof ErasureRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
@@ -86,6 +136,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/erasure': {
@@ -109,6 +166,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs/': {
+      id: '/docs/'
+      path: '/'
+      fullPath: '/docs/'
+      preLoaderRoute: typeof DocsIndexRouteImport
+      parentRoute: typeof DocsRoute
+    }
+    '/docs/$': {
+      id: '/docs/$'
+      path: '/$'
+      fullPath: '/docs/$'
+      preLoaderRoute: typeof DocsSplatRouteImport
+      parentRoute: typeof DocsRoute
+    }
     '/erasure/callback': {
       id: '/erasure/callback'
       path: '/callback'
@@ -118,6 +189,18 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface DocsRouteChildren {
+  DocsSplatRoute: typeof DocsSplatRoute
+  DocsIndexRoute: typeof DocsIndexRoute
+}
+
+const DocsRouteChildren: DocsRouteChildren = {
+  DocsSplatRoute: DocsSplatRoute,
+  DocsIndexRoute: DocsIndexRoute,
+}
+
+const DocsRouteWithChildren = DocsRoute._addFileChildren(DocsRouteChildren)
 
 interface ErasureRouteChildren {
   ErasureCallbackRoute: typeof ErasureCallbackRoute
@@ -132,6 +215,7 @@ const ErasureRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DocsRoute: DocsRouteWithChildren,
   ErasureRoute: ErasureRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
