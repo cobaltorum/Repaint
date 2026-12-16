@@ -2,10 +2,14 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import {
 	APIApplicationCommandOption,
 	ApplicationCommandOptionType,
-	ApplicationCommandType
+	ApplicationCommandType,
+	RESTPutAPIApplicationGuildCommandsJSONBody
 } from "@discordjs/core";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Command } from "@handlers/Commands.js";
+
+/** One command in the list a server registers. */
+type GuildCommandBody = RESTPutAPIApplicationGuildCommandsJSONBody[number];
 
 /** The part of a server's configuration that usage depends on. */
 type UsageConfig = Pick<GuildConfig, "data">;
@@ -95,18 +99,124 @@ export function formatUsage(data: {
 		registration &&
 		(registration.type === undefined ||
 			registration.type === ApplicationCommandType.ChatInput);
-	const options = chatInput ? (registration.options ?? []) : [];
+	const declared = chatInput
+		? requireOptions(registration.options ?? [], command.name, config)
+		: [];
+	// A message's arguments stay in the order they're read in.
+	const options = message ? declared : requiredFirst(declared);
 
 	if (!message) {
-		if (chatInput)
-			return usageLines({ command, config, path: `/${command.name}`, options, message });
+		if (chatInput) return usageLines({ command, path: `/${command.name}`, options, message });
 		return registration ? [`Message menu → Apps → ${command.name}`] : [];
 	}
 
 	if (!command.executeMessage) return [];
 	if (command.name === "help") return [`${prefix}help [command]`];
 
-	return usageLines({ command, config, path: `${prefix}${command.name}`, options, message });
+	return usageLines({ command, path: `${prefix}${command.name}`, options, message });
+}
+
+/**
+ * Builds a command's registration for one server, with the arguments its settings require.
+ *
+ * @param command The command.
+ * @param config The server's configuration.
+ * @returns The command body, or null when it's only a message command.
+ */
+export function guildRegistration(command: Command, config: UsageConfig): GuildCommandBody | null {
+	if (!command.applicationCommand) return null;
+
+	// Discord takes these only for global commands. A server's own commands work nowhere else.
+	const {
+		contexts: _contexts,
+		integration_types: _types,
+		...registration
+	} = command.applicationCommand;
+
+	if (!("options" in registration) || !registration.options)
+		return registration as GuildCommandBody;
+
+	return {
+		...registration,
+		options: requiredFirst(requireOptions(registration.options, command.name, config))
+	} as GuildCommandBody;
+}
+
+/**
+ * Checks whether a server's settings require an argument that's optional by default. Running the
+ * command checks the same settings.
+ *
+ * @param commandName The command.
+ * @param option The argument's name.
+ * @param data The server's settings.
+ * @returns Whether it's required.
+ */
+function isRequiredByServer(
+	commandName: string,
+	option: string,
+	data: UsageConfig["data"]
+): boolean {
+	if (option === "expiration")
+		return commandName === "mute" && data.infractions.defaults.mute_expiration === null;
+	if (option !== "reason") return false;
+	if (commandName === "lock") return data.lockdown.enforce_reason;
+	if (commandName === "request") return data.ban_requests.enforce_submission_reason;
+
+	return data.infractions.enforce_reason_on.some(action => action.toLowerCase() === commandName);
+}
+
+/**
+ * Marks the options a server requires, in subcommands too.
+ *
+ * @param options The options.
+ * @param commandName The command they belong to.
+ * @param config The server's configuration.
+ * @returns The options, in the same order.
+ */
+function requireOptions(
+	options: readonly APIApplicationCommandOption[],
+	commandName: string,
+	config: UsageConfig
+): APIApplicationCommandOption[] {
+	return options.map(option => {
+		if ("options" in option && option.options)
+			return {
+				...option,
+				options: requireOptions(option.options, commandName, config)
+			} as APIApplicationCommandOption;
+
+		return isRequiredByServer(commandName, option.name, config.data)
+			? ({ ...option, required: true } as APIApplicationCommandOption)
+			: option;
+	});
+}
+
+/**
+ * Moves required options ahead of optional ones, as Discord insists, in subcommands too.
+ *
+ * @param options The options.
+ * @returns The options, otherwise in the same order.
+ */
+function requiredFirst(
+	options: readonly APIApplicationCommandOption[]
+): APIApplicationCommandOption[] {
+	return options
+		.map(option =>
+			"options" in option && option.options
+				? ({
+						...option,
+						options: requiredFirst(option.options)
+					} as APIApplicationCommandOption)
+				: option
+		)
+		.sort((left, right) => Number(isRequired(right)) - Number(isRequired(left)));
+}
+
+/**
+ * Checks whether an option is marked as required.
+ */
+function isRequired(option: APIApplicationCommandOption): boolean {
+	return "required" in option && option.required === true;
 }
 
 /**
@@ -121,11 +231,6 @@ function usageLines(data: {
 	 * The command supplying message flag metadata.
 	 */
 	command: Command;
-
-	/**
-	 * The guild's configured reason and expiration requirements.
-	 */
-	config: UsageConfig;
 
 	/**
 	 * The command path accumulated through subcommand groups.
@@ -169,26 +274,8 @@ function usageLines(data: {
 		const name = flag
 			? `--${flag.keys[0]}${flag.parseValue ? ` <${option.name}>` : ""}`
 			: option.name;
-		let required = "required" in option && option.required === true;
 
-		if (
-			option.name === "reason" &&
-			data.config.data.infractions.enforce_reason_on.some(
-				action => action.toLowerCase() === data.command.name
-			)
-		) {
-			required = true;
-		}
-
-		if (
-			option.name === "expiration" &&
-			data.command.name === "mute" &&
-			data.config.data.infractions.defaults.mute_expiration === null
-		) {
-			required = true;
-		}
-
-		return required ? `<${name}>` : `[${name}]`;
+		return isRequired(option) ? `<${name}>` : `[${name}]`;
 	});
 
 	if (data.message) {

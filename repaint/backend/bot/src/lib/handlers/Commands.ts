@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { RESTPostAPIApplicationCommandsJSONBody, Snowflake } from "@discordjs/core";
+import { RESTPostAPIApplicationCommandsJSONBody } from "@discordjs/core";
 import { RawFile } from "@discordjs/rest";
 import { ResponseRenderResult } from "@repaint/responses";
 import { ApplicationCommandInteraction, GuildMessage } from "@repaint/discord-core";
@@ -79,11 +79,6 @@ export abstract class Command {
 	 * The client that owns this command.
 	 */
 	public readonly client = client;
-
-	/**
-	 * The application command ID of this command, if it has been registered with Discord.
-	 */
-	public id: Snowflake | null = null;
 
 	/**
 	 * The name of the command.

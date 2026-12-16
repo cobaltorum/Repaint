@@ -1,11 +1,9 @@
-import { createHash } from "node:crypto";
 import {
 	APIApplicationCommandOption,
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
 	PermissionFlagsBits,
-	RESTPostAPIApplicationCommandsJSONBody,
-	RESTPutAPIApplicationGuildCommandsJSONBody
+	RESTPostAPIApplicationCommandsJSONBody
 } from "@discordjs/core";
 import {
 	analyzeCustomCommand,
@@ -33,7 +31,6 @@ import {
 	Member
 } from "@repaint/discord-core";
 import { CustomCommandRunStatus } from "@repaint/database";
-import { sql } from "kysely";
 import {
 	ArgumentProblem,
 	ArgumentResult,
@@ -47,7 +44,7 @@ import {
 } from "@lib/custom-commands/Replies.js";
 import { runCustomCommand, RunEntry } from "@lib/custom-commands/Runner.js";
 import { claimCooldown, recordRun } from "@lib/custom-commands/Runs.js";
-import { client, commandRegistry, log, database } from "@root/Runtime.js";
+import { client, commandRegistry } from "@root/Runtime.js";
 import { isDiscordNotFoundError } from "@lib/Utils.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Args } from "@handlers/Arguments.js";
@@ -631,159 +628,4 @@ export function compileGuildCommands(
 	}
 
 	return { canonical, messages, custom };
-}
-
-export class GuildCommandManager {
-	/**
-	 * The command hash and IDs this process last deployed or confirmed for each guild, so
-	 * reloading an unchanged configuration skips the database round trip and lock.
-	 */
-	private static readonly _synchronized = new Map<
-		string,
-		{ readonly hash: string; readonly commandIds: Readonly<Record<string, string>> }
-	>();
-
-	/**
-	 * Synchronizes one guild's custom slash commands with Discord.
-	 *
-	 * @remarks A PostgreSQL advisory lock prevents multiple Repaint processes from deploying the
-	 * same guild configuration concurrently. Unchanged command bodies reuse the IDs stored by the
-	 * last successful deployment.
-	 * @param config The compiled guild configuration to synchronize.
-	 */
-	public static async synchronize(config: GuildConfig): Promise<void> {
-		const commands = config.customCommands
-			.map(command => command.applicationCommand)
-			.filter(command => command !== null)
-			.sort((left, right) =>
-				left.name < right.name ? -1 : left.name > right.name ? 1 : 0
-			) as RESTPutAPIApplicationGuildCommandsJSONBody;
-
-		const commandHash = this._hashCommands(commands);
-		const known = this._synchronized.get(config.id);
-
-		if (known?.hash === commandHash) {
-			config.setCustomCommandIds(known.commandIds);
-			return;
-		}
-
-		const commandNames = commands.map(command => command.name);
-
-		const result = await database.transaction().execute(async transaction => {
-			const lockKey = `${client.applicationId}:${config.id}`;
-
-			await sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`.execute(
-				transaction
-			);
-
-			const previous = await transaction
-				.selectFrom("GuildApplicationCommandDeployment")
-				.select(["command_hash", "command_ids"])
-				.where("application_id", "=", client.applicationId)
-				.where("guild_id", "=", config.id)
-				.executeTakeFirst();
-
-			const previousIds = this._parseCommandIds(previous?.command_ids, commandNames);
-
-			if (previous?.command_hash === commandHash && previousIds) {
-				return { deployed: false, commandIds: previousIds };
-			}
-
-			if (!previous && commands.length === 0) {
-				return { deployed: false, commandIds: {} };
-			}
-
-			const registered = await client.bulkOverwriteGuildApplicationCommands(
-				client.applicationId,
-				config.id,
-				commands
-			);
-
-			const commandIds = Object.fromEntries(
-				Array.from(registered.values(), command => [command.name, command.id])
-			);
-
-			await transaction
-				.insertInto("GuildApplicationCommandDeployment")
-				.values({
-					application_id: client.applicationId,
-					guild_id: config.id,
-					command_hash: commandHash,
-					commands,
-					command_ids: commandIds
-				})
-				.onConflict(conflict =>
-					conflict.columns(["application_id", "guild_id"]).doUpdateSet({
-						command_hash: commandHash,
-						commands,
-						command_ids: commandIds,
-						deployed_at: new Date()
-					})
-				)
-				.executeTakeFirstOrThrow();
-
-			return { deployed: true, commandIds };
-		});
-
-		config.setCustomCommandIds(result.commandIds);
-		this._synchronized.set(config.id, { hash: commandHash, commandIds: result.commandIds });
-
-		if (result.deployed) {
-			log.info(
-				{ component: "commands", guildId: config.id, count: commands.length },
-				"Registered guild custom commands."
-			);
-		}
-	}
-
-	/**
-	 * Produces a deterministic hash for a complete guild command deployment.
-	 *
-	 * @param commands The application command bodies to hash.
-	 * @returns The SHA-256 hash of the command representation.
-	 */
-	private static _hashCommands(commands: RESTPutAPIApplicationGuildCommandsJSONBody): string {
-		return createHash("sha256").update(this._stableStringify(commands)).digest("hex");
-	}
-
-	/**
-	 * Serializes a value while sorting object keys and preserving array order.
-	 *
-	 * @param value The value to serialize.
-	 * @returns A deterministic JSON representation.
-	 */
-	private static _stableStringify(value: unknown): string {
-		return JSON.stringify(value, (_key, nested) => {
-			if (nested === null || typeof nested !== "object" || Array.isArray(nested)) {
-				return nested;
-			}
-
-			return Object.fromEntries(
-				Object.entries(nested as Record<string, unknown>).sort(([left], [right]) =>
-					left < right ? -1 : left > right ? 1 : 0
-				)
-			);
-		});
-	}
-
-	/**
-	 * Validates stored guild command IDs against the current command names.
-	 *
-	 * @param value The stored JSON command ID map.
-	 * @param commandNames The names requiring IDs.
-	 * @returns The validated ID map, or null when it cannot be reused.
-	 */
-	private static _parseCommandIds(
-		value: unknown,
-		commandNames: readonly string[]
-	): Readonly<Record<string, string>> | null {
-		if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
-
-		const commandIds = value as Record<string, unknown>;
-
-		if (Object.keys(commandIds).length !== commandNames.length) return null;
-		if (commandNames.some(name => typeof commandIds[name] !== "string")) return null;
-
-		return commandIds as Readonly<Record<string, string>>;
-	}
 }

@@ -11,7 +11,8 @@ import {
 	InfractionManagementNotification,
 	TierId,
 	TierLimitKey,
-	tierLimit
+	tierLimit,
+	isCommandEnabled
 } from "@repaint/config";
 import {
 	AutomodMessageRenderVariables,
@@ -45,6 +46,7 @@ import { client } from "@root/Runtime.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { DeepReadonly } from "./ConfigManager.js";
 import { compileGuildCommands, CustomCommand } from "@handlers/GuildCommands.js";
+import { GuildCommandManager } from "@handlers/Registration.js";
 import { TierState } from "@lib/Tiers.js";
 import { Command } from "@handlers/Commands.js";
 import GuildAutomod from "@config/GuildAutomod.js";
@@ -577,23 +579,13 @@ export class GuildConfig {
 	}
 
 	/**
-	 * Applies registered Discord IDs to this guild's custom commands.
-	 *
-	 * @param commandIds The registered command IDs keyed by command name.
-	 */
-	public setCustomCommandIds(commandIds: Readonly<Record<string, string>>): void {
-		for (const command of this._customCommands) {
-			command.id = commandIds[command.name] ?? null;
-		}
-	}
-
-	/**
 	 * Checks whether a member may execute an application command.
 	 *
 	 * @remarks This mirrors Discord's command access rules so the same permissions can be used
 	 * for an equivalent message command. Administrators always pass, user overwrites take
 	 * precedence over role overwrites, and an allow from any applicable role wins over role
-	 * denies.
+	 * denies. A command that isn't registered has no overwrites of its own, so the application's
+	 * overwrites and the command's default permission decide. Whether it's on is checked apart.
 	 * @param member The guild member whose access should be checked.
 	 * @param commandName The local name or alias of the command.
 	 * @returns Whether the member may execute the command.
@@ -606,7 +598,7 @@ export class GuildConfig {
 
 		const command = this.resolveMessageCommand(commandName);
 
-		if (!command?.id || !command.applicationCommand) return false;
+		if (!command?.applicationCommand) return false;
 
 		await this._loadApplicationCommandPermissions();
 
@@ -621,7 +613,7 @@ export class GuildConfig {
 				: defaultPermissions !== 0n && member.permissions.has(defaultPermissions);
 
 		const permissions =
-			this.permissions.get(command.id) ?? this.permissions.get(client.applicationId);
+			this._commandPermissions(command.name) ?? this.permissions.get(client.applicationId);
 
 		if (!permissions) return hasDefaultPermissions;
 
@@ -657,11 +649,11 @@ export class GuildConfig {
 		}
 
 		const command = this.resolveMessageCommand(commandName);
-		if (!command?.id || !command.applicationCommand) return true;
+		if (!command?.applicationCommand) return true;
 
 		await this._loadApplicationCommandPermissions();
 
-		const commandPermissions = this.permissions.get(command.id);
+		const commandPermissions = this._commandPermissions(command.name);
 		const permissions = commandPermissions ?? this.permissions.get(client.applicationId);
 		if (!permissions) return true;
 
@@ -672,6 +664,18 @@ export class GuildConfig {
 		return commandPermissions
 			? NoChannelPermissionError.OneCommand
 			: NoChannelPermissionError.AllCommands;
+	}
+
+	/**
+	 * Gets the overwrites this guild set for one command.
+	 *
+	 * @param commandName The command's canonical name.
+	 * @returns The overwrites, or undefined when it has none or isn't registered.
+	 */
+	private _commandPermissions(commandName: string): ApplicationCommandPermission[] | undefined {
+		const id = GuildCommandManager.commandId(this.id, commandName);
+
+		return id === null ? undefined : this.permissions.get(id);
 	}
 
 	/**
@@ -832,13 +836,14 @@ export class GuildConfig {
 	}
 
 	/**
-	 * Checks whether a command is enabled.
+	 * Checks whether a command is enabled, and so registered. Buttons and the dashboard do what
+	 * some commands do without depending on this.
 	 *
 	 * @param commandName The canonical command name.
 	 * @returns Whether the command may be executed.
 	 */
 	public isCommandEnabled(commandName: string): boolean {
-		return this.data.commands.overrides[commandName]?.enabled ?? true;
+		return isCommandEnabled(commandName, this.data);
 	}
 
 	/**

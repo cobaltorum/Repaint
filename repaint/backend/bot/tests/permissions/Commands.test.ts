@@ -6,8 +6,9 @@ import {
 } from "@discordjs/core";
 import { GuildConfigSchema } from "@repaint/config";
 import { RequestMethod } from "@discordjs/rest";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { GuildConfig, NoChannelPermissionError } from "@config/GuildConfig.js";
+import { GuildCommandManager } from "@handlers/Registration.js";
 import Warn from "@root/commands/Warn.js";
 import { GUILD_ID, TestDiscord } from "../support/Discord.js";
 import { runtimeModule, testRuntime } from "../support/Runtime.js";
@@ -26,11 +27,14 @@ beforeEach(() => {
 	Object.defineProperty(discord.client, "applicationId", { value: APPLICATION_ID });
 
 	const warn = new Warn();
-	warn.id = WARN_ID;
+	vi.spyOn(GuildCommandManager, "commandId").mockImplementation((_, name) =>
+		name === "warn" ? WARN_ID : null
+	);
 	runtimeModule.commandRegistry.set(warn.name, warn);
 });
 
 afterEach(() => {
+	vi.restoreAllMocks();
 	runtimeModule.commandRegistry.clear();
 });
 
@@ -64,6 +68,19 @@ function config(): GuildConfig {
 
 describe("who may run a command", () => {
 	test("without overrides, /warn needs Timeout Members", async () => {
+		commandPermissions({});
+		const moderator = discord.member({
+			roles: [
+				discord.role({ position: 1, permissions: PermissionFlagsBits.ModerateMembers })
+			]
+		});
+
+		expect(await config().canExecuteApplicationCommand(moderator, "warn")).toBe(true);
+		expect(await config().canExecuteApplicationCommand(discord.member(), "warn")).toBe(false);
+	});
+
+	test("a command that isn't registered yet uses its default permission", async () => {
+		vi.spyOn(GuildCommandManager, "commandId").mockReturnValue(null);
 		commandPermissions({});
 		const moderator = discord.member({
 			roles: [

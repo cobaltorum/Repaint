@@ -1,5 +1,4 @@
 import { setTimeout } from "node:timers/promises";
-import { RESTEvents } from "@discordjs/rest";
 import { sql } from "kysely";
 import { captureError, initSentry } from "@lib/Utils.js";
 import { initLogger, log } from "@root/Runtime.js";
@@ -13,6 +12,7 @@ import { PluginManager } from "@lib/plugins/Plugins.js";
 import { CommandManager } from "@handlers/CommandManager.js";
 import { ComponentManager } from "@handlers/Components.js";
 import { EventListenerManager } from "@handlers/Events.js";
+import { GuildCommandManager } from "@handlers/Registration.js";
 
 /**
  * How many times startup tries to synchronize with the gateway relay.
@@ -88,14 +88,19 @@ async function main(): Promise<void> {
 	if (dashboard) registerRpcHandlers(dashboard);
 	if (plugins) PluginManager.register(plugins);
 
-	// Discord's rate limits are waited out, which would otherwise look like the bot hanging.
-	client.rest.on(RESTEvents.RateLimited, ({ method, route, global, retryAfter }) => {
+	// Discord's rate limits are waited out, which would otherwise look like the bot hanging. The
+	// client's own event isn't used, because it leaves out the limits Discord answers with.
+	client.rest.options.rejectOnRateLimit = data => {
+		const { method, route, global, retryAfter } = data;
+
 		if (retryAfter >= LOGGED_RATE_LIMIT_MS)
 			log.warn(
 				{ component: "rest", method, route, global, retryAfter },
-				"Discord rate limited a request; waiting."
+				"Discord rate limited a request."
 			);
-	});
+
+		return GuildCommandManager.isRegistration(data);
+	};
 
 	// Synchronize with the gateway relay, which may still be starting.
 	await connectGateway();

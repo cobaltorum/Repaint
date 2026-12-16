@@ -3,8 +3,8 @@ import { captureError } from "@lib/Utils.js";
 import { log, dashboard, plugins } from "@root/Runtime.js";
 import { startJobs } from "@root/Jobs.js";
 import { shutdown } from "@root/Lifecycle.js";
-import { CommandManager } from "@handlers/CommandManager.js";
 import { EventListener } from "@handlers/Events.js";
+import { GuildCommandManager } from "@handlers/Registration.js";
 
 export default class Ready extends EventListener<typeof Events.Ready> {
 	public constructor() {
@@ -31,12 +31,6 @@ export default class Ready extends EventListener<typeof Events.Ready> {
 			`Logged in as @${readyClient.user.username}.`
 		);
 
-		// Discord can hold this up for a long time when it's rate limited, so nothing waits for it.
-		// The commands registered last keep working meanwhile.
-		await CommandManager.registerApplicationCommands().catch(error =>
-			captureError(error, "Failed to synchronize application commands.", {
-				manager: "commands"
-			})
-		);
+		await GuildCommandManager.start();
 	}
 }
