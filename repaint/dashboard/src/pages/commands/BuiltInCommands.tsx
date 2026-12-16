@@ -68,19 +68,9 @@ export function BuiltInCommands() {
 
 				{groups.map(({ group, commands }) => (
 					<div key={group} className="mb-5 duration-200 animate-in fade-in">
-						<div className="mb-2 flex min-h-7 items-center justify-between gap-4 pr-5 pl-1">
-							<h3 className="text-[15.5px] font-semibold text-muted-foreground">
-								{group}
-							</h3>
-							{!query ? (
-								<GroupSwitch
-									group={group}
-									commands={commands.filter(
-										command => command.isOffByDefault
-									)}
-								/>
-							) : null}
-						</div>
+						<h3 className="mb-2 ml-1 text-[15.5px] font-semibold text-muted-foreground">
+							{group}
+						</h3>
 						<div className="divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-card">
 							{commands.map(command => (
 								<CommandRow
@@ -312,38 +302,6 @@ function CommandRow({
 				</div>
 			) : null}
 		</div>
-	);
-}
-
-/**
- * Turns every command in a group that starts off on or off at once. Groups without any have no
- * switch.
- */
-function GroupSwitch({
-	group,
-	commands
-}: {
-	readonly group: string;
-	readonly commands: readonly BuiltInCommand[];
-}) {
-	const { draft, update } = useDraft();
-
-	if (!commands.length) return null;
-
-	return (
-		<label className="flex cursor-pointer items-center gap-3 text-[15px] text-muted-foreground">
-			Turn all on
-			<Switch
-				checked={commands.every(command => isCommandEnabled(command.name, draft))}
-				aria-label={`Turn on all ${group.toLowerCase()} commands`}
-				onCheckedChange={checked =>
-					update(config => {
-						for (const command of commands)
-							changeCommand(config, command, { enabled: checked });
-					})
-				}
-			/>
-		</label>
 	);
 }
 

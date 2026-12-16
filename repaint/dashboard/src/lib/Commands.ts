@@ -157,6 +157,36 @@ export function changeCommand(
 }
 
 /**
+ * Lists the commands that punish members or manage their infractions, which servers turn on from
+ * the Punishments page, in the order they're described in.
+ *
+ * @param commands Repaint's built-in commands.
+ * @returns The commands.
+ */
+export function punishmentCommands(commands: readonly BuiltInCommand[]): BuiltInCommand[] {
+	const order = Object.keys(COMMAND_GUIDE);
+
+	return commands
+		.filter(command => command.isOffByDefault)
+		.sort((left, right) => order.indexOf(left.name) - order.indexOf(right.name));
+}
+
+/**
+ * Turns commands on or off, keeping their other settings.
+ *
+ * @param config The settings being edited, which this changes.
+ * @param commands The commands.
+ * @param enabled Whether they should be on.
+ */
+export function switchCommands(
+	config: RawGuildConfig,
+	commands: readonly BuiltInCommand[],
+	enabled: boolean
+): void {
+	for (const command of commands) changeCommand(config, command, { enabled });
+}
+
+/**
  * The names message commands can go by: lowercase words joined by single dashes. Anything else,
  * such as "Report Message", is a context menu command.
  */

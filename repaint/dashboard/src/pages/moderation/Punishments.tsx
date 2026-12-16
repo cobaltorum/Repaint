@@ -3,6 +3,7 @@ import type {
 	InfractionCustomAction,
 	InfractionThreshold
 } from "@repaint/config";
+import { isCommandEnabled } from "@repaint/config/commands";
 import { MEDIA_EVIDENCE_WARNING } from "@repaint/dashboard-contracts";
 import type { ResponseVariableDefinitions } from "@repaint/responses";
 import { useServerFn } from "@tanstack/react-start";
@@ -39,6 +40,7 @@ import {
 	DropdownMenuTrigger
 } from "@/components/ui/DropdownMenu";
 import { Switch } from "@/components/ui/Switch";
+import { COMMAND_GUIDE, punishmentCommands, switchCommands } from "@/lib/Commands";
 import { useDraft } from "@/lib/Draft";
 import { undoKeys, useHistory } from "@/lib/History";
 import { useRowKeys } from "@/lib/Rows";
@@ -107,6 +109,8 @@ export function Punishments() {
 					and what else happens with each.
 				</p>
 			</SubpageHeader>
+
+			<PunishmentCommands />
 
 			<SettingSection label="Defaults">
 				<SwitchBox
@@ -251,6 +255,82 @@ export function Punishments() {
 
 			<ExtraSteps change={change} />
 		</>
+	);
+}
+
+/**
+ * The switch that gives moderators the punishment commands, and which of them they get. Turning it
+ * on turns on all of them.
+ */
+function PunishmentCommands() {
+	const { workspace, draft, update } = useDraft();
+	const commands = punishmentCommands(workspace.commands);
+	const isOn = commands.some(command => isCommandEnabled(command.name, draft));
+
+	return (
+		<SettingSection>
+			<SettingBox
+				title="Punishment commands"
+				description="Moderators can warn, mute, kick and ban with Repaint, and look up infractions. Commands that are off don't show up in Discord. Automatic punishments and punish buttons work either way."
+				control={
+					<Switch
+						checked={isOn}
+						aria-label="Punishment commands"
+						onCheckedChange={checked =>
+							update(config => switchCommands(config, commands, checked))
+						}
+					/>
+				}
+				details={
+					<Reveal isOpen={isOn}>
+						<div className="mt-4 grid gap-4 border-t border-white/[0.06] pt-4">
+							{(["Punishments", "Infractions"] as const).map(group => (
+								<div
+									key={group}
+									role="group"
+									aria-label={`${group} commands`}
+									className="flex flex-wrap gap-2"
+								>
+									{commands
+										.filter(
+											command =>
+												COMMAND_GUIDE[command.name]?.group ===
+												group
+										)
+										.map(command => (
+											<label
+												key={command.name}
+												title={
+													COMMAND_GUIDE[command.name]
+														?.description
+												}
+												className="flex h-10 cursor-pointer items-center gap-2.5 rounded-[6px] bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
+											>
+												<Checkbox
+													checked={isCommandEnabled(
+														command.name,
+														draft
+													)}
+													onCheckedChange={checked =>
+														update(config =>
+															switchCommands(
+																config,
+																[command],
+																checked === true
+															)
+														)
+													}
+												/>
+												/{command.name}
+											</label>
+										))}
+								</div>
+							))}
+						</div>
+					</Reveal>
+				}
+			/>
+		</SettingSection>
 	);
 }
 

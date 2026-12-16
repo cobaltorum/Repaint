@@ -239,6 +239,15 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
+		title: "Punishment commands",
+		description:
+			"Moderators can warn, mute, kick and ban with Repaint, and look up infractions. Commands that are off don't show up in Discord. Automatic punishments and punish buttons work either way.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
 		title: "Save files as evidence",
 		description:
 			"Files attached to a punishment or the evidence command are copied to a channel in your server, and the infraction links to that message.",

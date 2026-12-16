@@ -1,6 +1,8 @@
 import { tierLimit, type TierId } from "@repaint/config/tiers";
 import { Flag, Gavel, Lock, Scale, Zap } from "lucide-react";
+import { isCommandEnabled } from "@repaint/config/commands";
 import { FeatureRow, ModerationLink, PageHeader } from "@/components/settings/Layout";
+import { punishmentCommands, switchCommands } from "@/lib/Commands";
 import { useDraft } from "@/lib/Draft";
 import { describeQueue } from "@/lib/Moderation";
 import { findPage } from "@/lib/Pages";
@@ -54,6 +56,8 @@ function ModerationHub() {
 	const requestLimit = tierLimit("pending_ban_requests", tier);
 	const quick = draft.quick_actions;
 	const lockdown = draft.lockdown;
+	const commands = punishmentCommands(workspace.commands);
+	const commandsOn = commands.filter(command => isCommandEnabled(command.name, draft)).length;
 
 	if (!page) return null;
 
@@ -66,7 +70,15 @@ function ModerationHub() {
 					path="punishments"
 					icon={Scale}
 					title="Punishments"
-					status={`${draft.infractions.thresholds.length ? `${draft.infractions.thresholds.length} escalation rule${draft.infractions.thresholds.length === 1 ? "" : "s"}` : "No escalation rules"}, and members get a DM for ${draft.infractions.notify_target_on.length} of 6 actions`}
+					status={
+						commandsOn
+							? `${commandsOn === commands.length ? "All" : `${commandsOn} of ${commands.length}`} commands are on${draft.infractions.thresholds.length ? `, with ${draft.infractions.thresholds.length} escalation rule${draft.infractions.thresholds.length === 1 ? "" : "s"}` : ""}`
+							: "Off: moderators can't use /warn, /mute, /ban and the rest"
+					}
+					enabled={commandsOn > 0}
+					onEnabled={checked =>
+						update(config => switchCommands(config, commands, checked))
+					}
 				/>
 				<FeatureRow
 					path="reports"
@@ -126,7 +138,7 @@ function ModerationHub() {
 								]
 									.filter(Boolean)
 									.join(" and ")
-									.replace(/^q/, "Q")  } allowed`
+									.replace(/^q/, "Q")} allowed`
 							: "Off: neither quick mute nor quick purge is allowed"
 					}
 				/>
