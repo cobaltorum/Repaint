@@ -1,0 +1,429 @@
+These are complete commands that you can copy and change.
+
+## How to use a recipe
+
+1. Open <Where path="Commands › Custom" /> and create a **Blank command** with the recipe's name.
+2. Open the command's menu and choose **Edit as JSON**.
+3. Replace everything with the recipe, and press **Apply JSON**.
+4. Make your changes, then save.
+
+Some recipes contain the ID `123456789012345678`. Replace it with the ID of your own channel or role. You can also choose the channel or role in the editor after you paste the recipe.
+
+## Look up a rule
+
+`/rule` shows one of your server's rules. Before you use it, create a [table](/docs/custom-commands/tables-and-memory#tables) named `rules`, with numbers as keys and your rules as values.
+
+<Chat channel="general">
+	<Says who="mira">/rule rule:2</Says>
+	<Repaint color="blue" title="Rule 2">
+		No advertising, also not in DMs.
+	</Repaint>
+</Chat>
+
+```json
+{
+	"name": "rule",
+	"description": "Show one of the server's rules.",
+	"arguments": [
+		{
+			"name": "rule",
+			"description": "Its number.",
+			"type": "string",
+			"required": true,
+			"autocomplete": "rules"
+		}
+	],
+	"steps": [
+		{ "type": "Lookup", "id": "found", "table": "rules", "key": "${args.rule}" },
+		{
+			"type": "If",
+			"condition": "!steps.found.found",
+			"then": [
+				{
+					"type": "Fail",
+					"template": { "content": "There's no rule called **${args.rule}**." }
+				}
+			]
+		},
+		{
+			"type": "Reply",
+			"template": {
+				"embeds": [
+					{
+						"title": "Rule ${steps.found.key}",
+						"description": "${steps.found.value}"
+					}
+				]
+			}
+		}
+	]
+}
+```
+
+You can use the same command for an FAQ. Create another table, and change the table's name in the command.
+
+## Points and a leaderboard
+
+This recipe has two commands. `/award` lets moderators give points to a member. To take points away, use a negative number.
+
+```json
+{
+	"name": "award",
+	"description": "Give a member points.",
+	"permissions": ["ModerateMembers"],
+	"arguments": [
+		{ "name": "member", "description": "Who gets them.", "type": "member", "required": true },
+		{
+			"name": "points",
+			"description": "How many.",
+			"type": "integer",
+			"required": true,
+			"min": -1000,
+			"max": 1000
+		},
+		{ "name": "reason", "description": "What for.", "type": "text" }
+	],
+	"steps": [
+		{
+			"type": "Remember",
+			"scope": "member",
+			"user": "args.member",
+			"key": "points",
+			"operation": "add",
+			"value": "args.points"
+		},
+		{
+			"type": "Recall",
+			"id": "total",
+			"scope": "member",
+			"user": "args.member",
+			"key": "points"
+		},
+		{
+			"type": "Reply",
+			"template": {
+				"content": "${args.member.mention} gets **${args.points}** points{{#if args.reason}} for ${args.reason}{{/if}}. Total: **${steps.total.value}**"
+			}
+		}
+	]
+}
+```
+
+`/top` shows the ten members with the most points:
+
+```json
+{
+	"name": "top",
+	"description": "Who has the most points.",
+	"steps": [
+		{ "type": "Leaderboard", "id": "top", "key": "points", "limit": 10 },
+		{
+			"type": "If",
+			"condition": "steps.top.count == 0",
+			"then": [
+				{ "type": "Reply", "template": { "content": "Nobody has any points yet." } },
+				{ "type": "Stop" }
+			]
+		},
+		{
+			"type": "Reply",
+			"template": {
+				"embeds": [
+					{
+						"title": "Most points",
+						"description": {
+							"$each": "steps.top.entries",
+							"$as": "entry",
+							"$template": "**${entry.rank}.** ${entry.user_mention} with ${entry.value}",
+							"$separator": "\n"
+						}
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	]
+}
+```
+
+The `allowed_mentions` line makes sure that the leaderboard doesn't ping anyone.
+
+## An application form
+
+Members press a button and fill in a form. Repaint posts their answers in a channel for your staff. Replace the channel ID before you save.
+
+```json
+{
+	"name": "apply",
+	"description": "Apply to become a moderator.",
+	"ephemeral": true,
+	"cooldown": { "scope": "user", "duration": "1d" },
+	"steps": [
+		{
+			"type": "Prompt",
+			"id": "apply",
+			"template": { "content": "It's two questions and takes about five minutes." },
+			"expires_after_ms": 1800000,
+			"choices": [
+				{
+					"value": "start",
+					"label": "Start",
+					"style": "Success",
+					"form": {
+						"title": "Moderator application",
+						"fields": [
+							{
+								"name": "timezone",
+								"label": "What's your time zone?",
+								"style": "short"
+							},
+							{
+								"name": "why",
+								"label": "Why would you be good at this?",
+								"style": "paragraph",
+								"min_length": 50
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"type": "SendMessage",
+			"channel": "\"123456789012345678\"",
+			"template": {
+				"embeds": [
+					{
+						"title": "Application from ${executor_display_name}",
+						"description": "${steps.apply.form.why}",
+						"fields": [
+							{
+								"name": "Member",
+								"value": "${executor_mention} (`${executor_id}`)"
+							},
+							{ "name": "Time zone", "value": "${steps.apply.form.timezone}" }
+						]
+					}
+				]
+			}
+		},
+		{ "type": "Reply", "template": { "content": "Sent. Thank you! You'll hear from us." } }
+	]
+}
+```
+
+You can use the same command for event sign-ups or suggestions. Change the questions and the texts.
+
+## A vote
+
+`/vote` asks a question with two buttons. The vote is open for an hour, and then Repaint posts the result. Each member can vote once.
+
+```json
+{
+	"name": "vote",
+	"description": "Ask the channel a yes or no question.",
+	"permissions": ["ManageMessages"],
+	"arguments": [
+		{
+			"name": "question",
+			"description": "What to ask.",
+			"type": "text",
+			"required": true,
+			"max": 300
+		}
+	],
+	"steps": [
+		{
+			"type": "Prompt",
+			"id": "vote",
+			"template": { "content": "## ${args.question}\nOpen for one hour." },
+			"allowed": "members_with_access",
+			"presses": "many",
+			"once_per_member": true,
+			"expires_after_ms": 3600000,
+			"choices": [
+				{
+					"value": "yes",
+					"label": "Yes",
+					"style": "Success",
+					"steps": [
+						{
+							"type": "Remember",
+							"scope": "server",
+							"key": "vote.${steps.vote.session}.yes",
+							"operation": "add",
+							"value": "1"
+						},
+						{
+							"type": "Reply",
+							"ephemeral": true,
+							"template": { "content": "You voted yes." }
+						}
+					]
+				},
+				{
+					"value": "no",
+					"label": "No",
+					"style": "Danger",
+					"steps": [
+						{
+							"type": "Remember",
+							"scope": "server",
+							"key": "vote.${steps.vote.session}.no",
+							"operation": "add",
+							"value": "1"
+						},
+						{
+							"type": "Reply",
+							"ephemeral": true,
+							"template": { "content": "You voted no." }
+						}
+					]
+				}
+			],
+			"expired": [
+				{
+					"type": "Recall",
+					"id": "yes",
+					"scope": "server",
+					"key": "vote.${steps.vote.session}.yes"
+				},
+				{
+					"type": "Recall",
+					"id": "no",
+					"scope": "server",
+					"key": "vote.${steps.vote.session}.no"
+				},
+				{
+					"type": "SetVariable",
+					"name": "yes",
+					"value": "coalesce(number(steps.yes.value), 0)"
+				},
+				{
+					"type": "SetVariable",
+					"name": "no",
+					"value": "coalesce(number(steps.no.value), 0)"
+				},
+				{
+					"type": "SendMessage",
+					"channel": "channel_id",
+					"template": {
+						"content": "**${args.question}**\nYes: **${vars.yes}**, no: **${vars.no}**"
+					}
+				},
+				{
+					"type": "Forget",
+					"scope": "server",
+					"key": "vote.${steps.vote.session}.yes"
+				},
+				{ "type": "Forget", "scope": "server", "key": "vote.${steps.vote.session}.no" }
+			]
+		}
+	]
+}
+```
+
+<Note>
+	Only members who can run the command can vote. This recipe needs **Manage Messages**, so only
+	moderators can vote. To let everyone vote, remove the permission. Everyone can then also start
+	a vote.
+</Note>
+
+## Warn and count
+
+`/strike` warns a member and tells the moderator how many warnings the member has. At three warnings, it suggests a mute.
+
+```json
+{
+	"name": "strike",
+	"description": "Warn a member and see where they stand.",
+	"permissions": ["ModerateMembers"],
+	"ephemeral": true,
+	"arguments": [
+		{ "name": "member", "description": "Who to warn.", "type": "member", "required": true },
+		{ "name": "reason", "description": "What they did.", "type": "text", "required": true }
+	],
+	"steps": [
+		{
+			"type": "Punish",
+			"id": "warning",
+			"action": "Warn",
+			"user": "args.member",
+			"reason": "${args.reason}"
+		},
+		{
+			"type": "GetInfractions",
+			"id": "history",
+			"user": "args.member",
+			"limit": 25,
+			"actions": ["Warn"],
+			"include_inactive": false
+		},
+		{
+			"type": "If",
+			"condition": "steps.history.count >= 3",
+			"then": [
+				{
+					"type": "Reply",
+					"template": {
+						"content": "Warned ${args.member.mention}. That's **${steps.history.count}** warnings, so think about a mute."
+					}
+				}
+			],
+			"else": [
+				{
+					"type": "Reply",
+					"template": {
+						"content": "Warned ${args.member.mention}. Warnings so far: **${steps.history.count}**."
+					}
+				}
+			]
+		}
+	]
+}
+```
+
+To mute members automatically after several warnings, use [escalation](/docs/guides/repeat-offenders) instead.
+
+## A temporary role
+
+`/guest-pass` gives a member a role and removes it after a week. Replace both role IDs.
+
+```json
+{
+	"name": "guest-pass",
+	"description": "Give a member the guest role for a week.",
+	"permissions": ["ManageRoles"],
+	"arguments": [
+		{ "name": "member", "description": "Who gets it.", "type": "member", "required": true }
+	],
+	"steps": [
+		{ "type": "AddRoles", "user": "args.member", "roles": ["123456789012345678"] },
+		{
+			"type": "Schedule",
+			"delay": "7d",
+			"steps": [
+				{
+					"type": "RemoveRoles",
+					"user": "args.member",
+					"roles": ["123456789012345678"],
+					"on_error": "continue"
+				}
+			]
+		},
+		{
+			"type": "Reply",
+			"template": { "content": "${args.member.mention} is a guest until next week." }
+		}
+	]
+}
+```
+
+<Warning>
+	If you save changes to this command, Repaint cancels the scheduled removals. Remove the role
+	yourself from members who still have it.
+</Warning>
+
+## Share your commands
+
+To share a command, open its menu and choose **Export**. On another server, use **Import** to add it. The file doesn't include tables, channels, or roles, so tell people what they need to set up.

@@ -1,0 +1,160 @@
+A custom command is a list of steps that Repaint runs from top to bottom. You build it in the dashboard, and you don't need to know how to code.
+
+In this guide you'll build a `/hug` command. It starts with a simple reply. Then you'll add an argument, a condition, and a counter.
+
+## 1. Create the command
+
+1. Open <Where path="Commands › Custom" />, press **New command**, and choose **Blank command**.
+2. Enter the name `hug` and the description _Give someone a hug._
+3. Under **Steps**, press **Add step** and choose **Reply**.
+4. Write _A big hug for everyone!_
+5. Save your changes.
+
+After a few seconds, you can run `/hug` in your server:
+
+<Chat channel="general">
+	<Says who="juno">/hug</Says>
+	<Repaint>A big hug for everyone!</Repaint>
+</Chat>
+
+## 2. Add an argument
+
+An argument is something members fill in when they run the command. Here, it's the person to hug.
+
+1. Under **Arguments**, add an argument named `friend`.
+2. Choose the type **Member**, and make it **required**.
+3. Change the text of the reply to:
+
+```
+${executor_mention} hugs ${args.friend.mention}!
+```
+
+<Chat channel="general">
+	<Says who="juno">/hug friend:@toast</Says>
+	<Repaint>@juno hugs @toast!</Repaint>
+</Chat>
+
+The parts in `${…}` are variables. Repaint replaces them when the command runs. `${executor_mention}` is the person who ran the command, and `${args.friend.mention}` is the member they chose. To see every variable you can use, press the **\{ }** button next to a text field.
+
+See [Arguments](/docs/custom-commands/arguments) for all types.
+
+## 3. Add a condition
+
+Members can still hug themselves. A condition can prevent that.
+
+1. Add an **If** step and move it above the reply.
+2. Enter this condition:
+
+     ```
+     args.friend == executor_id
+     ```
+
+3. Under **Then**, add a **Fail** step with the text _You can't hug yourself._
+
+**Fail** shows an error and ends the command, so the reply below it doesn't run.
+
+<Note>
+	In text, write a variable with `${…}`. In a condition or a value, write only its name. These
+	fields use [expressions](/docs/messages/expressions).
+</Note>
+
+## 4. Count the hugs
+
+Repaint can remember values between runs. You'll use this to count how many hugs each member got.
+
+1. Above the reply, add a **Remember** step. Choose that the value belongs to **a member**, and enter `args.friend` as the member. Use the key `hugs`, and choose to **add** `1`.
+2. Below it, add a **Recall** step with the same member and key. Give the step the **name** `hugs`.
+3. Change the text of the reply to:
+
+```
+${executor_mention} hugs ${args.friend.mention}! That's ${steps.hugs.value} so far.
+```
+
+<Chat channel="general">
+	<Says who="juno">/hug friend:@toast</Says>
+	<Repaint>@juno hugs @toast! That's 12 so far.</Repaint>
+</Chat>
+
+When a step has a name, later steps can use its results. Here, the Recall step is named `hugs`, so its value is `steps.hugs.value`.
+
+## Copy the finished command
+
+You can also copy the whole command. Create a blank command, open its menu, choose **Edit as JSON**, and paste this:
+
+```json
+{
+	"name": "hug",
+	"description": "Give someone a hug.",
+	"arguments": [
+		{
+			"name": "friend",
+			"description": "Who gets the hug.",
+			"type": "member",
+			"required": true
+		}
+	],
+	"steps": [
+		{
+			"type": "If",
+			"condition": "args.friend == executor_id",
+			"then": [
+				{
+					"type": "Fail",
+					"template": { "content": "You can't hug yourself. We've all tried." }
+				}
+			]
+		},
+		{
+			"type": "Remember",
+			"scope": "member",
+			"user": "args.friend",
+			"key": "hugs",
+			"operation": "add",
+			"value": "1"
+		},
+		{
+			"type": "Recall",
+			"id": "hugs",
+			"scope": "member",
+			"user": "args.friend",
+			"key": "hugs"
+		},
+		{
+			"type": "Reply",
+			"template": {
+				"content": "${executor_mention} hugs ${args.friend.mention}! That's ${steps.hugs.value} so far."
+			}
+		}
+	]
+}
+```
+
+## Choose who can use it
+
+Everyone can use a new command. To limit it, choose a permission under **Default permissions**, such as **Timeout Members**. You can also allow or block roles and channels in Discord, under **Server Settings › Integrations**.
+
+<Warning>
+	A command uses Repaint's permissions, not the member's. If a command bans someone, everyone who
+	can run it can ban. Choose the permissions before you save.
+</Warning>
+
+## Other settings
+
+<Options>
+	<Option name="Cooldown">
+		How long to wait between uses, up to a day. It can apply to each member, each channel, or
+		the whole server. You can choose roles that skip it.
+	</Option>
+	<Option name="Aliases">Other names for the message command.</Option>
+	<Option name="Messages">
+		What Repaint says when someone is on cooldown, isn't allowed to use the command, or when
+		something goes wrong.
+	</Option>
+	<Option name="Reply ephemerally">Only the person who ran the command sees the reply.</Option>
+</Options>
+
+## More examples
+
+**New command** has presets that you can change, such as warn, mute, and ban. [Recipes](/docs/custom-commands/recipes) has more commands to copy.
+
+<Limits only="custom_commands custom_command_tables" />
