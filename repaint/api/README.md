@@ -4,9 +4,9 @@
 	<p>
 		Part of <a href="../../README.md">Repaint</a>
 		·
-		<a href="https://paint.mx">Website</a>
+		<a href="https://paint.blue">Website</a>
 		·
-		<a href="https://dashboard.paint.mx">Dashboard</a>
+		<a href="https://dashboard.paint.blue">Dashboard</a>
 	</p>
 </div>
 
@@ -40,13 +40,14 @@ node --enable-source-maps repaint/api/dist/index.js
 
 The bot needs `PLUGIN_REDIS_URL` (the same Redis) and `PLUGIN_SECRET_KEY` set to answer.
 
-| Variable              | Default  | What it's for                                          |
-| --------------------- | -------- | ------------------------------------------------------ |
-| `DISCORD_CLIENT_ID`   | required | Names the calls to the bot                             |
-| `PLUGIN_REDIS_URL`    | required | Where calls to the bot go                              |
-| `API_PORT`            | `3004`   | Port to listen on                                      |
-| `API_TRUSTED_PROXIES` | `1`      | How many proxies in front to trust for the caller's IP |
-| `API_ADDRESS_LIMIT`   | `1200`   | Requests per minute per address, per instance          |
+| Variable              | Default  | What it's for                                                                           |
+| --------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `DISCORD_CLIENT_ID`   | required | Names the calls to the bot                                                              |
+| `PLUGIN_REDIS_URL`    | required | Where calls to the bot go                                                               |
+| `API_PORT`            | `3004`   | Port to listen on                                                                       |
+| `API_TRUSTED_PROXIES` | `1`      | How many proxies in front to trust for the caller's IP                                  |
+| `API_ADDRESS_HEADER`  | none     | Header with the caller's IP, read instead of `X-Forwarded-For` (`x-real-ip` on Railway) |
+| `API_ADDRESS_LIMIT`   | `1200`   | Requests per minute per address, per instance                                           |
 
 ## Locking down Redis
 

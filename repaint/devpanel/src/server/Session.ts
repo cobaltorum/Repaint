@@ -1,5 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { deleteCookie, getCookie, getRequestIP } from "@tanstack/react-start/server";
+import {
+	deleteCookie,
+	getCookie,
+	getRequestHeader,
+	getRequestIP
+} from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { audit } from "./Database";
@@ -109,7 +114,10 @@ export function cookieName(name: string): string {
  * @returns The address, or null when it can't be read.
  */
 export function callerIp(): string | null {
-	return getRequestIP({ xForwardedFor: getPanelEnvironment().trustProxy }) ?? null;
+	const { addressHeader, trustProxy } = getPanelEnvironment();
+	const address = addressHeader && getRequestHeader(addressHeader);
+
+	return address || (getRequestIP({ xForwardedFor: trustProxy }) ?? null);
 }
 
 /**

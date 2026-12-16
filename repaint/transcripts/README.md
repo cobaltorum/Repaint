@@ -4,9 +4,9 @@
 	<p>
 		Part of <a href="../../README.md">Repaint</a>
 		·
-		<a href="https://paint.mx">Website</a>
+		<a href="https://paint.blue">Website</a>
 		·
-		<a href="https://dashboard.paint.mx">Dashboard</a>
+		<a href="https://dashboard.paint.blue">Dashboard</a>
 	</p>
 </div>
 

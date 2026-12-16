@@ -29,6 +29,7 @@ const server = createApp({
 	send: (contract, request) => client.send(contract, request),
 	now: () => Date.now(),
 	trustedProxies: env.API_TRUSTED_PROXIES,
+	addressHeader: env.API_ADDRESS_HEADER,
 	addressLimit: env.API_ADDRESS_LIMIT,
 	onError: error => log.error({ err: error }, "A plugin call failed.")
 }).server();

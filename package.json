@@ -3,7 +3,7 @@
 	"private": true,
 	"license": "AGPL-3.0-only",
 	"description": "An open-source Discord moderation bot that tries hard not to get in your way.",
-	"homepage": "https://paint.mx",
+	"homepage": "https://paint.blue",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"
 	},

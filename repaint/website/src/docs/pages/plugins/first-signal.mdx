@@ -9,7 +9,7 @@ Before you start, [connect an app](/docs/plugins/connect) with the ID `game_guar
 ## 1. Check your key
 
 ```bash
-curl https://api.paint.mx/v1/me \
+curl https://api.paint.blue/v1/me \
   -H "Authorization: Bearer $REPAINT_KEY"
 ```
 
@@ -63,7 +63,7 @@ A **manifest** tells Repaint which kinds of signals your app sends. Save this as
 Then send it:
 
 ```bash
-curl -X PUT https://api.paint.mx/v1/manifest \
+curl -X PUT https://api.paint.blue/v1/manifest \
   -H "Authorization: Bearer $REPAINT_KEY" \
   -H "Content-Type: application/json" \
   -d @manifest.json
@@ -83,7 +83,7 @@ Send the manifest each time your app starts. If nothing changed, the request has
 Replace the `member` value with the ID of a member in your test server:
 
 ```bash
-curl -X POST https://api.paint.mx/v1/signals \
+curl -X POST https://api.paint.blue/v1/signals \
   -H "Authorization: Bearer $REPAINT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -120,7 +120,7 @@ Because the weight is 100, a case opens and your alert channel gets a message:
 
 ```ts
 async function reportCheater(member: string, matchId: string, tool: string, count: number) {
-	const response = await fetch("https://api.paint.mx/v1/signals", {
+	const response = await fetch("https://api.paint.blue/v1/signals", {
 		method: "POST",
 		headers: {
 			Authorization: `Bearer ${process.env.REPAINT_KEY}`,

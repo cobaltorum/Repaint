@@ -7,5 +7,5 @@ import type { SiteLinks } from "./Site";
  * @returns The site's origin.
  */
 export function originOf(matches: readonly { readonly loaderData?: unknown }[]): string {
-	return (matches[0]?.loaderData as SiteLinks | undefined)?.origin ?? "https://paint.mx";
+	return (matches[0]?.loaderData as SiteLinks | undefined)?.origin ?? "https://paint.blue";
 }

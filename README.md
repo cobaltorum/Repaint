@@ -1,14 +1,14 @@
 <div align="center">
 	<br />
 	<p>
-		<a href="https://paint.mx"><img src="repaint/website/public/branding/repaint.svg" width="140" alt="Repaint" /></a>
+		<a href="https://paint.blue"><img src="repaint/website/public/branding/repaint.svg" width="140" alt="Repaint" /></a>
 	</p>
 	<h1>Repaint</h1>
 	<p><b>Keep your Discord server clean without watching it all day.</b></p>
 	<p>
-		<a href="https://paint.mx">Website</a>
+		<a href="https://paint.blue">Website</a>
 		·
-		<a href="https://dashboard.paint.mx">Dashboard</a>
+		<a href="https://dashboard.paint.blue">Dashboard</a>
 		·
 		<a href="DEVELOPMENT.md">Developing</a>
 		·

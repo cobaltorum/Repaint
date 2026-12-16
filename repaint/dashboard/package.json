@@ -2,7 +2,7 @@
 	"name": "@repaint/dashboard",
 	"private": true,
 	"license": "AGPL-3.0-only",
-	"description": "Repaint's dashboard, at dashboard.paint.mx.",
+	"description": "Repaint's dashboard, at dashboard.paint.blue.",
 	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/dashboard#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"

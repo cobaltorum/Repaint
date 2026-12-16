@@ -2,7 +2,7 @@
 	"name": "@repaint/website",
 	"private": true,
 	"license": "AGPL-3.0-only",
-	"description": "Repaint's public website, at paint.mx.",
+	"description": "Repaint's public website, at paint.blue.",
 	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/website#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"

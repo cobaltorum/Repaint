@@ -1467,7 +1467,7 @@ enum ErasureStatus {
   Declined
 }
 
-/// Someone asking for their data to be erased, sent from paint.mx after signing in with Discord,
+/// Someone asking for their data to be erased, sent from paint.blue after signing in with Discord,
 /// which proves the account is theirs.
 model ErasureRequest {
   id          Int           @id @default(autoincrement())

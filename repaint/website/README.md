@@ -4,13 +4,13 @@
 	<p>
 		Part of <a href="../../README.md">Repaint</a>
 		·
-		<a href="https://paint.mx">Website</a>
+		<a href="https://paint.blue">Website</a>
 		·
-		<a href="https://dashboard.paint.mx">Dashboard</a>
+		<a href="https://dashboard.paint.blue">Dashboard</a>
 	</p>
 </div>
 
-Repaint's public site at `paint.mx` (`@repaint/website`): the home page, the docs, the privacy policy and the terms of service. It's a TanStack Start app, server rendered so every page ships its own title, description and embed tags. Paste any link in Discord and it unfurls properly.
+Repaint's public site at `paint.blue` (`@repaint/website`): the home page, the docs, the privacy policy and the terms of service. It's a TanStack Start app, server rendered so every page ships its own title, description and embed tags. Paste any link in Discord and it unfurls properly.
 
 It never talks to the bot or to Redis. Apart from the form for erasure requests, it only needs to know where to send people.
 
@@ -22,12 +22,12 @@ bun run --cwd repaint/website dev
 
 It runs on `http://127.0.0.1:3005`.
 
-| Variable            | What it's for                                                           |
-| ------------------- | ----------------------------------------------------------------------- |
-| `DISCORD_CLIENT_ID` | The bot's application ID. Without it, the "Add to Discord" buttons hide |
-| `WEBSITE_ORIGIN`    | The site's own URL, for canonical and embed links (`https://paint.mx`)  |
-| `DASHBOARD_ORIGIN`  | Where "Open dashboard" goes (`https://dashboard.paint.mx`)              |
-| `API_ORIGIN`        | The Plugin API's address in the code sample (`https://api.paint.mx`)    |
+| Variable            | What it's for                                                            |
+| ------------------- | ------------------------------------------------------------------------ |
+| `DISCORD_CLIENT_ID` | The bot's application ID. Without it, the "Add to Discord" buttons hide  |
+| `WEBSITE_ORIGIN`    | The site's own URL, for canonical and embed links (`https://paint.blue`) |
+| `DASHBOARD_ORIGIN`  | Where "Open dashboard" goes (`https://dashboard.paint.blue`)             |
+| `API_ORIGIN`        | The Plugin API's address in the code sample (`https://api.paint.blue`)   |
 
 "Add to Discord" links to Discord's install page with only the client ID, so it uses the install settings (scopes and permissions) from the Developer Portal.
 

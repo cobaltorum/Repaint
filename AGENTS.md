@@ -14,8 +14,8 @@ Read these before changing code:
 | ------------------------- | --------------------------------------------------------------------- |
 | `repaint/backend/bot`     | The Discord bot (`@repaint/repaint`)                                  |
 | `repaint/backend/gateway` | The Discord gateway                                                   |
-| `repaint/dashboard`       | The dashboard, dashboard.paint.mx (`@repaint/dashboard`)              |
-| `repaint/website`         | The public site, paint.mx                                             |
+| `repaint/dashboard`       | The dashboard, dashboard.paint.blue (`@repaint/dashboard`)              |
+| `repaint/website`         | The public site, paint.blue                                             |
 | `repaint/transcripts`     | The transcript viewer                                                 |
 | `repaint/devpanel`        | The developer panel (`@repaint/devpanel`); read its README first      |
 | `repaint/api`             | The Plugin API                                                        |

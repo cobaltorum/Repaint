@@ -8,7 +8,7 @@ import react from "@vitejs/plugin-react";
 /** The package directory, which holds the app's environment files. */
 const EnvironmentDirectory = fileURLToPath(new URL(".", import.meta.url));
 
-/** The Vite configuration for paint.mx. */
+/** The Vite configuration for paint.blue. */
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, EnvironmentDirectory, "");
 	const serverEnvironmentKeys = [
