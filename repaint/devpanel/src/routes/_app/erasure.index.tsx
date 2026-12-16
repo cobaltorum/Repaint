@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_app/erasure/")({
 });
 
 /**
- * The erasure requests people sent from paint.mx, waiting ones first.
+ * The erasure requests people sent from paint.blue, waiting ones first.
  *
  * @returns The page.
  */

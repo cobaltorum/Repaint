@@ -45,7 +45,7 @@ export function erasureSettings(): ErasureSettings | null {
 	const clientSecret = process.env.DISCORD_CLIENT_SECRET?.trim();
 	const secret = process.env.WEBSITE_ERASURE_SECRET?.trim();
 	const databaseUrl = process.env.WEBSITE_DATABASE_URL?.trim();
-	const origin = (process.env.WEBSITE_ORIGIN ?? "https://paint.mx").replace(/\/+$/, "");
+	const origin = (process.env.WEBSITE_ORIGIN ?? "https://paint.blue").replace(/\/+$/, "");
 
 	if (!clientId || !clientSecret || !secret || !databaseUrl) return null;
 	if (Buffer.byteLength(secret) < 32)

@@ -210,14 +210,14 @@ services:
           environment:
                # The bot's application ID, for the "Add to Discord" link.
                DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
-               WEBSITE_ORIGIN: ${WEBSITE_ORIGIN:-https://paint.mx}
+               WEBSITE_ORIGIN: ${WEBSITE_ORIGIN:-https://paint.blue}
                # The erasure request form. Without all three, the page asks people to email instead.
                DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
                WEBSITE_ERASURE_SECRET: ${WEBSITE_ERASURE_SECRET:-}
                # A login that can only INSERT and SELECT on "ErasureRequest", since the site is public.
                WEBSITE_DATABASE_URL: ${WEBSITE_DATABASE_URL:-}
-               DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-https://dashboard.paint.mx}
-               API_ORIGIN: ${API_ORIGIN:-https://api.paint.mx}
+               DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-https://dashboard.paint.blue}
+               API_ORIGIN: ${API_ORIGIN:-https://api.paint.blue}
           expose:
                - 3005
           init: true

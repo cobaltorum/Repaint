@@ -14,9 +14,9 @@ repaint/
 ├── automod-engine/       Rust service that inspects messages against automod rules
 ├── message-ingestion/    Rust service that stores the messages the bot sees
 ├── media-ingestion/      Rust service that buffers attachments and reads media for AI automod
-├── dashboard/            The web dashboard (dashboard.paint.mx)
+├── dashboard/            The web dashboard (dashboard.paint.blue)
 ├── transcripts/          The encrypted transcript viewer
-├── website/              The public site, privacy policy and terms (paint.mx)
+├── website/              The public site, privacy policy and terms (paint.blue)
 ├── api/                  The public Plugin API that third-party apps call
 └── pkg/
     ├── config/           Guild, user, and instance config schemas and defaults

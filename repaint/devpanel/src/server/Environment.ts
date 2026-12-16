@@ -13,7 +13,7 @@ export interface PanelEnvironment {
 	/** The Discord application's client secret. */
 	readonly clientSecret: string;
 
-	/** Where the panel is served, such as https://dev.paint.mx. */
+	/** Where the panel is served, such as https://dev.paint.blue. */
 	readonly origin: string;
 
 	/** The OAuth2 callback, which must be registered with Discord. */

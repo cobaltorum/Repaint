@@ -4,13 +4,13 @@
 	<p>
 		Part of <a href="../../README.md">Repaint</a>
 		·
-		<a href="https://paint.mx">Website</a>
+		<a href="https://paint.blue">Website</a>
 		·
-		<a href="https://dashboard.paint.mx">Dashboard</a>
+		<a href="https://dashboard.paint.blue">Dashboard</a>
 	</p>
 </div>
 
-Repaint's web dashboard (`@repaint/dashboard`), the one at dashboard.paint.mx. Server owners sign in with Discord and change everything from here: moderation, automod, logging, commands, highlights, and every message Repaint sends.
+Repaint's web dashboard (`@repaint/dashboard`), the one at dashboard.paint.blue. Server owners sign in with Discord and change everything from here: moderation, automod, logging, commands, highlights, and every message Repaint sends.
 
 It's a [TanStack Start](https://tanstack.com/start) app with React, Tailwind and shadcn/ui.
 
@@ -33,7 +33,7 @@ It runs on `http://127.0.0.1:3002`. Register `<DASHBOARD_ORIGIN>/callback` as a 
 | Variable                                     | What it's for                                                      |
 | -------------------------------------------- | ------------------------------------------------------------------ |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth                                                      |
-| `DASHBOARD_ORIGIN`                           | The public URL, such as `https://dashboard.paint.mx`               |
+| `DASHBOARD_ORIGIN`                           | The public URL, such as `https://dashboard.paint.blue`             |
 | `DASHBOARD_REDIS_URL`                        | The Redis shared with the bot, for calls, sessions and rate limits |
 | `DASHBOARD_SESSION_SECRET`                   | Signs the anonymous OAuth rate-limit cookies; at least 32 bytes    |
 | `API_ORIGIN`                                 | Optional, the Plugin API's address shown on the Plugins page       |

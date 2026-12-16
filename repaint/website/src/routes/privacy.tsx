@@ -17,7 +17,7 @@ export const Route = createFileRoute("/privacy")({
 });
 
 /** When this policy last changed. Change it with every edit that changes what it says. */
-const UPDATED = "December 15, 2026";
+const UPDATED = "December 17, 2026";
 
 const Mail = () => <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
 
