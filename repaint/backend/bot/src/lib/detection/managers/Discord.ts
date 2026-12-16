@@ -524,9 +524,6 @@ export class DetectionDelivery {
 				]),
 			canPunish: async (guildId, member, action, surface) => {
 				const config = await ConfigManager.getGuildConfig(guildId);
-				const command = action.toLowerCase();
-
-				if (!config.isCommandEnabled(command)) return false;
 
 				// No command runs from the dashboard, so its Discord permission stands in.
 				return surface === "dashboard"
@@ -534,7 +531,7 @@ export class DetectionDelivery {
 							PUNISHMENT_PERMISSIONS[action]?.flag ??
 								PermissionFlagsBits.Administrator
 						)
-					: config.canExecuteApplicationCommand(member, command);
+					: config.canExecuteApplicationCommand(member, action.toLowerCase());
 			},
 			onError
 		});

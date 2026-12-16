@@ -679,12 +679,6 @@ export class MessageReportManager {
 		const executorVariables = createExecutorMemberVariables(reviewer);
 		const permission = PUNISHMENT_PERMISSIONS[InfractionAction[action]];
 
-		if (!config.isCommandEnabled(commandName))
-			return config.render("command.disabled", {
-				...executorVariables,
-				command_name: commandName
-			});
-
 		const isAllowed =
 			surface === "dashboard"
 				? permission !== undefined && reviewer.permissions.has(permission.flag)

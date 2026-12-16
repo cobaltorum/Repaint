@@ -24,9 +24,6 @@ export default class InfractionSearch extends Component {
 			...createExecutorMemberVariables(interaction.member)
 		};
 
-		if (!config.isCommandEnabled(commandName))
-			return config.render("command.disabled", variables);
-
 		if (!(await config.canExecuteApplicationCommand(interaction.member, commandName))) {
 			return config.render("command.permission_denied", variables);
 		}

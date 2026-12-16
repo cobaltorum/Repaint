@@ -279,8 +279,8 @@ export async function getMember(
 		createLookups(context)
 	]);
 	const [seesInfractions, seesNotes, links] = await Promise.all([
-		mayRun(context, viewer, "inspect-infraction"),
-		mayRun(context, viewer, "note"),
+		context.config.canExecuteApplicationCommand(viewer, "inspect-infraction"),
+		context.config.canExecuteApplicationCommand(viewer, "note"),
 		readAccountLinks(guild.id, lookups, memberId)
 	]);
 	const shown: ShownSections = {
@@ -444,25 +444,6 @@ async function readSection(
 				items: links.slice((page - 1) * MEMBER_PAGE_SIZE, page * MEMBER_PAGE_SIZE)
 			};
 	}
-}
-
-/**
- * Checks whether the viewer could run a command in Discord.
- *
- * @param context The authorized guild.
- * @param viewer The viewer.
- * @param command The command.
- * @returns Whether they could.
- */
-async function mayRun(
-	{ config }: DashboardContext,
-	viewer: Member,
-	command: string
-): Promise<boolean> {
-	return (
-		config.isCommandEnabled(command) &&
-		(await config.canExecuteApplicationCommand(viewer, command))
-	);
 }
 
 /**

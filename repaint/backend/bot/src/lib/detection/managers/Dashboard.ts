@@ -1166,7 +1166,7 @@ export async function describePunishments(
 
 	return DASHBOARD_CASE_PUNISHMENTS.map(action => ({
 		action,
-		blocked: punishmentBlocker(action, viewer, config, isMember),
+		blocked: punishmentBlocker(action, viewer, isMember),
 		needsReason: config.requiresReason(action),
 		takesDuration: action !== InfractionAction.Kick,
 		defaultDuration:
@@ -1179,19 +1179,16 @@ export async function describePunishments(
  *
  * @param action The punishment.
  * @param viewer The viewer.
- * @param config The server's configuration.
  * @param isMember Whether the case's member is still in the server.
  * @returns Why not, or null when nothing does.
  */
 function punishmentBlocker(
 	action: DashboardCasePunishment,
 	viewer: Member,
-	config: GuildConfig,
 	isMember: boolean
 ): string | null {
 	const permission = PUNISHMENT_PERMISSIONS[action];
 
-	if (!config.isCommandEnabled(action.toLowerCase())) return "Its command is turned off.";
 	if (permission && !viewer.permissions.has(permission.flag))
 		return `You need the ${permission.name} permission.`;
 

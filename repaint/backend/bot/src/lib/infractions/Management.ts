@@ -46,9 +46,7 @@ export async function renderInfractionList(
 	data: InfractionListData
 ): Promise<ResponseRenderResult> {
 	const { guildId, controller, action, source, moderatorId, config } = data;
-	const canInspect =
-		config.isCommandEnabled("inspect-infraction") &&
-		(await config.canExecuteApplicationCommand(controller, "inspect-infraction"));
+	const canInspect = await config.canExecuteApplicationCommand(controller, "inspect-infraction");
 	const target = canInspect ? data.target : controller.user;
 
 	const executorVariables = createExecutorMemberVariables(controller);
