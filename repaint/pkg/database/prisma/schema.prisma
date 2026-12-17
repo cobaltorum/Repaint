@@ -438,6 +438,8 @@ model Infraction {
 
   // The infraction's log message, edited when evidence is added or removed.
   log_message_url String?
+  // Its copies in the server's other log channels, edited with it.
+  log_copy_urls   String[] @default([])
 
   evidence InfractionEvidence[]
 

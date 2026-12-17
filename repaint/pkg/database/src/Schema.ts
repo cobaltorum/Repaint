@@ -1000,6 +1000,7 @@ export type InfractionTable = {
 	threshold_key: string | null;
 	threshold_basis: unknown | null;
 	log_message_url: string | null;
+	log_copy_urls: Generated<string[]>;
 };
 export type Infraction = Selectable<InfractionTable>;
 export type NewInfraction = Insertable<InfractionTable>;
