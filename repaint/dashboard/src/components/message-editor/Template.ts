@@ -224,7 +224,8 @@ export function variablesInScope(
 
 	for (const key of path) {
 		if (isObject(value) && logicKind(value) === "loop" && key === "$template") {
-			const definition = definitions[String(value.$each)];
+			// An item's own lists are in scope too, so a repeat can sit inside another.
+			const definition = variables[String(value.$each)];
 			const items = definition && "items" in definition ? definition.items : undefined;
 
 			for (const [name, item] of Object.entries(items ?? {}))
@@ -237,17 +238,25 @@ export function variablesInScope(
 }
 
 /**
- * Whether a path sits inside a repeat, where another repeat can't go.
+ * The lists a part can repeat over. Inside a repeat, only the items' own lists can be repeated,
+ * as the compiler allows, so a whole list isn't repeated again for every item.
  */
-export function isInsideLoop(template: unknown, path: TemplatePath): boolean {
-	for (let index = 1; index < path.length; index++)
-		if (
-			path[index] === "$template" &&
-			logicKind(getAt(template, path.slice(0, index))) === "loop"
-		)
-			return true;
+export function listsInScope(
+	template: unknown,
+	definitions: ResponseVariableDefinitions,
+	path: TemplatePath
+): string[] {
+	const scope = variablesInScope(template, definitions, path);
+	const isInsideRepeat = path.some(
+		(key, index) =>
+			key === "$template" && logicKind(getAt(template, path.slice(0, index))) === "loop"
+	);
 
-	return false;
+	return Object.keys(scope).filter(
+		name =>
+			scope[name]!.type === "collection" &&
+			!(isInsideRepeat && Object.hasOwn(definitions, name))
+	);
 }
 
 /**

@@ -10,7 +10,7 @@ import {
 	toBlocks,
 	toClassic
 } from "@/components/message-editor/Blocks";
-import { isInsideLoop, variablesInScope } from "@/components/message-editor/Template";
+import { listsInScope, variablesInScope } from "@/components/message-editor/Template";
 
 test("switching to the advanced layout turns text into a block and embeds into boxes", () => {
 	const { template, dropped } = toBlocks({
@@ -77,11 +77,32 @@ test("a repeat's item variables are in scope only inside it", () => {
 			type: "collection",
 			description: "",
 			example: [],
-			items: { name: { type: "string", description: "", example: "" } }
+			items: {
+				name: { type: "string", description: "", example: "" },
+				members: {
+					type: "collection",
+					description: "",
+					example: [],
+					items: { id: { type: "string", description: "", example: "" } }
+				}
+			}
 		}
 	} as never;
 	const template = {
-		embeds: [{ $each: "roles", $as: "role", $template: { title: "${role.name}" } }]
+		embeds: [
+			{
+				$each: "roles",
+				$as: "role",
+				$template: {
+					title: "${role.name}",
+					description: {
+						$each: "role.members",
+						$as: "member",
+						$template: "${member.id}"
+					}
+				}
+			}
+		]
 	};
 
 	expect(
@@ -90,6 +111,21 @@ test("a repeat's item variables are in scope only inside it", () => {
 	expect(Object.keys(variablesInScope(template, definitions, ["embeds", 0]))).not.toContain(
 		"role.name"
 	);
-	expect(isInsideLoop(template, ["embeds", 0, "$template", "title"])).toBe(true);
-	expect(isInsideLoop(template, ["embeds", 0])).toBe(false);
+	// A repeat inside another sees its own item and the outer one.
+	expect(
+		Object.keys(
+			variablesInScope(template, definitions, [
+				"embeds",
+				0,
+				"$template",
+				"description",
+				"$template"
+			])
+		)
+	).toEqual(expect.arrayContaining(["role.name", "member.id"]));
+	// Inside a repeat, only the item's own lists can be repeated.
+	expect(listsInScope(template, definitions, ["embeds", 0])).toEqual(["roles"]);
+	expect(listsInScope(template, definitions, ["embeds", 0, "$template", "description"])).toEqual(
+		["role.members"]
+	);
 });

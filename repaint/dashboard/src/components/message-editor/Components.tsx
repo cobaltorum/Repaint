@@ -91,6 +91,7 @@ import {
 	hexToColor,
 	isObject,
 	isWithin,
+	listsInScope,
 	logicKind,
 	moveAt,
 	setAt,
@@ -2250,9 +2251,7 @@ function OptionsEditor({
 	const source = getAt(template, path);
 	const isLoop = logicKind(source) === "loop";
 	const variables = scopeAt(context, path);
-	const collections = Object.keys(variables).filter(
-		name => variables[name]!.type === "collection"
-	);
+	const collections = listsInScope(template, context.variables, path);
 
 	const card = (optionPath: TemplatePath, name: string) => {
 		const option = getAt(template, optionPath);

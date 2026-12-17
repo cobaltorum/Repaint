@@ -34,12 +34,12 @@ import { DISCORD } from "./DiscordMessage";
 import { useSuggest } from "./Suggest";
 import {
 	getAt,
-	isInsideLoop,
 	isObject,
 	isWithin,
 	logicKind,
 	setAt,
 	setText,
+	listsInScope,
 	variablesInScope,
 	type Template,
 	type TemplatePath
@@ -253,10 +253,8 @@ export function CanvasText({
 		onChange: (event: { target: { value: string } }) => write(event.target.value)
 	};
 	const isNear = limit !== undefined && text.length > limit * 0.8;
-	const collections = Object.keys(variables).filter(
-		name => variables[name]!.type === "collection"
-	);
-	const canRepeat = collections.length > 0 && !isInsideLoop(template, path);
+	const collections = listsInScope(template, context.variables, path);
+	const canRepeat = collections.length > 0;
 
 	return (
 		<div className="group relative -mx-1.5">
@@ -627,12 +625,8 @@ export function LogicControls({
 	const shown = useContext(ShownProblem);
 	const inner = innerValue(template, path);
 	const outer = variablesInScope(template, context.variables, path);
-	const collections = Object.keys(outer).filter(name => outer[name]!.type === "collection");
-	const canRepeat =
-		mode === "loop" ||
-		(collections.length > 0 &&
-			!isInsideLoop(template, path) &&
-			!JSON.stringify(inner ?? null).includes('"$each"'));
+	const collections = listsInScope(template, context.variables, path);
+	const canRepeat = mode === "loop" || collections.length > 0;
 	const set = (next: unknown, group?: string) =>
 		onChange(setAt(template, path, next) as Template, group);
 
