@@ -1,6 +1,7 @@
 import {
 	BuiltInCommandDefinitions,
 	GuildConfigSchema,
+	MaximumLogChannels,
 	type RawGuildConfig,
 	V1_COMMANDS
 } from "@repaint/config";
@@ -127,41 +128,44 @@ export function convertConfig(stored: unknown): ConvertedConfig {
 		return null;
 	};
 
-	const logWebhook = (event: string) => {
-		const matching = old.logging_webhooks.filter(
-			webhook => webhook.events.includes(event) && isDiscordId(webhook.channel_id)
+	const logWebhooks = (event: string) => {
+		const byChannel = new Map(
+			old.logging_webhooks
+				.filter(
+					webhook =>
+						webhook.events.includes(event) && isDiscordId(webhook.channel_id)
+				)
+				.map(({ url, channel_id }) => [channel_id, { url, channel_id }])
 		);
 
-		if (matching.length > 1)
-			notes.push(`${event} was logged in ${matching.length} channels. Only one is kept.`);
+		if (byChannel.size > MaximumLogChannels)
+			notes.push(
+				`${event} was logged in ${byChannel.size} channels. Only ${MaximumLogChannels} are kept.`
+			);
 
-		const [first] = matching;
-		return first ? { url: first.url, channel_id: first.channel_id } : null;
+		return [...byChannel.values()].slice(0, MaximumLogChannels);
 	};
 
 	const reportWebhook = reviewWebhook(reports, "Message reports");
 	const requestWebhook = reviewWebhook(requests, "Ban requests");
-	const muteLog = logWebhook("QuickMuteExecuted");
-	const purgeLog = logWebhook("QuickPurgeExecuted");
-	const muteResults = logWebhook("QuickMuteResult");
-	const purgeResults = logWebhook("QuickPurgeResult");
+	const logging = {
+		quick_mutes: { webhooks: logWebhooks("QuickMuteExecuted") },
+		quick_purges: { webhooks: logWebhooks("QuickPurgeExecuted") },
+		quick_mute_results: { webhooks: logWebhooks("QuickMuteResult") },
+		quick_purge_results: { webhooks: logWebhooks("QuickPurgeResult") },
+		reports: { webhooks: logWebhooks("MessageReportReviewed") },
+		ban_requests: { webhooks: logWebhooks("BanRequestReviewed") },
+		ban_request_results: { webhooks: logWebhooks("BanRequestResult") }
+	};
 	// Rhenium only ran a quick action when both of its events were logged somewhere.
-	const canMute = old.quick_mutes.enabled && muteLog !== null && muteResults !== null;
-	const canPurge = old.quick_purges.enabled && purgeLog !== null && purgeResults !== null;
-	const actionLog = canMute ? muteLog : purgeLog;
-	const resultLog = canMute ? muteResults : purgeResults;
-
-	if (
-		canMute &&
-		canPurge &&
-		(muteLog.channel_id !== purgeLog.channel_id ||
-			muteResults.channel_id !== purgeResults.channel_id)
-	)
-		notes.push("Quick purges are logged where quick mutes are, because both share one log.");
-
-	for (const event of ["MessageReportReviewed", "BanRequestReviewed", "BanRequestResult"])
-		if (old.logging_webhooks.some(webhook => webhook.events.includes(event)))
-			notes.push(`${event} isn't logged in a channel of its own anymore.`);
+	const canMute =
+		old.quick_mutes.enabled &&
+		logging.quick_mutes.webhooks.length > 0 &&
+		logging.quick_mute_results.webhooks.length > 0;
+	const canPurge =
+		old.quick_purges.enabled &&
+		logging.quick_purges.webhooks.length > 0 &&
+		logging.quick_purge_results.webhooks.length > 0;
 
 	if (requests.additional_info || requests.disable_reason_field)
 		notes.push("The extra text and hidden reason in ban messages weren't moved.");
@@ -204,6 +208,8 @@ export function convertConfig(stored: unknown): ConvertedConfig {
 			enforce_submission_reason: requests.enforce_submission_reason,
 			enforce_deny_reason: requests.enforce_deny_reason,
 			notify_target: requests.notify_target,
+			// Rhenium only told the requester where it logged the result.
+			notify_requester: logging.ban_request_results.webhooks.length > 0,
 			immune_roles: requests.immune_roles.filter(isDiscordId),
 			notify_roles: requests.notify_roles.filter(isDiscordId),
 			reviewer_roles: rolesWith("ReviewBanRequests"),
@@ -228,10 +234,7 @@ export function convertConfig(stored: unknown): ConvertedConfig {
 				channel_scopes: convertScopes(old.quick_purges.channel_scoping)
 			}
 		},
-		logging: {
-			quick_actions: { webhook: actionLog },
-			quick_action_results: { webhook: resultLog }
-		},
+		logging,
 		// Rhenium only had slash commands, and only who ran one saw its reply.
 		commands: { prefixes: [], disable_mention_prefix: true, ephemeral: true, overrides }
 	});

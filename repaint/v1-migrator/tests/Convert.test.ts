@@ -45,8 +45,13 @@ function v1Config() {
 		},
 		quick_purges: { max_limit: 200 },
 		logging_webhooks: [
-			log(CHANNEL, ["QuickMuteExecuted", "QuickPurgeExecuted"]),
-			log(OTHER_CHANNEL, ["QuickMuteResult", "QuickPurgeResult"])
+			log(CHANNEL, ["QuickMuteExecuted", "QuickPurgeExecuted", "MessageReportReviewed"]),
+			log(OTHER_CHANNEL, [
+				"QuickMuteResult",
+				"QuickPurgeResult",
+				"MessageReportReviewed",
+				"BanRequestResult"
+			])
 		],
 		permission_scopes: [
 			{ role_id: ROLE, allowed_permissions: ["ReviewMessageReports", "UseQuickMute"] },
@@ -69,7 +74,11 @@ describe("converting v1's settings", () => {
 			notify_roles: ["here", ROLE],
 			blacklisted_users: [{ user_id: MEMBER, until: null }]
 		});
-		expect(config.ban_requests).toMatchObject({ enabled: true, reviewer_roles: [] });
+		expect(config.ban_requests).toMatchObject({
+			enabled: true,
+			reviewer_roles: [],
+			notify_requester: true
+		});
 		expect(config.highlights).toMatchObject({ enabled: true, max_patterns: 30 });
 		expect(config.quick_actions.mutes).toMatchObject({
 			enabled: true,
@@ -81,8 +90,15 @@ describe("converting v1's settings", () => {
 			]
 		});
 		expect(config.quick_actions.purges).toMatchObject({ enabled: true, maximum: 200 });
-		expect(config.logging.quick_actions.webhook?.channel_id).toBe(CHANNEL);
-		expect(config.logging.quick_action_results.webhook?.channel_id).toBe(OTHER_CHANNEL);
+		expect(config.logging).toMatchObject({
+			quick_mutes: { webhooks: [{ url: WEBHOOK, channel_id: CHANNEL }] },
+			quick_purges: { webhooks: [{ channel_id: CHANNEL }] },
+			quick_mute_results: { webhooks: [{ channel_id: OTHER_CHANNEL }] },
+			quick_purge_results: { webhooks: [{ channel_id: OTHER_CHANNEL }] },
+			reports: { webhooks: [{ channel_id: CHANNEL }, { channel_id: OTHER_CHANNEL }] },
+			ban_requests: { webhooks: [] },
+			ban_request_results: { webhooks: [{ channel_id: OTHER_CHANNEL }] }
+		});
 		expect(highlightRoles).toEqual([MEMBER]);
 	});
 
