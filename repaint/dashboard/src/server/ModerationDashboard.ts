@@ -75,7 +75,7 @@ const RecordId = z.number().int().min(1).max(2_147_483_647);
 export const loadModeration = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId }))
 	.handler(async ({ data }) => {
-		const { session, guild, canEditSettings } = await authorize(
+		const { session, guild, canEditSettings, lockedCommands } = await authorize(
 			data.guildId,
 			false,
 			"moderation"
@@ -85,7 +85,8 @@ export const loadModeration = createServerFn({ method: "GET" })
 
 		return {
 			server: { id: guild.id, name: guild.name, iconUrl: guild.iconUrl, canEditSettings },
-			csrfToken: session.csrfToken
+			csrfToken: session.csrfToken,
+			isLocked: lockedCommands !== null
 		};
 	});
 

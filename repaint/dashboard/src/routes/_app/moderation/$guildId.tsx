@@ -1,4 +1,11 @@
-import { Link, createFileRoute, useLocation, useNavigate, useSearch } from "@tanstack/react-router";
+import {
+	Link,
+	createFileRoute,
+	redirect,
+	useLocation,
+	useNavigate,
+	useSearch
+} from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
 	Activity,
@@ -41,7 +48,23 @@ import { loadAgeConfirmation, loadModeration, withdrawAge } from "@/server/Moder
  * A server's moderation dashboard: its own sidebar, the open page's header, and the page.
  */
 export const Route = createFileRoute("/_app/moderation/$guildId")({
-	loader: ({ params }) => loadModeration({ data: { guildId: params.guildId } }),
+	loader: async ({ params }) => {
+		const moderation = await loadModeration({ data: { guildId: params.guildId } });
+
+		if (moderation.isLocked) {
+			if (moderation.server.canEditSettings)
+				throw redirect({
+					to: "/$guildId/$page",
+					params: { guildId: params.guildId, page: "commands" }
+				});
+
+			throw new Error(
+				"Repaint is locked in this server until someone who can change its settings syncs the command permissions from v1."
+			);
+		}
+
+		return moderation;
+	},
 	component: ModerationLayout
 });
 

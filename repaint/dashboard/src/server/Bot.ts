@@ -278,6 +278,7 @@ export async function authorize(
 		session,
 		guild,
 		canManageAccess: access.canManageAccess,
-		canEditSettings: access.allowed
+		canEditSettings: access.allowed,
+		lockedCommands: access.lockedCommands
 	};
 }

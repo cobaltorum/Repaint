@@ -70,6 +70,11 @@ export interface Workspace extends SignedIn {
 	readonly server: Server;
 	/** Whether the user can change who has dashboard access. */
 	readonly canManageAccess: boolean;
+	/**
+	 * The commands whose v1 permissions must be synced before Repaint does anything, or null when
+	 * the server isn't locked.
+	 */
+	readonly lockedCommands: readonly string[] | null;
 	readonly config: RawGuildConfig;
 	/** The saved settings' version, so a save can't overwrite someone else's. */
 	readonly revision: string;

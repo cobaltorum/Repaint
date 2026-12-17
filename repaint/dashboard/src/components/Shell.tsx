@@ -186,7 +186,14 @@ export function SidebarColumn({
 /**
  * The settings pages, in the current dashboard's groups.
  */
-export function SettingsNavigation({ guildId }: { readonly guildId: string }) {
+export function SettingsNavigation({
+	guildId,
+	isLocked
+}: {
+	readonly guildId: string;
+	/** Whether only the Commands page opens, since v1's permissions aren't synced yet. */
+	readonly isLocked: boolean;
+}) {
 	return (
 		<nav aria-label="Settings" className="grid gap-[3px]">
 			{PAGE_GROUPS.map(group => (
@@ -202,7 +209,8 @@ export function SettingsNavigation({ guildId }: { readonly guildId: string }) {
 							to="/$guildId/$page"
 							params={{ guildId, page: page.slug }}
 							resetScroll={false}
-							className="flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-white/[0.04] hover:text-foreground"
+							disabled={isLocked && page.slug !== "commands"}
+							className="flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-white/[0.04] hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40"
 							activeProps={{
 								className: "bg-sidebar-accent !text-white font-semibold"
 							}}
@@ -212,6 +220,12 @@ export function SettingsNavigation({ guildId }: { readonly guildId: string }) {
 								aria-hidden="true"
 							/>
 							{page.title}
+							{isLocked && page.slug === "commands" ? (
+								<span className="ml-auto grid size-[22px] place-items-center rounded-full bg-red-600 text-[13px] font-bold text-white">
+									<span aria-hidden="true">1</span>
+									<span className="sr-only">needs your attention</span>
+								</span>
+							) : null}
 						</Link>
 					))}
 				</div>
@@ -256,9 +270,12 @@ function PillLabel({
  * server's home page, Refresh data on its settings pages.
  */
 export function SidebarPills({
-	server
+	server,
+	isLocked
 }: {
 	readonly server: { readonly id: string; readonly csrfToken: string };
+	/** Whether Home is closed too, since v1's permissions aren't synced yet. */
+	readonly isLocked: boolean;
 }) {
 	const isHome = !useParams({ strict: false }).page;
 	const router = useRouter();
@@ -274,9 +291,13 @@ export function SidebarPills({
 				to="/$guildId"
 				params={{ guildId: server.id }}
 				resetScroll={false}
+				disabled={isLocked}
 				aria-label="Home"
 				aria-current={isHome ? "page" : undefined}
-				className={pillClass(isHome, isHome)}
+				className={cn(
+					pillClass(isHome, isHome),
+					"aria-disabled:pointer-events-none aria-disabled:opacity-40"
+				)}
 			>
 				<House className="size-[17px]" />
 				<PillLabel isOpen={isHome}>Home</PillLabel>
@@ -556,7 +577,8 @@ export function TopBar({
 	signedIn,
 	servers,
 	current,
-	isModeration
+	isModeration,
+	isLocked
 }: {
 	readonly signedIn: SignedIn;
 	readonly servers: readonly Server[];
@@ -564,6 +586,8 @@ export function TopBar({
 	readonly current: Server | null;
 	/** Whether the moderation dashboard is open, rather than the settings. */
 	readonly isModeration: boolean;
+	/** Whether only the Commands page opens, so there's nothing to search. */
+	readonly isLocked: boolean;
 }) {
 	return (
 		<header className="sticky top-0 z-20 bg-topbar/80 backdrop-blur-[18px] backdrop-saturate-150">
@@ -582,7 +606,7 @@ export function TopBar({
 					isModeration={isModeration}
 				/>
 				{/* Search finds settings, which the moderation dashboard doesn't have. */}
-				{isModeration ? (
+				{isModeration || isLocked ? (
 					<div className="mx-auto" />
 				) : (
 					<SearchCommand current={current} servers={servers} />

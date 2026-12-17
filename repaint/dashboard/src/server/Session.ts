@@ -307,9 +307,12 @@ export interface DashboardSession {
 
 /**
  * Creates and stores a cryptographically random OAuth2 state token.
+ *
+ * @param guildId The server to sync command permissions for, when that's what it's for.
+ * @returns The state, ending in the server's ID when there is one.
  */
-export function createOAuthState(): string {
-	const state = createToken();
+export function createOAuthState(guildId?: string): string {
+	const state = guildId ? `${createToken()}.${guildId}` : createToken();
 	const { secureCookies } = getDashboardEnvironment();
 
 	setCookie(getOAuthStateCookieName(), state, {
