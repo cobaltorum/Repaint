@@ -449,6 +449,14 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
+		title: "Tell the requester",
+		description: "Pings whoever asked for a ban to say whether it was accepted or denied.",
+		page: "moderation",
+		path: "bans",
+		where: "Ban requests",
+		occurrence: 0
+	},
+	{
 		title: "Reviewers",
 		description:
 			"Only members with these roles can accept or deny requests. Discord permissions don't count.",
