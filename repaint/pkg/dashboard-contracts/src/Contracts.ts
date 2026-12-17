@@ -128,9 +128,45 @@ export const rpcRequestGuildAccess = defineContract({
 	response: z.object({
 		allowed: z.boolean(),
 		canModerate: z.boolean(),
-		canManageAccess: z.boolean()
+		canManageAccess: z.boolean(),
+
+		/**
+		 * The commands whose v1 permissions must be synced before Repaint does anything in the
+		 * server, or null when it isn't locked.
+		 */
+		lockedCommands: z.array(z.string()).nullable().default(null)
 	}),
 	route: BY_GUILD
+});
+
+/**
+ * Reads the command permissions a locked server had in v1, as they can be set again now: under its
+ * commands' new IDs, without roles, members and channels that are gone.
+ */
+export const rpcRequestSavedPermissions = defineContract({
+	topic: "dashboard.savedPermissions",
+	request: GuildRequest,
+	response: z.array(
+		z.object({
+			id: Snowflake,
+			name: z.string(),
+			permissions: z.array(
+				z.object({ id: Snowflake, type: z.number().int(), permission: z.boolean() })
+			)
+		})
+	),
+	route: BY_GUILD
+});
+
+/**
+ * Unlocks a server once Discord shows every saved permission is set.
+ */
+export const rpcRequestUnlockServer = defineContract({
+	topic: "dashboard.unlockServer",
+	request: GuildRequest,
+	response: z.literal(true),
+	route: BY_GUILD,
+	once: true
 });
 
 /**
