@@ -28,7 +28,7 @@ import {
 } from "@lib/Utils.js";
 import { client, database } from "@root/Runtime.js";
 import { sendLog } from "@lib/Logging.js";
-import { EvidenceManager } from "@lib/infractions/Evidence.js";
+import { EvidenceManager, logLinks } from "@lib/infractions/Evidence.js";
 import { sendActionMessage, applyRoleAction } from "@lib/Actions.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { GuildConfig } from "@config/GuildConfig.js";
@@ -155,6 +155,7 @@ export function createInfractionListEntry(
 		id: infraction.id,
 		audit_log_id: infraction.audit_log_id,
 		log_url: infraction.log_message_url,
+		log_urls: logLinks(infraction),
 		action: infraction.action,
 		flag: infraction.flag,
 		source,

@@ -78,6 +78,20 @@ export type CommandEvidence =
 	  }
 	| { readonly refusal: ResponseRenderResult; readonly items?: never; readonly media?: never };
 
+/**
+ * Links to an infraction's log message in each channel it was sent to, the first one first.
+ *
+ * @param infraction The infraction.
+ * @returns The links, none when it wasn't logged.
+ */
+export function logLinks(
+	infraction: Pick<Infraction, "log_message_url" | "log_copy_urls">
+): { url: string; channel_id: string }[] {
+	return [infraction.log_message_url, ...infraction.log_copy_urls]
+		.filter(url => url !== null)
+		.map(url => ({ url, channel_id: url.split("/").at(-2)! }));
+}
+
 export class EvidenceManager {
 	/**
 	 * Reads the evidence given to a command and checks it against the limits.
@@ -390,9 +404,7 @@ export class EvidenceManager {
 				...createTargetMemberVariables(users.target),
 				...infractionVariables,
 				infraction_log_url: infraction.log_message_url,
-				infraction_log_urls: [infraction.log_message_url, ...infraction.log_copy_urls]
-					.filter(url => url !== null)
-					.map(url => ({ url, channel_id: url.split("/").at(-2)! }))
+				infraction_log_urls: logLinks(infraction)
 			};
 			const category = hasOwnDestination ? "evidence" : "infractions";
 
