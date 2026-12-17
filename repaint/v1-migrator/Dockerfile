@@ -67,13 +67,17 @@ COPY --from=development-dependencies /app/repaint ./repaint
 COPY repaint/pkg/config ./repaint/pkg/config
 COPY repaint/pkg/database ./repaint/pkg/database
 COPY repaint/pkg/regex ./repaint/pkg/regex
+COPY repaint/pkg/responses ./repaint/pkg/responses
 COPY repaint/pkg/utils ./repaint/pkg/utils
+COPY repaint/pkg/discord-core ./repaint/pkg/discord-core
 COPY repaint/v1-migrator ./repaint/v1-migrator
 
 COPY --from=regex-build /build/*.node ./repaint/pkg/regex/
 
+RUN bun run --cwd repaint/pkg/discord-core compile
 RUN bun run --cwd repaint/pkg/database compile
 RUN bun run --cwd repaint/pkg/utils compile
+RUN bun run --cwd repaint/pkg/responses compile
 RUN bun run --cwd repaint/pkg/config compile
 RUN bun run --cwd repaint/v1-migrator compile
 
@@ -95,6 +99,8 @@ COPY --from=production-dependencies --chown=node:node /app/repaint ./repaint
 COPY --from=build --chown=node:node /app/repaint/pkg/config/dist ./repaint/pkg/config/dist
 COPY --from=build --chown=node:node /app/repaint/pkg/database/dist ./repaint/pkg/database/dist
 COPY --from=build --chown=node:node /app/repaint/pkg/utils/dist ./repaint/pkg/utils/dist
+COPY --from=build --chown=node:node /app/repaint/pkg/responses/dist ./repaint/pkg/responses/dist
+COPY --from=build --chown=node:node /app/repaint/pkg/discord-core/dist ./repaint/pkg/discord-core/dist
 COPY --from=build --chown=node:node /app/repaint/v1-migrator/dist ./repaint/v1-migrator/dist
 COPY --from=build --chown=node:node /app/repaint/pkg/regex ./repaint/pkg/regex
 COPY --chown=node:node repaint/pkg/database/prisma ./repaint/pkg/database/prisma
