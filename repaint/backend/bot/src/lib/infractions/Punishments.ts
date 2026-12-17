@@ -45,6 +45,7 @@ import { MediaUpload } from "@lib/infractions/MediaUpload.js";
 import { CommandResponse } from "@handlers/Commands.js";
 import { EvidenceItem } from "@lib/infractions/EvidenceInput.js";
 import { client, database } from "@root/Runtime.js";
+import { MigrationLock } from "@lib/MigrationLock.js";
 import { hasRoleHierarchy } from "@lib/Permissions.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { InfractionActions } from "@lib/infractions/Management.js";
@@ -304,7 +305,7 @@ type RemovalOutcome = "ended" | "gone" | "waiting";
  */
 export async function processRemovalJobs(): Promise<void> {
 	// shortcut: one parameter per server, so past about 65,000 servers this needs batching.
-	const guildIds = [...client.state.guilds.keys()];
+	const guildIds = [...client.state.guilds.keys()].filter(id => !MigrationLock.isLocked(id));
 	if (!guildIds.length) return;
 
 	// Only rows this job can act on are read, so rows it skips can't fill the page and stall it.

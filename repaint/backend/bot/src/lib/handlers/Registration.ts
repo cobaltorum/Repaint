@@ -200,10 +200,13 @@ export class GuildCommandManager {
 	}
 
 	/**
-	 * Checks every server the bot is in, then removes the old global commands. Loading a server's
+	 * Removes the old global commands, then checks every server the bot is in. Loading a server's
 	 * settings checks it.
 	 */
 	public static async start(): Promise<void> {
+		// First, since v1's commands would otherwise show until every server had its own.
+		this._queue.add(GLOBAL_COMMANDS);
+
 		for (const guildId of client.state.guilds.keys()) {
 			try {
 				await ConfigManager.getGuildConfig(guildId);
@@ -214,9 +217,6 @@ export class GuildCommandManager {
 				});
 			}
 		}
-
-		// Last, so servers don't go without commands while they wait their turn.
-		this._queue.add(GLOBAL_COMMANDS);
 	}
 
 	/**
@@ -310,6 +310,9 @@ export class GuildCommandManager {
 
 	/**
 	 * Removes the global commands once. Servers have their own, so both would show.
+	 *
+	 * @throws When they're v1's and the migrator hasn't saved their permissions, which Discord
+	 * deletes with them.
 	 */
 	private static async _removeGlobalCommands(): Promise<void> {
 		const hash = hashCommands([]);
@@ -326,6 +329,21 @@ export class GuildCommandManager {
 				.executeTakeFirst();
 
 			if (previous?.command_hash === hash) return false;
+
+			const registered = await client.fetchGlobalApplicationCommands(client.applicationId);
+			const isFromV1 = [...registered.values()].some(command => command.name === "config");
+
+			if (
+				isFromV1 &&
+				!(await transaction
+					.selectFrom("ServerMigration")
+					.select("guild_id")
+					.limit(1)
+					.executeTakeFirst())
+			)
+				throw new Error(
+					"v1's commands are still registered, but the migrator hasn't run. Run it, then restart."
+				);
 
 			await client.bulkOverwriteGlobalApplicationCommands(client.applicationId, []);
 
