@@ -46,6 +46,11 @@
 			"types": "./dist/detection.d.ts",
 			"import": "./dist/detection.js",
 			"require": "./dist/detection.cjs"
+		},
+		"./logging": {
+			"types": "./dist/logging.d.ts",
+			"import": "./dist/logging.js",
+			"require": "./dist/logging.cjs"
 		}
 	},
 	"scripts": {

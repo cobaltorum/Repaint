@@ -1,6 +1,14 @@
-import type { RawGuildConfig } from "./Schema.js";
+import type { LogWebhook } from "./Logging.js";
 
-type WebhookDestination = Pick<RawGuildConfig["logging"]["messages"], "webhook">;
+/** A setting with one channel, such as where reports are reviewed. */
+interface SingleDestination {
+	webhook: LogWebhook | null;
+}
+
+/** A setting with any number of channels, such as a kind of log. */
+interface SharedDestination {
+	webhooks: readonly LogWebhook[];
+}
 
 /**
  * Returns managed webhook destinations in the same order for provisioning and cleanup.
@@ -9,12 +17,12 @@ type WebhookDestination = Pick<RawGuildConfig["logging"]["messages"], "webhook">
  * @returns Mutable destinations belonging to the supplied configuration.
  */
 export function getWebhookDestinations(config: {
-	message_reports: WebhookDestination;
-	ban_requests: WebhookDestination;
-	detection: { alerts: WebhookDestination; risk_analysis: { peaks: WebhookDestination } };
-	infractions: { media_evidence: WebhookDestination };
-	logging: Record<string, WebhookDestination>;
-}): WebhookDestination[] {
+	message_reports: SingleDestination;
+	ban_requests: SingleDestination;
+	detection: { alerts: SingleDestination; risk_analysis: { peaks: SingleDestination } };
+	infractions: { media_evidence: SingleDestination };
+	logging: Record<string, SharedDestination>;
+}): (SingleDestination | SharedDestination)[] {
 	return [
 		config.message_reports,
 		config.ban_requests,
@@ -23,4 +31,18 @@ export function getWebhookDestinations(config: {
 		config.infractions.media_evidence,
 		...Object.values(config.logging)
 	];
+}
+
+/**
+ * Returns the webhooks a destination posts through.
+ *
+ * @param destination The destination.
+ * @returns Its webhooks, none when it's off.
+ */
+export function webhooksOf(
+	destination: SingleDestination | SharedDestination
+): readonly LogWebhook[] {
+	if ("webhooks" in destination) return destination.webhooks;
+
+	return destination.webhook ? [destination.webhook] : [];
 }

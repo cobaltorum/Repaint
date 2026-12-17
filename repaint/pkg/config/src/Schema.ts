@@ -1,4 +1,4 @@
-import { LoggingConfigSchema } from "./Logging.js";
+import { LoggingConfigSchema, migrateLogChannels } from "./Logging.js";
 import { InfractionActionsConfigSchema } from "./InfractionActions.js";
 import { InfractionAction } from "@repaint/database";
 import {
@@ -549,6 +549,9 @@ export const BanRequestConfigSchema = z.object({
 
 	/** Whether an accepted request should notify its target before the ban. */
 	notify_target: z.boolean().default(true),
+
+	/** Whether the requester is told how their request went, once it's accepted or denied. */
+	notify_requester: z.boolean().default(true),
 
 	/** Roles whose members cannot be targeted by ban requests. */
 	immune_roles: z.array(z.string()).default([]),
@@ -1629,11 +1632,11 @@ const GuildConfigObjectSchema = z.object({
 
 /**
  * A server's configuration. Lists that older settings held inline are moved into dictionaries,
- * and older flow levels' actions into steps, as it's read, so every place that reads a stored
- * config gets the current shape.
+ * older flow levels' actions into steps, and older log channels into lists, as it's read, so every
+ * place that reads a stored config gets the current shape.
  */
 export const GuildConfigSchema = z.preprocess(
-	config => migrateFlowLevels(migrateConfigDictionaries(config)),
+	config => migrateLogChannels(migrateFlowLevels(migrateConfigDictionaries(config))),
 	GuildConfigObjectSchema
 );
 
