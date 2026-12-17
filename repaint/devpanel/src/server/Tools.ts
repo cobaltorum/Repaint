@@ -298,7 +298,7 @@ export const lookUpServer = createServerFn({ method: "GET" })
 
 /**
  * Sets a server's tier, the way the bot's `premium tier set` does: its active grants are revoked,
- * a manual grant is added (none for Free), and the bot is told so cached configs reload.
+ * a manual grant is added (none for Swatch), and the bot is told so cached configs reload.
  */
 export const setServerTier = createServerFn({ method: "POST" })
 	.validator(

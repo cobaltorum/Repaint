@@ -2,8 +2,8 @@
  * The tiers a server can be on, from lowest to highest. A tier's ID is its index.
  */
 export const TIERS = [
-	{ id: 0, name: "Free" },
-	{ id: 1, name: "Go" }
+	{ id: 0, name: "Swatch" },
+	{ id: 1, name: "Palette" }
 ] as const;
 
 /**
@@ -158,7 +158,7 @@ export const TIER_LIMITS = {
 		unit: "highlights",
 		values: [15, 50]
 	}),
-	// Go keeps transcripts with no time limit: they stay until storage cleanup removes them.
+	// Palette keeps transcripts with no time limit: they stay until storage cleanup removes them.
 	transcript_retention_days: defineLimit({
 		kind: "setting",
 		label: "Transcript retention",
@@ -244,7 +244,7 @@ export const TIER_LIMITS = {
 		values: [5_000, 50_000]
 	}),
 	// Jev bills input tokens ($0.042 a million, text and images alike), so this holds a server under
-	// $0.50 a month on Free and $3 on Go, whatever its scan settings. The daily scans above still
+	// $0.50 a month on Swatch and $3 on Palette, whatever its scan settings. The daily scans above still
 	// cap bursts.
 	jev_tokens_per_month: defineLimit({
 		kind: "budget",
@@ -362,7 +362,7 @@ export function tierAbove(key: TierLimitKey, value: number): TierId | null {
  * Gets a tier's name.
  *
  * @param tier The tier.
- * @returns The tier's name, such as "Go".
+ * @returns The tier's name, such as "Palette".
  */
 export function tierName(tier: TierId): string {
 	return TIERS[tier].name;
@@ -381,7 +381,7 @@ export function isTierId(value: number): value is TierId {
 /**
  * Finds a tier by its ID or name, ignoring case.
  *
- * @param value The ID or name, such as "1" or "go".
+ * @param value The ID or name, such as "1" or "palette".
  * @returns The tier, or null when none matches.
  */
 export function parseTier(value: string): TierId | null {

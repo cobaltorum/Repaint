@@ -50,7 +50,7 @@ function Overview(): ReactNode {
 					Discord accounts that tried to sign in and aren't developers.
 				</Figure>
 				<Figure label="Paid servers" value={overview.paidServers} to="/servers">
-					Servers on a plan above Free.
+					Servers on a plan above Swatch.
 				</Figure>
 				<Figure label="Configured servers" value={overview.configuredServers}>
 					Servers with saved settings.

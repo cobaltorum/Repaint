@@ -386,7 +386,7 @@ export class ConfigManager {
 
 	/**
 	 * Tells the media service whether a guild keeps transcripts and its largest saved file, so it
-	 * buffers and trims attachments to fit. A guild it has no settings for gets the Free limit.
+	 * buffers and trims attachments to fit. A guild it has no settings for gets the Swatch limit.
 	 *
 	 * @param config The guild's configuration.
 	 */

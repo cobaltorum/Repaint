@@ -28,7 +28,7 @@ use crate::{
     trim::{self, Job},
 };
 
-/// The limit on the Free tier, used for a server the bot hasn't published settings for yet.
+/// The limit on the Swatch tier, used for a server the bot hasn't published settings for yet.
 pub const FREE_MAX_BYTES: u64 = 50 * 1024 * 1024;
 
 /// How long a server's settings are trusted before they're read again.
@@ -61,7 +61,7 @@ pub fn count_dropped() {
 }
 
 /// Reads a server's published settings: `[isEnabled, maxBytes]` as MessagePack. A server without
-/// any keeps transcripts on at the Free limit, which is what a server without a configuration
+/// any keeps transcripts on at the Swatch limit, which is what a server without a configuration
 /// gets.
 pub fn parse_settings(value: Option<&[u8]>) -> (bool, u64) {
     value
@@ -110,7 +110,7 @@ impl GuildSettings {
             Ok(value) => parse_settings(value.as_deref()),
             Err(error) => {
                 warning!(
-                    "Couldn't read guild {guild_id}'s media settings ({error}); using the Free limit."
+                    "Couldn't read guild {guild_id}'s media settings ({error}); using the Swatch limit."
                 );
                 *self.connection.lock().await = None;
                 return parse_settings(None);

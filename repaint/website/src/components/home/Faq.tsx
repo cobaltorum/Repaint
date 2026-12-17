@@ -10,11 +10,11 @@ import {
 const QUESTIONS: readonly (readonly [string, string])[] = [
 	[
 		"Is Repaint free?",
-		"Yes. Every feature is on the Free plan. Go raises the limits, like how long messages and transcripts are kept, for big and busy servers."
+		"Yes. Every feature is on Swatch, the free plan. Palette raises the limits, like how long messages and transcripts are kept, for big and busy servers."
 	],
 	[
 		"Does Repaint read my server's messages?",
-		"It checks each message against your rules as it arrives, and keeps a short cache (7 days on Free) so it can log edits and deletions. Nobody reads them, and they're never sold or used to train AI."
+		"It checks each message against your rules as it arrives, and keeps a short cache (7 days on Swatch, the free plan) so it can log edits and deletions. Nobody reads them, and they're never sold or used to train AI."
 	],
 	[
 		"Will the AI ban people by mistake?",

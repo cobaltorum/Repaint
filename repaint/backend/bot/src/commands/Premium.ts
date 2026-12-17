@@ -79,7 +79,7 @@ export default class Premium extends Command {
 		const [tierArg, ...rest] = args;
 		const tier = tierArg ? parseTier(tierArg) : null;
 
-		if (tier === null) return "Give a tier, such as `go` or `1`.";
+		if (tier === null) return "Give a tier, such as `palette` or `1`.";
 
 		const duration = Premium._takeDuration(rest);
 		if (duration === undefined)
@@ -191,7 +191,7 @@ export default class Premium extends Command {
 		if (!guildId || !/^\d{17,20}$/.test(guildId)) return "Give the server's ID.";
 
 		const tier: TierId | null = tierArg ? parseTier(tierArg) : null;
-		if (tier === null) return "Give a tier, such as `go` or `1`.";
+		if (tier === null) return "Give a tier, such as `palette` or `1`.";
 
 		const duration = Premium._takeDuration(rest);
 		if (duration === undefined)
@@ -263,7 +263,7 @@ export default class Premium extends Command {
 	 * Describes what a key grants.
 	 *
 	 * @param key The key.
-	 * @returns The description, such as "Grants Go for 30 days. 1 use."
+	 * @returns The description, such as "Grants Palette for 30 days. 1 use."
 	 */
 	private static _describeKey(key: TierKey): string {
 		const duration =

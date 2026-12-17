@@ -30,8 +30,8 @@ export function Plans() {
 						Free for most servers
 					</h2>
 					<p className="mt-5 text-[18px] leading-[1.6] text-muted-foreground">
-						Every feature is on the Free plan. Go gives big and busy servers more
-						room and longer history.
+						Every feature is on Swatch, the free plan. Palette gives big and busy
+						servers more room and longer history.
 					</p>
 				</div>
 				<div className="rise mt-12 overflow-x-auto rounded-[14px] bg-card shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_12px_32px_rgb(0_0_0/0.4)]">
@@ -42,13 +42,13 @@ export function Plans() {
 									<span className="sr-only">Limit</span>
 								</th>
 								<th scope="col" className="px-3 py-5 sm:px-6">
-									<span className="text-[22px] font-bold">Free</span>
+									<span className="text-[22px] font-bold">Swatch</span>
 									<span className="mt-1 block text-[14.5px] font-normal text-muted-foreground">
 										Free, for good
 									</span>
 								</th>
 								<th scope="col" className="bg-primary/10 px-3 py-5 sm:px-6">
-									<span className="text-[22px] font-bold">Go</span>
+									<span className="text-[22px] font-bold">Palette</span>
 									<span className="mt-1 block text-[14.5px] font-normal text-muted-foreground">
 										Pricing coming soon
 									</span>
@@ -56,7 +56,7 @@ export function Plans() {
 							</tr>
 						</thead>
 						<tbody className="divide-y">
-							{ROWS.map(([label, free, go]) => (
+							{ROWS.map(([label, swatch, palette]) => (
 								<tr key={label}>
 									<th
 										scope="row"
@@ -65,10 +65,10 @@ export function Plans() {
 										{label}
 									</th>
 									<td className="px-3 py-4 sm:px-6 text-[15.5px] text-muted-foreground">
-										{free}
+										{swatch}
 									</td>
 									<td className="bg-primary/10 px-3 py-4 sm:px-6 text-[15.5px] font-semibold">
-										{go}
+										{palette}
 									</td>
 								</tr>
 							))}
