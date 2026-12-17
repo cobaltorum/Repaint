@@ -1,10 +1,10 @@
-Repaint can log punishments, deleted messages, new members, and more. You choose a channel for each type of log. Nothing is logged until you choose one.
+Repaint can log punishments, deleted messages, new members, and more. You choose the channels for each type of log. Nothing is logged until you choose one.
 
 ## Set up logging
 
 1. In Discord, create a channel that only staff can see. Give Repaint **Manage Webhooks** in it.
 2. Open <Where path="Logging" />.
-3. Choose the channel next to each type of log you want.
+3. Press **+** next to each type of log you want, and choose a channel.
 4. Save your changes.
 
 We recommend two channels:
@@ -12,16 +12,22 @@ We recommend two channels:
 - `#mod-logs` for **Infractions**, **Evidence**, **Join protection**, and **Auto Moderation alerts**. These are the logs your moderators should read.
 - `#server-logs` for **Messages**, **Members**, **Channels**, and **Roles**. These get a lot of entries, and are mostly useful when you need to look something up.
 
+## Log to more than one channel
+
+Each type of log can go to up to 5 channels. For example, send **Infractions** to a public channel and a private one. Every channel gets the same message, including the moderator's name, so check what a log shows before you send it to a public channel.
+
 ## Types of logs
 
 ### Moderation
 
-| Type                     | What it logs                                                                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Infractions**          | Every punishment, and changes to infractions                                                                                  |
-| **Evidence**             | Evidence that's added or deleted. If you don't choose a channel, new evidence only appears in the infraction's own log entry. |
-| **Quick actions**        | Mutes and purges from a reaction                                                                                              |
-| **Quick action results** | What the moderator sees after a quick action, including errors                                                                |
+| Type                | What it logs                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Infractions**     | Every punishment, and changes to infractions                                                                                  |
+| **Evidence**        | Evidence that's added or deleted. If you don't choose a channel, new evidence only appears in the infraction's own log entry. |
+| **Quick mutes**     | Mutes from a reaction                                                                                                         |
+| **Quick purges**    | Purges from a reaction                                                                                                        |
+| **Message reports** | Reports that were answered or closed automatically, with the reported message                                                 |
+| **Ban requests**    | Ban requests that were answered or closed automatically                                                                       |
 
 ### Server activity
 

@@ -48,6 +48,10 @@ You can only mute the author while they're in your server. Quick purges also wor
 	<Option name="Largest purge" initial="100">
 		The most messages one quick purge can delete, up to 500.
 	</Option>
+	<Option name="Where results go" initial="Nowhere">
+		Up to 5 channels for what the moderator sees after a quick action: whether it worked, the
+		deleted messages as a file, and why it couldn't run.
+	</Option>
 	<Option name="Only in" initial="Everywhere">
 		The channels where quick actions work. If you choose a category, all its channels are
 		included.
@@ -66,4 +70,4 @@ You can only mute the author while they're in your server. Quick purges also wor
 
 <Limits only="quick_actions_per_member" />
 
-You can set a lower limit per moderator on the same page. To see who used quick actions, send **Quick actions** and **Quick action results** to a [log channel](/docs/server/logging).
+You can set a lower limit per moderator on the same page. To see who used quick actions, send **Quick mutes** and **Quick purges** to a [log channel](/docs/server/logging).
