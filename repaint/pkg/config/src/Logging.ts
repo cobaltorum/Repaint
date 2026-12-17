@@ -26,7 +26,15 @@ const LogDestinationSchema = z.object({
 	/**
 	 * Where this category is logged, with every log sent to each. An empty list disables it.
 	 */
-	webhooks: z.array(LogWebhookSchema).max(MaximumLogChannels).default([])
+	webhooks: z
+		.array(LogWebhookSchema)
+		.max(MaximumLogChannels)
+		.refine(
+			webhooks =>
+				new Set(webhooks.map(webhook => webhook.channel_id)).size === webhooks.length,
+			"Each channel can only be picked once."
+		)
+		.default([])
 });
 
 const QuickActionLogSchema = LogDestinationSchema.extend({

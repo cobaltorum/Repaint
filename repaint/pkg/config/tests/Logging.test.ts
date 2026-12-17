@@ -6,6 +6,14 @@ const WEBHOOK = {
 	channel_id: "400000000000000001"
 };
 
+test("a channel can only be picked once for a log", () => {
+	const result = GuildConfigSchema.safeParse({
+		logging: { infractions: { webhooks: [WEBHOOK, WEBHOOK] } }
+	});
+
+	expect(result.success).toBe(false);
+});
+
 test("older configs keep their log channels", () => {
 	const { logging } = GuildConfigSchema.parse({
 		logging: {
