@@ -198,13 +198,19 @@ const ReportDeletionNotes =
 	"{{#if message_report_message_deleter}}\n-# Message deleted by ${message_report_message_deleter}{{/if}}" +
 	"{{#if message_report_reference_deleter}}\n-# Replied-to message deleted by ${message_report_reference_deleter}{{/if}}";
 
+/** Who closed a logged report, when, and why when Repaint did. */
+const ReviewedLogStatus =
+	"${message_report_review_action} by ${reviewer_mention} (`${reviewer_id}`) <t:${message_report_resolved_timestamp}:R>" +
+	"{{#if message_report_closed_by_deletion}}, as its message was deleted{{/if}}" +
+	"{{#if message_report_closed_by_ban}}, as its author was banned{{/if}}.";
+
 /**
  * Creates the card used throughout a report's review: the report's details, the message, its
  * status, and the buttons for this stage.
  *
  * @param title The card's heading.
  * @param status The status section's text.
- * @param actions The button rows for this stage.
+ * @param actions The button rows for this stage, or none for a log.
  * @param accent The card's colour for this stage.
  * @returns The card.
  */
@@ -212,7 +218,7 @@ function createReportCard(
 	title: string,
 	status: string,
 	actions: readonly ResponseTemplateValue[],
-	accent: number
+	accent: ResponseTemplateValue
 ) {
 	return card(
 		[
@@ -241,8 +247,7 @@ function createReportCard(
 			},
 			divider,
 			text(`## Status\n${status}`),
-			divider,
-			...actions
+			...(actions.length ? [divider, ...actions] : [])
 		],
 		accent
 	);
@@ -845,6 +850,32 @@ export const MessageReportResponseDefinitions = defineResponses({
 				"{{#if message_report_closed_by_deletion}}as its message was deleted{{else}}as nobody reviewed it in time{{/if}}.",
 			0x80848e
 		)
+	},
+
+	"logging.report_reviewed": {
+		label: "Report Reviewed Log",
+		type: "normal",
+		variables: ReviewVariables,
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				createReportCard(
+					"Message Report ${message_report_review_action}",
+					ReviewedLogStatus + ReportDeletionNotes,
+					[],
+					{
+						$if: 'message_report_status == "Resolved"',
+						$then: 0x57f287,
+						$else: {
+							$if: 'message_report_status == "AutoResolved"',
+							$then: 0x57f287,
+							$else: 0x5865f2
+						}
+					}
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
 	},
 
 	"message_report.bot_delete_permission_denied": {

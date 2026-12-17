@@ -54,7 +54,7 @@ const ReviewedBanRequestActions = [
  *
  * @param title The card's heading.
  * @param status The status section's text.
- * @param actions The button rows for this stage.
+ * @param actions The button rows for this stage, or none for a log.
  * @param accent The card's colour for this stage.
  * @returns The card.
  */
@@ -62,7 +62,7 @@ function createBanRequestCard(
 	title: string,
 	status: string,
 	actions: readonly ResponseTemplateValue[],
-	accent: number
+	accent: ResponseTemplateValue
 ) {
 	return card(
 		[
@@ -76,8 +76,7 @@ function createBanRequestCard(
 			),
 			divider,
 			text(`## Status\n${status}`),
-			divider,
-			...actions
+			...(actions.length ? [divider, ...actions] : [])
 		],
 		accent
 	);
@@ -875,6 +874,34 @@ export const BanRequestResponseDefinitions = defineResponses({
 				"{{#if ban_request_review_reason}}\n**Reason:** ${ban_request_review_reason}{{/if}}",
 			0x80848e
 		)
+	},
+
+	"logging.ban_request_reviewed": {
+		label: "Ban Request Reviewed Log",
+		type: "normal",
+		variables: ReviewedBanRequestVariableDefinitions,
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				createBanRequestCard(
+					"Ban Request ${ban_request_review_action}",
+					"${ban_request_review_action} by ${reviewer_mention} (`${reviewer_id}`) <t:${ban_request_resolved_timestamp}:R>." +
+						"{{#if ban_request_review_reason}}\n**Reason:** ${ban_request_review_reason}{{/if}}" +
+						"{{#if ban_request_infraction_id}}\n-# Infraction #${ban_request_infraction_id}{{/if}}",
+					[],
+					{
+						$if: "ban_request_is_denied",
+						$then: 0xed4245,
+						$else: {
+							$if: "ban_request_is_disregarded",
+							$then: 0x80848e,
+							$else: 0x57f287
+						}
+					}
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
 	},
 
 	"ban_request.auto_resolved": {

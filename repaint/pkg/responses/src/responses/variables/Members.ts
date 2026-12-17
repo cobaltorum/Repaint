@@ -210,10 +210,10 @@ export function createTargetMemberVariables(member: Member | User): TargetMember
 /**
  * Creates variables describing a member who reviewed a request.
  *
- * @param member The reviewing member.
+ * @param member The reviewing member, or their user when guild data is unavailable.
  * @returns Variables prefixed with `reviewer_`.
  */
-export function createReviewerMemberVariables(member: Member): ReviewerMemberVariables {
+export function createReviewerMemberVariables(member: Member | User): ReviewerMemberVariables {
 	return createMemberVariables("reviewer", member) as ReviewerMemberVariables;
 }
 

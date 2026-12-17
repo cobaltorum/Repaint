@@ -40,13 +40,34 @@ const DeletedVariables = {
 	...EvidenceDeletedVariableDefinitions
 } as const;
 
-/** A link to the infraction's original log message, when there is one. */
+/** Links to the infraction's log messages, when it was logged. */
 const LogURLVariableDefinitions = {
 	infraction_log_url: {
 		type: "string",
 		description: "A link to the infraction's original log message.",
 		example: "https://discord.com/channels/1/2/3",
 		nullable: true
+	},
+	infraction_log_urls: {
+		type: "collection",
+		description:
+			"The infraction's log message in each channel it was sent to, the first one first. Loop over them with `$each`.",
+		items: {
+			url: {
+				type: "string",
+				description: "A link to the log message.",
+				example: "https://discord.com/channels/1/2/3"
+			},
+			channel_id: {
+				type: "string",
+				description: "The ID of the channel it's in.",
+				example: "2"
+			}
+		},
+		example: [
+			{ url: "https://discord.com/channels/1/2/3", channel_id: "2" },
+			{ url: "https://discord.com/channels/1/4/5", channel_id: "4" }
+		]
 	}
 } as const;
 
