@@ -1300,6 +1300,26 @@ export type ReviewReminderTable = {
 export type ReviewReminder = Selectable<ReviewReminderTable>;
 export type NewReviewReminder = Insertable<ReviewReminderTable>;
 export type ReviewReminderUpdate = Updateable<ReviewReminderTable>;
+export type ServerMigrationTable = {
+	guild_id: string;
+	/**
+	 * Every permission override the server had, with each command's name. A null name is for the whole app.
+	 */
+	permissions: unknown;
+	/**
+	 * Whether Repaint ignores the server until its permissions are set again.
+	 */
+	locked: boolean;
+	imported_at: Generated<Date>;
+	/**
+	 * Who set the permissions again.
+	 */
+	synced_by: string | null;
+	synced_at: Date | null;
+};
+export type ServerMigration = Selectable<ServerMigrationTable>;
+export type NewServerMigration = Insertable<ServerMigrationTable>;
+export type ServerMigrationUpdate = Updateable<ServerMigrationTable>;
 export type TierGrantTable = {
 	id: number;
 	guild_id: string;
@@ -1497,6 +1517,7 @@ export type DB = {
 	QuickMute: QuickMuteTable;
 	QuickPurge: QuickPurgeTable;
 	ReviewReminder: ReviewReminderTable;
+	ServerMigration: ServerMigrationTable;
 	TierGrant: TierGrantTable;
 	TierKey: TierKeyTable;
 	Transcript: TranscriptTable;

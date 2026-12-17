@@ -1,6 +1,7 @@
 import { HeadContent, Link, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { Notice } from "@/components/Notice";
 import { Button } from "@/components/ui/Button";
 import { Toaster } from "@/components/ui/Sonner";
 import { TooltipProvider } from "@/components/ui/Tooltip";
@@ -62,31 +63,5 @@ function Document({ children }: { readonly children: ReactNode }) {
 				<Scripts />
 			</body>
 		</html>
-	);
-}
-
-/**
- * A full-page message, for errors and missing pages.
- */
-function Notice({
-	title,
-	body,
-	children
-}: {
-	readonly title: string;
-	readonly body: string;
-	readonly children: ReactNode;
-}) {
-	return (
-		<main className="grid min-h-dvh place-items-center p-6">
-			<div className="grid max-w-md justify-items-center gap-3 text-center">
-				<img src="/branding/repaint.png" alt="" className="size-16" />
-				<h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-				<p className="text-lg text-muted-foreground" role="alert">
-					{body}
-				</p>
-				<div className="mt-2">{children}</div>
-			</div>
-		</main>
 	);
 }

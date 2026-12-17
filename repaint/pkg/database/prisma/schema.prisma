@@ -161,6 +161,20 @@ model GuildApplicationCommandDeployment {
   @@id([application_id, guild_id])
 }
 
+/// A server moved from Rhenium, with the command permissions it had there. Discord deletes those with
+/// Rhenium's commands, and only someone in the server can set them again.
+model ServerMigration {
+  guild_id    String    @id
+  /// Every permission override the server had, with each command's name. A null name is for the whole app.
+  permissions Json
+  /// Whether Repaint ignores the server until its permissions are set again.
+  locked      Boolean
+  imported_at DateTime  @default(now()) @db.Timestamptz(3)
+  /// Who set the permissions again.
+  synced_by   String?
+  synced_at   DateTime? @db.Timestamptz(3)
+}
+
 model Transcript {
   /// A random identifier; the decryption key is never stored here.
   id String @id

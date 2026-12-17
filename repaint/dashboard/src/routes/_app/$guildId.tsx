@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute, useParams } from "@tanstack/react-router";
+import { Navigate, Outlet, createFileRoute, useParams } from "@tanstack/react-router";
 import { SaveBar, ModerationLink } from "@/components/settings/Layout";
 import {
 	PageView,
@@ -23,7 +23,8 @@ export const Route = createFileRoute("/_app/$guildId")({
 function ServerLayout() {
 	const workspace = Route.useLoaderData();
 	const entrance = useDashboardEntrance("settings");
-	const { page } = useParams({ strict: false });
+	const { page, _splat } = useParams({ strict: false });
+	const isLocked = workspace.lockedCommands !== null;
 
 	return (
 		// A new key per server and save revision starts the draft afresh.
@@ -35,11 +36,14 @@ function ServerLayout() {
 				>
 					<SidebarPills
 						server={{ id: workspace.server.id, csrfToken: workspace.csrfToken }}
+						isLocked={isLocked}
 					/>
-					<SettingsNavigation guildId={workspace.server.id} />
-					<ModerationLink page="overview" className="mx-3 mt-5">
-						Open moderation dashboard
-					</ModerationLink>
+					<SettingsNavigation guildId={workspace.server.id} isLocked={isLocked} />
+					{isLocked ? null : (
+						<ModerationLink page="overview" className="mx-3 mt-5">
+							Open moderation dashboard
+						</ModerationLink>
+					)}
 				</SidebarColumn>
 				<main
 					className={cn(
@@ -47,7 +51,16 @@ function ServerLayout() {
 						entrance.page
 					)}
 				>
-					<PageView />
+					{/* A locked server only has the Commands page, whatever address was opened. */}
+					{isLocked && (page !== "commands" || _splat) ? (
+						<Navigate
+							to="/$guildId/$page"
+							params={{ guildId: workspace.server.id, page: "commands" }}
+							replace
+						/>
+					) : (
+						<PageView />
+					)}
 					{/* Only an unknown page's not-found shows here; the routes draw nothing. */}
 					<Outlet />
 				</main>

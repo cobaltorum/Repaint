@@ -1,0 +1,40 @@
+{
+	"name": "@repaint/v1-migrator",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Moves servers from v1 to Repaint, once.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/repaint/v1-migrator#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "repaint/v1-migrator"
+	},
+	"type": "module",
+	"main": "./dist/index.js",
+	"scripts": {
+		"lint": "oxlint src tests -c ../../.oxlintrc.json",
+		"format": "prettier --write src/**/*.ts tests/**/*.ts",
+		"compile": "tsc",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@discordjs/core": "^2.6.0",
+		"@discordjs/rest": "^2.6.3",
+		"@repaint/config": "workspace:*",
+		"@repaint/database": "workspace:*",
+		"@repaint/utils": "workspace:*",
+		"dotenv": "^18.0.8",
+		"kysely": "^0.29.7",
+		"kysely-postgres-js": "^5.0.1",
+		"postgres": "^3.4.9",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.5",
+		"typescript": "6"
+	}
+}

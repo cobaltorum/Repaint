@@ -9,6 +9,7 @@ import { findPage } from "@/lib/Pages";
 import { BuiltInCommands } from "@/pages/commands/BuiltInCommands";
 import { CustomCommandEditor } from "@/pages/commands/CustomCommandEditor";
 import { CustomCommands } from "@/pages/commands/CustomCommands";
+import { PermissionSync } from "@/pages/commands/PermissionSync";
 
 /**
  * Commands, or one of its subpages: built-in commands, custom commands, or one custom command.
@@ -25,7 +26,8 @@ export function CommandsPage({ path }: { readonly path: readonly string[] }) {
  * How members start commands, and the way to each kind of command.
  */
 function CommandsHub() {
-	const { draft, update } = useDraft();
+	const { draft, update, workspace } = useDraft();
+	const { lockedCommands } = workspace;
 	const page = findPage("commands");
 	const settings = draft.commands;
 
@@ -34,72 +36,80 @@ function CommandsHub() {
 	return (
 		<>
 			<PageHeader icon={page.icon} title={page.title} />
+			{lockedCommands ? (
+				<PermissionSync workspace={workspace} commands={lockedCommands} />
+			) : null}
 
-			<nav
-				aria-label="Commands"
-				className="mb-7 grid grid-cols-2 gap-2 max-md:grid-cols-1"
-			>
-				<CommandsCard
-					path="built-in"
-					icon={SquareTerminal}
-					title="Built-in commands"
-					description="Turn Repaint's own commands on or off, and change their aliases and replies."
-					action="Configure"
-				/>
-				<CommandsCard
-					path="custom"
-					icon={SquarePen}
-					title="Custom commands"
-					description="Build your own commands from steps, and the tables they look values up in."
-					action="View commands"
-				/>
-			</nav>
-
-			<SettingSection label="Input & output">
-				<SettingBox
-					title="Prefixes"
-					description="What members type before a command's name."
+			<div inert={lockedCommands !== null} className="transition-opacity inert:opacity-40">
+				<nav
+					aria-label="Commands"
+					className="mb-7 grid grid-cols-2 gap-2 max-md:grid-cols-1"
 				>
-					<TextChips
-						label="Prefixes"
-						placeholder="Add a prefix"
-						value={settings.prefixes}
-						onChange={prefixes =>
-							update(config => void (config.commands.prefixes = prefixes))
+					<CommandsCard
+						path="built-in"
+						icon={SquareTerminal}
+						title="Built-in commands"
+						description="Turn Repaint's own commands on or off, and change their aliases and replies."
+						action="Configure"
+					/>
+					<CommandsCard
+						path="custom"
+						icon={SquarePen}
+						title="Custom commands"
+						description="Build your own commands from steps, and the tables they look values up in."
+						action="View commands"
+					/>
+				</nav>
+
+				<SettingSection label="Input & output">
+					<SettingBox
+						title="Prefixes"
+						description="What members type before a command's name."
+					>
+						<TextChips
+							label="Prefixes"
+							placeholder="Add a prefix"
+							value={settings.prefixes}
+							onChange={prefixes =>
+								update(config => void (config.commands.prefixes = prefixes))
+							}
+						/>
+					</SettingBox>
+					<SettingBox
+						title="Mentioning Repaint runs commands"
+						description="Members can start a command with @Repaint instead of a prefix."
+						control={
+							<Switch
+								checked={!settings.disable_mention_prefix}
+								aria-label="Mentioning Repaint runs commands"
+								onCheckedChange={checked =>
+									update(
+										config =>
+											void (config.commands.disable_mention_prefix =
+												!checked)
+									)
+								}
+							/>
 						}
 					/>
-				</SettingBox>
-				<SettingBox
-					title="Mentioning Repaint runs commands"
-					description="Members can start a command with @Repaint instead of a prefix."
-					control={
-						<Switch
-							checked={!settings.disable_mention_prefix}
-							aria-label="Mentioning Repaint runs commands"
-							onCheckedChange={checked =>
-								update(
-									config =>
-										void (config.commands.disable_mention_prefix =
-											!checked)
-								)
-							}
-						/>
-					}
-				/>
-				<SettingBox
-					title="Reply ephemerally"
-					description="Only the user that ran the command can see it's output."
-					control={
-						<Switch
-							checked={settings.ephemeral}
-							aria-label="Reply ephemerally"
-							onCheckedChange={checked =>
-								update(config => void (config.commands.ephemeral = checked))
-							}
-						/>
-					}
-				/>
-			</SettingSection>
+					<SettingBox
+						title="Reply ephemerally"
+						description="Only the user that ran the command can see it's output."
+						control={
+							<Switch
+								checked={settings.ephemeral}
+								aria-label="Reply ephemerally"
+								onCheckedChange={checked =>
+									update(
+										config =>
+											void (config.commands.ephemeral = checked)
+									)
+								}
+							/>
+						}
+					/>
+				</SettingSection>
+			</div>
 		</>
 	);
 }

@@ -3,6 +3,7 @@ import { captureError } from "@lib/Utils.js";
 import { CommandManager } from "@handlers/CommandManager.js";
 import { ComponentManager } from "@handlers/Components.js";
 import { EventListener } from "@handlers/Events.js";
+import { MigrationLock } from "@lib/MigrationLock.js";
 
 export default class InteractionCreate extends EventListener<typeof Events.InteractionCreate> {
 	public constructor() {
@@ -13,6 +14,11 @@ export default class InteractionCreate extends EventListener<typeof Events.Inter
 		if (!interaction.inGuild()) return;
 
 		try {
+			if (MigrationLock.isLocked(interaction.guildId)) {
+				await MigrationLock.refuse(interaction);
+				return;
+			}
+
 			if (interaction.isApplicationCommand()) {
 				await CommandManager.handleInteraction(interaction);
 				return;

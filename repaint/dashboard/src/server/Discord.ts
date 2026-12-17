@@ -1,4 +1,4 @@
-import { getDashboardEnvironment } from "./Environment";
+import { getDashboardEnvironment, log } from "./Environment";
 
 const DiscordAPIURL = "https://discord.com/api/v10";
 const DiscordAuthorizationURL = "https://discord.com/oauth2/authorize";
@@ -137,19 +137,25 @@ interface DiscordTokenResponse {
 }
 
 /**
+ * Lets a sign-in set who may use an app's commands, where the member could do so themselves.
+ */
+export const COMMAND_PERMISSIONS_SCOPE = "applications.commands.permissions.update";
+
+/**
  * Creates the Discord OAuth2 authorization URL.
  *
  * @param state The request-bound OAuth2 state token.
+ * @param scope What to ask the member for.
  * @returns The Discord authorization URL.
  */
-export function createDiscordAuthorizationURL(state: string): string {
+export function createDiscordAuthorizationURL(state: string, scope = "identify guilds"): string {
 	const environment = getDashboardEnvironment();
 	const url = new URL(DiscordAuthorizationURL);
 
 	url.searchParams.set("client_id", environment.clientId);
 	url.searchParams.set("redirect_uri", environment.redirectUri);
 	url.searchParams.set("response_type", "code");
-	url.searchParams.set("scope", "identify guilds");
+	url.searchParams.set("scope", scope);
 	url.searchParams.set("state", state);
 
 	return url.toString();
@@ -283,6 +289,61 @@ export async function fetchDiscordGuilds(accessToken: string): Promise<DiscordGu
 	}
 
 	return guilds.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+/**
+ * Replaces who may use one of Repaint's commands in a server. Discord takes this only from a
+ * member's own sign-in, never from the bot.
+ *
+ * @param accessToken A bearer token with {@link COMMAND_PERMISSIONS_SCOPE}.
+ * @param guildId The server.
+ * @param command The command and its permissions.
+ * @returns Why Discord refused, in words for the member, or null when they're set.
+ */
+export async function setCommandPermissions(
+	accessToken: string,
+	guildId: string,
+	command: {
+		readonly id: string;
+		readonly name: string;
+		readonly permissions: readonly {
+			readonly id: string;
+			readonly type: number;
+			readonly permission: boolean;
+		}[];
+	}
+): Promise<string | null> {
+	const { clientId } = getDashboardEnvironment();
+	const response = await fetch(
+		`${DiscordAPIURL}/applications/${clientId}/guilds/${guildId}/commands/${command.id}/permissions`,
+		{
+			method: "PUT",
+			redirect: "error",
+			signal: AbortSignal.timeout(DiscordRequestTimeout),
+			headers: {
+				Authorization: `Bearer ${accessToken}`,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify({ permissions: command.permissions })
+		}
+	);
+
+	if (response.ok) return null;
+
+	log.warn(
+		{
+			guildId,
+			command: command.name,
+			status: response.status,
+			body: (await response.text().catch(() => "")).slice(0, 500)
+		},
+		"Discord refused a command's permissions."
+	);
+
+	if (response.status === 429)
+		return "Discord is limiting how often permissions change. Wait a minute, then try again.";
+
+	return `Discord refused the permissions of "${command.name}". You must be able to use that command yourself, and to manage every role, member and channel in its permissions. If you can't, ask the server's owner to sync.`;
 }
 
 /**

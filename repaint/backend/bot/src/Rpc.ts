@@ -48,7 +48,9 @@ import {
 	rpcRequestReportContent,
 	rpcRequestReviewBanRequest,
 	rpcRequestSaveConfig,
+	rpcRequestSavedPermissions,
 	rpcRequestTestFlows,
+	rpcRequestUnlockServer,
 	rpcRequestWithdrawAge
 } from "@repaint/dashboard-contracts";
 import { Contract, Microservice, RequestOutput, ResponseInput, RpcError } from "@repaint/rpc";
@@ -102,6 +104,7 @@ import { getConfig, saveConfig, createWebhook, previewKey, redeemKey } from "./l
 import { getCustomCommandRuns } from "./lib/custom-commands/Runs.js";
 import { deleteErrors, getErrorLog } from "./lib/BotErrors.js";
 import { getNativeAutoModRules } from "./lib/Automod.js";
+import { MigrationLock, getSavedPermissions, unlockServer } from "@lib/MigrationLock.js";
 import { ConfigManager } from "@config/ConfigManager.js";
 
 /**
@@ -145,6 +148,11 @@ interface AccessOptions<Request> {
 	 * Runs the handler even when access is denied, so it can report the denial.
 	 */
 	shouldAllowDenied?: boolean;
+
+	/**
+	 * Answers while the server waits for its v1 command permissions too.
+	 */
+	shouldAllowLocked?: boolean;
 }
 
 /**
@@ -247,14 +255,25 @@ export function registerRpcHandlers(service: Microservice): void {
 	});
 
 	// The server's channels and roles count as settings, since they name private channels.
-	guild(rpcRequestGuildState, getGuildState, settings);
+	guild(rpcRequestGuildState, getGuildState, { level: "settings", shouldAllowLocked: true });
 	guild(rpcRequestGuildAccess, getGuildAccess, {
 		level: "settings",
 		fresh: request => request.fresh === true,
 		grantsOnly: request => request.grantsOnly === true,
-		shouldAllowDenied: true
+		shouldAllowDenied: true,
+		shouldAllowLocked: true
 	});
-	guild(rpcRequestConfig, getConfig, settings);
+	guild(rpcRequestConfig, getConfig, { level: "settings", shouldAllowLocked: true });
+	guild(rpcRequestSavedPermissions, getSavedPermissions, {
+		level: "settings",
+		fresh: () => true,
+		shouldAllowLocked: true
+	});
+	guild(rpcRequestUnlockServer, unlockServer, {
+		level: "settings",
+		fresh: () => true,
+		shouldAllowLocked: true
+	});
 	guild(rpcRequestSaveConfig, saveConfig, settings);
 	guild(rpcRequestTestFlows, testFlows, settings);
 	guild(rpcRequestRemovePatternLinks, removePatternLinks, settings);
@@ -304,6 +323,10 @@ async function authorize<Request extends GuildRequest>(
 			access.level === "settings"
 				? "You do not have access to this server's settings."
 				: "You do not have access to this server's moderation dashboard."
+		);
+	if (!access.shouldAllowLocked && MigrationLock.isLocked(guild.id))
+		throw new DashboardError(
+			"This server is locked until its command permissions are synced from v1."
 		);
 	if (deadline <= Date.now())
 		throw new DashboardError("This dashboard request expired. Reload before retrying.");

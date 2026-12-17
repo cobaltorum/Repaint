@@ -1,6 +1,7 @@
 export * from "./Actions.js";
 export * from "./automod/Schema.js";
 export * from "./Commands.js";
+export * from "./CommandPermissions.js";
 export * from "./Schema.js";
 
 export * from "./Dashboard.js";

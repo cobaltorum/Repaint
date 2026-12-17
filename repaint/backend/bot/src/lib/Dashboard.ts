@@ -14,6 +14,7 @@ import {
 import { Kysely } from "kysely";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { gatewayRedis, client } from "@root/Runtime.js";
+import { MigrationLock } from "@lib/MigrationLock.js";
 import { isHiddenChannel } from "@lib/Utils.js";
 
 export interface DashboardAccessRequest {
@@ -324,7 +325,11 @@ export function getGuilds(
 export function getGuildAccess(
 	context: DashboardContext
 ): ResponseInput<typeof rpcRequestGuildAccess> {
-	return context.access;
+	return {
+		...context.access,
+		lockedCommands:
+			MigrationLock.commands(context.config)?.map(command => command.name) ?? null
+	};
 }
 
 /**
