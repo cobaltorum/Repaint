@@ -97,6 +97,8 @@ Some variables are lists, such as the entries of a leaderboard. You can show one
 
 You can repeat fields, embeds, and buttons in the same way.
 
+Some items have lists of their own, such as each infraction's log messages in `entry.log_urls`. To show those, repeat a part inside the repeated one and choose the item's list.
+
 ## Conditions and lists in JSON
 
 In the **Raw** tab, you can use a condition in place of any value:
@@ -122,4 +124,18 @@ To repeat something for each item in a list, use `$each`:
 }
 ```
 
-With `$separator`, the result is one text. Without it, the result is a list, which you can use for `fields` or `components`.
+With `$separator`, the result is one text. Without it, the result is a list, which you can use for `fields` or `components`. A repeat can go inside another, and it can use the outer item too:
+
+```json
+{
+	"$each": "infraction_list_entries",
+	"$as": "entry",
+	"$template": {
+		"$each": "entry.log_urls",
+		"$as": "log",
+		"$template": "#${entry.id}: ${log.url}",
+		"$separator": "\n"
+	},
+	"$separator": "\n"
+}
+```
