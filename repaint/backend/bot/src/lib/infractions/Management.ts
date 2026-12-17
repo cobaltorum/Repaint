@@ -599,23 +599,23 @@ export class InfractionActions {
 	}
 
 	/**
-	 * Sends an infraction log to the configured webhook. An infraction's own log is remembered on
-	 * it, so evidence added later can be shown in it.
+	 * Sends an infraction log to its channels. An infraction's own log is remembered on it, so
+	 * evidence added later can be shown in it.
 	 *
 	 * @param key The log response key.
 	 * @param config The guild configuration.
 	 * @param variables The variables passed to the response renderer.
-	 * @returns The sent log message, or null if the log could not be sent.
+	 * @returns The sent log messages, one for each channel it reached.
 	 */
 	public static async logInfraction<Key extends GuildResponseKey>(
 		key: Key,
 		config: GuildConfig,
 		variables: ResponseRenderVariables<Key>
-	): Promise<Message | null> {
-		const message = await sendLog({ config, category: "infractions", key, variables });
+	): Promise<Message[]> {
+		const messages = await sendLog({ config, category: "infractions", key, variables });
 		const infractionId = "infraction_id" in variables ? variables.infraction_id : undefined;
 
-		await EvidenceManager.rememberLog(key, infractionId, message, config.id);
-		return message;
+		await EvidenceManager.rememberLog(key, infractionId, messages, config.id);
+		return messages;
 	}
 }

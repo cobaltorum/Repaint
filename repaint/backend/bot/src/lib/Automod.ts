@@ -7,7 +7,10 @@ import {
 	createTargetMemberVariables
 } from "@repaint/responses";
 import { parseDuration } from "@repaint/utils";
-import { NativeAutomodRuleSummary, rpcRequestNativeAutoModRules } from "@repaint/dashboard-contracts";
+import {
+	NativeAutomodRuleSummary,
+	rpcRequestNativeAutoModRules
+} from "@repaint/dashboard-contracts";
 import { ResponseInput } from "@repaint/rpc";
 import { captureError, isDiscordNotFoundError, parseDiscordWebhookURL } from "@lib/Utils.js";
 import {
@@ -606,26 +609,15 @@ export class AutomodManager {
 	}
 
 	/**
-	 * Sends a selected automod message through the alert webhook.
+	 * Sends a selected automod message to each alert channel.
 	 *
 	 * @param data The selected message and its automod execution context.
 	 */
 	private static async _sendAlert(data: AutomodAlertData): Promise<void> {
 		const { messageId, context, config } = data;
 
-		const webhook = config.data.logging.automod.webhook;
-		if (!webhook) return;
-
-		const credentials = parseDiscordWebhookURL(webhook.url);
-		if (!credentials) {
-			BotErrorManager.record({
-				code: "invalid_webhook",
-				guildId: config.id,
-				ruleId: context.ruleId,
-				operation: "Send an automod alert."
-			});
-			return;
-		}
+		const { webhooks } = config.data.logging.automod;
+		if (!webhooks.length) return;
 
 		const response = config.renderAutomodMessage(messageId, context.variables());
 		if (!response) return;
@@ -641,10 +633,36 @@ export class AutomodManager {
 
 		if (response.status !== "ready") return;
 
-		await client.executeWebhook(credentials.id, credentials.token, {
-			...response.body,
-			wait: true
-		});
+		await Promise.all(
+			webhooks.map(async webhook => {
+				const credentials = parseDiscordWebhookURL(webhook.url);
+
+				if (!credentials) {
+					BotErrorManager.record({
+						code: "invalid_webhook",
+						guildId: config.id,
+						channelId: webhook.channel_id,
+						ruleId: context.ruleId,
+						operation: "Send an automod alert."
+					});
+					return;
+				}
+
+				// One channel's failure doesn't stop the others.
+				await client
+					.executeWebhook(credentials.id, credentials.token, {
+						...response.body,
+						wait: true
+					})
+					.catch(error =>
+						captureError(error, "Send an automod alert.", {
+							guildId: config.id,
+							channelId: webhook.channel_id,
+							ruleId: context.ruleId
+						})
+					);
+			})
+		);
 	}
 
 	/**

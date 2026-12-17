@@ -198,7 +198,7 @@ export class JoinProtectionManager {
 		const endsAt = Date.now() + settings.raid_mode_duration_ms;
 		const raid: RaidMode = { endsAt, memberCount: burst.length };
 		const startingChannelId =
-			config.data.logging.join_protection.webhook?.channel_id ??
+			config.data.logging.join_protection.webhooks[0]?.channel_id ??
 			config.data.lockdown.lockdown_channels[0];
 		const isLockdown = settings.raid_lockdown && Boolean(startingChannelId);
 		const variables = {

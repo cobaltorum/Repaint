@@ -220,8 +220,13 @@ const LAYOUT: readonly {
 const LOG_CHANNELS: Record<keyof RawGuildConfig["logging"], ChannelKey> = {
 	infractions: "moderationLogs",
 	evidence: "moderationLogs",
-	quick_actions: "moderationLogs",
-	quick_action_results: "moderationLogs",
+	quick_mutes: "moderationLogs",
+	quick_purges: "moderationLogs",
+	quick_mute_results: "moderationLogs",
+	quick_purge_results: "moderationLogs",
+	reports: "moderationLogs",
+	ban_requests: "moderationLogs",
+	ban_request_results: "moderationLogs",
 	messages: "messageLogs",
 	members: "serverLogs",
 	channels: "serverLogs",
@@ -572,7 +577,7 @@ async function buildSettings(
 	const immunity = [roles.get("immunity")!];
 
 	for (const category of Object.keys(LOG_CHANNELS) as (keyof typeof LOG_CHANNELS)[])
-		config.logging[category].webhook = await webhook(LOG_CHANNELS[category]);
+		config.logging[category].webhooks = [await webhook(LOG_CHANNELS[category])];
 
 	config.dashboard.moderation_roles = moderator;
 	config.infractions.immune_roles.global = immunity;

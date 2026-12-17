@@ -78,7 +78,7 @@ describe.skipIf(!TEST_DATABASE_URL)("punishment expiry", () => {
 		vi.spyOn(ConfigManager, "getGuildConfig").mockResolvedValue(
 			new GuildConfig(GUILD_ID, GuildConfigSchema.parse({}))
 		);
-		vi.spyOn(InfractionActions, "logInfraction").mockResolvedValue(null);
+		vi.spyOn(InfractionActions, "logInfraction").mockResolvedValue([]);
 		vi.spyOn(InfractionActions, "runCustomActions").mockResolvedValue(undefined);
 	});
 

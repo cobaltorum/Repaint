@@ -766,9 +766,11 @@ export async function executeQuickMute(
 			: null;
 
 	if (cannotPurge)
-		await sendQuickActionLog(config, "quick_purge.missing_discord_permission", {
-			...variables,
-			permission_reason: cannotPurge
+		await sendLog({
+			config,
+			category: "quick_mute_results",
+			key: "quick_purge.missing_discord_permission",
+			variables: { ...variables, permission_reason: cannotPurge }
 		});
 
 	const purge =
@@ -1027,22 +1029,30 @@ function createQuickPurgeVariables(purge: PurgeResult) {
 }
 
 /**
- * Renders and sends one quick-action webhook response. Logs go to the quick action logs, and
- * everything else moderators see goes to the quick action results.
+ * Renders and sends one quick-action webhook response. Logs go to the quick mute or purge logs, and
+ * everything else moderators see goes to the quick mute or purge results.
  *
  * @param config The guild configuration used to render and deliver the response.
  * @param key The response key to render.
  * @param variables The response variables.
  * @param files Files to attach, such as the purged messages.
- * @returns The sent webhook message, or null when nothing could be sent.
+ * @returns The sent webhook messages.
  */
 async function sendQuickActionLog<Key extends GuildResponseKey>(
 	config: GuildConfig,
 	key: Key,
 	variables: ResponseRenderVariables<Key>,
 	files?: readonly RawFile[]
-): Promise<Message | null> {
-	const category = key.startsWith("logging.") ? "quick_actions" : "quick_action_results";
+): Promise<Message[]> {
+	const isMute = key.includes("quick_mute");
+	const category = key.startsWith("logging.")
+		? isMute
+			? "quick_mutes"
+			: "quick_purges"
+		: isMute
+			? "quick_mute_results"
+			: "quick_purge_results";
+
 	return sendLog({ config, category, key, variables, files });
 }
 

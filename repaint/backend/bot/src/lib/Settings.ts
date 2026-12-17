@@ -7,6 +7,7 @@ import {
 	SettingRequirement,
 	findNewSettingRequirements,
 	getWebhookDestinations,
+	webhooksOf,
 	TIER_LIMITS,
 	TierId,
 	TierLimitKey,
@@ -266,23 +267,16 @@ export async function deleteUnusedWebhooks(data: {
 }): Promise<void> {
 	const { guildId } = data;
 	const active = new Set(
-		getWebhookDestinations(data.current).map(
-			destination => parseDiscordWebhookURL(destination.webhook?.url)?.id
-		)
+		getWebhookDestinations(data.current)
+			.flatMap(webhooksOf)
+			.map(webhook => parseDiscordWebhookURL(webhook.url)?.id)
 	);
 	const removed = new Set<string>();
 
-	for (const destination of getWebhookDestinations(data.previous)) {
-		const configured = destination.webhook;
-		const credentials = parseDiscordWebhookURL(configured?.url);
+	for (const configured of getWebhookDestinations(data.previous).flatMap(webhooksOf)) {
+		const credentials = parseDiscordWebhookURL(configured.url);
 
-		if (
-			!configured ||
-			!credentials ||
-			active.has(credentials.id) ||
-			removed.has(credentials.id)
-		)
-			continue;
+		if (!credentials || active.has(credentials.id) || removed.has(credentials.id)) continue;
 
 		removed.add(credentials.id);
 

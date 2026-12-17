@@ -27,10 +27,10 @@ import { MessageManager } from "@lib/Messages.js";
 import { TranscriptManager } from "@lib/Transcripts.js";
 
 /**
- * Renders and sends a configured log, with any files attached. Expected Discord failures go to
- * the Error Log.
+ * Renders a configured log and sends it to each of its channels, with any files attached. Expected
+ * Discord failures go to the Error Log, and one channel's don't stop the others.
  *
- * @returns The sent message, or null when disabled, invalid, or delivery fails.
+ * @returns The sent messages: none when disabled, ignored or invalid, or when every delivery fails.
  */
 export async function sendLog<Key extends GuildResponseKey>(data: {
 	config: GuildConfig;
@@ -38,16 +38,20 @@ export async function sendLog<Key extends GuildResponseKey>(data: {
 	key: Key;
 	variables: ResponseRenderVariables<Key>;
 	files?: readonly RawFile[];
-}): Promise<Message | null> {
-	const webhook = data.config.data.logging[data.category].webhook;
-	if (!webhook) return null;
+}): Promise<Message[]> {
+	const { webhooks } = data.config.data.logging[data.category];
+	if (!webhooks.length) return [];
 
 	const targetId =
 		"target_id" in data.variables && typeof data.variables.target_id === "string"
 			? data.variables.target_id
 			: undefined;
 
-	if (data.category === "quick_actions" || data.category === "infractions") {
+	if (
+		data.category === "quick_mutes" ||
+		data.category === "quick_purges" ||
+		data.category === "infractions"
+	) {
 		const channelId =
 			"channel_id" in data.variables && typeof data.variables.channel_id === "string"
 				? data.variables.channel_id
@@ -61,50 +65,54 @@ export async function sendLog<Key extends GuildResponseKey>(data: {
 				channelId
 			})
 		)
-			return null;
+			return [];
 	}
 
-	const context = {
-		targetId,
-		guildId: data.config.id,
-		channelId: webhook.channel_id,
-		responseKey: data.key
-	};
-
-	const credentials = parseDiscordWebhookURL(webhook.url);
-	if (!credentials) {
-		BotErrorManager.record({
-			...context,
-			code: "invalid_webhook",
-			operation: "Send a server log."
-		});
-
-		return null;
-	}
-
+	const context = { targetId, guildId: data.config.id, responseKey: data.key };
 	const response = data.config.render(data.key, data.variables);
-	if (response.status === "invalid") {
+
+	if (response.status === "invalid")
 		BotErrorManager.record({
 			...context,
 			code: "invalid_response",
 			operation: "Render a server log."
 		});
 
-		return null;
-	}
+	if (response.status !== "ready") return [];
 
-	if (response.status !== "ready") return null;
+	const sent = await Promise.all(
+		webhooks.map(async webhook => {
+			const credentials = parseDiscordWebhookURL(webhook.url);
 
-	return client
-		.executeWebhook(credentials.id, credentials.token, {
-			...response.body,
-			...(data.files?.length ? { files: [...data.files] } : {}),
-			wait: true
+			if (!credentials) {
+				BotErrorManager.record({
+					...context,
+					channelId: webhook.channel_id,
+					code: "invalid_webhook",
+					operation: "Send a server log."
+				});
+
+				return null;
+			}
+
+			return client
+				.executeWebhook(credentials.id, credentials.token, {
+					...response.body,
+					...(data.files?.length ? { files: [...data.files] } : {}),
+					wait: true
+				})
+				.catch(error => {
+					captureError(error, "Send a server log.", {
+						...context,
+						channelId: webhook.channel_id
+					});
+
+					return null;
+				});
 		})
-		.catch(error => {
-			captureError(error, "Send a server log.", context);
-			return null;
-		});
+	);
+
+	return sent.filter(message => message !== null);
 }
 
 /**
@@ -191,7 +199,7 @@ export class Logging {
 	}): Promise<void> {
 		const config = await ConfigManager.getGuildConfig(data.guildId);
 		const settings = config.data.logging.messages;
-		if (!settings.webhook || !settings.events.includes("Delete")) return;
+		if (!settings.webhooks.length || !settings.events.includes("Delete")) return;
 
 		const message = await MessageManager.get(data.guildId, data.messageId);
 		if (
@@ -251,7 +259,7 @@ export class Logging {
 			: message.content;
 
 		// The stored copy is only needed for the log. Without one, just keep the cache current.
-		if (!settings.webhook || !settings.events.includes("Update")) {
+		if (!settings.webhooks.length || !settings.events.includes("Update")) {
 			await MessageManager.updateContent({
 				guildId: message.guildId,
 				messageId: message.id,
@@ -269,7 +277,11 @@ export class Logging {
 			content
 		});
 
-		if (!settings.webhook || !settings.events.includes("Update") || previous === content)
+		if (
+			!settings.webhooks.length ||
+			!settings.events.includes("Update") ||
+			previous === content
+		)
 			return;
 
 		const userId = message.author?.id ?? stored?.author_id;
@@ -341,7 +353,7 @@ export class Logging {
 	}): Promise<void> {
 		const config = await ConfigManager.getGuildConfig(data.guildId);
 		const settings = config.data.logging.messages;
-		if (!settings.webhook || !settings.events.includes("BulkDelete")) return;
+		if (!settings.webhooks.length || !settings.events.includes("BulkDelete")) return;
 
 		if (isLogIgnored({ config, category: "messages", channelId: data.channelId })) return;
 
@@ -417,7 +429,7 @@ export class Logging {
 		}
 
 		const settings = config.data.logging.messages;
-		if (!settings.webhook || !settings.events.includes("BulkDelete")) return;
+		if (!settings.webhooks.length || !settings.events.includes("BulkDelete")) return;
 		if (isLogIgnored({ config, category: "messages", channelId })) return;
 
 		const messages = purge.messages.filter(
@@ -508,7 +520,7 @@ export class Logging {
 	}): Promise<void> {
 		const config = await ConfigManager.getGuildConfig(data.guildId);
 		const settings = config.data.logging.members;
-		if (!settings.webhook || !settings.events.includes(data.event)) return;
+		if (!settings.webhooks.length || !settings.events.includes(data.event)) return;
 
 		const roles = [...(data.member?.roles ?? []), ...(data.before?.roles ?? [])];
 		const user = data.member?.user ?? client.state.users.get(data.userId);
@@ -580,7 +592,7 @@ export class Logging {
 		const config = await ConfigManager.getGuildConfig(data.guildId);
 		const settings = config.data.logging.roles;
 		if (
-			!settings.webhook ||
+			!settings.webhooks.length ||
 			!settings.events.includes(data.event) ||
 			settings.ignored_roles.includes(data.roleId)
 		)
@@ -649,7 +661,7 @@ export class Logging {
 
 		const config = await ConfigManager.getGuildConfig(channel.guildId);
 		const settings = config.data.logging.channels;
-		if (!settings.webhook || !settings.events.includes(data.event)) return;
+		if (!settings.webhooks.length || !settings.events.includes(data.event)) return;
 
 		if (isLogIgnored({ config, category: "channels", channelId: channel.id, channel }))
 			return;

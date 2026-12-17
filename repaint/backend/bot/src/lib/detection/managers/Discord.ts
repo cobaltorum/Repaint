@@ -572,8 +572,19 @@ export class DetectionDelivery {
 
 		if (!config.data.detection.alerts.webhook) return;
 
-		await this.review.recordOutsideDeletions(guildId, channelId, messageIds, (messageId, authorId) =>
-			MessageDeletions.attribute({ guildId, channelId, messageId, authorId, deletedAt, isBulk })
+		await this.review.recordOutsideDeletions(
+			guildId,
+			channelId,
+			messageIds,
+			(messageId, authorId) =>
+				MessageDeletions.attribute({
+					guildId,
+					channelId,
+					messageId,
+					authorId,
+					deletedAt,
+					isBulk
+				})
 		);
 	}
 
@@ -626,7 +637,7 @@ export class DetectionDelivery {
 	private async _log(detectionCase: DetectionCase): Promise<ActionOutcome> {
 		const config = await ConfigManager.getGuildConfig(detectionCase.guild_id);
 
-		if (!config.data.logging.detection.webhook) return leftOut("no_log_channel");
+		if (!config.data.logging.detection.webhooks.length) return leftOut("no_log_channel");
 
 		const { variables } = await buildAlert(this._sources, detectionCase, {
 			mentions: null,
@@ -645,14 +656,14 @@ export class DetectionDelivery {
 		if (config.render("logging.detection_case", logged).status === "skipped")
 			return leftOut("response_disabled");
 
-		const message = await sendLog({
+		const messages = await sendLog({
 			config,
 			category: "detection",
 			key: "logging.detection_case",
 			variables: logged
 		});
 
-		return message ? { ok: true } : { ok: false, errorCode: "log_not_sent" };
+		return messages.length ? { ok: true } : { ok: false, errorCode: "log_not_sent" };
 	}
 }
 

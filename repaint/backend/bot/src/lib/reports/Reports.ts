@@ -14,6 +14,7 @@ import { database, client } from "@root/Runtime.js";
 import { captureError, parseDiscordWebhookURL } from "@lib/Utils.js";
 import { editReviewMessage, prepareReviewPost } from "@lib/Reviews.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
+import { sendLog } from "@lib/Logging.js";
 
 /**
  * The maximum number of pending modal drafts retained by one process.
@@ -791,7 +792,7 @@ function createPendingReviewVariables(
 }
 
 /**
- * Updates or removes a completed report's webhook submission.
+ * Logs a completed report, and updates or removes its webhook submission.
  *
  * @param config The guild configuration controlling review-message retention.
  * @param report The completed report.
@@ -809,6 +810,8 @@ export async function finishReportReviewMessage(
 		| "message_report.reviewed_auto_disregarded",
 	variables: ResponseRenderVariables<"message_report.reviewed_resolved">
 ): Promise<Message | null> {
+	await sendLog({ config, category: "reports", key: "logging.report_reviewed", variables });
+
 	const webhook = parseDiscordWebhookURL(config.data.message_reports.webhook?.url);
 
 	if (!webhook && config.data.message_reports.webhook)

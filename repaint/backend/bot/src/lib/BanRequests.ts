@@ -27,6 +27,7 @@ import {
 } from "@lib/Utils.js";
 import { formatAuditLogReason, InfractionManager } from "@lib/infractions/Infractions.js";
 import { client, database } from "@root/Runtime.js";
+import { sendLog } from "@lib/Logging.js";
 import { hasRoleHierarchy, findMissingDiscordPermission } from "@lib/Permissions.js";
 import { scheduleInfractionRemoval } from "@lib/infractions/Punishments.js";
 import { editReviewMessage, prepareReviewPost } from "@lib/Reviews.js";
@@ -624,10 +625,19 @@ export class BanRequestManager {
 		};
 
 		const updates: Promise<unknown>[] = [
-			this._updateReviewMessage(config, reviewed, action, variables)
+			this._updateReviewMessage(config, reviewed, action, variables),
+			sendLog({
+				config,
+				category: "ban_requests",
+				key: "logging.ban_request_reviewed",
+				variables
+			})
 		];
 
-		if (action !== BanRequestReviewAction.Disregard)
+		if (
+			action !== BanRequestReviewAction.Disregard &&
+			config.data.ban_requests.notify_requester
+		)
 			updates.push(this._notifyRequester(config, variables));
 
 		await Promise.all(updates);
@@ -684,6 +694,13 @@ export class BanRequestManager {
 				...createTargetUserVariables(target),
 				...createBanRequestVariables(request, "Resolved")
 			};
+
+			await sendLog({
+				config,
+				category: "ban_requests",
+				key: "logging.ban_request_reviewed",
+				variables: { ...variables, ...createReviewerMemberVariables(client.user) }
+			});
 
 			const response = config.render("ban_request.auto_resolved", variables);
 			const webhook = parseDiscordWebhookURL(config.data.ban_requests.webhook?.url);
@@ -824,7 +841,8 @@ export class BanRequestManager {
 	}
 
 	/**
-	 * Notifies the requester through the review webhook.
+	 * Tells the requester how their request went, where the server logs that or else through the
+	 * review webhook.
 	 *
 	 * @param config The guild configuration.
 	 * @param variables The variables shared by reviewed responses.
@@ -832,21 +850,30 @@ export class BanRequestManager {
 	private static async _notifyRequester(
 		config: GuildConfig,
 		variables: BanRequestReviewVariables
-	): Promise<Message | null> {
+	): Promise<void> {
+		if (config.data.logging.ban_request_results.webhooks.length) {
+			await sendLog({
+				config,
+				category: "ban_request_results",
+				key: "ban_request.requester_notify",
+				variables
+			});
+			return;
+		}
+
 		const webhook = parseDiscordWebhookURL(config.data.ban_requests.webhook?.url);
-		if (!webhook) return null;
+		if (!webhook) return;
 
 		const response = config.render("ban_request.requester_notify", variables);
-		if (response.status !== "ready") return null;
+		if (response.status !== "ready") return;
 
-		return client
+		await client
 			.executeWebhook(webhook.id, webhook.token, { ...response.body, wait: true })
 			.catch(error => {
 				captureError(error, "Deliver a ban-request review response.", {
 					guildId: config.id,
 					channelId: config.data.ban_requests.webhook?.channel_id
 				});
-				return null;
 			});
 	}
 }

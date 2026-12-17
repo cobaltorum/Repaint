@@ -320,22 +320,26 @@ export class EvidenceManager {
 	 *
 	 * @param key The log's response key.
 	 * @param infractionId The infraction the log is about.
-	 * @param message The sent log.
+	 * @param messages The sent log, in each of its channels.
 	 * @param guildId The log's guild.
 	 */
 	public static async rememberLog(
 		key: string,
 		infractionId: unknown,
-		message: Message | null,
+		messages: readonly Message[],
 		guildId: Snowflake
 	): Promise<void> {
-		if (!message || typeof infractionId !== "number" || !INFRACTION_LOGS.has(key)) return;
+		if (!messages.length || typeof infractionId !== "number" || !INFRACTION_LOGS.has(key))
+			return;
+
+		const [url, ...copies] = messages.map(
+			message =>
+				`https://discord.com/channels/${guildId}/${message.channelId}/${message.id}`
+		);
 
 		await database
 			.updateTable("Infraction")
-			.set({
-				log_message_url: `https://discord.com/channels/${guildId}/${message.channelId}/${message.id}`
-			})
+			.set({ log_message_url: url, log_copy_urls: copies })
 			.where("guild_id", "=", guildId)
 			.where("id", "=", infractionId)
 			.execute()
@@ -377,7 +381,7 @@ export class EvidenceManager {
 			});
 
 			const logging = config.data.logging;
-			const hasOwnDestination = logging.evidence.webhook !== null;
+			const hasOwnDestination = logging.evidence.webhooks.length > 0;
 
 			if (isEdited && !(hasOwnDestination && logging.evidence.always_send)) return;
 
@@ -385,7 +389,10 @@ export class EvidenceManager {
 				...createExecutorMemberVariables(executor ?? client.user),
 				...createTargetMemberVariables(users.target),
 				...infractionVariables,
-				infraction_log_url: infraction.log_message_url
+				infraction_log_url: infraction.log_message_url,
+				infraction_log_urls: [infraction.log_message_url, ...infraction.log_copy_urls]
+					.filter(url => url !== null)
+					.map(url => ({ url, channel_id: url.split("/").at(-2)! }))
 			};
 			const category = hasOwnDestination ? "evidence" : "infractions";
 
@@ -424,26 +431,28 @@ export class EvidenceManager {
 	}
 
 	/**
-	 * Re-renders an infraction's log with its evidence and edits the sent message through the
-	 * infractions webhook.
+	 * Re-renders an infraction's log with its evidence and edits the sent message in each channel
+	 * infractions are still logged in.
 	 *
 	 * @param infraction The infraction.
 	 * @param config The server's configuration.
 	 * @param variables The log's variables, with the current evidence.
-	 * @returns Whether the log was edited. It can't be when it was never sent, the server has no
-	 * infractions webhook, or another webhook sent it.
+	 * @returns Whether every copy was edited. None can be when the log was never sent, or its
+	 * channels aren't used anymore.
 	 */
 	private static async _editLog(
 		infraction: Infraction,
 		config: GuildConfig,
 		variables: Parameters<GuildConfig["render"]>[1]
 	): Promise<boolean> {
-		const messageId = infraction.log_message_url?.split("/").at(-1);
-		const webhook = config.data.logging.infractions.webhook;
-		if (!messageId || !webhook) return false;
+		const { webhooks } = config.data.logging.infractions;
+		const copies = [infraction.log_message_url, ...infraction.log_copy_urls].flatMap(url => {
+			const [channelId, messageId] = url?.split("/").slice(-2) ?? [];
+			const webhook = webhooks.find(entry => entry.channel_id === channelId);
 
-		const credentials = parseDiscordWebhookURL(webhook.url);
-		if (!credentials) return false;
+			return webhook && messageId ? [{ url: webhook.url, messageId }] : [];
+		});
+		if (!copies.length) return false;
 
 		const response = config.render(
 			INFRACTION_LOG_KEYS[infraction.action],
@@ -451,16 +460,30 @@ export class EvidenceManager {
 		);
 		if (response.status !== "ready") return false;
 
-		return client
-			.editWebhookMessage(credentials.id, credentials.token, messageId, response.body)
-			.then(() => true)
-			.catch(error => {
-				// Expected once the log is deleted or the server swaps its logging webhook.
-				log.debug(
-					{ err: error, guildId: config.id, infractionId: infraction.id },
-					"Could not edit an infraction's log."
-				);
-				return false;
-			});
+		const edited = await Promise.all(
+			copies.map(async ({ url, messageId }) => {
+				const credentials = parseDiscordWebhookURL(url);
+				if (!credentials) return false;
+
+				return client
+					.editWebhookMessage(
+						credentials.id,
+						credentials.token,
+						messageId,
+						response.body
+					)
+					.then(() => true)
+					.catch(error => {
+						// Expected once the log is deleted or the server swaps its webhook.
+						log.debug(
+							{ err: error, guildId: config.id, infractionId: infraction.id },
+							"Could not edit an infraction's log."
+						);
+						return false;
+					});
+			})
+		);
+
+		return edited.every(Boolean);
 	}
 }

@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { EvidenceKind, type InfractionEvidence } from "@repaint/database";
 import {
 	LISTED_EVIDENCE_LIMIT,
+	compileResponse,
 	createEvidenceListVariables,
 	createResponseVariableExample,
 	getCompiledResponseDefault,
@@ -141,5 +142,35 @@ describe("evidence collections", () => {
 		expect(result.status).toBe("ready");
 		expect(text.join("").length).toBeLessThanOrEqual(4_000);
 		expect(text.join("")).toContain(`${EVIDENCE_LIMITS.items - LISTED_EVIDENCE_LIMIT} more`);
+	});
+});
+
+test("evidence logs can link every copy of the infraction's log", () => {
+	const key = "logging.evidence_added";
+	const result = renderCompiledResponse(
+		compileResponse("normal", getResponseVariables(key), {
+			content: {
+				$each: "infraction_log_urls",
+				$as: "log",
+				$template: "<#${log.channel_id}>: ${log.url}",
+				$separator: "\n"
+			}
+		}),
+		"1",
+		key,
+		{
+			...createResponseVariableExample(getResponseVariables(key)),
+			infraction_log_urls: [
+				{ url: "https://discord.com/channels/1/2/3", channel_id: "2" },
+				{ url: "https://discord.com/channels/1/4/5", channel_id: "4" }
+			]
+		}
+	);
+
+	expect(result).toMatchObject({
+		status: "ready",
+		body: {
+			content: "<#2>: https://discord.com/channels/1/2/3\n<#4>: https://discord.com/channels/1/4/5"
+		}
 	});
 });
