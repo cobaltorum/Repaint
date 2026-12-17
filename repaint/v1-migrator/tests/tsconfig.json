@@ -1,0 +1,10 @@
+{
+	"extends": "../tsconfig.json",
+	"include": ["./**/*"],
+	"compilerOptions": {
+		"rootDir": "../..",
+		// The bot's test database helper is written without it.
+		"verbatimModuleSyntax": false,
+		"noEmit": true
+	}
+}

@@ -18,6 +18,7 @@ repaint/
 ├── transcripts/          The encrypted transcript viewer
 ├── website/              The public site, privacy policy and terms (paint.blue)
 ├── api/                  The public Plugin API that third-party apps call
+├── v1-migrator/          One-time job that moves servers from v1 (Rhenium)
 └── pkg/
     ├── config/           Guild, user, and instance config schemas and defaults
     ├── dashboard-contracts/  Typed calls between the dashboard and the bot

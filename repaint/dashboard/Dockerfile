@@ -26,6 +26,7 @@ COPY repaint/pkg/config/package.json ./repaint/pkg/config/package.json
 COPY repaint/pkg/dashboard-contracts/package.json ./repaint/pkg/dashboard-contracts/package.json
 COPY repaint/pkg/plugins/package.json ./repaint/pkg/plugins/package.json
 COPY repaint/api/package.json ./repaint/api/package.json
+COPY repaint/v1-migrator/package.json ./repaint/v1-migrator/package.json
 COPY repaint/pkg/database/package.json ./repaint/pkg/database/package.json
 COPY repaint/pkg/regex/package.json ./repaint/pkg/regex/package.json
 COPY repaint/pkg/responses/package.json ./repaint/pkg/responses/package.json
