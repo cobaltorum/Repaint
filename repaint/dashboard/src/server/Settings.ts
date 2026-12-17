@@ -242,21 +242,31 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 			next: config.dashboard
 		});
 		const previousDestinations = getWebhookDestinations(currentConfig);
+		// The bot gives one channel the same webhook, so a channel picked twice is asked for once.
+		const created = new Map<string, LogWebhook>();
 
 		for (const [index, destination] of getWebhookDestinations(config).entries()) {
 			const previous = webhooksOf(previousDestinations[index]!);
+			const ageRestricted = destination === config.detection.alerts;
 			const webhooks: LogWebhook[] = [];
 
-			for (const { channel_id: channelId } of webhooksOf(destination))
-				webhooks.push(
-					previous.find(webhook => webhook.channel_id === channelId) ??
-						(await callBot(rpcRequestCreateWebhook, {
-							guildId: data.guildId,
-							actor: session.user.id,
-							channelId,
-							ageRestricted: destination === config.detection.alerts
-						}))
-				);
+			for (const { channel_id: channelId } of webhooksOf(destination)) {
+				let webhook =
+					previous.find(entry => entry.channel_id === channelId) ??
+					(ageRestricted ? undefined : created.get(channelId));
+
+				if (!webhook) {
+					webhook = await callBot(rpcRequestCreateWebhook, {
+						guildId: data.guildId,
+						actor: session.user.id,
+						channelId,
+						ageRestricted
+					});
+					if (!ageRestricted) created.set(channelId, webhook);
+				}
+
+				webhooks.push(webhook);
+			}
 
 			if ("webhooks" in destination) destination.webhooks = webhooks;
 			else destination.webhook = webhooks[0] ?? null;
