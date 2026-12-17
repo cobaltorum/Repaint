@@ -78,12 +78,21 @@ interface CollectionVariableCheck {
 	 * Original property metadata consulted only when explaining invalid values.
 	 */
 	readonly definitions: ResponseVariableDefinitions;
+
+	/** The checks for properties that are lists themselves, by property position. */
+	readonly nested: readonly (CollectionVariableCheck | undefined)[];
 }
 
 /** Resolves template variable names to compact runtime slots during compilation. */
 interface VariableIndexResolver {
 	/** Whether variables are currently being resolved inside a collection item. */
 	readonly hasLocalScope: boolean;
+
+	/**
+	 * How many loop-item slots the enclosing loops have handed out. Every loop in a nest numbers
+	 * its item properties from this one count, so an inner item can sit beside the outer ones.
+	 */
+	readonly locals?: { count: number };
 
 	/**
 	 * Resolves or assigns the numeric slot for a declared variable.
@@ -214,11 +223,14 @@ interface CompiledLoopNode {
 	/** The loop node discriminator. */
 	readonly kind: NodeKind.Loop;
 
-	/** The root slot containing the collection. */
+	/** The root slot containing the collection, or the enclosing item's slot for a nested list. */
 	readonly variableIndex: number;
 
 	/** Collection-item properties used by the loop template. */
 	readonly itemNames: readonly string[];
+
+	/** The loop-item slot each of {@link itemNames} is written to. */
+	readonly itemSlots: readonly number[];
 
 	/** The template rendered for every collection item. */
 	readonly template: CompiledNode;
@@ -454,12 +466,7 @@ export function compileResponse(
 			variableChecks.push(compileVariableCheck(definition));
 
 			if (definition.type === "collection") {
-				const names = Object.keys(definition.items);
-				collectionChecks.push({
-					names,
-					checks: names.map(name => compileVariableCheck(definition.items[name]!)),
-					definitions: definition.items
-				});
+				collectionChecks.push(compileCollectionCheck(definition.items));
 			} else {
 				collectionChecks.push(undefined);
 			}
@@ -868,13 +875,6 @@ function compileLoop(
 	variableIndexes: VariableIndexResolver,
 	path: (number | string)[]
 ): CompiledLoopNode {
-	if (variableIndexes.hasLocalScope) {
-		throw new ResponseTemplateCompilationError(
-			"Nested structural loops are not supported.",
-			path
-		);
-	}
-
 	for (const key of Object.keys(value)) {
 		if (!LoopKeys.has(key)) {
 			throw new ResponseTemplateCompilationError(
@@ -921,6 +921,15 @@ function compileLoop(
 		);
 	}
 
+	// Inside a repeat, only an item's own lists can be repeated. Repeating a whole list again
+	// would multiply the work by the list's length at every level.
+	if (variableIndexes.hasLocalScope && variableIndex >= 0) {
+		throw new ResponseTemplateCompilationError(
+			"Inside a repeat, only a list belonging to the item can be repeated.",
+			[...path, "$each"]
+		);
+	}
+
 	const definition = variableIndexes.getDefinition(variableIndex);
 
 	if (definition.type !== "collection") {
@@ -948,11 +957,16 @@ function compileLoop(
 	}
 
 	const itemNames: string[] = [];
+	const itemSlots: number[] = [];
 	const itemIndexes = new Map<string, number>();
+	const ownDefinitions = new Map<number, ResponseVariableDefinition>();
+	const locals = variableIndexes.locals ?? { count: 0 };
 	const aliasPrefix = `${value.$as}.`;
 	const scopedIndexes: VariableIndexResolver = {
 		hasLocalScope: true,
+		locals,
 		get(name) {
+			// An alias reused by an inner loop names that loop's item, not this one's.
 			if (!name.startsWith(aliasPrefix)) return variableIndexes.get(name);
 
 			const property = name.slice(aliasPrefix.length);
@@ -962,16 +976,20 @@ function compileLoop(
 			const existing = itemIndexes.get(property);
 			if (existing !== undefined) return -existing - 1;
 
-			const index = itemNames.length;
+			const slot = locals.count;
+			locals.count += 1;
 			itemNames.push(property);
-			itemIndexes.set(property, index);
+			itemSlots.push(slot);
+			itemIndexes.set(property, slot);
+			ownDefinitions.set(slot, definition.items[property]!);
 
-			return -index - 1;
+			return -slot - 1;
 		},
 		getDefinition(index) {
-			return index < 0
-				? definition.items[itemNames[-index - 1]!]!
-				: variableIndexes.getDefinition(index);
+			return (
+				(index < 0 ? ownDefinitions.get(-index - 1) : undefined) ??
+				variableIndexes.getDefinition(index)
+			);
 		}
 	};
 
@@ -983,6 +1001,7 @@ function compileLoop(
 		kind: NodeKind.Loop,
 		variableIndex,
 		itemNames,
+		itemSlots,
 		template: compiledTemplate,
 		output: templateKind === "string" ? LoopOutput.String : LoopOutput.Array,
 		separator: (value.$separator as string | undefined) ?? ""
@@ -1387,6 +1406,28 @@ function compileVariableCheck(definition: ResponseVariableDefinition): number {
 }
 
 /**
+ * Prepares the checks for a collection's items, and for any lists inside them.
+ *
+ * @param items The definitions of an item's properties.
+ * @returns The checks, in property order.
+ */
+function compileCollectionCheck(items: ResponseVariableDefinitions): CollectionVariableCheck {
+	const names = Object.keys(items);
+
+	return {
+		names,
+		checks: names.map(name => compileVariableCheck(items[name]!)),
+		definitions: items,
+		nested: names.map(name => {
+			const definition = items[name]!;
+			return definition.type === "collection"
+				? compileCollectionCheck(definition.items)
+				: undefined;
+		})
+	};
+}
+
+/**
  * Resolves runtime variables into the compiled response's numeric slots.
  *
  * @param response The compiled response being rendered.
@@ -1493,6 +1534,18 @@ function assertCollectionVariable(data: {
 			}
 
 			const propertyValue = item[property];
+			const nested = properties.nested[propertyIndex];
+
+			if (nested) {
+				assertCollectionVariable({
+					responseKey,
+					name: `${name}[${index}].${property}`,
+					value: propertyValue,
+					properties: nested
+				});
+				continue;
+			}
+
 			const expected = check & ~VariableCheck.Nullable;
 			const valid =
 				propertyValue === null
@@ -1508,12 +1561,6 @@ function assertCollectionVariable(data: {
 
 			const path = `${name}[${index}].${property}`;
 			const definition = properties.definitions[property]!;
-
-			if (definition.type === "collection") {
-				throw new TypeError(
-					`Response "${responseKey}" does not support nested collections.`
-				);
-			}
 
 			if (propertyValue === null) {
 				throw new TypeError(
@@ -1601,16 +1648,18 @@ function renderNode(
 		}
 
 		case NodeKind.Loop: {
-			const collection = slots[node.variableIndex] as readonly Readonly<
-				Record<string, unknown>
-			>[];
+			const collection = resolveSlot(
+				node.variableIndex,
+				slots,
+				localSlots
+			) as readonly Readonly<Record<string, unknown>>[];
 			const rendered: unknown[] = [];
 
 			for (const item of collection) {
-				// oxlint-disable-next-line unicorn/no-new-array -- Every local slot is filled below.
-				const itemSlots = new Array<unknown>(node.itemNames.length);
+				// An inner loop keeps the outer items' slots and adds its own after them.
+				const itemSlots: unknown[] = localSlots ? localSlots.slice() : [];
 				for (let index = 0; index < node.itemNames.length; index += 1) {
-					itemSlots[index] = item[node.itemNames[index]!];
+					itemSlots[node.itemSlots[index]!] = item[node.itemNames[index]!];
 				}
 				const value = renderNode(node.template, slots, itemSlots);
 				if (value !== OmittedValue) rendered.push(value);
@@ -2593,17 +2642,27 @@ function isLoopCandidate(value: Record<string, unknown>): boolean {
  * @param value The branch value to inspect.
  * @returns The branch's broad JSON type.
  */
-function templateValueKind(value: ResponseTemplateValue | undefined): string {
+function templateValueKind(value: ResponseTemplateValue | undefined, depth = 0): string {
 	if (Array.isArray(value)) return "array";
 	if (value === null) return "null";
+	// Deeper templates are refused when they're compiled, so this needn't look further.
+	if (depth > 64) return typeof value;
 
 	if (isRecord(value) && isConditionalCandidate(value) && "$then" in value) {
-		const truthyKind = templateValueKind(value.$then as ResponseTemplateValue);
+		const truthyKind = templateValueKind(value.$then as ResponseTemplateValue, depth + 1);
 		if (!("$else" in value)) return truthyKind;
 
-		const falsyKind = templateValueKind(value.$else as ResponseTemplateValue);
+		const falsyKind = templateValueKind(value.$else as ResponseTemplateValue, depth + 1);
 		return truthyKind === falsyKind ? truthyKind : "conditional";
 	}
+
+	// A repeat of text renders text, so it can be another repeat's text.
+	if (
+		isRecord(value) &&
+		isLoopCandidate(value) &&
+		templateValueKind(value.$template as ResponseTemplateValue, depth + 1) === "string"
+	)
+		return "string";
 
 	return typeof value;
 }

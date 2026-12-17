@@ -122,6 +122,29 @@ export const InfractionListEntryVariableDefinitions = {
 		example: "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002",
 		nullable: true
 	},
+	log_urls: {
+		type: "collection",
+		description:
+			"The infraction's log message in each channel it was sent to, the first one first. Loop over them with `$each`.",
+		items: {
+			url: {
+				type: "string",
+				description: "A link to the log message.",
+				example: "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002"
+			},
+			channel_id: {
+				type: "string",
+				description: "The ID of the channel it's in.",
+				example: "100000000000000001"
+			}
+		},
+		example: [
+			{
+				url: "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002",
+				channel_id: "100000000000000001"
+			}
+		]
+	},
 	action: {
 		type: "string",
 		description: "The action recorded by the infraction in this slot.",
