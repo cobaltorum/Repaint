@@ -17,7 +17,7 @@ export const Route = createFileRoute("/terms")({
 });
 
 /** When these terms last changed. Change it with every edit that changes what they say. */
-const UPDATED = "December 15, 2026";
+const UPDATED = "December 17, 2026";
 
 const Mail = () => <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
 
@@ -245,16 +245,16 @@ const SECTIONS: readonly LegalSection[] = [
 		content: (
 			<>
 				<p>
-					Repaint has a Free plan and a Go plan with higher limits. Go has no price
-					yet. If we start charging for it, we'll publish the price and any extra
-					terms before anyone is charged, and nothing will be charged without your
-					agreement.
+					Repaint has a free plan, Swatch, and a plan with higher limits, Palette.
+					Palette has no price yet. If we start charging for it, we'll publish the
+					price and any extra terms before anyone is charged, and nothing will be
+					charged without your agreement.
 				</p>
 				<p>
 					Plan keys have no cash value, can't be resold, and can be revoked if they
 					were obtained or used against these terms. When a server's plan ends or
-					drops to Free, its limits drop too, and data over the Free plan's limits
-					can be cleaned up under its storage rules.
+					drops to Swatch, its limits drop too, and data over Swatch's limits can be
+					cleaned up under its storage rules.
 				</p>
 			</>
 		)

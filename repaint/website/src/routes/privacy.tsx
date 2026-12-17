@@ -96,7 +96,8 @@ const SECTIONS: readonly LegalSection[] = [
 					Repaint gets almost everything from Discord, through Discord's API, as part
 					of being in a server. We only keep what a feature needs. The tables below
 					list everything Repaint stores, grouped by feature. Where a period depends
-					on the server's plan, it's given as "Free / Go".
+					on the server's plan, it's given as "Swatch / Palette". Swatch is the free
+					plan.
 				</p>
 
 				<h3>Discord account details</h3>
@@ -169,7 +170,7 @@ const SECTIONS: readonly LegalSection[] = [
 						[
 							"Copies of messages when they're purged or deleted in bulk, encrypted",
 							"Keeping evidence after messages are gone",
-							"14 days on Free. On Go, until the server's storage cleanup removes them"
+							"14 days on Swatch. On Palette, until the server's storage cleanup removes them"
 						],
 						[
 							"Images and files from those messages, saved to storage",
@@ -520,7 +521,8 @@ const SECTIONS: readonly LegalSection[] = [
 				<p>
 					Each section above gives its period. In short: the message cache is kept 7
 					or 14 days, AI content at most 14 days, logs at most 90 days, and
-					moderation records, settings and transcripts on Go until they're removed.
+					moderation records, settings and transcripts on Palette until they're
+					removed.
 				</p>
 				<p>
 					<strong>When Repaint leaves a server</strong>, data with a set period keeps

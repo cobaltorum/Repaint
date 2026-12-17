@@ -160,7 +160,7 @@ export function checkTierLimits(
  *
  * @param key The limit.
  * @param tier The server's tier.
- * @returns The message, such as "Your plan allows 25 rules. Go allows 50."
+ * @returns The message, such as "Your plan allows 25 rules. Palette allows 50."
  */
 export function limitMessage(key: TierLimitKey, tier: TierId): string {
 	const definition = TIER_LIMITS[key];

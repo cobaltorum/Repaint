@@ -104,7 +104,7 @@ export interface DashboardPlan {
 	tier: number;
 
 	/**
-	 * The tier's name, such as "Free".
+	 * The tier's name, such as "Swatch".
 	 */
 	tierName: string;
 

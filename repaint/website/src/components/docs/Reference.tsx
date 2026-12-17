@@ -276,8 +276,8 @@ export function Limits({
 			<thead>
 				<tr>
 					<th scope="col">Limit</th>
-					<th scope="col">Free</th>
-					<th scope="col">Go</th>
+					<th scope="col">Swatch (free)</th>
+					<th scope="col">Palette</th>
 				</tr>
 			</thead>
 			<tbody>

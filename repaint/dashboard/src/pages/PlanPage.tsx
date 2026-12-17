@@ -50,7 +50,7 @@ const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
 /**
- * Says which plan the server is on and until when, such as "Cozy Corner is on Go until
+ * Says which plan the server is on and until when, such as "Cozy Corner is on Palette until
  * 25 December 2026."
  */
 export function describePlan(
@@ -61,7 +61,8 @@ export function describePlan(
 ): string {
 	const current = grants.filter(grant => grant.tier === tier);
 
-	if (tier === 0 || !current.length) return `${serverName} is on ${tierName}.`;
+	if (tier === 0) return `${serverName} is on ${tierName}, the free plan.`;
+	if (!current.length) return `${serverName} is on ${tierName}.`;
 	if (current.some(grant => grant.expiresAt === null))
 		return `${serverName} is on ${tierName}, with no end date.`;
 
@@ -76,7 +77,7 @@ export function formatDate(time: number | string): string {
 }
 
 /**
- * What a key gives, such as "Go for 30 days" or "Go, with no end date".
+ * What a key gives, such as "Palette for 30 days" or "Palette, with no end date".
  */
 export function describeKey(preview: Pick<DashboardKeyPreview, "tierName" | "durationMs">): string {
 	if (preview.durationMs === null) return `${preview.tierName}, with no end date`;
@@ -284,7 +285,7 @@ export function PlanPage() {
 			</SettingSection>
 			<SettingSection
 				label="Compare plans"
-				note={`When a plan ends, the server moves to ${TIERS[0].name}. Anything over its limits is paused, never deleted.`}
+				note={`When a plan ends, the server moves to ${TIERS[0].name}, the free plan. Anything over its limits is paused, never deleted.`}
 			>
 				<PlanTable />
 			</SettingSection>
@@ -1109,7 +1110,11 @@ function PlanTable() {
 								{tier.name}
 								{/* The other columns keep the line, so the names line up. */}
 								<span className="block text-[13.5px] font-semibold text-primary">
-									{tier.id === workspace.tier ? "Your plan" : " "}
+									{tier.id === workspace.tier
+										? "Your plan"
+										: tier.id === TIERS[0].id
+											? "Free"
+											: " "}
 								</span>
 							</th>
 						))}

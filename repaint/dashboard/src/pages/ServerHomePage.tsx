@@ -1,3 +1,4 @@
+import { TIERS } from "@repaint/config/tiers";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { dripEdge, type Drip } from "@/components/Paint";
 import type { Workspace } from "@/lib/Types";
@@ -134,7 +135,11 @@ const CHIPS: readonly {
 		slug: "plan",
 		color: "#00ffea",
 		isLight: true,
-		line: ({ tier }) => (tier > 0 ? "Repaint Go" : "Free plan")
+		line: ({ tier }) => {
+			const { id, name } = TIERS.find(entry => entry.id === tier) ?? TIERS[0];
+
+			return id === TIERS[0].id ? `${name}, the free plan` : `${name} plan`;
+		}
 	}
 ];
 
