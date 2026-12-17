@@ -23,7 +23,7 @@ import type { Channel, Role } from "@/lib/Types";
 import { cn } from "@/lib/Utils";
 
 /** Text and announcement channels, the ones a webhook can post in. */
-const POSTABLE = new Set([0, 5]);
+export const POSTABLE = new Set([0, 5]);
 
 /**
  * The channel ID in a pasted ID, mention or channel link, or null.
@@ -252,6 +252,7 @@ export function EntityPicker({
 	dictionaries = [],
 	maximum = Infinity,
 	disabled = false,
+	emptyLabel,
 	onChange
 }: {
 	/** What the setting's called, for screen readers. */
@@ -266,6 +267,8 @@ export function EntityPicker({
 	readonly dictionaries?: readonly { readonly id: string; readonly name: string }[];
 	readonly maximum?: number;
 	readonly disabled?: boolean;
+	/** What it says with nothing picked, such as "Not logging". */
+	readonly emptyLabel?: string;
 	readonly onChange: (value: string[]) => void;
 }) {
 	const listId = useId();
@@ -459,7 +462,7 @@ export function EntityPicker({
 
 			{!value.length ? (
 				<span className="text-[15px] text-muted-foreground animate-in fade-in">
-					No {plural} added
+					{emptyLabel ?? `No ${plural} added`}
 				</span>
 			) : null}
 

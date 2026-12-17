@@ -3,10 +3,12 @@ import { TIERS, tierLimit, type TierId } from "@repaint/config/tiers";
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
 import { CountInput } from "@/components/settings/Inputs";
-import { EntityPicker } from "@/components/settings/Pickers";
+import { MaximumLogChannels } from "@repaint/config/logging";
+import { EntityPicker, POSTABLE } from "@/components/settings/Pickers";
 import { SettingBox, SettingSection, SubpageHeader } from "@/components/settings/Layout";
 import { Switch } from "@/components/ui/Switch";
 import { useDraft } from "@/lib/Draft";
+import { pendingWebhook } from "@/lib/Logging";
 import { Labeled } from "./Shared";
 
 type Kind = "mutes" | "purges";
@@ -75,7 +77,10 @@ export function QuickActions() {
 							checked={settings.mutes.purge_evidence}
 							aria-label="Add purged messages as evidence"
 							onCheckedChange={checked =>
-								change(actions => void (actions.mutes.purge_evidence = checked))
+								change(
+									actions =>
+										void (actions.mutes.purge_evidence = checked)
+								)
 							}
 						/>
 					</div>
@@ -120,8 +125,10 @@ function ActionCard({
 	/** Settings only this kind has, under its limit. */
 	readonly extra?: ReactNode;
 }) {
-	const { workspace, draft } = useDraft();
+	const { workspace, draft, update } = useDraft();
 	const action = draft.quick_actions[kind];
+	const results = kind === "mutes" ? "quick_mute_results" : "quick_purge_results";
+	const resultChannels = draft.logging[results].webhooks.map(webhook => webhook.channel_id);
 	const scoped = (type: QuickActionChannelScope["type"]) =>
 		action.channel_scopes.filter(scope => scope.type === type).map(scope => scope.channel_id);
 	const included = scoped("Include");
@@ -186,6 +193,30 @@ function ActionCard({
 											actions =>
 												void (actions[kind].allowed_roles =
 													roles)
+										)
+									}
+								/>
+							</Labeled>
+							<Labeled
+								title="Where results go"
+								description={`What moderators see after a ${title.toLowerCase()}, with the purged messages as a file, and why one couldn't run. Up to ${MaximumLogChannels} channels.`}
+							>
+								<EntityPicker
+									label={`Channels for ${title.toLowerCase()} results`}
+									noun="channel"
+									value={resultChannels}
+									channels={workspace.channels.filter(
+										channel =>
+											POSTABLE.has(channel.type) ||
+											resultChannels.includes(channel.id)
+									)}
+									maximum={MaximumLogChannels}
+									emptyLabel="Not sent anywhere"
+									onChange={ids =>
+										update(
+											config =>
+												void (config.logging[results].webhooks =
+													ids.map(pendingWebhook))
 										)
 									}
 								/>

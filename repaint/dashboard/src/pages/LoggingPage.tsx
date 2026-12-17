@@ -1,10 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { MaximumLogChannels } from "@repaint/config/logging";
 import type { DashboardBotError } from "@repaint/dashboard-contracts";
 import { ChevronDown, ChevronRight, MessageSquareText, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
-import { ChannelSelect, EntityPicker } from "@/components/settings/Pickers";
+import { EntityPicker, POSTABLE } from "@/components/settings/Pickers";
 import { PageHeader, SettingSection } from "@/components/settings/Layout";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Switch } from "@/components/ui/Switch";
@@ -63,7 +64,7 @@ export function LoggingPage() {
 	if (!page) return null;
 
 	const logging = draft.logging as unknown as Record<LogCategory, CategorySettings>;
-	const active = ALL_CATEGORIES.filter(category => logging[category.key].webhook).length;
+	const active = ALL_CATEGORIES.filter(category => logging[category.key].webhooks.length).length;
 
 	return (
 		<>
@@ -72,8 +73,8 @@ export function LoggingPage() {
 				title={page.title}
 				description={
 					active
-						? `${active} of ${ALL_CATEGORIES.length} kinds of activity are logged. Pick a channel for each kind you want to keep a record of.`
-						: "Nothing is logged yet. Pick a channel for each kind of activity you want to keep a record of."
+						? `${active} of ${ALL_CATEGORIES.length} kinds of activity are logged. Pick up to ${MaximumLogChannels} channels for each kind you want to keep a record of.`
+						: `Nothing is logged yet. Pick up to ${MaximumLogChannels} channels for each kind of activity you want to keep a record of.`
 				}
 			/>
 
@@ -121,11 +122,15 @@ function LogCard({
 	const { workspace } = useDraft();
 	const navigate = useNavigate();
 	const [isOpen, setOpen] = useState(false);
-	const channelId = settings.webhook?.channel_id ?? "";
-	const isDeleted =
-		Boolean(channelId) && !workspace.channels.some(entry => entry.id === channelId);
-	// Only failures in the channel it uses now; an old channel's problems don't matter any more.
-	const failure = failures.find(entry => !entry.channelId || entry.channelId === channelId);
+	const channelIds = settings.webhooks.map(webhook => webhook.channel_id);
+	const nameOf = (channelId: string) =>
+		workspace.channels.find(entry => entry.id === channelId)?.name;
+	const isDeleted = channelIds.some(channelId => nameOf(channelId) === undefined);
+	// Only failures in the channels it uses now; an old channel's problems don't matter any more.
+	const failure = failures.find(
+		entry => !entry.channelId || channelIds.includes(entry.channelId)
+	);
+	const failedName = failure?.channelId ? nameOf(failure.channelId) : undefined;
 	const events = settings.events ?? [];
 	const hasMore =
 		info.events.length > 0 || info.ignores.length > 0 || Boolean(info.switches?.length);
@@ -140,29 +145,30 @@ function LogCard({
 
 	return (
 		<div className="rounded-[10px] bg-card">
-			<div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4">
-				<div className="grid min-w-0 flex-1 basis-64 gap-0.5">
+			<div className="grid gap-3 px-5 py-4">
+				<div className="grid min-w-0 gap-0.5">
 					<span className="text-[17px] font-semibold">{info.title}</span>
 					<span className="text-[15px] text-muted-foreground">
 						{info.description}
 					</span>
 				</div>
-				<ChannelSelect
-					label={`${info.title} channel`}
-					value={channelId}
-					channels={workspace.channels}
+				<EntityPicker
+					label={`${info.title} channels`}
+					noun="channel"
+					value={channelIds}
+					channels={workspace.channels.filter(
+						channel =>
+							POSTABLE.has(channel.type) || channelIds.includes(channel.id)
+					)}
+					maximum={MaximumLogChannels}
 					emptyLabel="Not logging"
-					className="w-72 max-sm:w-full"
 					onChange={next =>
-						onChange(
-							entry =>
-								void (entry.webhook = next ? pendingWebhook(next) : null)
-						)
+						onChange(entry => void (entry.webhooks = next.map(pendingWebhook)))
 					}
 				/>
 			</div>
 
-			<Reveal isOpen={isDeleted || Boolean(failure && channelId)}>
+			<Reveal isOpen={isDeleted || Boolean(failure && channelIds.length)}>
 				<div className="mx-5 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[8px] bg-destructive/10 px-4 py-3 text-[15px]">
 					<TriangleAlert
 						aria-hidden="true"
@@ -170,9 +176,9 @@ function LogCard({
 					/>
 					<span className="min-w-0 flex-1">
 						{isDeleted
-							? "This channel was deleted, so nothing gets logged. Pick another one."
+							? "A channel was deleted, so nothing gets logged there. Remove it or pick another one."
 							: failure
-								? `Repaint couldn't post here ${timeAgo(failure.lastSeenAt)}: ${failure.title.toLowerCase()}.`
+								? `Repaint couldn't post ${failedName ? `in #${failedName}` : "here"} ${timeAgo(failure.lastSeenAt)}: ${failure.title.toLowerCase()}.`
 								: null}
 					</span>
 					{!isDeleted && failure ? (

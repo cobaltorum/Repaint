@@ -1,18 +1,24 @@
 import type { BanRequestConfig } from "@repaint/config";
+import { MaximumLogChannels } from "@repaint/config/logging";
+import { Reveal } from "@/components/message-editor/Parts";
 import { DelayInput } from "@/components/settings/Inputs";
+import { EntityPicker, POSTABLE } from "@/components/settings/Pickers";
+import { Switch } from "@/components/ui/Switch";
 import { SettingBox, SettingSection, SubpageHeader } from "@/components/settings/Layout";
 import { useDraft } from "@/lib/Draft";
-import { PickerBox, ReminderSection, ReviewChannelBox, SwitchBox } from "./Shared";
+import { pendingWebhook } from "@/lib/Logging";
+import { Labeled, PickerBox, ReminderSection, ReviewChannelBox, SwitchBox } from "./Shared";
 
 /**
  * Moderation › Ban requests: moderators ask for a ban, and a reviewer accepts or denies it.
  */
 export function BanRequests() {
-	const { draft, update } = useDraft();
+	const { workspace, draft, update } = useDraft();
 	const settings = draft.ban_requests;
 	const change = (edit: (requests: BanRequestConfig) => void) =>
 		update(config => edit(config.ban_requests));
 	const seconds = settings.delete_message_seconds;
+	const results = draft.logging.ban_request_results.webhooks.map(webhook => webhook.channel_id);
 
 	return (
 		<>
@@ -33,6 +39,51 @@ export function BanRequests() {
 					description="Where new requests are posted for reviewers."
 					value={settings.webhook}
 					onChange={webhook => change(requests => void (requests.webhook = webhook))}
+				/>
+				<SettingBox
+					title="Tell the requester"
+					description="Pings whoever asked for a ban to say whether it was accepted or denied."
+					control={
+						<Switch
+							checked={settings.notify_requester}
+							aria-label="Tell the requester"
+							onCheckedChange={checked =>
+								change(
+									requests => void (requests.notify_requester = checked)
+								)
+							}
+						/>
+					}
+					details={
+						<Reveal isOpen={settings.notify_requester}>
+							<div className="mt-4 border-t border-white/[0.06] pt-4">
+								<Labeled
+									title="Where it's posted"
+									description={`Up to ${MaximumLogChannels} channels. With none, it's posted in the review channel.`}
+								>
+									<EntityPicker
+										label="Channels the result is posted in"
+										noun="channel"
+										value={results}
+										channels={workspace.channels.filter(
+											channel =>
+												POSTABLE.has(channel.type) ||
+												results.includes(channel.id)
+										)}
+										maximum={MaximumLogChannels}
+										emptyLabel="The review channel"
+										onChange={ids =>
+											update(
+												config =>
+													void (config.logging.ban_request_results.webhooks =
+														ids.map(pendingWebhook))
+											)
+										}
+									/>
+								</Labeled>
+							</div>
+						</Reveal>
+					}
 				/>
 			</SettingSection>
 

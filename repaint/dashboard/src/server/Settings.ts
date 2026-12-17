@@ -9,6 +9,8 @@ import {
 	checkTierLimits,
 	findDictionaryIssues,
 	getWebhookDestinations,
+	webhooksOf,
+	type LogWebhook,
 	isTierId,
 	DefaultGuildConfig,
 	CustomCommandBaseVariableDefinitions,
@@ -242,20 +244,22 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 		const previousDestinations = getWebhookDestinations(currentConfig);
 
 		for (const [index, destination] of getWebhookDestinations(config).entries()) {
-			const webhook = destination.webhook;
-			if (!webhook) continue;
+			const previous = webhooksOf(previousDestinations[index]!);
+			const webhooks: LogWebhook[] = [];
 
-			const existing = previousDestinations[index]!.webhook;
-			if (existing?.channel_id === webhook.channel_id) {
-				destination.webhook = existing;
-			} else {
-				destination.webhook = await callBot(rpcRequestCreateWebhook, {
-					guildId: data.guildId,
-					actor: session.user.id,
-					channelId: webhook.channel_id,
-					ageRestricted: destination === config.detection.alerts
-				});
-			}
+			for (const { channel_id: channelId } of webhooksOf(destination))
+				webhooks.push(
+					previous.find(webhook => webhook.channel_id === channelId) ??
+						(await callBot(rpcRequestCreateWebhook, {
+							guildId: data.guildId,
+							actor: session.user.id,
+							channelId,
+							ageRestricted: destination === config.detection.alerts
+						}))
+				);
+
+			if ("webhooks" in destination) destination.webhooks = webhooks;
+			else destination.webhook = webhooks[0] ?? null;
 		}
 
 		const saved = await callBot(

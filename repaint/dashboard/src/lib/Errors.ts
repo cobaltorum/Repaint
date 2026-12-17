@@ -44,6 +44,8 @@ const LOG_LABELS: Readonly<Record<string, string>> = {
 	"logging.unban_done": "Unban log",
 	"logging.quick_mute_done": "Quick mute log",
 	"logging.quick_purge_done": "Quick purge log",
+	"logging.report_reviewed": "Message report log",
+	"logging.ban_request_reviewed": "Ban request log",
 	"logging.delete_infraction": "Infraction deletion log",
 	"logging.update_infraction_reason": "Infraction reason update log",
 	"logging.update_infraction_expiration": "Infraction expiration update log"

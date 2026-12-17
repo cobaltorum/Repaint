@@ -1,5 +1,6 @@
 import {
 	getWebhookDestinations,
+	webhooksOf,
 	parseVariableReference,
 	type RawGuildConfig
 } from "@repaint/config";
@@ -13,10 +14,8 @@ import {
 export function redactDelivery(data: RawGuildConfig): RawGuildConfig {
 	const config = structuredClone(data);
 
-	for (const destination of getWebhookDestinations(config)) {
-		const webhook = destination.webhook;
-		if (webhook) webhook.url = `https://dashboard.invalid/delivery/${webhook.channel_id}`;
-	}
+	for (const webhook of getWebhookDestinations(config).flatMap(webhooksOf))
+		webhook.url = `https://dashboard.invalid/delivery/${webhook.channel_id}`;
 
 	return config;
 }

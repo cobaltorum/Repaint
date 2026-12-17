@@ -93,29 +93,38 @@ export const LOG_SECTIONS: readonly {
 				]
 			},
 			{
-				key: "quick_actions",
-				title: "Quick actions",
-				description: "Mutes and purges done from a message's menu.",
+				key: "quick_mutes",
+				title: "Quick mutes",
+				description: "Mutes done by reacting to a message.",
 				events: [],
 				ignores: ["ignored_channels", "ignored_users", "ignored_roles"],
-				messages: [
-					["logging.quick_mute_done", "Quick mute"],
-					["logging.quick_purge_done", "Quick purge"]
-				]
+				messages: [["logging.quick_mute_done", "Quick mute"]]
 			},
 			{
-				key: "quick_action_results",
-				title: "Quick action results",
+				key: "quick_purges",
+				title: "Quick purges",
+				description: "Purges done by reacting to a message.",
+				events: [],
+				ignores: ["ignored_channels", "ignored_users", "ignored_roles"],
+				messages: [["logging.quick_purge_done", "Quick purge"]]
+			},
+			{
+				key: "reports",
+				title: "Message reports",
 				description:
-					"What moderators see after a quick action, with the purged messages as a file, and why one couldn't run. Kept apart from the quick action logs.",
+					"Reports that were resolved, disregarded or closed automatically, with the reported message and who reviewed it.",
 				events: [],
 				ignores: [],
-				messages: [
-					["quick_mute.done", "Quick mute done"],
-					["quick_purge.done", "Quick purge done"],
-					["quick_purge.failed", "Quick purge partly failed"],
-					["quick_purge.messages_file", "Purged messages file"]
-				]
+				messages: [["logging.report_reviewed", "Report reviewed"]]
+			},
+			{
+				key: "ban_requests",
+				title: "Ban requests",
+				description:
+					"Ban requests that were accepted, denied, disregarded or closed automatically, and who reviewed them.",
+				events: [],
+				ignores: [],
+				messages: [["logging.ban_request_reviewed", "Ban request reviewed"]]
 			}
 		]
 	},
@@ -291,10 +300,10 @@ export function pendingWebhook(channelId: string) {
 }
 
 /**
- * A category's settings, loosely: every category has a webhook, some have events and ignore lists.
+ * A category's settings, loosely: every category has channels, some have events and ignore lists.
  */
 export interface CategorySettings {
-	webhook: { channel_id: string; url: string } | null;
+	webhooks: { channel_id: string; url: string }[];
 	events?: string[];
 	ignored_channels?: string[];
 	ignored_users?: string[];

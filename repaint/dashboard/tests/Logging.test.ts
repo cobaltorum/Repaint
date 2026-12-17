@@ -8,9 +8,13 @@ const categories = LOG_SECTIONS.flatMap(section => section.categories);
 
 test("the page covers every logging category, and its messages and events exist", () => {
 	const config = GuildConfigSchema.parse({}).logging as Record<string, Record<string, unknown>>;
+	// Set on the Quick actions and Ban requests pages instead.
+	const elsewhere = ["quick_mute_results", "quick_purge_results", "ban_request_results"];
 
 	expect(categories.map(category => category.key).sort()).toEqual(
-		Object.keys(config).sort()
+		Object.keys(config)
+			.filter(key => !elsewhere.includes(key))
+			.sort()
 	);
 
 	for (const category of categories) {
@@ -26,13 +30,13 @@ test("the page covers every logging category, and its messages and events exist"
 test("a closed card sums up its events and exclusions", () => {
 	const messages = categories.find(category => category.key === "messages")!;
 
-	expect(describe(messages, { webhook: null, events: ["Delete", "Update", "BulkDelete"] })).toBe(
+	expect(describe(messages, { webhooks: [], events: ["Delete", "Update", "BulkDelete"] })).toBe(
 		"Logs everything"
 	);
 	expect(
-		describe(messages, { webhook: null, events: ["Delete"], ignored_channels: ["1", "2"] })
+		describe(messages, { webhooks: [], events: ["Delete"], ignored_channels: ["1", "2"] })
 	).toBe("Logs deleted only · ignores 2 channels");
-	expect(describe(messages, { webhook: null, events: [] })).toBe("Logs nothing");
+	expect(describe(messages, { webhooks: [], events: [] })).toBe("Logs nothing");
 });
 
 test("log failures are matched to their category", () => {
