@@ -275,6 +275,13 @@ html:active-view-transition-type(paint-roll) {
 	}
 }
 
+/* The welcome's arrow draws itself from the old logo to the new one. */
+@keyframes arrow-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-group(*),
 	::view-transition-old(*),

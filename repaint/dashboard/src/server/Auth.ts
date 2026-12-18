@@ -185,7 +185,7 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 
 		const guilds = await getSessionGuilds(session);
 		const connection = await bot();
-		const installed = new Map<string, boolean>();
+		const installed = new Map<string, { available: boolean; isFromV1: boolean }>();
 
 		for (let offset = 0; offset < guilds.length; offset += 250) {
 			const replies = await connection.broadcast(rpcRequestGuilds, {
@@ -193,7 +193,7 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 			});
 
 			for (const reply of replies)
-				for (const guild of reply) installed.set(guild.id, guild.available);
+				for (const guild of reply) installed.set(guild.id, guild);
 		}
 
 		const servers: Server[] = [];
@@ -201,7 +201,7 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 		for (let offset = 0; offset < guilds.length; offset += 20) {
 			const batch = await Promise.all(
 				guilds.slice(offset, offset + 20).map(async (guild): Promise<Server | null> => {
-					const available = installed.get(guild.id) === true;
+					const available = installed.get(guild.id)?.available === true;
 					let canEditSettings = guild.manageable;
 
 					if (!guild.manageable) {
@@ -235,7 +235,8 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 						iconUrl: guild.iconUrl,
 						installed: installed.has(guild.id),
 						available,
-						canEditSettings
+						canEditSettings,
+						isFromV1: installed.get(guild.id)?.isFromV1 ?? false
 					};
 				})
 			);
