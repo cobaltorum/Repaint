@@ -162,8 +162,9 @@ permission flags, a member's role assignments, or channel overwrites. Existing
 `permissionsFor()` and `permissionsIn()` helpers still resolve locally.
 
 Modal submissions support both ActionRow children and Label-wrapped components.
-Use `getCheckboxValue()`, `getCheckboxGroupValues()`, and `getRadioGroupValue()`
-for the corresponding modal controls.
+Use `getCheckboxValue()`, `getCheckboxGroupValues()`, `getRadioGroupValue()`, and
+`getColorPickerValue()` for the corresponding modal controls. A color is an RGB
+integer.
 
 Structures also expose focused helpers:
 
@@ -228,8 +229,8 @@ snapshots.
 ## Interactions
 
 discord-core emits separate types for chat-input commands, context-menu commands,
-autocomplete, buttons, each select-menu kind, and modal submissions. Type guards
-narrow the interaction before you access variant-specific fields.
+autocomplete, buttons, overflow menu items, each select-menu kind, and modal
+submissions. Type guards narrow the interaction before you access variant-specific fields.
 
 ```ts
 client.on(Events.InteractionCreate, async interaction => {

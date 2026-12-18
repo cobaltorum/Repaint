@@ -1,11 +1,15 @@
 import {
 	ButtonStyle,
 	ComponentType,
+	MenuActionItemStyle,
 	SelectMenuDefaultValueType,
 	SeparatorSpacingSize,
+	ThumbnailSize,
 	type APIButtonComponent,
 	type APIBaseComponent,
+	type APICollapsibleItem,
 	type APIMediaGalleryItem,
+	type APIMenuActionItemComponent,
 	type APIMessageComponent,
 	type APIMessageComponentEmoji,
 	type APISectionComponent,
@@ -22,11 +26,13 @@ import type {
 	ActionRowComponent,
 	BaseSelectMenuComponent,
 	ButtonComponent,
+	CollapsibleItem,
 	ComponentEmoji,
 	ContainerComponent,
 	FileComponent,
 	MediaGalleryComponent,
 	MediaGalleryItem,
+	MenuActionItemComponent,
 	MessageComponent,
 	MessageComponentJSON,
 	InteractiveButtonComponent,
@@ -61,18 +67,29 @@ type TransformedComponentBase<Type extends ComponentType> = {
  *
  * @param data The raw message component.
  * @returns The transformed component.
+ * @throws RangeError If its type, or its accessory's type, isn't supported.
  */
 export function transformMessageComponent(data: APIMessageComponent): MessageComponent {
 	switch (data.type) {
 		case ComponentType.ActionRow:
 			return {
 				...transformComponentBase(data),
-				components: data.components.map(component =>
-					transformMessageComponent(component)
+				components: transformMessageComponents(
+					data.components
 				) as ActionRowComponent["components"]
 			};
 		case ComponentType.Button:
 			return transformButtonComponent(data);
+		case ComponentType.OverflowMenu:
+			return {
+				...transformComponentBase(data),
+				groups: data.groups.map(group => ({
+					label: group.label ?? null,
+					components: group.components.map(transformMenuActionItemComponent)
+				}))
+			};
+		case ComponentType.MenuActionItem:
+			return transformMenuActionItemComponent(data);
 		case ComponentType.StringSelect:
 		case ComponentType.UserSelect:
 		case ComponentType.RoleSelect:
@@ -107,6 +124,11 @@ export function transformMessageComponent(data: APIMessageComponent): MessageCom
 				divider: data.divider ?? true,
 				spacing: data.spacing ?? SeparatorSpacingSize.Small
 			};
+		case ComponentType.Collapsible:
+			return {
+				...transformComponentBase(data),
+				items: data.items.map(transformCollapsibleItem)
+			};
 		case ComponentType.Container: {
 			const accentColor = data.accent_color ?? null;
 
@@ -118,8 +140,8 @@ export function transformMessageComponent(data: APIMessageComponent): MessageCom
 						? null
 						: `#${accentColor.toString(16).padStart(6, "0")}`,
 				spoiler: data.spoiler ?? false,
-				components: data.components.map(component =>
-					transformMessageComponent(component)
+				components: transformMessageComponents(
+					data.components
 				) as ContainerComponent["components"]
 			};
 		}
@@ -128,6 +150,26 @@ export function transformMessageComponent(data: APIMessageComponent): MessageCom
 				`Unsupported message component type: ${(data as APIBaseComponent<ComponentType>).type}`
 			);
 	}
+}
+
+/**
+ * Transforms raw Discord message components, leaving out ones that aren't supported. A type Discord
+ * adds later must not cost the whole message: a dispatch that throws is replayed, and throws again.
+ *
+ * @param data The raw message components.
+ * @returns The transformed components.
+ */
+export function transformMessageComponents(
+	data: readonly APIMessageComponent[]
+): MessageComponent[] {
+	return data.flatMap(component => {
+		try {
+			return [transformMessageComponent(component)];
+		} catch (error) {
+			if (error instanceof RangeError) return [];
+			throw error;
+		}
+	});
 }
 
 /**
@@ -199,6 +241,33 @@ export function transformButtonComponent(data: APIButtonComponent): ButtonCompon
 		...labeled,
 		customId: data.custom_id
 	} as InteractiveButtonComponent;
+}
+
+/**
+ * Transforms a raw overflow menu item.
+ *
+ * @param data The raw item.
+ * @returns The transformed item.
+ */
+function transformMenuActionItemComponent(
+	data: APIMenuActionItemComponent
+): MenuActionItemComponent {
+	const base = {
+		...transformComponentBase(data),
+		label: data.label,
+		description: data.description ?? null,
+		emoji: data.emoji ? transformComponentEmoji(data.emoji) : null,
+		disabled: data.disabled ?? false
+	};
+
+	if (data.style === MenuActionItemStyle.Link)
+		return { ...base, style: data.style, url: data.url };
+
+	return {
+		...base,
+		style: data.style ?? MenuActionItemStyle.Default,
+		customId: data.custom_id
+	};
 }
 
 /**
@@ -306,9 +375,7 @@ export function transformComponentEmoji(data: APIMessageComponentEmoji): Compone
 function transformSectionComponent(data: APISectionComponent): SectionComponent {
 	return {
 		...transformComponentBase(data),
-		components: data.components.map(component =>
-			transformMessageComponent(component)
-		) as TextDisplayComponent[],
+		components: transformMessageComponents(data.components) as TextDisplayComponent[],
 		accessory: transformMessageComponent(data.accessory) as SectionComponent["accessory"]
 	};
 }
@@ -324,7 +391,23 @@ function transformThumbnailComponent(data: APIThumbnailComponent): ThumbnailComp
 		...transformComponentBase(data),
 		media: transformUnfurledMediaItem(data.media),
 		description: data.description ?? null,
-		spoiler: data.spoiler ?? false
+		spoiler: data.spoiler ?? false,
+		size: data.size ?? ThumbnailSize.LargeResponsive
+	};
+}
+
+/**
+ * Transforms a raw collapsible item.
+ *
+ * @param data The raw collapsible item.
+ * @returns The transformed item.
+ */
+function transformCollapsibleItem(data: APICollapsibleItem): CollapsibleItem {
+	return {
+		label: data.label,
+		description: data.description ?? null,
+		expanded: data.expanded ?? false,
+		components: transformMessageComponents(data.components) as CollapsibleItem["components"]
 	};
 }
 

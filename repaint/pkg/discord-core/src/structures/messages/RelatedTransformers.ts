@@ -16,7 +16,7 @@ import type Client from "../../Client.js";
 import { MessageFlagsBitField } from "../bitfields/index.js";
 import { transformMember } from "../guilds/Transformers.js";
 import { transformAttachment } from "./AttachmentTransformers.js";
-import { transformMessageComponent } from "./components/index.js";
+import { transformMessageComponents } from "./components/index.js";
 import { transformEmbed } from "./embeds/index.js";
 import type {
 	ApplicationCommandInteractionMetadata,
@@ -248,7 +248,7 @@ export function transformMessageSnapshot(
 		embeds: data.message.embeds.map(transformEmbed),
 		type: data.message.type,
 		flags: new MessageFlagsBitField(data.message.flags ?? 0),
-		components: (data.message.components ?? []).map(transformMessageComponent),
+		components: transformMessageComponents(data.message.components ?? []),
 		stickerItems: (data.message.sticker_items ?? []).map(transformStickerItem),
 		stickers: (data.message.stickers ?? []).map(sticker => transformSticker(client, sticker))
 	};

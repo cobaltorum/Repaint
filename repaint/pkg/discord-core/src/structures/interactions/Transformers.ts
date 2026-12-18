@@ -107,7 +107,9 @@ function transformModalSubmitComponent(value: unknown): ModalSubmitComponent {
 		type: type as ComponentType,
 		customId: typeof component.custom_id === "string" ? component.custom_id : null,
 		value:
-			typeof component.value === "string" || typeof component.value === "boolean"
+			typeof component.value === "string" ||
+			typeof component.value === "boolean" ||
+			typeof component.value === "number"
 				? component.value
 				: null,
 		values: Array.isArray(component.values)
@@ -217,6 +219,16 @@ const InteractionGuards = {
 	},
 
 	/**
+	 * @returns Whether this came from an overflow menu item.
+	 */
+	isMenuActionItem(this: BaseInteraction) {
+		return (
+			this.type === InteractionType.MessageComponent &&
+			(this as MessageComponentInteraction).componentType === ComponentType.MenuActionItem
+		);
+	},
+
+	/**
 	 * @returns Whether this came from a string select menu.
 	 */
 	isStringSelectMenu(this: BaseInteraction) {
@@ -298,6 +310,7 @@ const InteractionGuards = {
 	| "isAutocomplete"
 	| "isMessageComponent"
 	| "isButton"
+	| "isMenuActionItem"
 	| "isStringSelectMenu"
 	| "isUserSelectMenu"
 	| "isRoleSelectMenu"

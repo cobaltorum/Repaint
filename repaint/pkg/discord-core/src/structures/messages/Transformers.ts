@@ -21,7 +21,7 @@ import type { AttachmentJSON } from "./Attachment.js";
 import { attachmentFromJSON, transformAttachment } from "./AttachmentTransformers.js";
 import {
 	messageComponentFromJSON,
-	transformMessageComponent,
+	transformMessageComponents,
 	type MessageComponentJSON
 } from "./components/index.js";
 import { embedFromJSON, transformEmbed, type EmbedJSON } from "./embeds/index.js";
@@ -345,7 +345,7 @@ export function transformMessage(client: Client, data: MessagePayload): Message 
 			? transformMessageInteraction(client, data.interaction, data.guild_id ?? null)
 			: null,
 		thread: data.thread ? client.state.channels.upsert(data.thread.id, data.thread) : null,
-		components: (data.components ?? []).map(transformMessageComponent),
+		components: transformMessageComponents(data.components ?? []),
 		stickerItems: (data.sticker_items ?? []).map(transformStickerItem),
 		stickers: (data.stickers ?? []).map(sticker => transformSticker(client, sticker)),
 		position: data.position ?? null,
@@ -715,7 +715,7 @@ export function transformMessagePatch(client: Client, data: MessagePatchPayload)
 	}
 
 	if ("components" in data) {
-		patch.components = (data.components ?? []).map(transformMessageComponent);
+		patch.components = transformMessageComponents(data.components ?? []);
 	}
 
 	if ("sticker_items" in data) {

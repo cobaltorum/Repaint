@@ -2,9 +2,11 @@ import type {
 	ButtonStyle,
 	ChannelType,
 	ComponentType,
+	MenuActionItemStyle,
 	SelectMenuDefaultValueType,
 	SeparatorSpacingSize,
 	Snowflake,
+	ThumbnailSize,
 	UnfurledMediaItemLoadingState
 } from "@discordjs/core";
 
@@ -129,6 +131,90 @@ export type PremiumButtonComponent = BaseButtonComponent<ButtonStyle.Premium> & 
  */
 export type ButtonComponent =
 	InteractiveButtonComponent | LinkButtonComponent | PremiumButtonComponent;
+
+/**
+ * Fields shared by every item of an overflow menu.
+ */
+export type BaseMenuActionItemComponent<Style extends MenuActionItemStyle> =
+	BaseMessageComponent<ComponentType.MenuActionItem> & {
+		/**
+		 * The item style.
+		 */
+		style: Style;
+
+		/**
+		 * The text displayed on the item.
+		 */
+		label: string;
+
+		/**
+		 * Additional text displayed below the label.
+		 */
+		description: string | null;
+
+		/**
+		 * The emoji displayed beside the label.
+		 */
+		emoji: ComponentEmoji | null;
+
+		/**
+		 * Whether the item is disabled.
+		 */
+		disabled: boolean;
+	};
+
+/**
+ * An overflow menu item that sends a component interaction.
+ */
+export type InteractiveMenuActionItemComponent = BaseMenuActionItemComponent<
+	MenuActionItemStyle.Default | MenuActionItemStyle.Danger
+> & {
+	/**
+	 * The developer-defined interaction identifier.
+	 */
+	customId: string;
+};
+
+/**
+ * An overflow menu item that opens an external URL.
+ */
+export type LinkMenuActionItemComponent = BaseMenuActionItemComponent<MenuActionItemStyle.Link> & {
+	/**
+	 * The URL opened by the item.
+	 */
+	url: string;
+};
+
+/**
+ * Any concrete overflow menu item.
+ */
+export type MenuActionItemComponent =
+	InteractiveMenuActionItemComponent | LinkMenuActionItemComponent;
+
+/**
+ * A group of items in an overflow menu.
+ */
+export type OverflowMenuGroup = {
+	/**
+	 * The text displayed above the group.
+	 */
+	label: string | null;
+
+	/**
+	 * Items contained by the group.
+	 */
+	components: MenuActionItemComponent[];
+};
+
+/**
+ * A button that opens a menu of grouped items.
+ */
+export type OverflowMenuComponent = BaseMessageComponent<ComponentType.OverflowMenu> & {
+	/**
+	 * Groups displayed by the menu.
+	 */
+	groups: OverflowMenuGroup[];
+};
 
 /**
  * Fields shared by every select menu component.
@@ -362,6 +448,11 @@ export type ThumbnailComponent = BaseMessageComponent<ComponentType.Thumbnail> &
 	 * Whether the media is hidden behind a spoiler.
 	 */
 	spoiler: boolean;
+
+	/**
+	 * The size the media is displayed at.
+	 */
+	size: ThumbnailSize;
 };
 
 /**
@@ -374,9 +465,9 @@ export type SectionComponent = BaseMessageComponent<ComponentType.Section> & {
 	components: TextDisplayComponent[];
 
 	/**
-	 * The button or thumbnail displayed beside the section.
+	 * The button, overflow menu, or thumbnail displayed beside the section.
 	 */
-	accessory: ButtonComponent | ThumbnailComponent;
+	accessory: ButtonComponent | OverflowMenuComponent | ThumbnailComponent;
 };
 
 /**
@@ -450,6 +541,41 @@ export type SeparatorComponent = BaseMessageComponent<ComponentType.Separator> &
 };
 
 /**
+ * One item of a collapsible.
+ */
+export type CollapsibleItem = {
+	/**
+	 * The text displayed while the item is collapsed or expanded.
+	 */
+	label: string;
+
+	/**
+	 * Additional text displayed below the label.
+	 */
+	description: string | null;
+
+	/**
+	 * Whether the item is expanded when the message is first displayed.
+	 */
+	expanded: boolean;
+
+	/**
+	 * Components displayed while the item is expanded.
+	 */
+	components: CollapsibleItemChildComponent[];
+};
+
+/**
+ * Items that each expand to show the components inside them.
+ */
+export type CollapsibleComponent = BaseMessageComponent<ComponentType.Collapsible> & {
+	/**
+	 * Items displayed by the collapsible.
+	 */
+	items: CollapsibleItem[];
+};
+
+/**
  * A visually grouped set of Components v2 content.
  */
 export type ContainerComponent = BaseMessageComponent<ComponentType.Container> & {
@@ -477,12 +603,12 @@ export type ContainerComponent = BaseMessageComponent<ComponentType.Container> &
 /**
  * Components that can appear inside an action row.
  */
-export type ActionRowChildComponent = ButtonComponent | SelectMenuComponent;
+export type ActionRowChildComponent = ButtonComponent | OverflowMenuComponent | SelectMenuComponent;
 
 /**
- * Components that can appear inside a Components v2 container.
+ * Components that can appear inside a collapsible's item.
  */
-export type ContainerChildComponent =
+export type CollapsibleItemChildComponent =
 	| ActionRowComponent
 	| TextDisplayComponent
 	| SectionComponent
@@ -491,11 +617,18 @@ export type ContainerChildComponent =
 	| SeparatorComponent;
 
 /**
+ * Components that can appear inside a Components v2 container.
+ */
+export type ContainerChildComponent = CollapsibleItemChildComponent | CollapsibleComponent;
+
+/**
  * Any concrete component that can appear on a Discord message.
  */
 export type MessageComponent =
 	| ActionRowComponent
 	| ButtonComponent
+	| OverflowMenuComponent
+	| MenuActionItemComponent
 	| SelectMenuComponent
 	| SectionComponent
 	| TextDisplayComponent
@@ -503,6 +636,7 @@ export type MessageComponent =
 	| MediaGalleryComponent
 	| FileComponent
 	| SeparatorComponent
+	| CollapsibleComponent
 	| ContainerComponent;
 
 /** The JSON-safe representation of a message component. */

@@ -261,6 +261,13 @@ export interface InteractionGuards {
 	): this is Current & InteractionVariantFields<ButtonInteraction>;
 
 	/**
+	 * @returns Whether this interaction came from an overflow menu item.
+	 */
+	isMenuActionItem<Current extends BaseInteraction>(
+		this: Current
+	): this is Current & InteractionVariantFields<MenuActionItemInteraction>;
+
+	/**
 	 * @returns Whether this interaction came from a string select menu.
 	 */
 	isStringSelectMenu<Current extends BaseInteraction>(
@@ -506,7 +513,7 @@ export type AutocompleteInteraction<Context extends InteractionContext = "unknow
 	};
 
 /**
- * Fields shared by button and select-menu interactions.
+ * Fields shared by button, overflow-menu, and select-menu interactions.
  *
  * @typeParam Context The interaction location guaranteed to application code.
  */
@@ -552,6 +559,24 @@ export type ButtonInteraction<Context extends InteractionContext = "unknown"> =
 
 		/**
 		 * Buttons do not submit selected values.
+		 */
+		values: [];
+	};
+
+/**
+ * An interaction created by choosing an overflow menu item.
+ *
+ * @typeParam Context The interaction location guaranteed to application code.
+ */
+export type MenuActionItemInteraction<Context extends InteractionContext = "unknown"> =
+	MessageComponentInteraction<Context> & {
+		/**
+		 * The overflow menu item component type.
+		 */
+		componentType: ComponentType.MenuActionItem;
+
+		/**
+		 * Overflow menu items do not submit selected values.
 		 */
 		values: [];
 	};
@@ -678,5 +703,6 @@ export type Interaction<Context extends InteractionContext = "unknown"> =
 	| PrimaryEntryPointCommandInteraction<Context>
 	| AutocompleteInteraction<Context>
 	| ButtonInteraction<Context>
+	| MenuActionItemInteraction<Context>
 	| SelectMenuInteraction<Context>
 	| ModalSubmitInteraction<Context>;

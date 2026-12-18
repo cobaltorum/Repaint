@@ -1,16 +1,21 @@
-import { ButtonStyle, ComponentType } from "@discordjs/core";
+import { ButtonStyle, ComponentType, MenuActionItemStyle } from "@discordjs/core";
 
 import type {
 	ActionRowComponent,
 	ButtonComponent,
 	ChannelSelectMenuComponent,
+	CollapsibleComponent,
 	ContainerComponent,
 	FileComponent,
 	InteractiveButtonComponent,
+	InteractiveMenuActionItemComponent,
 	LinkButtonComponent,
+	LinkMenuActionItemComponent,
 	MediaGalleryComponent,
 	MentionableSelectMenuComponent,
+	MenuActionItemComponent,
 	MessageComponent,
+	OverflowMenuComponent,
 	PremiumButtonComponent,
 	RoleSelectMenuComponent,
 	SectionComponent,
@@ -76,6 +81,54 @@ export function isPremiumButtonComponent(
 	component: ButtonComponent
 ): component is PremiumButtonComponent {
 	return component.style === ButtonStyle.Premium;
+}
+
+/**
+ * Determines whether a component is an overflow menu.
+ *
+ * @param component The component to inspect.
+ * @returns Whether the component is an overflow menu.
+ */
+export function isOverflowMenuComponent(
+	component: MessageComponent
+): component is OverflowMenuComponent {
+	return component.type === ComponentType.OverflowMenu;
+}
+
+/**
+ * Determines whether a component is an item of an overflow menu.
+ *
+ * @param component The component to inspect.
+ * @returns Whether the component is an overflow menu item.
+ */
+export function isMenuActionItemComponent(
+	component: MessageComponent
+): component is MenuActionItemComponent {
+	return component.type === ComponentType.MenuActionItem;
+}
+
+/**
+ * Determines whether an overflow menu item sends an interaction.
+ *
+ * @param component The item to inspect.
+ * @returns Whether the item has a custom interaction ID.
+ */
+export function isInteractiveMenuActionItemComponent(
+	component: MenuActionItemComponent
+): component is InteractiveMenuActionItemComponent {
+	return component.style !== MenuActionItemStyle.Link;
+}
+
+/**
+ * Determines whether an overflow menu item opens an external URL.
+ *
+ * @param component The item to inspect.
+ * @returns Whether the item is a link.
+ */
+export function isLinkMenuActionItemComponent(
+	component: MenuActionItemComponent
+): component is LinkMenuActionItemComponent {
+	return component.style === MenuActionItemStyle.Link;
 }
 
 /**
@@ -218,6 +271,18 @@ export function isFileComponent(component: MessageComponent): component is FileC
  */
 export function isSeparatorComponent(component: MessageComponent): component is SeparatorComponent {
 	return component.type === ComponentType.Separator;
+}
+
+/**
+ * Determines whether a component is a collapsible.
+ *
+ * @param component The component to inspect.
+ * @returns Whether the component is a collapsible.
+ */
+export function isCollapsibleComponent(
+	component: MessageComponent
+): component is CollapsibleComponent {
+	return component.type === ComponentType.Collapsible;
 }
 
 /**

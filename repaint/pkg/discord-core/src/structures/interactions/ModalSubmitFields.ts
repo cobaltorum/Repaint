@@ -19,9 +19,9 @@ export type ModalSubmitComponent = {
 	customId: string | null;
 
 	/**
-	 * The submitted text, radio selection, or checkbox value.
+	 * The submitted text, radio selection, checkbox value, or RGB color.
 	 */
-	value: string | boolean | null;
+	value: string | boolean | number | null;
 
 	/**
 	 * IDs or strings submitted by a select or file-upload component.
@@ -137,8 +137,16 @@ export class ModalInteractionOptionResolver {
 	/** Returns a radio group's selected value, or null when no option was selected. */
 	public getRadioGroupValue(customId: string): string | null {
 		const value = this.getTyped(customId, ComponentType.RadioGroup).value;
-		if (typeof value === "boolean")
+		if (value !== null && typeof value !== "string")
 			throw new TypeError(`Modal radio group "${customId}" has an invalid value.`);
+		return value;
+	}
+
+	/** Returns a color picker's RGB color as an integer, or null when no color was selected. */
+	public getColorPickerValue(customId: string): number | null {
+		const value = this.getTyped(customId, ComponentType.ColorPicker).value;
+		if (value !== null && typeof value !== "number")
+			throw new TypeError(`Modal color picker "${customId}" has an invalid value.`);
 		return value;
 	}
 
