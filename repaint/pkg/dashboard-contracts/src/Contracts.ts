@@ -95,7 +95,17 @@ const BY_GUILD = snowflakeShard((request: { guildId: string }) => request.guildI
 export const rpcRequestGuilds = defineContract({
 	topic: "dashboard.guilds",
 	request: z.object({ guildIds: z.array(Snowflake).max(250) }),
-	response: z.array(z.object({ id: z.string(), available: z.boolean() }))
+	response: z.array(
+		z.object({
+			id: z.string(),
+			available: z.boolean(),
+
+			/**
+			 * Whether the guild moved from v1.
+			 */
+			isFromV1: z.boolean().default(false)
+		})
+	)
 });
 
 /**
@@ -159,11 +169,15 @@ export const rpcRequestSavedPermissions = defineContract({
 });
 
 /**
- * Unlocks a server once Discord shows every saved permission is set.
+ * Unlocks a server once Discord shows every saved permission is set, or right away to start without
+ * them.
  */
 export const rpcRequestUnlockServer = defineContract({
 	topic: "dashboard.unlockServer",
-	request: GuildRequest,
+	request: GuildRequest.extend({
+		/** Whether to leave the saved permissions behind. */
+		shouldSkipSync: z.boolean().default(false)
+	}),
 	response: z.literal(true),
 	route: BY_GUILD,
 	once: true

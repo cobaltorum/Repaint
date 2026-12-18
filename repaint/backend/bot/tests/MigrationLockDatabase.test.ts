@@ -19,6 +19,7 @@ const APPLICATION_ID = "800000000000000001";
 const OPEN_GUILD_ID = "100000000000000002";
 const ROLE_ID = "200000000000000001";
 const GONE_ROLE_ID = "200000000000000002";
+const MEMBER_ID = "300000000000000009";
 const QUICK_ID = "600000000000000001";
 const PERMISSIONS_ROUTE = Routes.guildApplicationCommandsPermissions(APPLICATION_ID, GUILD_ID);
 
@@ -86,6 +87,8 @@ describe.skipIf(!TEST_DATABASE_URL)("servers locked after moving from v1", () =>
 		expect(MigrationLock.ignores("messageCreate", [{ guildId: GUILD_ID }])).toBe(true);
 		expect(MigrationLock.ignores("guildMemberRemove", [null, GUILD_ID, "1"])).toBe(true);
 		expect(MigrationLock.ignores("messageCreate", [{ guildId: OPEN_GUILD_ID }])).toBe(false);
+		expect(MigrationLock.isFromV1(OPEN_GUILD_ID)).toBe(true);
+		expect(MigrationLock.isFromV1(ROLE_ID)).toBe(false);
 
 		await expect(getSavedPermissions(context())).rejects.toThrow("still adding");
 
@@ -96,7 +99,7 @@ describe.skipIf(!TEST_DATABASE_URL)("servers locked after moving from v1", () =>
 			{ id: QUICK_ID, name: "quick", permissions: present }
 		]);
 
-		await expect(unlockServer(context())).rejects.toThrow("quick");
+		await expect(unlockServer(context(), { shouldSkipSync: false })).rejects.toThrow("quick");
 		expect(MigrationLock.isLocked(GUILD_ID)).toBe(true);
 
 		discord.answer(RequestMethod.Get, PERMISSIONS_ROUTE, () => [
@@ -108,9 +111,23 @@ describe.skipIf(!TEST_DATABASE_URL)("servers locked after moving from v1", () =>
 			}
 		]);
 
-		await unlockServer(context());
+		await unlockServer(context(), { shouldSkipSync: false });
 		expect(MigrationLock.isLocked(GUILD_ID)).toBe(false);
 
+		await MigrationLock.load();
+		expect(MigrationLock.isLocked(GUILD_ID)).toBe(false);
+	});
+
+	test("only someone who could sync can start without the permissions", async () => {
+		await MigrationLock.load();
+		discord.member({ id: MEMBER_ID });
+
+		await expect(
+			unlockServer({ ...context(), actor: MEMBER_ID }, { shouldSkipSync: true })
+		).rejects.toThrow("Manage Server");
+		expect(MigrationLock.isLocked(GUILD_ID)).toBe(true);
+
+		await unlockServer(context(), { shouldSkipSync: true });
 		await MigrationLock.load();
 		expect(MigrationLock.isLocked(GUILD_ID)).toBe(false);
 	});

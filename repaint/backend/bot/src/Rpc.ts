@@ -326,7 +326,7 @@ async function authorize<Request extends GuildRequest>(
 		);
 	if (!access.shouldAllowLocked && MigrationLock.isLocked(guild.id))
 		throw new DashboardError(
-			"This server is locked until its command permissions are synced from v1."
+			"This server is locked. Sync its command permissions from v1 on the Commands page to unlock it."
 		);
 	if (deadline <= Date.now())
 		throw new DashboardError("This dashboard request expired. Reload before retrying.");

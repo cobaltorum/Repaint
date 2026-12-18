@@ -7,9 +7,9 @@ import {
 	Snowflake
 } from "@discordjs/core";
 import { SavedCommand, SavedOverride, commandsToSync } from "@repaint/config";
-import { rpcRequestSavedPermissions } from "@repaint/dashboard-contracts";
+import { rpcRequestSavedPermissions, rpcRequestUnlockServer } from "@repaint/dashboard-contracts";
 import { ClientEvents, Events, Interaction } from "@repaint/discord-core";
-import { ResponseInput } from "@repaint/rpc";
+import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { GuildCommandManager } from "@handlers/Registration.js";
@@ -41,20 +41,40 @@ export class MigrationLock {
 	/** The permissions each locked server had in v1. */
 	private static readonly _saved = new Map<Snowflake, readonly SavedCommand[]>();
 
+	/** Every server that moved from v1, locked or not. */
+	private static readonly _moved = new Set<Snowflake>();
+
 	/**
-	 * Loads the locked servers. Called before any event arrives.
+	 * Loads the servers from v1. Called before any event arrives.
 	 */
 	public static async load(): Promise<void> {
 		const rows = await database
 			.selectFrom("ServerMigration")
-			.select(["guild_id", "permissions"])
-			.where("locked", "=", true)
+			.select(["guild_id", "permissions", "locked"])
 			.execute();
 
 		this._saved.clear();
-		for (const row of rows) this._saved.set(row.guild_id, row.permissions as SavedCommand[]);
+		this._moved.clear();
 
-		log.info({ component: "migration", count: rows.length }, "Loaded the locked servers.");
+		for (const row of rows) {
+			this._moved.add(row.guild_id);
+			if (row.locked) this._saved.set(row.guild_id, row.permissions as SavedCommand[]);
+		}
+
+		log.info(
+			{ component: "migration", count: this._saved.size },
+			"Loaded the locked servers."
+		);
+	}
+
+	/**
+	 * Checks whether a server moved from v1.
+	 *
+	 * @param guildId The server.
+	 * @returns Whether it did.
+	 */
+	public static isFromV1(guildId: Snowflake): boolean {
+		return this._moved.has(guildId);
 	}
 
 	/**
@@ -98,7 +118,7 @@ export class MigrationLock {
 	}
 
 	/**
-	 * Answers an interaction in a locked server: what's off, and where to sync. Servers can't
+	 * Answers an interaction in a locked server: why, what's off, and how to sync. Servers can't
 	 * change this message.
 	 *
 	 * @param interaction The interaction.
@@ -117,21 +137,25 @@ export class MigrationLock {
 			name === "Report Message" ? `**${name}**` : `\`/${name}\``
 		);
 		const features = [
-			data.message_reports.enabled && "message reports",
-			data.ban_requests.enabled && "ban requests",
-			data.highlights.enabled && "highlights",
-			data.quick_actions.mutes.enabled && "quick mutes",
-			data.quick_actions.purges.enabled && "quick purges"
+			data.message_reports.enabled && "Message reports",
+			data.ban_requests.enabled && "Ban requests",
+			data.highlights.enabled && "Highlights",
+			data.quick_actions.mutes.enabled && "Quick mutes",
+			data.quick_actions.purges.enabled && "Quick purges"
 		].filter(feature => feature !== false);
 
 		await client.createInteractionReply(interaction, {
 			content: [
-				"**Repaint is locked in this server until its command permissions are synced from v1.**",
-				`These commands had their own permissions: ${commands.join(", ")}.`,
-				features.length
-					? `Until they're synced, every command is disabled, and so are these features: ${features.join(", ")}.`
-					: "Until they're synced, every command is disabled.",
-				"Someone with the Manage Server and Manage Roles permissions can sync them from the dashboard."
+				"## Repaint is locked in this server",
+				"Your server moved over from v1 (Rhenium), and one step is left: syncing its command permissions. Nothing is wrong with the command you used.",
+				"### Why it's locked",
+				`In v1, someone chose who can use these commands, under Server Settings > Integrations: ${commands.join(", ")}.`,
+				"Discord only lets a person set that again, not a bot. Repaint stays off until then, so nobody can use a command they shouldn't.",
+				"### What's off until then",
+				...["Every command", ...features].map(feature => `- ${feature}`),
+				"### How to unlock it",
+				"1. Open the dashboard with the button below. You need the Manage Server and Manage Roles permissions.",
+				"2. Select **Sync Command Permissions from v1** and approve it on Discord, or **Start from scratch** to set them yourself."
 			].join("\n"),
 			components: [
 				{
@@ -175,26 +199,11 @@ export class MigrationLock {
  * @returns Each command and its permissions, without roles, members and channels that are gone.
  * @throws DashboardError when its commands aren't registered yet, or the user can't set them.
  */
-export async function getSavedPermissions({
-	guild,
-	actor,
-	config
-}: DashboardContext): Promise<ResponseInput<typeof rpcRequestSavedPermissions>> {
-	const saved = MigrationLock.commands(config);
-
-	if (!saved) throw new DashboardError("This server's permissions are already synced.");
-
-	const { permissions } = await client.fetchGuildMember(guild.id, actor, { force: true });
-
-	if (
-		guild.ownerId !== actor &&
-		!permissions.has(PermissionFlagsBits.Administrator) &&
-		!permissions.has(PermissionFlagsBits.ManageGuild | PermissionFlagsBits.ManageRoles)
-	)
-		throw new DashboardError(
-			"You need the Manage Server and Manage Roles permissions to sync command permissions."
-		);
-
+export async function getSavedPermissions(
+	context: DashboardContext
+): Promise<ResponseInput<typeof rpcRequestSavedPermissions>> {
+	const { guild } = context;
+	const saved = await savedCommands(context);
 	const commands: ResponseInput<typeof rpcRequestSavedPermissions> = [];
 
 	for (const command of saved) {
@@ -216,14 +225,27 @@ export async function getSavedPermissions({
 }
 
 /**
- * Unlocks a server, once Discord shows that every saved permission is set.
+ * Unlocks a server, once Discord shows that every saved permission is set. A server that starts
+ * without them is unlocked right away.
  *
  * @param context The authorized server.
+ * @param request Whether to leave the saved permissions behind.
  * @returns True.
- * @throws DashboardError when one isn't.
+ * @throws DashboardError when one isn't set, or the user can't set them.
  */
-export async function unlockServer(context: DashboardContext): Promise<true> {
+export async function unlockServer(
+	context: DashboardContext,
+	{ shouldSkipSync }: Pick<RequestOutput<typeof rpcRequestUnlockServer>, "shouldSkipSync">
+): Promise<true> {
 	const { guild, actor } = context;
+
+	if (shouldSkipSync) {
+		await savedCommands(context);
+		await MigrationLock.unlock(guild.id, actor);
+
+		return true;
+	}
+
 	const expected = await getSavedPermissions(context);
 	const current = await client.fetchGuildApplicationCommandsPermissions(
 		client.applicationId,
@@ -250,6 +272,36 @@ export async function unlockServer(context: DashboardContext): Promise<true> {
 	await MigrationLock.unlock(guild.id, actor);
 
 	return true;
+}
+
+/**
+ * Gets a locked server's saved commands, for someone who may decide what becomes of them.
+ *
+ * @param context The authorized server.
+ * @returns The commands.
+ * @throws DashboardError when the server isn't locked, or the user can't set command permissions.
+ */
+async function savedCommands({
+	guild,
+	actor,
+	config
+}: DashboardContext): Promise<ReturnType<typeof commandsToSync>> {
+	const saved = MigrationLock.commands(config);
+
+	if (!saved) throw new DashboardError("This server is already unlocked.");
+
+	const { permissions } = await client.fetchGuildMember(guild.id, actor, { force: true });
+
+	if (
+		guild.ownerId !== actor &&
+		!permissions.has(PermissionFlagsBits.Administrator) &&
+		!permissions.has(PermissionFlagsBits.ManageGuild | PermissionFlagsBits.ManageRoles)
+	)
+		throw new DashboardError(
+			"You need the Manage Server and Manage Roles permissions to unlock this server."
+		);
+
+	return saved;
 }
 
 /**

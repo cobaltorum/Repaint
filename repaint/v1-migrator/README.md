@@ -35,7 +35,7 @@ node --enable-source-maps repaint/v1-migrator/dist/index.js
 
 ## Locked servers
 
-Servers that had changed who can use a command start locked. Repaint ignores everything in them until someone syncs the permissions on the dashboard's Commands page, because Discord only lets a member set those. The bot does this in `lib/MigrationLock.ts`.
+Servers that had changed who can use a command start locked. Repaint ignores everything in them until someone syncs the permissions on the dashboard's Commands page, because Discord only lets a member set those. They can also choose to start without them. The bot does this in `lib/MigrationLock.ts`.
 
 ## Checks
 

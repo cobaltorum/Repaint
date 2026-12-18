@@ -1,5 +1,6 @@
-import { Link } from "@tanstack/react-router";
-import { SquarePen, SquareTerminal, type LucideIcon } from "lucide-react";
+import { Link, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { CircleCheck, SquarePen, SquareTerminal, type LucideIcon } from "lucide-react";
 import { PageHeader, SettingBox, SettingSection } from "@/components/settings/Layout";
 import { TextChips } from "@/components/settings/Inputs";
 import { Button } from "@/components/ui/Button";
@@ -28,6 +29,9 @@ export function CommandsPage({ path }: { readonly path: readonly string[] }) {
 function CommandsHub() {
 	const { draft, update, workspace } = useDraft();
 	const { lockedCommands } = workspace;
+	const router = useRouter();
+	// Kept only here, so it's gone once the page is left or loaded again.
+	const [unlockNotice, setUnlockNotice] = useState<string | null>(null);
 	const page = findPage("commands");
 	const settings = draft.commands;
 
@@ -35,9 +39,28 @@ function CommandsHub() {
 
 	return (
 		<>
+			{unlockNotice ? (
+				<p
+					role="status"
+					className="mb-6 flex animate-in items-start gap-3 rounded-[10px] bg-card px-5 py-4 text-base duration-300 ease-out-quint fade-in slide-in-from-top-2"
+				>
+					<CircleCheck
+						aria-hidden="true"
+						className="mt-0.5 size-5 shrink-0 text-success"
+					/>
+					{unlockNotice}
+				</p>
+			) : null}
 			<PageHeader icon={page.icon} title={page.title} />
 			{lockedCommands ? (
-				<PermissionSync workspace={workspace} commands={lockedCommands} />
+				<PermissionSync
+					workspace={workspace}
+					commands={lockedCommands}
+					onUnlocked={async notice => {
+						await router.invalidate();
+						setUnlockNotice(notice);
+					}}
+				/>
 			) : null}
 
 			<div inert={lockedCommands !== null} className="transition-opacity inert:opacity-40">

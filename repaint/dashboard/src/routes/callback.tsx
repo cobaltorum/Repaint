@@ -1,10 +1,7 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Navigate, createFileRoute, redirect } from "@tanstack/react-router";
 
-import { Notice } from "@/components/Notice";
-import { Button } from "@/components/ui/Button";
 import { syncedServer } from "@/lib/PermissionSync";
 import { completeDiscordOAuth } from "../server/Auth";
-import { completePermissionSync } from "../server/PermissionSync";
 
 /**
  * Search parameters returned by Discord's OAuth2 authorization page.
@@ -21,8 +18,8 @@ interface CallbackSearch {
 }
 
 /**
- * Completes Discord authentication and returns to the editor, or finishes syncing a server's command
- * permissions from v1 and says how that went.
+ * Completes Discord authentication and returns to the editor, or goes on with syncing a server's
+ * command permissions from v1.
  */
 export const Route = createFileRoute("/callback")({
 	validateSearch,
@@ -39,12 +36,7 @@ export const Route = createFileRoute("/callback")({
 					params: { guildId, page: "commands" }
 				});
 
-			return {
-				guildId,
-				problem: await completePermissionSync({
-					data: { code: deps.code, state: deps.state }
-				})
-			};
+			return { guildId, code: deps.code, state: deps.state };
 		}
 
 		if (deps.denied || !deps.code || !deps.state) {
@@ -70,27 +62,20 @@ export const Route = createFileRoute("/callback")({
 });
 
 /**
- * Says how a permission sync went. A sign-in never shows this: it goes on to its page.
+ * Goes on to the Commands page, which finishes the sync and shows how far it is. Discord's code goes
+ * along in the history entry's state, out of the address. A sign-in never shows this: it goes on to
+ * its page.
  */
 function AuthenticationCallback() {
-	const { guildId, problem } = Route.useLoaderData();
-	const commands = `/${guildId}/commands`;
+	const { guildId, code, state } = Route.useLoaderData();
 
-	return problem ? (
-		<Notice title="Your permissions aren't synced yet" body={problem}>
-			<Button asChild>
-				<a href={commands}>Back to Commands</a>
-			</Button>
-		</Notice>
-	) : (
-		<Notice
-			title="Repaint is unlocked"
-			body="Your command permissions are synced from v1, and Repaint is working in your server."
-		>
-			<Button asChild>
-				<a href={commands}>Open your dashboard</a>
-			</Button>
-		</Notice>
+	return (
+		<Navigate
+			to="/$guildId/$page"
+			params={{ guildId, page: "commands" }}
+			state={{ permissionSync: { code, state } }}
+			replace
+		/>
 	);
 }
 

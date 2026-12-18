@@ -304,14 +304,16 @@ export async function withdrawAgeConfirmation(database: Kysely<DB>, userId: stri
  * to build the server selector.
  *
  * @param request The guilds to look for.
- * @returns The guilds this worker has, and whether each is available.
+ * @returns The guilds this worker has, whether each is available, and whether it moved from v1.
  */
 export function getGuilds(
 	request: RequestOutput<typeof rpcRequestGuilds>
 ): ResponseInput<typeof rpcRequestGuilds> {
 	return request.guildIds.flatMap(id => {
 		const retained = client.state.guilds.peek(id);
-		return retained ? [{ id, available: !retained.unavailable }] : [];
+		return retained
+			? [{ id, available: !retained.unavailable, isFromV1: MigrationLock.isFromV1(id) }]
+			: [];
 	});
 }
 
