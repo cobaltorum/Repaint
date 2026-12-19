@@ -33,7 +33,26 @@ export function Welcome({
 
 	// Only the browser knows whether it was shown, so it can't be decided before this.
 	useEffect(() => {
-		if (canOpen && isWelcomeDue({ id, isFromV1 })) setOpen(true);
+		if (!canOpen || !isWelcomeDue({ id, isFromV1 })) return;
+
+		// Opened from the server list, the roller is still painting the page. Nothing can be used
+		// until it's done and the welcome is up.
+		const { body } = document;
+		let isCurrent = true;
+		const open = () => {
+			if (!isCurrent) return;
+
+			body.inert = false;
+			setOpen(true);
+		};
+
+		body.inert = true;
+		Promise.resolve(document.activeViewTransition?.finished).then(open, open);
+
+		return () => {
+			isCurrent = false;
+			body.inert = false;
+		};
 	}, [canOpen, id, isFromV1]);
 
 	const close = () => {
