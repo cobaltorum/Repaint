@@ -809,7 +809,7 @@ export async function kick(data: KickOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction);
+		await InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("kick.failed", variables));
 	}
 
@@ -931,7 +931,7 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction);
+		await InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("mute.failed", variables));
 	}
 
@@ -1034,7 +1034,7 @@ export async function unban(data: UnbanOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction);
+		await InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("unban.failed", variables));
 	}
 
@@ -1147,7 +1147,7 @@ export async function unmute(data: UnmuteOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction);
+		await InfractionManager.deleteInfraction(infraction);
 		return failed(config.render("unmute.failed", variables));
 	}
 
