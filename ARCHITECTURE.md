@@ -36,13 +36,13 @@ PostgreSQL holds everything durable: guild configuration, infractions, reports, 
 
 ### Gateway (`repaint/backend/gateway`)
 
-The gateway owns every Discord shard and does almost nothing else. It writes each shard's events to a Redis Stream (`<namespace>:{shard:<id>}:stream`) using `GatewayRelay` from `pkg/discord-core`.
+The gateway owns every Discord shard and does almost nothing else. It writes each shard's events to a Redis Stream (`<namespace>:{shard:<id>}:stream`) using `GatewayRelay` from `packages/discord-core`.
 
 Because the gateway connection lives here and not in the bot, **restarting or redeploying the bot never reconnects to Discord**. A fresh bot worker restores its cache from a checkpoint and replays the stream from there. Shard ownership is held with a Redis lease (15 seconds), so two gateways can't publish for the same shard.
 
 ### Bot (`repaint/backend/bot`)
 
-This is where Repaint's behaviour lives: commands, components, event handlers, infractions, reports, logging, quick actions, custom commands, detection and so on. It reads the gateway streams through `pkg/discord-core`, which turns raw payloads into typed structures and keeps a bounded cache.
+This is where Repaint's behaviour lives: commands, components, event handlers, infractions, reports, logging, quick actions, custom commands, detection and so on. It reads the gateway streams through `packages/discord-core`, which turns raw payloads into typed structures and keeps a bounded cache.
 
 The bot hands specialised work off to the services below over local sockets (Unix sockets in production, named pipes on Windows). All three use the same framing: a 4-byte length, a 1-byte opcode, a 4-byte request ID, then a MessagePack payload. The bot checks each service's protocol version when it connects, so deploy them together when a protocol changes.
 
@@ -67,7 +67,7 @@ Every decode runs in a sandboxed child process, since anyone can upload a file. 
 
 ### Dashboard (`repaint/dashboard`)
 
-A TanStack Start app that handles Discord OAuth and every settings page. It has no database connection at all. Instead it calls the bot through `pkg/rpc` over Redis, using contracts from `pkg/dashboard-contracts`. Calls are routed to whichever bot worker owns the guild's shard, and the bot checks the acting user's access on every call.
+A TanStack Start app that handles Discord OAuth and every settings page. It has no database connection at all. Instead it calls the bot through `packages/rpc` over Redis, using contracts from `packages/dashboard-contracts`. Calls are routed to whichever bot worker owns the guild's shard, and the bot checks the acting user's access on every call.
 
 ### Website (`repaint/website`)
 
@@ -88,10 +88,10 @@ Optional. A small public HTTP service that third-party apps call to send Repaint
 | Layer       | Where it lives                                     | Validated by           |
 | ----------- | -------------------------------------------------- | ---------------------- |
 | Process     | Each app's `.env` (or one root `.env` for Compose) | The app's own `Env.ts` |
-| Instance    | `repaint.config.yml`                               | `pkg/config`           |
-| Guild, user | PostgreSQL, edited through the dashboard           | `pkg/config`           |
+| Instance    | `repaint.config.yml`                               | `packages/config`      |
+| Guild, user | PostgreSQL, edited through the dashboard           | `packages/config`      |
 
-Guild configuration is validated and compiled into a snapshot (`GuildConfig`) when it's loaded. Handlers read that snapshot rather than touching the database. Every message Repaint sends goes through `pkg/responses`, which compiles each guild's templates once and renders them per use. That's what makes all of Repaint's replies, logs and DMs editable.
+Guild configuration is validated and compiled into a snapshot (`GuildConfig`) when it's loaded. Handlers read that snapshot rather than touching the database. Every message Repaint sends goes through `packages/responses`, which compiles each guild's templates once and renders them per use. That's what makes all of Repaint's replies, logs and DMs editable.
 
 ## Trust boundaries
 
@@ -102,4 +102,4 @@ Guild configuration is validated and compiled into a snapshot (`GuildConfig`) wh
 
 ## Why so many languages?
 
-TypeScript is where the product logic lives, because it changes often and shares types with the dashboard. Rust is used where throughput and memory predictability matter: matching every message against every rule, writing every message to disk, and poking at untrusted media. `pkg/regex` bridges the two, so the bot and the automod engine use exactly the same matcher.
+TypeScript is where the product logic lives, because it changes often and shares types with the dashboard. Rust is used where throughput and memory predictability matter: matching every message against every rule, writing every message to disk, and poking at untrusted media. `packages/regex` bridges the two, so the bot and the automod engine use exactly the same matcher.

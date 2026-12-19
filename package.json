@@ -21,7 +21,7 @@
 	"workspaces": [
 		"repaint/*",
 		"repaint/backend/*",
-		"repaint/pkg/*"
+		"packages/*"
 	],
 	"scripts": {
 		"dev": "bun run scripts/Dev.ts",
@@ -30,10 +30,10 @@
 		"compile": "turbo compile",
 		"typecheck": "turbo typecheck",
 		"test": "turbo test",
-		"prisma:validate": "bun run --cwd repaint/pkg/database prisma:validate",
-		"prisma:generate": "bun run --cwd repaint/pkg/database prisma:generate",
-		"prisma:migrate": "bun run --cwd repaint/pkg/database prisma:migrate",
-		"prisma:deploy": "bun run --cwd repaint/pkg/database prisma:deploy"
+		"prisma:validate": "bun run --cwd packages/database prisma:validate",
+		"prisma:generate": "bun run --cwd packages/database prisma:generate",
+		"prisma:migrate": "bun run --cwd packages/database prisma:migrate",
+		"prisma:deploy": "bun run --cwd packages/database prisma:deploy"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.4.5",

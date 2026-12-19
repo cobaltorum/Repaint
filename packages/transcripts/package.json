@@ -1,0 +1,36 @@
+{
+	"name": "@repaint/transcripts",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Encrypted transcript contracts shared by Repaint and its viewer.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/packages/transcripts#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "packages/transcripts"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./crypto": {
+			"types": "./dist/Crypto.d.ts",
+			"import": "./dist/Crypto.js"
+		}
+	},
+	"scripts": {
+		"compile": "tsc --noEmit && tsup",
+		"typecheck": "tsc --noEmit",
+		"lint": "oxlint src -c ../../.oxlintrc.json",
+		"format": "prettier --write src/**/*.ts"
+	},
+	"dependencies": {
+		"@repaint/discord-core": "workspace:*",
+		"zod": "^4.6.7"
+	}
+}

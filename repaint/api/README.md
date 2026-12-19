@@ -12,7 +12,7 @@
 
 The public HTTP API (`@repaint/api`) that third-party apps call to send Repaint signals about what they see in a server, and read back the cases those signals end up in.
 
-It's intentionally dumb. It holds no database and never talks to Discord. It checks each request's shape and size, rate-limits by address, and passes the call to the bot over Redis. The bot checks the plugin key on every call and does everything else. Shared types live in [`pkg/plugins`](../pkg/plugins/README.md).
+It's intentionally dumb. It holds no database and never talks to Discord. It checks each request's shape and size, rate-limits by address, and passes the call to the bot over Redis. The bot checks the plugin key on every call and does everything else. Shared types live in [`packages/plugins`](../../packages/plugins/README.md).
 
 ## Calls
 

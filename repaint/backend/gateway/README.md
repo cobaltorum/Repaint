@@ -12,7 +12,7 @@
 
 The gateway relay (`@repaint/gateway`). It's the only process that connects to Discord's gateway. It owns every shard and writes their events to Redis Streams, where the [bot](../bot/README.md), the [message store](../../message-ingestion/README.md) and the [media service](../../media-ingestion/README.md) read them.
 
-Keeping the connection here means the bot can restart, crash or redeploy without reconnecting to Discord. A restarted bot restores its cache from a checkpoint and picks up the stream where it left off. The relay itself is a thin wrapper around `GatewayRelay` from [discord-core](../../pkg/discord-core/Gateway.md), so the interesting logic lives there.
+Keeping the connection here means the bot can restart, crash or redeploy without reconnecting to Discord. A restarted bot restores its cache from a checkpoint and picks up the stream where it left off. The relay itself is a thin wrapper around `GatewayRelay` from [discord-core](../../../packages/discord-core/Gateway.md), so the interesting logic lives there.
 
 ## Running it
 

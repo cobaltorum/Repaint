@@ -4,7 +4,7 @@ How to run Repaint on your own machine and work on it. For how the services fit 
 
 ## Layout
 
-Everything that runs lives under `repaint/`. Shared code lives under `repaint/pkg/`.
+Everything that runs lives under `repaint/`. Shared code lives under `packages/`.
 
 ```text
 repaint/
@@ -18,19 +18,20 @@ repaint/
 ├── transcripts/          The encrypted transcript viewer
 ├── website/              The public site, privacy policy and terms (paint.blue)
 ├── api/                  The public Plugin API that third-party apps call
-├── v1-migrator/          One-time job that moves servers from v1 (Rhenium)
-└── pkg/
-    ├── config/           Guild, user, and instance config schemas and defaults
-    ├── dashboard-contracts/  Typed calls between the dashboard and the bot
-    ├── database/         Prisma schema and generated Kysely types
-    ├── discord-core/     Our own small Discord API and gateway client
-    ├── plugins/          Plugin API contracts shared by the API and the bot
-    ├── regex/            Memory-bounded native matching (Rust, via Node-API)
-    ├── responses/        The editable message templates and their compiler
-    ├── rpc/              Typed request/response calls over Redis
-    ├── storage/          Cloudflare R2 storage for transcript media
-    ├── transcripts/      Transcript contracts and encryption
-    └── utils/            Durations, constants, and regex helpers
+└── v1-migrator/          One-time job that moves servers from v1 (Rhenium)
+
+packages/
+├── config/           Guild, user, and instance config schemas and defaults
+├── dashboard-contracts/  Typed calls between the dashboard and the bot
+├── database/         Prisma schema and generated Kysely types
+├── discord-core/     Our own small Discord API and gateway client
+├── plugins/          Plugin API contracts shared by the API and the bot
+├── regex/            Memory-bounded native matching (Rust, via Node-API)
+├── responses/        The editable message templates and their compiler
+├── rpc/              Typed request/response calls over Redis
+├── storage/          Cloudflare R2 storage for transcript media
+├── transcripts/      Transcript contracts and encryption
+└── utils/            Durations, constants, and regex helpers
 ```
 
 Each folder has its own README covering what it does, how to run it, and how to check it. For how the pieces fit together, read [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -42,7 +43,7 @@ You'll need:
 - [Bun](https://bun.sh) (the version pinned in [package.json](package.json)) for installing and running scripts
 - Node.js, which actually runs the TypeScript apps
 - PostgreSQL and Redis
-- A Rust toolchain plus your platform's native linker, for the Rust services and `pkg/regex`
+- A Rust toolchain plus your platform's native linker, for the Rust services and `packages/regex`
 
 Install and set up your config files:
 

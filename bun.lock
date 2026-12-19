@@ -183,7 +183,7 @@
 		"repaint/message-ingestion": {
 			"name": "@repaint/message-ingestion"
 		},
-		"repaint/pkg/config": {
+		"packages/config": {
 			"name": "@repaint/config",
 			"dependencies": {
 				"@repaint/database": "workspace:*",
@@ -192,7 +192,7 @@
 				"zod": "^4.6.7"
 			}
 		},
-		"repaint/pkg/dashboard-contracts": {
+		"packages/dashboard-contracts": {
 			"name": "@repaint/dashboard-contracts",
 			"dependencies": {
 				"@repaint/discord-core": "workspace:*",
@@ -200,7 +200,7 @@
 				"zod": "^4.6.7"
 			}
 		},
-		"repaint/pkg/database": {
+		"packages/database": {
 			"name": "@repaint/database",
 			"dependencies": {
 				"@repaint/discord-core": "workspace:*",
@@ -212,7 +212,7 @@
 				"prisma-kysely": "^3.2.1"
 			}
 		},
-		"repaint/pkg/discord-core": {
+		"packages/discord-core": {
 			"name": "@repaint/discord-core",
 			"dependencies": {
 				"@discordjs/core": "^2.6.0",
@@ -230,21 +230,21 @@
 			},
 			"optionalPeers": ["ioredis"]
 		},
-		"repaint/pkg/plugins": {
+		"packages/plugins": {
 			"name": "@repaint/plugins",
 			"dependencies": {
 				"@repaint/rpc": "workspace:*",
 				"zod": "^4.6.7"
 			}
 		},
-		"repaint/pkg/regex": {
+		"packages/regex": {
 			"name": "@repaint/regex",
 			"devDependencies": {
 				"@types/node": "26.6.5",
 				"typescript": "6"
 			}
 		},
-		"repaint/pkg/responses": {
+		"packages/responses": {
 			"name": "@repaint/responses",
 			"dependencies": {
 				"@discordjs/core": "^2.6.0",
@@ -253,7 +253,7 @@
 				"zod": "^4.6.7"
 			}
 		},
-		"repaint/pkg/rpc": {
+		"packages/rpc": {
 			"name": "@repaint/rpc",
 			"dependencies": {
 				"ioredis": "^6.0.0"
@@ -265,7 +265,7 @@
 				"zod": "^4.6.7"
 			}
 		},
-		"repaint/pkg/storage": {
+		"packages/storage": {
 			"name": "@repaint/storage",
 			"dependencies": {
 				"@aws-sdk/client-s3": "^3.1153.0",
@@ -277,14 +277,14 @@
 				"typescript": "6"
 			}
 		},
-		"repaint/pkg/transcripts": {
+		"packages/transcripts": {
 			"name": "@repaint/transcripts",
 			"dependencies": {
 				"@repaint/discord-core": "workspace:*",
 				"zod": "^4.6.7"
 			}
 		},
-		"repaint/pkg/utils": {
+		"packages/utils": {
 			"name": "@repaint/utils",
 			"dependencies": {
 				"@repaint/regex": "workspace:*",
@@ -3228,19 +3228,19 @@
 
 		"@repaint/automod-engine": ["@repaint/automod-engine@workspace:repaint/automod-engine"],
 
-		"@repaint/config": ["@repaint/config@workspace:repaint/pkg/config"],
+		"@repaint/config": ["@repaint/config@workspace:packages/config"],
 
 		"@repaint/dashboard": ["@repaint/dashboard@workspace:repaint/dashboard"],
 
 		"@repaint/dashboard-contracts": [
-			"@repaint/dashboard-contracts@workspace:repaint/pkg/dashboard-contracts"
+			"@repaint/dashboard-contracts@workspace:packages/dashboard-contracts"
 		],
 
-		"@repaint/database": ["@repaint/database@workspace:repaint/pkg/database"],
+		"@repaint/database": ["@repaint/database@workspace:packages/database"],
 
 		"@repaint/devpanel": ["@repaint/devpanel@workspace:repaint/devpanel"],
 
-		"@repaint/discord-core": ["@repaint/discord-core@workspace:repaint/pkg/discord-core"],
+		"@repaint/discord-core": ["@repaint/discord-core@workspace:packages/discord-core"],
 
 		"@repaint/gateway": ["@repaint/gateway@workspace:repaint/backend/gateway"],
 
@@ -3252,25 +3252,25 @@
 			"@repaint/message-ingestion@workspace:repaint/message-ingestion"
 		],
 
-		"@repaint/plugins": ["@repaint/plugins@workspace:repaint/pkg/plugins"],
+		"@repaint/plugins": ["@repaint/plugins@workspace:packages/plugins"],
 
-		"@repaint/regex": ["@repaint/regex@workspace:repaint/pkg/regex"],
+		"@repaint/regex": ["@repaint/regex@workspace:packages/regex"],
 
 		"@repaint/repaint": ["@repaint/repaint@workspace:repaint/backend/bot"],
 
-		"@repaint/responses": ["@repaint/responses@workspace:repaint/pkg/responses"],
+		"@repaint/responses": ["@repaint/responses@workspace:packages/responses"],
 
-		"@repaint/rpc": ["@repaint/rpc@workspace:repaint/pkg/rpc"],
+		"@repaint/rpc": ["@repaint/rpc@workspace:packages/rpc"],
 
-		"@repaint/storage": ["@repaint/storage@workspace:repaint/pkg/storage"],
+		"@repaint/storage": ["@repaint/storage@workspace:packages/storage"],
 
 		"@repaint/transcript-viewer": [
 			"@repaint/transcript-viewer@workspace:repaint/transcripts"
 		],
 
-		"@repaint/transcripts": ["@repaint/transcripts@workspace:repaint/pkg/transcripts"],
+		"@repaint/transcripts": ["@repaint/transcripts@workspace:packages/transcripts"],
 
-		"@repaint/utils": ["@repaint/utils@workspace:repaint/pkg/utils"],
+		"@repaint/utils": ["@repaint/utils@workspace:packages/utils"],
 
 		"@repaint/v1-migrator": ["@repaint/v1-migrator@workspace:repaint/v1-migrator"],
 

@@ -6,8 +6,8 @@ WORKDIR /build/repaint/automod-engine
 
 COPY repaint/automod-engine/Cargo.toml repaint/automod-engine/Cargo.lock ./
 COPY repaint/automod-engine/src ./src
-COPY repaint/pkg/regex/Cargo.toml repaint/pkg/regex/build.rs /build/repaint/pkg/regex/
-COPY repaint/pkg/regex/src /build/repaint/pkg/regex/src
+COPY packages/regex/Cargo.toml packages/regex/build.rs /build/packages/regex/
+COPY packages/regex/src /build/packages/regex/src
 
 RUN cargo build --release --locked
 

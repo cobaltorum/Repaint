@@ -14,13 +14,13 @@ Read these before changing code:
 | ------------------------- | --------------------------------------------------------------------- |
 | `repaint/backend/bot`     | The Discord bot (`@repaint/repaint`)                                  |
 | `repaint/backend/gateway` | The Discord gateway                                                   |
-| `repaint/dashboard`       | The dashboard, dashboard.paint.blue (`@repaint/dashboard`)              |
-| `repaint/website`         | The public site, paint.blue                                             |
+| `repaint/dashboard`       | The dashboard, dashboard.paint.blue (`@repaint/dashboard`)            |
+| `repaint/website`         | The public site, paint.blue                                           |
 | `repaint/transcripts`     | The transcript viewer                                                 |
 | `repaint/devpanel`        | The developer panel (`@repaint/devpanel`); read its README first      |
 | `repaint/api`             | The Plugin API                                                        |
 | `repaint/v1-migrator`     | The one-time job that moves servers from v1                           |
-| `repaint/pkg/*`           | Shared packages: config, database, responses, discord-core and others |
+| `packages/*`              | Shared packages: config, database, responses, discord-core and others |
 
 Package names don't always match folder names. Check `package.json` before filtering a command.
 
@@ -39,11 +39,11 @@ bunx prettier --write <files>
 
 ## Things that catch agents out
 
-- **Packages are used from their build.** Apps import `repaint/pkg/*` from each package's `dist/`. After changing a package, compile it before typechecking anything that uses it, or you'll see its old types.
-- **The database schema is `repaint/pkg/database/prisma/schema.prisma`.** Change it there and run `bun run prisma:generate`, which rewrites `Schema.ts` and `Enums.ts` and touches no database. Never edit those two files by hand. A schema change also needs a migration: run `bun run prisma:migrate` against a **throwaway** database to write it into `prisma/migrations`, and commit it. Never run `prisma:migrate` or `prisma:deploy` against a real database unless you're asked to; the bot applies new migrations when it starts, but other services can deploy first, so a migration must work with the code already running.
+- **Packages are used from their build.** Apps import `packages/*` from each package's `dist/`. After changing a package, compile it before typechecking anything that uses it, or you'll see its old types.
+- **The database schema is `packages/database/prisma/schema.prisma`.** Change it there and run `bun run prisma:generate`, which rewrites `Schema.ts` and `Enums.ts` and touches no database. Never edit those two files by hand. A schema change also needs a migration: run `bun run prisma:migrate` against a **throwaway** database to write it into `prisma/migrations`, and commit it. Never run `prisma:migrate` or `prisma:deploy` against a real database unless you're asked to; the bot applies new migrations when it starts, but other services can deploy first, so a migration must work with the code already running.
 - **Record IDs count from 1 in each server.** Infractions, reports, cases and the rest use `@@id([guild_id, id])`, and get their ID from `nextId` in `@repaint/database`. Every query by one of these IDs must also filter by `guild_id`.
 - **Tests never touch a real database.** The detection tests read only `TEST_DATABASE_URL`, pointed at a throwaway server, and skip without it. Never point tests at `DATABASE_URL`.
-- **User-facing text goes through `repaint/pkg/responses`**, so server owners can edit it. Don't hardcode messages. In default templates, write a user as `${target_mention} (\`${target_id}\`)`.
+- **User-facing text goes through `packages/responses`**, so server owners can edit it. Don't hardcode messages. In default templates, write a user as `${target_mention} (\`${target_id}\`)`.
 - **The bot loads handlers from `dist/`**, and compiling doesn't clean it. If you rename or delete a handler, delete its old compiled file.
 - **AI features are configured under Auto Moderation > AI Auto Moderation** and are named that way in the UI.
 - **Calibrate before calling something off-style.** Count how the surrounding code does it first. Main uses brace-less single-statement `if` bodies, two-level ternaries and some PascalCase constants on purpose.

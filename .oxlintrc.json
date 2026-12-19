@@ -147,8 +147,8 @@
 		"**/routeTree.gen.ts",
 		"dist/**",
 		"node_modules/**",
-		"repaint/pkg/database/src/Enums.ts",
-		"repaint/pkg/database/src/Schema.ts",
+		"packages/database/src/Enums.ts",
+		"packages/database/src/Schema.ts",
 		"src/lib/database/generated/**"
 	],
 	"overrides": [

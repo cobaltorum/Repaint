@@ -18,7 +18,7 @@ The crate and binary are called `repaint-automod`.
 
 - **Compile once, match many.** When a server's automod config changes, the engine compiles it into rule, scope, word-list and regex indexes. Messages are then matched against those indexes without recompiling anything.
 - **One worker per guild.** Each guild is pinned to one worker thread, which owns that guild's compiled rules and its spam and cooldown windows. Messages from one guild are handled in order without any locking, and different guilds run in parallel.
-- **Bounded work.** Regex and word matching is metered by operation count, using the shared matcher in [`pkg/regex`](../pkg/regex/README.md). A trigger that runs out of budget is reported as _incomplete_, not as a non-match. Incomplete rules never punish, and the problem shows up in the dashboard's Error Log.
+- **Bounded work.** Regex and word matching is metered by operation count, using the shared matcher in [`packages/regex`](../../packages/regex/README.md). A trigger that runs out of budget is reported as _incomplete_, not as a non-match. Incomplete rules never punish, and the problem shows up in the dashboard's Error Log.
 - **Fail open.** If a request times out or the engine is overloaded, the message goes through and the failure is recorded in the Error Log.
 
 It talks to the bot over a Unix socket (or a named pipe on Windows) using the framing described in [ARCHITECTURE.md](../../ARCHITECTURE.md#bot-repaintbackendbot). The bot checks the protocol version when it connects. **Deploy the engine and the bot together whenever the protocol changes.**

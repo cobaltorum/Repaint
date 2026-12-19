@@ -8,7 +8,7 @@ publish = false
 crate-type = ["rlib"]
 
 [dependencies]
-repaint-regex = { path = "../pkg/regex", default-features = false }
+repaint-regex = { path = "../../packages/regex", default-features = false }
 ahash = "0.8.12"
 aho-corasick = "1.1.4"
 crossbeam-channel = "0.5.15"

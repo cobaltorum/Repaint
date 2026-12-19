@@ -16,7 +16,7 @@ It's a [TanStack Start](https://tanstack.com/start) app with React, Tailwind and
 
 ## How it talks to the bot
 
-The dashboard never reads or writes guild settings in the database itself. Every load and save is a typed call to the bot over Redis, through [`pkg/rpc`](../pkg/rpc/README.md), using the contracts in [`pkg/dashboard-contracts`](../pkg/dashboard-contracts/README.md). Each call goes to the bot worker that owns the guild's shard, and the bot checks that the signed-in user is actually allowed before it answers.
+The dashboard never reads or writes guild settings in the database itself. Every load and save is a typed call to the bot over Redis, through [`packages/rpc`](../../packages/rpc/README.md), using the contracts in [`packages/dashboard-contracts`](../../packages/dashboard-contracts/README.md). Each call goes to the bot worker that owns the guild's shard, and the bot checks that the signed-in user is actually allowed before it answers.
 
 So if a page loads nothing, check that the bot is running with the same `DASHBOARD_REDIS_URL` and the same Discord application. The dashboard has no database connection at all.
 

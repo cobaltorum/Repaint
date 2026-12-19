@@ -1,0 +1,40 @@
+{
+	"name": "@repaint/regex",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Memory-bounded native regular expression and literal matchers for Repaint.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/packages/regex#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "packages/regex"
+	},
+	"type": "module",
+	"main": "./index.js",
+	"types": "./index.d.ts",
+	"exports": {
+		".": {
+			"types": "./index.d.ts",
+			"import": "./index.js"
+		}
+	},
+	"files": [
+		"index.js",
+		"index.d.ts",
+		"*.node"
+	],
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"compile": "node scripts/build.mjs",
+		"typecheck": "tsc --noEmit",
+		"lint": "cargo clippy --all-targets --all-features -- -D warnings",
+		"format": "cargo fmt"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.5",
+		"typescript": "6"
+	}
+}

@@ -64,7 +64,7 @@ Guides are written by hand, so a change to a feature or to a setting's name has 
 
 `src/routes/privacy.tsx` and `src/routes/terms.tsx` hold the policy and the terms as plain JSX. Each starts with an `UPDATED` date. Change it with any edit that changes what they say.
 
-The privacy policy describes what the code actually stores and for how long. When a feature starts storing something new, or a retention period, provider or plan limit changes, the policy has to change with it. The plan numbers on the home page are also copied by hand from `repaint/pkg/config/src/Tiers.ts`.
+The privacy policy describes what the code actually stores and for how long. When a feature starts storing something new, or a retention period, provider or plan limit changes, the policy has to change with it. The plan numbers on the home page are also copied by hand from `packages/config/src/Tiers.ts`.
 
 ## Checks
 

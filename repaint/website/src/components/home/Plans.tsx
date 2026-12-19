@@ -1,5 +1,5 @@
 /**
- * The plans' limits, side by side. Copied by hand from repaint/pkg/config/src/Tiers.ts.
+ * The plans' limits, side by side. Copied by hand from packages/config/src/Tiers.ts.
  *
  * shortcut: the numbers are typed out here, so they go stale if Tiers.ts changes; read them from
  * the config package if the site starts depending on it.

@@ -62,7 +62,7 @@ export interface TestDatabase {
  */
 function schemaStatements(): string {
 	const folder = fileURLToPath(
-		new URL("../../../../pkg/database/prisma/migrations", import.meta.url)
+		new URL("../../../../../packages/database/prisma/migrations", import.meta.url)
 	);
 
 	return readdirSync(folder, { withFileTypes: true })

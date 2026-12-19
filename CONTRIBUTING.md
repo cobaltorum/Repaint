@@ -5,9 +5,9 @@ Thanks for wanting to help out! This page covers how the repo is laid out, the s
 ## Where things go
 
 - **Something that runs** (an app or service) lives in `repaint/<name>`. The bot and the gateway live together under `repaint/backend/`.
-- **Code shared by more than one of those** lives in `repaint/pkg/<name>`. If only one app uses it, it belongs in that app.
+- **Code shared by more than one of those** lives in `packages/<name>`. If only one app uses it, it belongs in that app.
 - **In the bot**, each feature gets one file in `src/lib/`. That file holds its manager, types, queries, messages and dashboard handlers. A feature only becomes a folder once a single file would pass roughly 1,200 lines. Commands, components and gateway listeners each get their own file under `commands/`, `components/` and `events/`.
-- **Messages the bot sends** go through `pkg/responses`, so server owners can edit them. Please don't hardcode user-facing text.
+- **Messages the bot sends** go through `packages/responses`, so server owners can edit them. Please don't hardcode user-facing text.
 
 Package names don't always match folder names (the bot is `@repaint/repaint`). Check the `package.json` when filtering.
 

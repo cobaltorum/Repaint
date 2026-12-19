@@ -255,7 +255,7 @@ Keep actual command, component, and event implementations in `src/commands`, `sr
 
 ## 8. Imports and exports
 
-Use ESM syntax. In the bot, cross-directory imports use its aliases (`@lib/...`, `@config/...`, `@handlers/...`, `@root/...`), never `../`; a relative import only reaches a sibling in the same folder. Packages under `repaint/pkg` have no aliases and use relative imports. Respect package boundaries: import another workspace package through its supported exports.
+Use ESM syntax. In the bot, cross-directory imports use its aliases (`@lib/...`, `@config/...`, `@handlers/...`, `@root/...`), never `../`; a relative import only reaches a sibling in the same folder. Packages under `packages` have no aliases and use relative imports. Respect package boundaries: import another workspace package through its supported exports.
 
 Put named and namespace imports first, and default imports last. Within each category, put external dependencies before internal modules, with a blank line between the groups. The order is external named imports, internal named imports, external default imports, then internal default imports. Omit empty groups. Keep types and runtime values together rather than creating type-only groups. A declaration containing both a default and named imports belongs in the default-import group; keep imports from the same module combined.
 

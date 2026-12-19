@@ -1,0 +1,68 @@
+{
+	"name": "@repaint/discord-core",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's small Discord API and gateway client.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/packages/discord-core#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "packages/discord-core"
+	},
+	"type": "module",
+	"main": "./dist/index.cjs",
+	"types": "./dist/index.d.ts",
+	"module": "./dist/index.js",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": {
+				"default": "./dist/index.js"
+			},
+			"require": {
+				"types": "./dist/index.d.cts",
+				"default": "./dist/index.cjs"
+			},
+			"default": "./dist/index.js"
+		},
+		"./redis": {
+			"types": "./dist/redis/index.d.ts",
+			"import": {
+				"default": "./dist/redis/index.js"
+			},
+			"require": {
+				"types": "./dist/redis/index.d.cts",
+				"default": "./dist/redis/index.cjs"
+			},
+			"default": "./dist/redis/index.js"
+		}
+	},
+	"scripts": {
+		"lint": "oxlint src -c ../../.oxlintrc.json",
+		"format": "prettier --write src/**/*.ts",
+		"compile": "tsc --noEmit && tsup",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@discordjs/core": "^2.6.0",
+		"@discordjs/rest": "^2.6.3",
+		"@discordjs/ws": "^2.0.4",
+		"@sapphire/snowflake": "^3.5.5",
+		"lru-cache": "^11.5.3",
+		"node-inspect-extracted": "^3.3.3"
+	},
+	"peerDependencies": {
+		"ioredis": "^6.0.0"
+	},
+	"peerDependenciesMeta": {
+		"ioredis": {
+			"optional": true
+		}
+	},
+	"devDependencies": {
+		"ioredis": "^6.0.0"
+	}
+}
