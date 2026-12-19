@@ -16,7 +16,7 @@ We'll confirm we got it, keep you updated while we fix it, and credit you in the
 
 ## Supported versions
 
-Repaint hasn't had a stable release yet. Fixes land on `main`, so make sure you're running the latest commit before reporting.
+Only the latest [release](https://github.com/cobaltorum/Repaint/releases) gets security fixes. They land on `main` first, so check that the problem still happens there before reporting.
 
 ## Running Repaint safely
 
