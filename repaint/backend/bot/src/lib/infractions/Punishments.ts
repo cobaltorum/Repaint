@@ -673,6 +673,16 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 	}
 
 	try {
+		// Saved before the ban, so a temporary ban can't be left without its end.
+		if (expiresAt)
+			await scheduleInfractionRemoval({
+				guild_id: executor.guildId,
+				target_id: target.id,
+				expires_at: expiresAt,
+				infraction_id: infraction.id,
+				infraction_action: InfractionAction.Ban
+			});
+
 		// prettier-ignore
 		await client.banGuildMember(executor.guildId, target.id, {}, { 
 				reason: formatAuditLogReason(executor, infraction) 
@@ -682,18 +692,12 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 			guildId: config.id,
 			targetId: target.id
 		});
-		InfractionManager.deleteInfraction(infraction);
+		await Promise.all([
+			InfractionManager.deleteInfraction(infraction),
+			deleteRemovalJobs(executor.guildId, target.id, InfractionAction.Ban)
+		]);
 		return failed(config.render("ban.failed", variables));
 	}
-
-	if (expiresAt)
-		scheduleInfractionRemoval({
-			guild_id: executor.guildId,
-			target_id: target.id,
-			expires_at: expiresAt,
-			infraction_id: infraction.id,
-			infraction_action: InfractionAction.Ban
-		});
 
 	void AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
 	void InfractionActions.runCustomActions({ infraction, target, executor, config });
