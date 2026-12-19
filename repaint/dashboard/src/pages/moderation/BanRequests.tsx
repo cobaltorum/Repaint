@@ -7,7 +7,16 @@ import { Switch } from "@/components/ui/Switch";
 import { SettingBox, SettingSection, SubpageHeader } from "@/components/settings/Layout";
 import { useDraft } from "@/lib/Draft";
 import { pendingWebhook } from "@/lib/Logging";
-import { Labeled, PickerBox, ReminderSection, ReviewChannelBox, SwitchBox } from "./Shared";
+import {
+	Labeled,
+	MassPingBoxes,
+	PickerBox,
+	ReminderSection,
+	ReviewChannelBox,
+	SwitchBox,
+	pingedRoles,
+	withPingedRoles
+} from "./Shared";
 
 /**
  * Moderation › Ban requests: moderators ask for a ban, and a reviewer accepts or denies it.
@@ -98,9 +107,21 @@ export function BanRequests() {
 				/>
 				<PickerBox
 					title="Pinged for new requests"
-					value={settings.notify_roles}
+					value={pingedRoles(settings.notify_roles)}
 					onChange={roles =>
-						change(requests => void (requests.notify_roles = roles))
+						change(
+							requests =>
+								void (requests.notify_roles = withPingedRoles(
+									requests.notify_roles,
+									roles
+								))
+						)
+					}
+				/>
+				<MassPingBoxes
+					value={settings.notify_roles}
+					onChange={value =>
+						change(requests => void (requests.notify_roles = value))
 					}
 				/>
 				<PickerBox

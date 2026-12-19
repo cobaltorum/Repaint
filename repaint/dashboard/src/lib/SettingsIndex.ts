@@ -350,14 +350,6 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
-		title: "Also ping @here",
-		description: "",
-		page: "moderation",
-		path: "reports",
-		where: "Message reports",
-		occurrence: 0
-	},
-	{
 		title: "Can't be reported",
 		description: "Messages from members with these roles can't be reported.",
 		page: "moderation",
@@ -569,6 +561,38 @@ export const SETTINGS_INDEX: readonly {
 		page: "moderation",
 		path: "lockdown",
 		where: "Lockdown",
+		occurrence: 0
+	},
+	{
+		title: "Also ping @here",
+		description: "",
+		page: "moderation",
+		path: "reports",
+		where: "Message reports",
+		occurrence: 0
+	},
+	{
+		title: "Also ping @here",
+		description: "",
+		page: "moderation",
+		path: "bans",
+		where: "Ban requests",
+		occurrence: 0
+	},
+	{
+		title: "Also ping @everyone",
+		description: "",
+		page: "moderation",
+		path: "reports",
+		where: "Message reports",
+		occurrence: 0
+	},
+	{
+		title: "Also ping @everyone",
+		description: "",
+		page: "moderation",
+		path: "bans",
+		where: "Ban requests",
 		occurrence: 0
 	},
 	{

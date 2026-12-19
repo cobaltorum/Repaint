@@ -14,6 +14,25 @@ import { GuildConfig } from "@config/GuildConfig.js";
 const MAX_MENTIONED_ROLES = 100;
 
 /**
+ * What can be pinged for a new review besides roles.
+ */
+const MASS_MENTIONS: ReadonlySet<string> = new Set(["here", "everyone"]);
+
+/**
+ * Writes the mentions of whoever is pinged for a new review.
+ *
+ * @param notifyRoles The configured role IDs, which may include `here` and `everyone`.
+ * @returns The mentions, or null when nobody is pinged.
+ */
+export function formatNotifyMentions(notifyRoles: readonly string[]): string | null {
+	return (
+		notifyRoles
+			.map(value => (MASS_MENTIONS.has(value) ? `@${value}` : `<@&${value}>`))
+			.join(" ") || null
+	);
+}
+
+/**
  * The error codes Discord returns when a Components V2 message is edited with a classic body.
  */
 const COMPONENTS_V2_REFUSAL_CODES = [
@@ -26,21 +45,25 @@ const COMPONENTS_V2_REFUSAL_CODES = [
  * roles are pinged, so mentions quoted from a reported message never ping anyone.
  *
  * @param body The rendered response.
- * @param notifyRoles The configured role IDs, which may include `here`.
+ * @param notifyRoles The configured role IDs, which may include `here` and `everyone`.
  * @returns The body to post.
  */
 export function prepareReviewPost(
 	body: ResponseBody,
 	notifyRoles: readonly string[]
 ): ResponseBody {
-	const roleIds = notifyRoles.filter(role => role !== "here").slice(0, MAX_MENTIONED_ROLES);
+	const roleIds = notifyRoles
+		.filter(role => !MASS_MENTIONS.has(role))
+		.slice(0, MAX_MENTIONED_ROLES);
 
 	return {
 		...body,
 		allowed_mentions: {
-			// `@here` only pings when `everyone` is parsed, so text people wrote has it broken
-			// where its response variables are built.
-			parse: notifyRoles.includes("here") ? [AllowedMentionsTypes.Everyone] : [],
+			// Parsing `everyone` covers both mentions wherever they are, so text people wrote has
+			// them broken where its response variables are built.
+			parse: notifyRoles.some(role => MASS_MENTIONS.has(role))
+				? [AllowedMentionsTypes.Everyone]
+				: [],
 			roles: [...new Set(roleIds)]
 		}
 	};

@@ -30,7 +30,7 @@ import { client, database } from "@root/Runtime.js";
 import { sendLog } from "@lib/Logging.js";
 import { hasRoleHierarchy, findMissingDiscordPermission } from "@lib/Permissions.js";
 import { scheduleInfractionRemoval } from "@lib/infractions/Punishments.js";
-import { editReviewMessage, prepareReviewPost } from "@lib/Reviews.js";
+import { editReviewMessage, formatNotifyMentions, prepareReviewPost } from "@lib/Reviews.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { InfractionActions } from "@lib/infractions/Management.js";
 import { AutomaticInfractions } from "@lib/infractions/Automatic.js";
@@ -244,10 +244,9 @@ export class BanRequestManager {
 			...createRequesterUserVariables(data.requester),
 			...createTargetUserVariables(data.target),
 			...createBanRequestVariables(pending),
-			ban_request_notify_role_mentions:
+			ban_request_notify_role_mentions: formatNotifyMentions(
 				data.config.data.ban_requests.notify_roles
-					.map(roleId => `<@&${roleId}>`)
-					.join(" ") || null
+			)
 		});
 
 		if (response.status !== "ready") {

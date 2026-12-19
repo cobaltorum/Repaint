@@ -8,11 +8,14 @@ import { REPORT_DELETERS, REPORT_OUTCOMES, durationToMs, msToDuration } from "@/
 import { Select } from "@/pages/commands/editor/Fields";
 import {
 	Labeled,
+	MassPingBoxes,
 	PickerBox,
 	ReminderSection,
 	ReviewChannelBox,
 	SwitchBox,
-	TextInput
+	TextInput,
+	pingedRoles,
+	withPingedRoles
 } from "./Shared";
 
 /**
@@ -23,7 +26,6 @@ export function MessageReports() {
 	const settings = draft.message_reports;
 	const change = (edit: (reports: MessageReportConfig) => void) =>
 		update(config => edit(config.message_reports));
-	const pingsHere = settings.notify_roles.includes("here");
 	const autoClose = settings.auto_disregard_after
 		? durationToMs(settings.auto_disregard_after)
 		: null;
@@ -62,28 +64,20 @@ export function MessageReports() {
 				/>
 				<PickerBox
 					title="Pinged for new reports"
-					value={settings.notify_roles.filter(role => role !== "here")}
+					value={pingedRoles(settings.notify_roles)}
 					onChange={roles =>
 						change(
 							reports =>
-								void (reports.notify_roles = pingsHere
-									? ["here", ...roles]
-									: roles)
+								void (reports.notify_roles = withPingedRoles(
+									reports.notify_roles,
+									roles
+								))
 						)
 					}
 				/>
-				<SwitchBox
-					title="Also ping @here"
-					checked={pingsHere}
-					onChange={checked =>
-						change(reports => {
-							const roles = reports.notify_roles.filter(
-								role => role !== "here"
-							);
-
-							reports.notify_roles = checked ? ["here", ...roles] : roles;
-						})
-					}
+				<MassPingBoxes
+					value={settings.notify_roles}
+					onChange={value => change(reports => void (reports.notify_roles = value))}
 				/>
 				<PickerBox
 					title="Can't be reported"

@@ -71,6 +71,65 @@ export function PickerBox({
 }
 
 /**
+ * What can be pinged for a new review besides roles. They're saved in the same list.
+ */
+const MASS_PINGS: readonly string[] = ["here", "everyone"];
+
+/**
+ * Picks out the roles from a list of who's pinged.
+ *
+ * @param value The saved list.
+ * @returns The role IDs.
+ */
+export function pingedRoles(value: readonly string[]): string[] {
+	return value.filter(entry => !MASS_PINGS.includes(entry));
+}
+
+/**
+ * Changes which roles are pinged, keeping whether @here and @everyone are.
+ *
+ * @param value The saved list.
+ * @param roles The roles to ping instead.
+ * @returns The list to save.
+ */
+export function withPingedRoles(value: readonly string[], roles: readonly string[]): string[] {
+	return [...value.filter(entry => MASS_PINGS.includes(entry)), ...roles];
+}
+
+/**
+ * Whether @here and @everyone are pinged too.
+ */
+export function MassPingBoxes({
+	value,
+	onChange
+}: {
+	/** Everyone who's pinged, roles included. */
+	readonly value: readonly string[];
+	readonly onChange: (value: string[]) => void;
+}) {
+	const toggle = (entry: string, checked: boolean) => {
+		const others = value.filter(other => other !== entry);
+
+		onChange(checked ? [entry, ...others] : others);
+	};
+
+	return (
+		<>
+			<SwitchBox
+				title="Also ping @here"
+				checked={value.includes("here")}
+				onChange={checked => toggle("here", checked)}
+			/>
+			<SwitchBox
+				title="Also ping @everyone"
+				checked={value.includes("everyone")}
+				onChange={checked => toggle("everyone", checked)}
+			/>
+		</>
+	);
+}
+
+/**
  * Where something is posted, usually for review. Saving makes a webhook in the channel picked.
  */
 export function ReviewChannelBox({

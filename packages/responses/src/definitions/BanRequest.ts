@@ -37,8 +37,8 @@ const BanRequestIDVariableDefinitions = {
 const NotifyRoleVariableDefinitions = {
 	ban_request_notify_role_mentions: {
 		type: "string",
-		description: "The role mentions configured for new ban requests.",
-		example: "<@&123456789012345678>",
+		description: "The role, @here and @everyone mentions configured for new ban requests.",
+		example: "<@&123456789012345678> @here",
 		nullable: true
 	}
 } as const;

@@ -12,7 +12,7 @@ import { sql } from "kysely";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { database, client } from "@root/Runtime.js";
 import { captureError, parseDiscordWebhookURL } from "@lib/Utils.js";
-import { editReviewMessage, prepareReviewPost } from "@lib/Reviews.js";
+import { editReviewMessage, formatNotifyMentions, prepareReviewPost } from "@lib/Reviews.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { sendLog } from "@lib/Logging.js";
 
@@ -780,14 +780,12 @@ function createPendingReviewVariables(
 	report: MessageReport,
 	target: User
 ): ResponseRenderVariables<"message_report.review"> {
-	const mentions = config.data.message_reports.notify_roles
-		.map(value => (value === "here" ? "@here" : `<@&${value}>`))
-		.join(" ");
+	const mentions = formatNotifyMentions(config.data.message_reports.notify_roles);
 
 	return {
 		...createTargetUserVariables(target),
-		...createMessageReportVariables(report, null, mentions.length),
-		message_report_notify_role_mentions: mentions || null
+		...createMessageReportVariables(report, null, mentions?.length),
+		message_report_notify_role_mentions: mentions
 	};
 }
 

@@ -129,7 +129,7 @@ export function validateReferences(
 
 	for (const { kind, id, path } of findReferences(value)) {
 		const isVariable = typeof id === "string" && parseVariableReference(id) !== null;
-		if (id == null || id === "here" || isVariable) continue;
+		if (id == null || id === "here" || id === "everyone" || isVariable) continue;
 
 		const exists = typeof id === "string" && (kind === "channel" ? channels : roles).has(id);
 		if (exists || kept.has(`${kind} ${String(id)}`)) continue;

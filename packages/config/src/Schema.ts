@@ -556,7 +556,7 @@ export const BanRequestConfigSchema = z.object({
 	/** Roles whose members cannot be targeted by ban requests. */
 	immune_roles: z.array(z.string()).default([]),
 
-	/** Roles mentioned when a request is submitted. */
+	/** Who is pinged when a request is submitted: role IDs, `here` and `everyone`. */
 	notify_roles: z.array(z.string()).default([]),
 
 	/** The only roles whose members may review requests. Discord permissions grant no access. */
@@ -664,9 +664,9 @@ export const MessageReportConfigSchema = z.object({
 	/** Roles whose members cannot be reported. */
 	immune_roles: z.array(z.string().regex(/^\d{17,20}$/)).default([]),
 
-	/** Roles mentioned when a report is submitted. */
+	/** Who is pinged when a report is submitted: role IDs, `here` and `everyone`. */
 	notify_roles: z
-		.array(z.union([z.literal("here"), z.string().regex(/^\d{17,20}$/)]))
+		.array(z.union([z.enum(["here", "everyone"]), z.string().regex(/^\d{17,20}$/)]))
 		.default([]),
 
 	/** The only roles whose members may review reports. Discord permissions grant no access. */

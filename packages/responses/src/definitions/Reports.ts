@@ -37,7 +37,7 @@ const ReportBlockVariableDefinitions = {
 const ReportNotificationVariableDefinitions = {
 	message_report_notify_role_mentions: {
 		type: "string",
-		description: "The role and @here mentions configured for new reports.",
+		description: "The role, @here and @everyone mentions configured for new reports.",
 		example: "<@&123456789012345678> @here",
 		nullable: true
 	}
