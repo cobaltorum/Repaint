@@ -170,11 +170,6 @@ export function convertConfig(stored: unknown): ConvertedConfig {
 	if (requests.additional_info || requests.disable_reason_field)
 		notes.push("The extra text and hidden reason in ban messages weren't moved.");
 
-	if (requests.notify_roles.includes("here"))
-		notes.push(
-			"New ban requests don't ping @here anymore. Repaint only does that for reports."
-		);
-
 	const expiration = Number(reports.auto_disregard_after);
 	const highlightRoles = rolesWith("UseHighlights");
 
@@ -211,7 +206,7 @@ export function convertConfig(stored: unknown): ConvertedConfig {
 			// Rhenium only told the requester where it logged the result.
 			notify_requester: logging.ban_request_results.webhooks.length > 0,
 			immune_roles: requests.immune_roles.filter(isDiscordId),
-			notify_roles: requests.notify_roles.filter(isDiscordId),
+			notify_roles: requests.notify_roles.filter(isNotifiable),
 			reviewer_roles: rolesWith("ReviewBanRequests"),
 			delete_message_seconds: requests.delete_message_seconds ?? null
 		},
