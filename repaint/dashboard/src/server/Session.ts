@@ -8,6 +8,7 @@ import {
 	fetchDiscordUser,
 	refreshDiscordOAuthToken,
 	getDiscordRetryAt,
+	isDiscordAuthenticationError,
 	type DiscordGuild,
 	type DiscordOAuthCredentials,
 	type DiscordUser
@@ -439,7 +440,7 @@ export async function getSessionGuilds(
 					current.guildsRetryAt = retryAt;
 					await writeSession(current);
 				}
-				throw error;
+				return endRejectedSession(session, error);
 			}
 			current.guildsFetchedAt = Date.now();
 			await writeSession(current);
@@ -467,7 +468,7 @@ export async function confirmDiscordAuthorization(session: DashboardSession): Pr
 		if (getDiscordRetryAt(error))
 			throw new Error("Discord is rate limiting permission checks. Try again shortly.");
 
-		throw error;
+		return endRejectedSession(session, error);
 	});
 
 	if (user.id !== session.user.id)
@@ -478,6 +479,22 @@ export async function confirmDiscordAuthorization(session: DashboardSession): Pr
 
 	if (confirmedAt.size > MaximumConfirmedSessions)
 		confirmedAt.delete(confirmedAt.keys().next().value!);
+}
+
+/**
+ * Ends a session whose sign-in Discord no longer accepts, so its owner is asked to sign in again
+ * instead of seeing the same error on every page. Signing in to the dev panel or the website's
+ * erasure form does this, since Discord revokes all of a user's tokens for the app together.
+ *
+ * @param session The session the failed request was for.
+ * @param error Why the request failed.
+ * @throws Always: that the session expired, or the same error when it wasn't about the sign-in.
+ */
+async function endRejectedSession(session: DashboardSession, error: unknown): Promise<never> {
+	if (!isDiscordAuthenticationError(error)) throw error;
+
+	await removeSession(session.id, session.user.id);
+	throw new Error("Your dashboard session expired. Sign in again.");
 }
 
 /**
@@ -523,7 +540,9 @@ async function getSessionAccessToken(session: DashboardSession): Promise<string>
 		if (!current) throw new Error("Your dashboard session has expired. Sign in again.");
 
 		if (current.tokenExpiresAt <= Date.now() + 60_000) {
-			const credentials = await refreshDiscordOAuthToken(current.refreshToken);
+			const credentials = await refreshDiscordOAuthToken(current.refreshToken).catch(
+				(error: unknown) => endRejectedSession(session, error)
+			);
 
 			current.accessToken = credentials.accessToken;
 			current.refreshToken = credentials.refreshToken;

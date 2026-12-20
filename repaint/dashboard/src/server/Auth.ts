@@ -183,7 +183,12 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 
 		await enforceRateLimit("servers", session.id, { maximum: 30, window: 60_000 });
 
-		const guilds = await getSessionGuilds(session);
+		const guilds = await getSessionGuilds(session).catch(async (error: unknown) => {
+			// Discord may have rejected the sign-in, which ends the session.
+			if (await getSession()) throw error;
+			return null;
+		});
+		if (!guilds) return null;
 		const connection = await bot();
 		const installed = new Map<string, { available: boolean; isFromV1: boolean }>();
 
