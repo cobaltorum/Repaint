@@ -239,6 +239,15 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
+		title: "Messages in an evidence transcript",
+		description:
+			"When a moderator uses Punish Author or Add as Evidence on a message, Repaint saves it as a transcript with the author's messages before it. This is how many it saves in total.",
+		page: "moderation",
+		path: "punishments",
+		where: "Punishments",
+		occurrence: 0
+	},
+	{
 		title: "Punishment commands",
 		description:
 			"Moderators can warn, mute, kick and ban with Repaint, and look up infractions. Commands that are off don't show up in Discord. Automatic punishments and punish buttons work either way.",

@@ -170,22 +170,21 @@ function CommandRow({
 							description={description}
 							isEnabled={isEnabled}
 							missingFeature={missingFeature}
-							isChanged={false}
+							isChanged={isChanged}
 						/>
 					</div>
 				)}
-				{isMessage ? (
-					<Switch
-						checked={isEnabled}
-						disabled={missingFeature !== null}
-						aria-label={`${command.name} enabled`}
-						onCheckedChange={checked => change({ enabled: checked })}
-					/>
-				) : (
+				{command.menu ? (
 					<span className="shrink-0 rounded-[4px] bg-secondary px-2 py-1 text-sm text-muted-foreground">
-						Context menu
+						{command.menu === "user" ? "On members" : "On messages"}
 					</span>
-				)}
+				) : null}
+				<Switch
+					checked={isEnabled}
+					disabled={missingFeature !== null}
+					aria-label={`${command.name} enabled`}
+					onCheckedChange={checked => change({ enabled: checked })}
+				/>
 			</div>
 
 			{isMessage ? (

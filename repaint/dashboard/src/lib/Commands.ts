@@ -11,6 +11,7 @@ export const COMMAND_GROUPS = [
 	"Channels and messages",
 	"Members",
 	"Reports and requests",
+	"Right-click menus",
 	"Utility"
 ] as const;
 
@@ -102,6 +103,34 @@ export const COMMAND_GUIDE: Readonly<
 		group: "Reports and requests",
 		description: "Manage your reaction-triggered moderation actions."
 	},
+	"Punish Author": {
+		group: "Right-click menus",
+		description: "Warn, mute, kick or ban a message's author, with a transcript as evidence."
+	},
+	"Purge From Here": {
+		group: "Right-click menus",
+		description: "Delete a message and everything after it, up to 100 messages."
+	},
+	"Purge User From Here": {
+		group: "Right-click menus",
+		description:
+			"Delete a message and everything its author sent after it, up to 100 messages."
+	},
+	"Add as Evidence": {
+		group: "Right-click menus",
+		description: "Add a transcript of a message to your latest infraction as evidence."
+	},
+	Punish: { group: "Right-click menus", description: "Warn, mute, kick or ban a member." },
+	"View Infractions": {
+		group: "Right-click menus",
+		description: "View a user's infractions."
+	},
+	"User Info": { group: "Right-click menus", description: "Show information about a user." },
+	"Add Note": {
+		group: "Right-click menus",
+		description: "Write a private moderator note on a user."
+	},
+	"Request Ban": { group: "Right-click menus", description: "Request a ban for a user." },
 	help: {
 		group: "Utility",
 		description: "View available commands, aliases, and usage examples."
@@ -167,7 +196,7 @@ export function punishmentCommands(commands: readonly BuiltInCommand[]): BuiltIn
 	const order = Object.keys(COMMAND_GUIDE);
 
 	return commands
-		.filter(command => command.isOffByDefault)
+		.filter(command => command.isOffByDefault && !command.menu)
 		.sort((left, right) => order.indexOf(left.name) - order.indexOf(right.name));
 }
 

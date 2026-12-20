@@ -248,6 +248,23 @@ export function Punishments() {
 						)
 					}
 				/>
+				<SettingBox
+					title="Messages in an evidence transcript"
+					description="When a moderator uses Punish Author or Add as Evidence on a message, Repaint saves it as a transcript with the author's messages before it. This is how many it saves in total."
+					control={
+						<CountInput
+							label="Messages in an evidence transcript"
+							value={settings.message_evidence_count}
+							maximum={25}
+							onChange={value =>
+								change(
+									infractions =>
+										void (infractions.message_evidence_count = value)
+								)
+							}
+						/>
+					}
+				/>
 				<MediaEvidence change={change} />
 			</SettingSection>
 
