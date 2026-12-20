@@ -845,7 +845,7 @@ export const QuickActionResponseDefinitions = defineResponses({
 		type: "normal",
 		variables: QuickMuteCompletionVariables,
 		default: {
-			content: "${executor_mention}, quick muted ${target_mention} for **${duration}**{{#if purge_requested}} and deleted **${purge_deleted}/${purge_requested}** messages{{/if}}.",
+			content: "${executor_mention}, quick muted ${target_mention} for **${duration}**{{#if purge_requested}} and deleted **${purge_deleted}/${purge_requested}** messages{{/if}}.{{#if transcript_url}} [View transcript](${transcript_url}){{/if}}",
 			allowed_mentions: { parse: [] }
 		}
 	},
@@ -985,7 +985,7 @@ export const QuickActionResponseDefinitions = defineResponses({
 		type: "normal",
 		variables: QuickPurgeCompletionVariables,
 		default: {
-			content: "${executor_mention}, deleted **${purge_deleted}/${purge_requested}** messages from ${target_mention} in ${channel_mention}.",
+			content: "${executor_mention}, deleted **${purge_deleted}/${purge_requested}** messages from ${target_mention} in ${channel_mention}.{{#if transcript_url}} [View transcript](${transcript_url}){{/if}}",
 			allowed_mentions: { parse: [] }
 		}
 	},
