@@ -33,7 +33,7 @@ const PurgeVariableDefinitions = {
 	},
 	purge_scanned: {
 		type: "number",
-		description: "The number of recent messages searched for matching authors.",
+		description: "The number of matching messages found.",
 		example: 100
 	}
 } as const;
@@ -70,7 +70,7 @@ export const PurgeResponseDefinitions = defineResponses({
 				card(
 					[
 						text(
-							"**Invalid Argument**\nProvide a whole number from 1 to 100 after `-m`, such as `-m 10`."
+							"**Invalid Argument**\nProvide how many messages to purge, as a whole number from 1 to 100. In a message command, that's `-m 10`."
 						)
 					],
 					0xed4245
@@ -249,6 +249,34 @@ export const PurgeResponseDefinitions = defineResponses({
 		variables: PurgeVariableDefinitions,
 		default: {
 			content: "No messages{{#if user_mention}} from ${user_mention}{{/if}} to delete were found in ${channel_mention}. Only messages less than 14 days old can be deleted.",
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.from_confirm": {
+		label: "Purge From Here Confirmation",
+		type: "normal",
+		variables: {
+			...PurgeVariableDefinitions,
+			purge_selected: {
+				type: "number",
+				description: "The number of messages that will be deleted.",
+				example: 12
+			},
+			purge_is_full: {
+				type: "boolean",
+				description:
+					"Whether that's as far as one purge goes, so newer messages may stay.",
+				example: false
+			},
+			message_url: {
+				type: "string",
+				description: "The link to the message the purge starts from.",
+				example: "https://discord.com/channels/123456789012345678/123456789012345678/123456789012345679"
+			}
+		},
+		default: {
+			content: "Delete **${purge_selected}** {{#if purge_selected == 1}}message{{else}}messages{{/if}}{{#if user_mention}} from ${user_mention}{{/if}} in ${channel_mention}? That's [this message](<${message_url}>) and everything {{#if user_mention}}they{{else}}anyone{{/if}} sent after it.{{#if purge_is_full}} One purge only goes this far, so newer messages may stay.{{/if}}",
 			allowed_mentions: { parse: [] }
 		}
 	},

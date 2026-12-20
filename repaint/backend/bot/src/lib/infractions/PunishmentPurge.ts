@@ -11,7 +11,10 @@ import { EvidenceItem } from "@lib/infractions/EvidenceInput.js";
 
 const MAX_PUNISHMENT_PURGE = 100;
 
-const PURGE_PERMISSIONS =
+/**
+ * What deleting messages takes, for the moderator and for Repaint.
+ */
+export const PURGE_PERMISSIONS =
 	PermissionFlagsBits.ViewChannel |
 	PermissionFlagsBits.ReadMessageHistory |
 	PermissionFlagsBits.ManageMessages;
