@@ -67,6 +67,12 @@ Use their user ID. They won't be able to join, and they don't get a DM.
 /ban target:123456789012345678 reason:Raid
 ```
 
+### Punish from a menu
+
+Right-click a message and choose **Apps › Punish Author**, or right-click a member and choose **Apps › Punish**. Both open a form, and have to be [turned on](/docs/commands/using-commands#right-click-menus) first.
+
+To delete messages too, enter a number from 1 to 100 under **Purge their last messages**. It works in the channel you're in, and takes **Manage Messages** there. If you opened the form from a message, that message counts as the first, so `1` deletes only that one.
+
 ## Lift a punishment
 
 - `/unmute` ends a mute.
@@ -104,6 +110,10 @@ These settings are under <Where path="Moderation › Punishments" />.
 	<Option name="Add purged messages as evidence" initial="On">
 		When you delete messages with a punishment, saves them as a transcript and links it to the
 		infraction.
+	</Option>
+	<Option name="Messages in an evidence transcript" initial="5">
+		How many of the author's messages are saved when you [add a message as
+		evidence](/docs/moderation/evidence#from-a-message) from its menu, from 1 to 25.
 	</Option>
 	<Option name="Warnings expire after" initial="Never expire">
 		How long a warning stays active. Expired warnings stay in the history and still count

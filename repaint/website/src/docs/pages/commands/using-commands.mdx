@@ -74,6 +74,32 @@ Flags add options to a message command. For example, this bans a member and dele
 | `--user`     | `-u`  | Chooses whose messages to use in `!purge` and `!search-messages`.                                  |
 | `--channel`  | `-c`  | Chooses the channel in `!purge` and `!search-messages`.                                            |
 
+## Right-click menus
+
+Some commands can also be run without typing. Right-click a message or a member (or hold them on a phone), choose **Apps**, then the command:
+
+| On a message             | What it does                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Punish Author**        | Opens a form to warn, mute, kick or ban the author. A transcript is added as evidence, and you can purge their last messages too. |
+| **Purge From Here**      | Deletes the message and everything after it, up to 100 messages, once you confirm.                                                |
+| **Purge User From Here** | Deletes the message and everything its author sent after it, up to 100 messages, once you confirm.                                |
+| **Add as Evidence**      | Adds a transcript of the message to your latest infraction.                                                                       |
+| **Report Message**       | Reports the message to your moderators. It's on when [message reports](/docs/moderation/reports) are.                             |
+
+| On a member          | What it does                                                            |
+| -------------------- | ----------------------------------------------------------------------- |
+| **Punish**           | Opens the same form, without a message.                                 |
+| **View Infractions** | Lists their infractions.                                                |
+| **User Info**        | Shows the same as `/userinfo`.                                          |
+| **Add Note**         | Opens a box for a private moderator note.                               |
+| **Request Ban**      | Opens a form that sends a [ban request](/docs/moderation/ban-requests). |
+
+Except for Report Message, they're off at first. Turn them on under <Where path="Commands › Built-in" />. Each one has its own switch and its own permissions, separate from the slash commands. To choose who can use one, see [Change who can use a command](#change-who-can-use-a-command).
+
+**Punish** and **Punish Author** can give any of the four punishments, so by default they take **Timeout Members**, **Kick Members** and **Ban Members** together.
+
+Only you see Repaint's reply.
+
 ## Change who can use a command
 
 Use Discord's **Server Settings › Integrations › Repaint**. What you set there applies to message commands too. See [Permissions](/docs/start/permissions#choose-who-can-use-a-command).

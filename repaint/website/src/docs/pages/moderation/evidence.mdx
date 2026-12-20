@@ -22,6 +22,19 @@ If you leave out the infraction's ID, Repaint adds the evidence to your own late
 
 You can add several items at once, up to 25. Repaint saves each link as its own item, and saves the text between links as text. Text can be up to 1,000 characters long, and a link up to 2,048.
 
+### From a message
+
+A link to a message stops working when the message is deleted. To keep a copy instead, right-click the message and choose **Apps › Add as Evidence**, if your server [turned it on](/docs/commands/using-commands#right-click-menus).
+
+Repaint saves a [transcript](/docs/server/storage#transcripts) of the author's last 5 messages in that channel, up to the one you chose, including deleted ones. It adds the transcript to your own latest infraction. **Punish Author** does the same for the new infraction.
+
+To save between 1 and 25 messages, change **Messages in an evidence transcript** under <Where path="Moderation › Punishments" />.
+
+<Note>
+	Transcripts are deleted after the time under **Keep transcripts for**, even when they're
+	evidence. If transcripts are off or their storage is full, Repaint adds the message's link.
+</Note>
+
 Everyone who can punish members can add evidence.
 
 ## View evidence

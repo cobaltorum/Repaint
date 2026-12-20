@@ -27,8 +27,8 @@ export interface BuiltInCommand {
 	readonly description: string;
 	readonly aliases: readonly string[];
 	readonly isOffByDefault: boolean;
-	/** Whether it's run from a message's menu. */
-	readonly isMenu: boolean;
+	/** Whose right-click menu it's run from, or null for one that's typed. */
+	readonly menu: "message" | "user" | null;
 	readonly permissions: readonly string[];
 	readonly slashUsage: readonly string[];
 	readonly messageUsage: readonly string[];
@@ -74,6 +74,20 @@ export const COMMAND_GROUPS: readonly {
 			"request",
 			"clear-ban-requests",
 			"quick"
+		]
+	},
+	{
+		title: "Right-click menus",
+		commands: [
+			"Punish Author",
+			"Purge From Here",
+			"Purge User From Here",
+			"Add as Evidence",
+			"Punish",
+			"View Infractions",
+			"User Info",
+			"Add Note",
+			"Request Ban"
 		]
 	},
 	{ title: "Utility", commands: ["help", "highlights", "ping"] }
@@ -207,7 +221,8 @@ export const COMMAND_NOTES: Readonly<
 		guide: "moderation/messages",
 		notes: [
 			"You and Repaint both need View Channel, Read Message History and Manage Messages in the channel.",
-			"Only one purge can run in a channel at a time."
+			"Only one purge can run in a channel at a time.",
+			"Messages Repaint didn't save stay, such as ones sent before it joined."
 		]
 	},
 	"search-messages": {
@@ -280,6 +295,72 @@ export const COMMAND_NOTES: Readonly<
 		turnOn: "Moderation › Quick actions",
 		notes: ["Each moderator sets up their own emoji."]
 	},
+	"Punish Author": {
+		guide: "commands/using-commands",
+		turnOn: "Commands › Built-in",
+		notes: [
+			"The form can give any of the four punishments, so by default it takes Timeout Members, Kick Members and Ban Members.",
+			"The author's last 5 messages in the channel, up to the one you chose, are added as a transcript. You can change the number on the dashboard.",
+			"The message's files are saved too, if your server saves files from replies.",
+			"You can also purge their last 1 to 100 messages in the channel, if you have Manage Messages there. The message you chose counts as the first, so 1 deletes only that one. Messages older than 14 days can't be deleted."
+		]
+	},
+	"Purge From Here": {
+		guide: "moderation/messages",
+		turnOn: "Commands › Built-in",
+		notes: [
+			"Deletes everyone's messages. Right-click the oldest one you want gone.",
+			"Repaint shows how many messages it will delete, and asks you to confirm.",
+			"Messages sent after you open the menu are never deleted, and neither are messages older than 14 days."
+		]
+	},
+	"Purge User From Here": {
+		guide: "moderation/messages",
+		turnOn: "Commands › Built-in",
+		notes: [
+			"Only deletes messages from the author of the one you chose. Right-click the oldest one you want gone.",
+			"Repaint shows how many messages it will delete, and asks you to confirm.",
+			"Messages sent after you open the menu are never deleted, and neither are messages older than 14 days."
+		]
+	},
+	"Add as Evidence": {
+		guide: "moderation/evidence",
+		turnOn: "Commands › Built-in",
+		notes: [
+			"Saves a transcript of the author's last 5 messages in the channel, up to the one you chose. You can change the number on the dashboard.",
+			"It goes to the latest infraction you gave in the server, whoever wrote the message. Repaint tells you which one it was."
+		]
+	},
+	Punish: {
+		guide: "commands/using-commands",
+		turnOn: "Commands › Built-in",
+		notes: [
+			"The form can give any of the four punishments, so by default it takes Timeout Members, Kick Members and Ban Members.",
+			"You can also purge their last 1 to 100 messages in the channel you're in, if you have Manage Messages there."
+		]
+	},
+	"View Infractions": {
+		guide: "moderation/infractions",
+		turnOn: "Commands › Built-in",
+		notes: [
+			"Anyone with access to it also sees other people's infractions in /list-infractions."
+		]
+	},
+	"User Info": {
+		guide: "commands/using-commands",
+		turnOn: "Commands › Built-in",
+		notes: ["Shows the same as /userinfo."]
+	},
+	"Add Note": {
+		guide: "moderation/infractions",
+		turnOn: "Commands › Built-in",
+		notes: ["Members never see notes."]
+	},
+	"Request Ban": {
+		guide: "moderation/ban-requests",
+		turnOn: "Commands › Built-in",
+		notes: ["Ban requests have to be on."]
+	},
 	help: {
 		guide: "commands/using-commands",
 		notes: ["Only shows commands that are on in your server."]
@@ -311,5 +392,5 @@ export function commandOf(slug: string): BuiltInCommand | undefined {
  * @returns Such as `/ban`, or `Report Message` for one in a menu.
  */
 export function commandTitle(command: BuiltInCommand): string {
-	return command.isMenu ? command.name : `/${command.name}`;
+	return command.menu ? command.name : `/${command.name}`;
 }

@@ -1,10 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import {
-	type APIApplicationCommandOption,
-	ApplicationCommandType,
-	PermissionFlagsBits
-} from "@discordjs/core";
+import { type APIApplicationCommandOption, PermissionFlagsBits } from "@discordjs/core";
 import {
 	BUILT_IN_CONTENT_KINDS,
 	BUILT_IN_REPORT_KINDS,
@@ -71,7 +67,7 @@ test("the docs' command reference is up to date (run with -u if not)", async () 
 				aliases: definition.aliases,
 				isOffByDefault: definition.isOffByDefault ?? false,
 				feature: definition.feature ?? null,
-				isMenu: registration?.type === ApplicationCommandType.Message,
+				menu: definition.menu ?? null,
 				isMessage: command.executeMessage !== undefined,
 				permissions: permissionNames(permission),
 				slashUsage: formatUsage({ command, config, prefix: "!", message: false }),

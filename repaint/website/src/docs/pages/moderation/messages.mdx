@@ -14,8 +14,16 @@ Repaint saves the deleted messages as a [transcript](/docs/server/storage#transc
 
 - You and Repaint both need **View Channel**, **Read Message History**, and **Manage Messages** in the channel.
 - Repaint can't delete messages older than 14 days, because Discord doesn't let bots delete them in bulk.
+- Purges find messages in the [message cache](/docs/server/storage), so messages Repaint didn't save stay, such as ones sent before it joined or while your storage was full.
 
 To punish a member and delete their messages with one command, add `-m` to the punishment: `!mute @toast 1h Flooding -m 50`.
+
+You can also purge from one message on. Right-click the **oldest** message you want to delete, choose **Apps**, then:
+
+- **Purge From Here** deletes it and everything anyone sent after it.
+- **Purge User From Here** deletes it and everything its author sent after it.
+
+Each deletes up to 100 messages, once you confirm. Your server has to [turn them on](/docs/commands/using-commands#right-click-menus) first.
 
 ## Find messages
 
