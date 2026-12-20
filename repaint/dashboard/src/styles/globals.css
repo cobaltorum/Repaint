@@ -110,6 +110,12 @@
 	html {
 		background: var(--background);
 		color-scheme: dark;
+		/* Keeps room for the scrollbar, so a short page is laid out as wide as a long one. */
+		scrollbar-gutter: stable;
+	}
+	/* An open dialog hides the scrollbar, but its room stays, so nothing is added to make up for it. */
+	body[data-scroll-locked] {
+		margin-right: 0 !important;
 	}
 	body {
 		@apply bg-background font-sans text-base text-foreground antialiased;
