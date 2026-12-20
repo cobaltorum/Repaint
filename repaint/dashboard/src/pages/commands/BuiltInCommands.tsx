@@ -103,13 +103,13 @@ export function BuiltInCommands() {
 
 /**
  * One built-in command: its name, aliases, and what it does, with a switch to turn it off. Opening
- * it shows the rest of its settings beneath, and only values that differ from the defaults are
- * saved.
+ * it shows the rest of its settings beneath, unless it's off, and only values that differ from the
+ * defaults are saved.
  */
 function CommandRow({
 	command,
 	owners,
-	isOpen,
+	isOpen: isSelected,
 	onToggle
 }: {
 	readonly command: BuiltInCommand;
@@ -125,6 +125,7 @@ function CommandRow({
 	const description = COMMAND_GUIDE[command.name]?.description;
 	const isMessage = MESSAGE_NAME.test(command.name);
 	const isEnabled = isCommandEnabled(command.name, draft);
+	const isOpen = isSelected && isEnabled;
 	const missingFeature =
 		command.feature && !isCommandFeatureEnabled(command.feature, draft)
 			? COMMAND_FEATURE_NAMES[command.feature]
@@ -141,6 +142,7 @@ function CommandRow({
 				{isMessage ? (
 					<button
 						type="button"
+						disabled={!isEnabled}
 						aria-expanded={isOpen}
 						aria-controls={panelId}
 						className="flex min-w-0 flex-1 items-start gap-2 rounded-[5px] py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -149,8 +151,9 @@ function CommandRow({
 						<ChevronRight
 							aria-hidden="true"
 							className={cn(
-								"mt-1 size-[18px] shrink-0 text-subtle transition-transform duration-200 ease-out-quint",
-								isOpen && "rotate-90"
+								"mt-1 size-[18px] shrink-0 text-subtle transition-[rotate,opacity] duration-200 ease-out-quint",
+								isOpen && "rotate-90",
+								!isEnabled && "opacity-0"
 							)}
 						/>
 						<CommandSummary
