@@ -15,7 +15,7 @@ export const Route = createFileRoute("/")({
 		pageHead({
 			title: "Repaint",
 			description:
-				"Servers get messy. Repaint yours. A free Discord mod bot that catches scams and handles bans, logs, reports and raids.",
+				"A free Discord moderation bot that reads disguised words, recognizes banned members on new accounts, and runs commands you build.",
 			path: "/",
 			origin: originOf(matches)
 		}),

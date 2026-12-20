@@ -63,7 +63,8 @@ export function pageHead(page: {
 	readonly origin: string;
 }) {
 	const url = `${page.origin}${page.path}`;
-	const image = `${page.origin}/branding/embed.png`;
+	// Discord and Cloudflare keep the image by its URL, so raise the number when it changes.
+	const image = `${page.origin}/branding/embed.png?v=2`;
 
 	return {
 		meta: [
