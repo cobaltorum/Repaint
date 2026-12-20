@@ -107,7 +107,10 @@ export function formatUsage(data: {
 
 	if (!message) {
 		if (chatInput) return usageLines({ command, path: `/${command.name}`, options, message });
-		return registration ? [`Message menu → Apps → ${command.name}`] : [];
+		if (!registration) return [];
+
+		const menu = registration.type === ApplicationCommandType.User ? "Member" : "Message";
+		return [`${menu} menu → Apps → ${command.name}`];
 	}
 
 	if (!command.executeMessage) return [];

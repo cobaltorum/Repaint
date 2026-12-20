@@ -87,7 +87,7 @@ export default class Request extends Command {
 		const duration = interaction.options.getString("duration");
 		const reason = interaction.options.getString("reason");
 
-		return Request._execute({
+		return Request.submit({
 			target,
 			reason,
 			config,
@@ -121,7 +121,7 @@ export default class Request extends Command {
 		const duration = args.getDuration();
 		const reason = args.restString();
 
-		return Request._execute({ target, requester, duration, reason, config });
+		return Request.submit({ target, requester, duration, reason, config });
 	}
 
 	/**
@@ -130,7 +130,7 @@ export default class Request extends Command {
 	 * @param data The request input and guild context.
 	 * @returns The rendered command response.
 	 */
-	private static async _execute(data: {
+	public static async submit(data: {
 		target: User;
 		requester: Member;
 		duration: string | null;

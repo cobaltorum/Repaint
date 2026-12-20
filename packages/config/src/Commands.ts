@@ -1,6 +1,9 @@
 /** A feature that some built-in commands only work with. */
 export type CommandFeature = "ban_requests" | "message_reports" | "quick_actions";
 
+/** Where in Discord a menu command is: on messages, or on members. */
+export type CommandMenu = "message" | "user";
+
 /** One built-in Repaint command's reserved names, and when it's on. */
 export interface BuiltInCommandDefinition {
 	/** The command's canonical name. */
@@ -14,6 +17,9 @@ export interface BuiltInCommandDefinition {
 
 	/** The feature that has to be on for the command to exist. */
 	feature?: CommandFeature;
+
+	/** Whose right-click menu the command is in. Commands that are typed have none. */
+	menu?: CommandMenu;
 }
 
 /**
@@ -68,7 +74,7 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 	{ name: "ping", aliases: [] },
 	{ name: "purge", aliases: [] },
 	{ name: "quick", aliases: [], feature: "quick_actions" },
-	{ name: "Report Message", aliases: [], feature: "message_reports" },
+	{ name: "Report Message", aliases: [], feature: "message_reports", menu: "message" },
 	{ name: "reports", aliases: [], feature: "message_reports" },
 	{ name: "request", aliases: [], feature: "ban_requests" },
 	{ name: "search-messages", aliases: ["search", "find-messages"] },
@@ -99,12 +105,72 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 	{ name: "note", aliases: ["notes"] },
 	{ name: "nickname", aliases: ["nick"] },
 	{ name: "avatar", aliases: ["av"] },
-	{ name: "userinfo", aliases: ["whois", "ui"] }
+	{ name: "userinfo", aliases: ["whois", "ui"] },
+	{
+		name: "Punish Author",
+		aliases: [],
+		isOffByDefault: true,
+		menu: "message"
+	},
+	{
+		name: "Purge From Here",
+		aliases: [],
+		isOffByDefault: true,
+		menu: "message"
+	},
+	{
+		name: "Purge User From Here",
+		aliases: [],
+		isOffByDefault: true,
+		menu: "message"
+	},
+	{
+		name: "Add as Evidence",
+		aliases: [],
+		isOffByDefault: true,
+		menu: "message"
+	},
+	{
+		name: "Punish",
+		aliases: [],
+		isOffByDefault: true,
+		menu: "user"
+	},
+	{
+		name: "View Infractions",
+		aliases: [],
+		isOffByDefault: true,
+		menu: "user"
+	},
+	{
+		name: "User Info",
+		aliases: [],
+		isOffByDefault: true,
+		menu: "user"
+	},
+	{ name: "Add Note", aliases: [], isOffByDefault: true, menu: "user" },
+	{
+		name: "Request Ban",
+		aliases: [],
+		isOffByDefault: true,
+		feature: "ban_requests",
+		menu: "user"
+	}
 ];
 
 const DefinitionsByName = new Map(
 	BuiltInCommandDefinitions.map(definition => [definition.name, definition])
 );
+
+/**
+ * Gets whose right-click menu a command is in.
+ *
+ * @param name The command's canonical name.
+ * @returns The menu, or null for a command that's typed.
+ */
+export function commandMenu(name: string): CommandMenu | null {
+	return DefinitionsByName.get(name)?.menu ?? null;
+}
 
 /** The settings that decide which built-in commands are on. */
 export interface CommandSwitches {

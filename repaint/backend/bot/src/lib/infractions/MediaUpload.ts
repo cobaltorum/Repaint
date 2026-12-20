@@ -1,6 +1,6 @@
 import { ApplicationCommandOptionType, GuildPremiumTier, Snowflake } from "@discordjs/core";
 import { Infraction } from "@repaint/database";
-import { Attachment, GuildMessage, Member } from "@repaint/discord-core";
+import { Attachment, GuildMessage, Member, Message } from "@repaint/discord-core";
 import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
 import { client, log } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
@@ -116,6 +116,24 @@ export function optionFiles(...attached: readonly (Attachment | null)[]): Eviden
 		isWanted: false,
 		isUnwanted: false,
 		isDeliberate: true
+	};
+}
+
+/**
+ * Gathers the files of a message whose menu a command was run from, which count like the files of
+ * a message that's replied to.
+ *
+ * @param message The message, or null when it's gone.
+ * @returns The files.
+ */
+export function menuFiles(message: Message | null): EvidenceFiles {
+	return {
+		attached: [],
+		replied: message?.attachments ?? [],
+		isAutomatic: true,
+		isWanted: false,
+		isUnwanted: false,
+		isDeliberate: false
 	};
 }
 
