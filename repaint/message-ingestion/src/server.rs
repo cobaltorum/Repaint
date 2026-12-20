@@ -20,7 +20,7 @@ use crate::{
     gateway::{NewMessage, parse_snowflake},
     ingest::Barrier,
     log::{self, LINES_PER_INTERVAL, Stats, info, warning},
-    store::{AuthorSearch, CLEANUP_CHUNK_SIZE, EXPIRY_CHUNK_SIZE, StoredMessage},
+    store::{AuthorSearch, CLEANUP_CHUNK_SIZE, ChannelSearch, EXPIRY_CHUNK_SIZE, StoredMessage},
     workers::{Store, StoreError, WorkerState},
 };
 
@@ -39,6 +39,7 @@ const OP_USAGE: u8 = 9;
 const OP_CLEANUP: u8 = 10;
 const OP_SET_FULL: u8 = 11;
 const OP_TAKE_ACTIVE_GUILDS: u8 = 12;
+const OP_SEARCH_CHANNEL: u8 = 13;
 
 /// Replies use the request's opcode plus this.
 const RESPONSE_OFFSET: u8 = 128;
@@ -277,6 +278,10 @@ fn handle(call: &Call<'_>, payload: &[u8]) {
             let (shard_ids,) = decode!((Vec<u32>,));
             spawn_reply(call, take_active_guilds(context, shard_ids));
         }
+        OP_SEARCH_CHANNEL => {
+            let request = decode!((String, String, Option<String>, Option<String>, String, u32));
+            spawn_reply(call, search_channel(context, request));
+        }
         opcode => reply_error(call, Failure::invalid(format!("Unknown opcode {opcode}."))),
     }
 }
@@ -465,6 +470,39 @@ fn search_by_author(
         Ok(context
             .store
             .submit(shard_id, move |database| database.search_by_author(&search))
+            .await?)
+    })
+}
+
+/// Gets a channel's non-deleted messages, from one on or the newest, after the stream catches up.
+fn search_channel(
+    context: &Context,
+    (guild_id, channel_id, author_id, from_id, before_id, limit): (
+        String,
+        String,
+        Option<String>,
+        Option<String>,
+        String,
+        u32,
+    ),
+) -> Result<impl Future<Output = Result<Vec<StoredMessage>, Failure>> + use<>, Failure> {
+    let search = ChannelSearch {
+        guild_id: snowflake(&guild_id)?,
+        channel_id: snowflake(&channel_id)?,
+        author_id: author_id.as_deref().map(snowflake).transpose()?,
+        from_id: from_id.as_deref().map(snowflake).transpose()?,
+        before_id: snowflake(&before_id)?,
+        limit: limit.min(MAXIMUM_LIMIT),
+    };
+    let shard_id = context.store.shard_of(search.guild_id);
+    let context = context.clone();
+
+    Ok(async move {
+        context.barrier.wait(shard_id).await;
+
+        Ok(context
+            .store
+            .submit(shard_id, move |database| database.search_channel(&search))
             .await?)
     })
 }
@@ -1065,6 +1103,7 @@ fn operation_name(opcode: u8) -> &'static str {
         OP_GET => "get",
         OP_RECENT_BY_AUTHOR => "recent-by-author",
         OP_SEARCH_BY_AUTHOR => "search-by-author",
+        OP_SEARCH_CHANNEL => "search-channel",
         OP_UPDATE_CONTENT => "update-content",
         OP_MARK_DELETED => "mark-deleted",
         OP_DELETE_EXPIRED => "delete-expired",

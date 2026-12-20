@@ -7,7 +7,13 @@ import {
 } from "@repaint/discord-core";
 import { FREE_TIER, TIERS, TierId, tierLimit } from "@repaint/config";
 import { log, shardIds } from "@root/Runtime.js";
-import { ExpiryPass, GuildMessageUsage, Message, SearchByAuthorOptions } from "./MessageStore.js";
+import {
+	ExpiryPass,
+	GuildMessageUsage,
+	Message,
+	SearchByAuthorOptions,
+	SearchChannelOptions
+} from "./MessageStore.js";
 import {
 	captureError,
 	getMessageAttachmentURLs,
@@ -211,6 +217,18 @@ export class MessageManager {
 	 */
 	public static async searchByAuthor(options: SearchByAuthorOptions): Promise<Message[]> {
 		const rows = await this._client.searchByAuthor(options);
+
+		return rows.map(toMessage).filter(message => this._isWithinAge(message));
+	}
+
+	/**
+	 * Gets a channel's messages that aren't deleted.
+	 *
+	 * @param options The channel, whose messages, the ID bounds, and limit.
+	 * @returns The messages from `options.fromId` on, oldest first, or the newest ones, newest first.
+	 */
+	public static async searchChannel(options: SearchChannelOptions): Promise<Message[]> {
+		const rows = await this._client.searchChannel(options);
 
 		return rows.map(toMessage).filter(message => this._isWithinAge(message));
 	}
