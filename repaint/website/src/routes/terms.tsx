@@ -18,7 +18,7 @@ export const Route = createFileRoute("/terms")({
 });
 
 /** When these terms last changed. Change it with every edit that changes what they say. */
-const UPDATED = "December 17, 2026";
+const UPDATED = "December 20, 2026";
 
 const SECTIONS: readonly LegalSection[] = [
 	{

@@ -15,7 +15,12 @@ export interface SiteLinks {
 }
 
 /**
- * The contact for privacy requests and anything legal.
+ * The contact for most questions, and for anything legal.
+ */
+export const CONTACT_EMAIL = "contact@paint.blue";
+
+/**
+ * The contact for privacy and data requests, such as erasure.
  */
 export const PRIVACY_EMAIL = "privacy@paint.blue";
 

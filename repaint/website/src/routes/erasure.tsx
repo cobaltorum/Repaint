@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { getErasureState, sendErasureRequest, startErasureSignIn } from "@/lib/ErasureRequests";
 import { originOf } from "@/lib/Head";
 import { Mail } from "@/components/Mail";
-import { pageHead } from "@/lib/Site";
+import { pageHead, PRIVACY_EMAIL } from "@/lib/Site";
 
 export const Route = createFileRoute("/erasure")({
 	head: ({ matches }) =>
@@ -56,7 +56,8 @@ function ErasurePage(): ReactNode {
 				) : state.status === "off" ? (
 					<p className="text-[16px]">
 						Send your request by email to{" "}
-						<Mail className="text-lilac underline" />, with your Discord user ID.
+						<Mail to={PRIVACY_EMAIL} className="text-lilac underline" />, with
+						your Discord user ID.
 					</p>
 				) : state.status === "signed_out" ? (
 					<SignIn hasFailed={error === "discord"} />
@@ -193,7 +194,7 @@ function Sent({ outcome }: { readonly outcome: "sent" | "waiting" }): ReactNode 
 			<h2 className="text-[20px] font-semibold">Request sent</h2>
 			<p className="text-[16px] text-muted-foreground">
 				We'll answer within 30 days. If you have questions in the meantime, email{" "}
-				<Mail className="text-lilac underline" />.
+				<Mail to={PRIVACY_EMAIL} className="text-lilac underline" />.
 			</p>
 		</div>
 	) : (
@@ -201,7 +202,7 @@ function Sent({ outcome }: { readonly outcome: "sent" | "waiting" }): ReactNode 
 			<h2 className="text-[20px] font-semibold">You already have a request waiting</h2>
 			<p className="text-[16px] text-muted-foreground">
 				We'll answer it within 30 days of when you sent it. To add something, email{" "}
-				<Mail className="text-lilac underline" />.
+				<Mail to={PRIVACY_EMAIL} className="text-lilac underline" />.
 			</p>
 		</div>
 	);

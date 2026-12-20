@@ -37,7 +37,7 @@ It shares the dashboard's look on purpose. `src/styles/globals.css` starts with 
 
 The motion is plain CSS, with no animation library. On the home page, paint is rolled on behind the hero and the closing panel, and each feature's picture plays its messages once when you reach it. Those are `.scene`s in `globals.css`. Everything else fades up softly with `.fade`, a whole block at a time. Give anything new on the page one too. Nothing moves with reduced motion on.
 
-Show the contact address with `<Mail />`. Cloudflare rewrites plain email addresses in the page, which makes React draw the whole page again.
+Show email addresses with `<Mail />`: `contact@paint.blue` by default, and `to={PRIVACY_EMAIL}` for privacy and data requests. Cloudflare rewrites plain email addresses in the page, which makes React draw the whole page again.
 
 ## Docs
 

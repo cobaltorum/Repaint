@@ -3,7 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { LegalPage, LegalTable, type LegalSection } from "@/components/legal/Legal";
 import { originOf } from "@/lib/Head";
 import { Mail } from "@/components/Mail";
-import { pageHead } from "@/lib/Site";
+import { pageHead, PRIVACY_EMAIL } from "@/lib/Site";
 
 export const Route = createFileRoute("/privacy")({
 	head: ({ matches }) =>
@@ -41,7 +41,8 @@ const SECTIONS: readonly LegalSection[] = [
 				<p>
 					For the personal data described here, we are the{" "}
 					<strong>controller</strong>: we decide how Repaint works and what it does
-					with data. Our contact for anything in this policy is <Mail />.
+					with data. Our contact for anything in this policy is{" "}
+					<Mail to={PRIVACY_EMAIL} />.
 				</p>
 				<p>
 					Repaint isn't made by, affiliated with or endorsed by Discord. Discord's
@@ -573,11 +574,11 @@ const SECTIONS: readonly LegalSection[] = [
 				<p>
 					To have your data erased, use the{" "}
 					<Link to="/erasure">erasure request form</Link>, which has you sign in with
-					Discord so we know the account is yours. For anything else, email <Mail />{" "}
-					from any address, with your Discord user ID and what you'd like. We'll need
-					to check the Discord account is yours before we share or delete anything,
-					for example by asking you to send a code from that account. We don't charge
-					for requests.
+					Discord so we know the account is yours. For anything else, email{" "}
+					<Mail to={PRIVACY_EMAIL} /> from any address, with your Discord user ID and
+					what you'd like. We'll need to check the Discord account is yours before we
+					share or delete anything, for example by asking you to send a code from
+					that account. We don't charge for requests.
 				</p>
 				<p>
 					We'll answer within 30 days. If a request is complex or we get many, we can
@@ -666,8 +667,8 @@ const SECTIONS: readonly LegalSection[] = [
 				<p>
 					Repaint isn't meant for children. Like Discord, you must be at least 13 to
 					use it, or older where your country requires it. We don't knowingly collect
-					data from anyone younger. If you think we have, email <Mail /> and we'll
-					delete it.
+					data from anyone younger. If you think we have, email{" "}
+					<Mail to={PRIVACY_EMAIL} /> and we'll delete it.
 				</p>
 				<p>
 					Flagged adult content in the dashboard is only shown to moderators who
@@ -729,8 +730,8 @@ const SECTIONS: readonly LegalSection[] = [
 		title: "Contact",
 		content: (
 			<p>
-				For anything about privacy, including requests and complaints, email <Mail />.
-				For the rules of using Repaint, see the{" "}
+				For anything about privacy, including requests and complaints, email{" "}
+				<Mail to={PRIVACY_EMAIL} />. For the rules of using Repaint, see the{" "}
 				<Link to="/terms">terms of service</Link>.
 			</p>
 		)
@@ -762,7 +763,7 @@ function PrivacyPage() {
 					<li>We don't sell data, use it for ads, or train AI on it.</li>
 					<li>
 						You can ask what we have about you, and to correct or delete it, at{" "}
-						<Mail />.
+						<Mail to={PRIVACY_EMAIL} />.
 					</li>
 				</ul>
 			}
