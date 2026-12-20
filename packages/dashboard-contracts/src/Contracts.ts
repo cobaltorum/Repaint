@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { DashboardBotErrors } from "./BotErrors.js";
 import type { DashboardAgeConfirmation } from "./AgeConfirmation.js";
+import type { DashboardDeveloperMode } from "./DeveloperMode.js";
 import { DashboardLiveQuery, type DashboardLive, type DashboardOverview } from "./Live.js";
 import { DashboardStatisticsDays, type DashboardStatistics } from "./Statistics.js";
 import { DashboardMemberQuery, DashboardMemberSearch, type DashboardMember } from "./Members.js";
@@ -144,9 +145,50 @@ export const rpcRequestGuildAccess = defineContract({
 		 * The commands whose v1 permissions must be synced before Repaint does anything in the
 		 * server, or null when it isn't locked.
 		 */
-		lockedCommands: z.array(z.string()).nullable().default(null)
+		lockedCommands: z.array(z.string()).nullable().default(null),
+
+		/**
+		 * The server as Discord names it, when the user's access comes from developer mode, or
+		 * null. They may not be in it, so the dashboard can't name it itself.
+		 */
+		developer: z
+			.object({ name: z.string(), icon: z.string().nullable() })
+			.nullable()
+			.default(null)
 	}),
 	route: BY_GUILD
+});
+
+/**
+ * Reads whether the signed-in user may use developer mode and has it on, or turns it on or off.
+ * It takes no server, and any worker can answer.
+ */
+export const rpcRequestDeveloperMode = defineContract({
+	topic: "dashboard.developerMode",
+	request: AccountRequest.extend({
+		/**
+		 * Turns it on or off. Without it, nothing changes.
+		 */
+		isOn: z.boolean().optional()
+	}),
+	response: z.custom<DashboardDeveloperMode>()
+});
+
+/**
+ * Asks every worker for all of its guilds, for a developer with developer mode on. Anyone else
+ * gets none. Use with broadcast.
+ */
+export const rpcRequestDeveloperGuilds = defineContract({
+	topic: "dashboard.developerGuilds",
+	request: AccountRequest,
+	response: z.array(
+		z.object({
+			id: z.string(),
+			name: z.string(),
+			icon: z.string().nullable(),
+			available: z.boolean()
+		})
+	)
 });
 
 /**

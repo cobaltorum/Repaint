@@ -63,6 +63,9 @@ export interface DashboardAccess {
 
 	/** Whether the member can change dashboard grants. */
 	readonly canManageAccess: boolean;
+
+	/** Whether developer mode gave the settings access, so no Discord permission is asked for. */
+	readonly isDeveloper?: boolean;
 }
 
 /**

@@ -1,14 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronRight, LogOut, Plus } from "lucide-react";
+import { ChevronRight, LogOut, Plus, Search, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/Utils";
+import { Reveal } from "@/components/message-editor/Parts";
 import { PaintDrips, PaintLoader } from "@/components/Paint";
 import { useReturnFromDashboard } from "@/components/Shell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
+import { Switch } from "@/components/ui/Switch";
 import type { Server } from "@/lib/Types";
-import { logout } from "@/server/Auth";
+import { changeDeveloperMode, logout } from "@/server/Auth";
 
 /**
  * A server's icon as a circle, or its initials where it has none.
@@ -168,14 +170,24 @@ export function ServerPicker({ area }: { readonly area: ServerArea }) {
 	const data = signedIn.useLoaderData();
 	const router = useRouter();
 	const [opening, setOpening] = useState<string | null>(null);
-	const installed = data.servers.filter(server => server.installed);
+	const [search, setSearch] = useState("");
+	const isDeveloping = area === "settings" && data.developerMode.isOn;
+	const query = isDeveloping ? search.trim().toLowerCase() : "";
+	const servers = data.servers.filter(
+		({ id, name }) => id.includes(query) || name.toLowerCase().includes(query)
+	);
+	const installed = servers.filter(server => server.installed && !server.isDeveloperOnly);
 	const groups =
 		area === "settings"
 			? [
 					{ label: "Your servers", servers: installed },
 					{
 						label: "Add Repaint",
-						servers: data.servers.filter(server => !server.installed)
+						servers: servers.filter(server => !server.installed)
+					},
+					{
+						label: "Every other server",
+						servers: servers.filter(server => server.isDeveloperOnly)
 					}
 				]
 			: [{ label: "Servers you can moderate", servers: installed }];
@@ -184,6 +196,9 @@ export function ServerPicker({ area }: { readonly area: ServerArea }) {
 		<ServerFrame label="Servers" busy={opening !== null}>
 			<ServerListReveal opening={opening !== null}>
 				<Account />
+				{area === "settings" && data.developerMode.isDeveloper ? (
+					<DeveloperMode search={search} onSearch={setSearch} />
+				) : null}
 				<nav
 					aria-label="Servers"
 					className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pt-1.5 pb-3.5"
@@ -193,7 +208,7 @@ export function ServerPicker({ area }: { readonly area: ServerArea }) {
 							<section
 								key={group.label}
 								aria-label={group.label}
-								className="[&+&]:mt-3.5"
+								className="duration-200 animate-in fade-in [&+&]:mt-3.5"
 							>
 								<h2 className="flex items-center gap-2 px-2.5 pt-3 pb-2 text-[13px] font-bold tracking-[0.06em] text-subtle uppercase">
 									{group.label}
@@ -217,9 +232,11 @@ export function ServerPicker({ area }: { readonly area: ServerArea }) {
 					)}
 					{!groups.some(group => group.servers.length) ? (
 						<p className="px-4 py-8 text-center text-muted-foreground">
-							{area === "settings"
-								? "You don't manage any servers yet. Servers where you have the Manage Server permission show up here."
-								: "You can't moderate any servers with Repaint yet. A server's admins choose who can open its moderation dashboard."}
+							{query
+								? "No server has that name or ID."
+								: area === "settings"
+									? "You don't manage any servers yet. Servers where you have the Manage Server permission show up here."
+									: "You can't moderate any servers with Repaint yet. A server's admins choose who can open its moderation dashboard."}
 						</p>
 					) : null}
 				</nav>
@@ -286,6 +303,77 @@ function Account() {
 				<LogOut className="size-[17px]" />
 				{isPending ? "Logging out…" : "Log out"}
 			</button>
+		</div>
+	);
+}
+
+/**
+ * Developer mode, for Repaint's own developers: the switch, and a search over every server while
+ * it's on.
+ */
+function DeveloperMode({
+	search,
+	onSearch
+}: {
+	readonly search: string;
+	readonly onSearch: (search: string) => void;
+}) {
+	const { csrfToken, developerMode } = signedIn.useLoaderData();
+	const router = useRouter();
+	const change = useServerFn(changeDeveloperMode);
+	const [isPending, setPending] = useState(false);
+
+	return (
+		<div className="shrink-0 border-b border-border px-5 py-3">
+			<label className="flex min-h-11 items-center gap-3">
+				<Wrench
+					aria-hidden="true"
+					className={cn(
+						"size-[18px] shrink-0 transition-colors duration-200",
+						developerMode.isOn ? "text-warning" : "text-subtle"
+					)}
+				/>
+				<span className="flex min-w-0 flex-1 flex-col leading-tight">
+					<span className="text-[16px] font-semibold">Developer mode</span>
+					<span className="text-sm text-subtle">
+						Opens any server's settings. Turns off after 4 hours.
+					</span>
+				</span>
+				<Switch
+					checked={developerMode.isOn}
+					disabled={isPending}
+					aria-label="Developer mode"
+					onCheckedChange={async isOn => {
+						setPending(true);
+
+						try {
+							await change({ data: { csrfToken, isOn } });
+							await router.invalidate();
+							onSearch("");
+						} catch (error) {
+							toast.error("Couldn't change developer mode", {
+								description:
+									error instanceof Error ? error.message : undefined
+							});
+						} finally {
+							setPending(false);
+						}
+					}}
+				/>
+			</label>
+			<Reveal isOpen={developerMode.isOn}>
+				<label className="mt-2 mb-1 flex h-11 items-center gap-2 rounded-[8px] bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
+					<Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
+					<input
+						type="search"
+						aria-label="Search servers"
+						placeholder="Server name or ID"
+						value={search}
+						className="min-w-0 flex-1 bg-transparent text-[15.5px] outline-none placeholder:text-subtle"
+						onChange={event => onSearch(event.target.value)}
+					/>
+				</label>
+			</Reveal>
 		</div>
 	);
 }

@@ -20,6 +20,8 @@ import {
 	rpcRequestOverview,
 	rpcRequestAuditLog,
 	rpcRequestDeleteEvidence,
+	rpcRequestDeveloperGuilds,
+	rpcRequestDeveloperMode,
 	rpcRequestEvidence,
 	rpcRequestBanRequest,
 	rpcRequestCase,
@@ -106,6 +108,7 @@ import { deleteErrors, getErrorLog } from "./lib/BotErrors.js";
 import { getNativeAutoModRules } from "./lib/Automod.js";
 import { MigrationLock, getSavedPermissions, unlockServer } from "@lib/MigrationLock.js";
 import { ConfigManager } from "@config/ConfigManager.js";
+import { getDeveloperGuilds, isDeveloperModeOn, setDeveloperMode } from "@lib/DeveloperMode.js";
 
 /**
  * The message sent for failures that aren't the user's to fix.
@@ -188,6 +191,8 @@ export function registerRpcHandlers(service: Microservice): void {
 	}
 
 	service.handler(rpcRequestGuilds, ({ request }) => getGuilds(request));
+	service.handler(rpcRequestDeveloperMode, ({ request }) => setDeveloperMode(request));
+	service.handler(rpcRequestDeveloperGuilds, ({ request }) => getDeveloperGuilds(request));
 	// A viewer's own age confirmation takes no server, so it can be read and withdrawn anywhere.
 	service.handler(rpcRequestAgeConfirmation, ({ request }) => getAgeConfirmation(request.actor));
 	service.handler(rpcRequestWithdrawAge, ({ request }) => withdrawAge(request.actor));
@@ -335,13 +340,31 @@ async function authorize<Request extends GuildRequest>(
 }
 
 /**
- * Checks whether a user may use a guild's dashboard and change its access grants, from their
- * membership, their roles' permissions and the saved grants.
+ * Checks whether a user may use a guild's dashboard and change its access grants. Developer mode
+ * opens every guild's settings, but leaves the moderation dashboard to those the server lets in.
  *
  * @param data The guild, the user, the saved grants and whether to ask Discord again.
  * @returns The user's access.
  */
 export async function checkDashboardAccess(data: DashboardAccessRequest): Promise<DashboardAccess> {
+	const [access, isDeveloper] = await Promise.all([
+		checkGuildAccess(data),
+		isDeveloperModeOn(data.userId)
+	]);
+
+	return isDeveloper
+		? { ...access, allowed: true, canManageAccess: true, isDeveloper: true }
+		: access;
+}
+
+/**
+ * Works out the access a guild itself gives a user, from their membership, their roles'
+ * permissions and the saved grants.
+ *
+ * @param data The guild, the user, the saved grants and whether to ask Discord again.
+ * @returns The user's access.
+ */
+async function checkGuildAccess(data: DashboardAccessRequest): Promise<DashboardAccess> {
 	const { guild, userId, config } = data;
 
 	const denied = { allowed: false, canModerate: false, canManageAccess: false };

@@ -89,7 +89,8 @@ const GuildId = z.string().regex(/^\d{17,20}$/);
 export const loadWorkspace = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId }))
 	.handler(async ({ data }): Promise<Workspace> => {
-		const { session, guild, canManageAccess, lockedCommands } = await authorize(data.guildId);
+		const { session, guild, canManageAccess, canModerate, isDeveloper, lockedCommands } =
+			await authorize(data.guildId);
 
 		await enforceRateLimit("workspace", session.id, { maximum: 30, window: 60_000 });
 
@@ -111,6 +112,8 @@ export const loadWorkspace = createServerFn({ method: "GET" })
 				canEditSettings: true
 			},
 			canManageAccess,
+			canModerate,
+			isDeveloper,
 			lockedCommands,
 			user: session.user,
 			csrfToken: session.csrfToken,

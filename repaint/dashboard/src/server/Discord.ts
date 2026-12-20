@@ -271,9 +271,7 @@ export async function fetchDiscordGuilds(accessToken: string): Promise<DiscordGu
 				manageable: canManageGuild(guild),
 				id: guild.id,
 				name: guild.name,
-				iconUrl: guild.icon
-					? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.webp?size=64`
-					: null
+				iconUrl: guildIconUrl(guild.id, guild.icon)
 			});
 		}
 
@@ -564,4 +562,15 @@ function isObject(value: unknown): value is Record<string, unknown> {
  */
 export function getDiscordRetryAt(error: unknown): number {
 	return error instanceof DiscordRequestError ? error.retryAt : 0;
+}
+
+/**
+ * Builds the address of a server's icon.
+ *
+ * @param guildId The server.
+ * @param icon The icon's hash, if it has one.
+ * @returns The address, or null without an icon.
+ */
+export function guildIconUrl(guildId: string, icon: string | null | undefined): string | null {
+	return icon ? `https://cdn.discordapp.com/icons/${guildId}/${icon}.webp?size=64` : null;
 }
