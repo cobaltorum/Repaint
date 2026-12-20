@@ -1,4 +1,3 @@
-import { ResponseRenderResult } from "@repaint/responses";
 import {
 	GuildInteractionContext,
 	MessageComponentInteraction,
@@ -8,7 +7,12 @@ import { Collection } from "@discordjs/collection";
 import { MessageFlags } from "@discordjs/core";
 import { client, log } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
-import { loadHandlers } from "@handlers/Commands.js";
+import {
+	CommandExecutionResult,
+	CommandResponse,
+	loadHandlers,
+	sendFollowUp
+} from "@handlers/Commands.js";
 import { captureError } from "@lib/Utils.js";
 import { ConfigManager } from "@config/ConfigManager.js";
 
@@ -71,8 +75,7 @@ export type ComponentCustomID =
 /**
  * A rendered component response, returned synchronously or asynchronously.
  */
-export type ComponentExecutionResult =
-	ResponseRenderResult | null | Promise<ResponseRenderResult | null>;
+export type ComponentExecutionResult = CommandExecutionResult;
 
 export abstract class Component {
 	/**
@@ -185,7 +188,7 @@ export class ComponentManager {
 		}
 
 		const config = await ConfigManager.getGuildConfig(interaction.guildId);
-		let response: ResponseRenderResult | null;
+		let response: CommandResponse | null;
 
 		try {
 			response = await component.execute(interaction, config);
@@ -237,6 +240,13 @@ export class ComponentManager {
 				flags: Number(response.body.flags ?? 0) | MessageFlags.Ephemeral
 			});
 		}
+
+		void sendFollowUp(response, config, body =>
+			client.createInteractionFollowUp(interaction, {
+				...body,
+				flags: Number(body.flags ?? 0) | MessageFlags.Ephemeral
+			})
+		);
 
 		if (response.type === "error" && config.errorDeleteAfterMs !== null)
 			setTimeout(async () => {

@@ -1,10 +1,6 @@
 import { MessageFlags, PermissionFlagsBits } from "@discordjs/core";
 import { RawFile } from "@discordjs/rest";
-import {
-	ResponseReadyResult,
-	ResponseRenderResult,
-	createExecutorMemberVariables
-} from "@repaint/responses";
+import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
 import {
 	ApplicationCommandInteraction,
 	AutocompleteInteraction,
@@ -13,7 +9,7 @@ import {
 import { Collection } from "@discordjs/collection";
 import { BuiltInCommandDefinitions } from "@repaint/config";
 import { commandRegistry, log, client } from "@root/Runtime.js";
-import { loadHandlers, Command, CommandResponse } from "@handlers/Commands.js";
+import { loadHandlers, sendFollowUp, Command, CommandResponse } from "@handlers/Commands.js";
 import { captureError } from "@lib/Utils.js";
 import { GuildConfig, NoChannelPermissionError } from "@config/GuildConfig.js";
 import { ConfigManager } from "@config/ConfigManager.js";
@@ -208,7 +204,7 @@ export class CommandManager {
 			});
 		}
 
-		void CommandManager._sendFollowUp(response, config, body =>
+		void sendFollowUp(response, config, body =>
 			client.createInteractionFollowUp(interaction, {
 				...body,
 				flags: Number(body.flags ?? 0) | MessageFlags.Ephemeral
@@ -371,13 +367,13 @@ export class CommandManager {
 		const reference = inputWillBeDeleted
 			? {}
 			: { message_reference: { message_id: message.id, fail_if_not_exists: false } };
-		const sendFollowUp = () =>
-			void CommandManager._sendFollowUp(response, config, body =>
+		const followUp = () =>
+			void sendFollowUp(response, config, body =>
 				client.createChannelMessage(message.channelId, { ...body, ...reference })
 			);
 
 		if (response.status !== "ready") {
-			sendFollowUp();
+			followUp();
 			return response;
 		}
 
@@ -386,7 +382,7 @@ export class CommandManager {
 			...CommandManager._getFiles(response),
 			...reference
 		});
-		sendFollowUp();
+		followUp();
 
 		const ttl = config.responseDeleteAfterMs(command.name, response.type);
 
@@ -576,27 +572,6 @@ export class CommandManager {
 		}
 
 		return matchedPrefix === null ? null : content.slice(matchedPrefix.length);
-	}
-
-	/**
-	 * Sends a response's follow-up once it's ready.
-	 *
-	 * @param response The response it follows.
-	 * @param config The server's configuration.
-	 * @param send Sends the follow-up's message.
-	 */
-	private static async _sendFollowUp(
-		response: CommandResponse,
-		config: GuildConfig,
-		send: (body: ResponseReadyResult["body"]) => Promise<unknown>
-	): Promise<void> {
-		try {
-			const followUp = await response.followUp;
-
-			if (followUp?.status === "ready") await send(followUp.body);
-		} catch (error) {
-			captureError(error, "Send a command's second response.", { guildId: config.id });
-		}
 	}
 
 	/**
