@@ -11,7 +11,7 @@ import {
 	type BuiltInCommand,
 	type CommandOption
 } from "@/docs/Reference";
-import limits from "@/docs/reference/limits.json";
+import { LIMIT_KEYS, planLimit } from "@/docs/Limits";
 import signals from "@/docs/reference/signals.json";
 import variables from "@/docs/reference/variables.json";
 import { Table } from "./Prose";
@@ -260,9 +260,6 @@ function OptionTable({ options }: { readonly options: readonly CommandOption[] }
 	);
 }
 
-/** The units shown beside a limit. The others are in its name. */
-const TIMES = new Set(["days", "hours", "minutes"]);
-
 /**
  * Plan limits side by side.
  */
@@ -281,9 +278,8 @@ export function Limits({
 				</tr>
 			</thead>
 			<tbody>
-				{(only?.split(/\s+/) ?? limits.map(limit => limit.key)).map(key => {
-					const limit = limits.find(entry => entry.key === key);
-					if (!limit) throw new Error(`There's no plan limit called ${key}.`);
+				{(only?.split(/\s+/) ?? LIMIT_KEYS).map(key => {
+					const limit = planLimit(key);
 
 					return (
 						<tr key={key}>
@@ -291,9 +287,6 @@ export function Limits({
 							{limit.values.map((value, index) => (
 								<td key={index} className="tabular-nums">
 									{value}
-									{TIMES.has(limit.unit) &&
-										value !== "No limit" &&
-										` ${limit.unit}`}
 								</td>
 							))}
 						</tr>

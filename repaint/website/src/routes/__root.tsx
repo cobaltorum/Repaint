@@ -10,8 +10,8 @@ import {
 import { Menu, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { useRiseOnScroll } from "@/hooks/InView";
-import { PRIVACY_EMAIL, getSiteLinks, type SiteLinks } from "@/lib/Site";
+import { Mail } from "@/components/Mail";
+import { getSiteLinks, type SiteLinks } from "@/lib/Site";
 import styles from "@/styles/globals.css?url";
 
 export const Route = createRootRoute({
@@ -49,15 +49,11 @@ export const Route = createRootRoute({
  */
 function Root() {
 	const links = Route.useLoaderData();
-	useRiseOnScroll();
 
 	return (
 		<html lang="en">
 			<head>
 				<HeadContent />
-				{/* Marks that scripts run, so content waiting to animate in is only hidden then. */}
-				<script>{"document.documentElement.dataset.js=''"}</script>
-				{/* Without scripts, paint rolls never play, so show what they paint. */}
 			</head>
 			<body>
 				<a
@@ -83,9 +79,7 @@ function Root() {
  */
 function TopBar({ links }: { readonly links: SiteLinks }) {
 	const pill =
-		"header-item rounded-xl px-3.5 py-2 text-[15.5px] font-semibold text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground";
-	/** When each piece of the bar drops in, left to right, on the first render. */
-	const at = (ms: number) => ({ animationDelay: `${ms}ms` });
+		"rounded-xl px-3.5 py-2 text-[15.5px] font-semibold text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground";
 	const [isMenuOpen, setMenuOpen] = useState(false);
 	const location = useLocation();
 
@@ -104,54 +98,51 @@ function TopBar({ links }: { readonly links: SiteLinks }) {
 	}, [isMenuOpen]);
 
 	return (
-		<header className="header-bar sticky top-0 z-40 bg-topbar/80 backdrop-blur-[18px] backdrop-saturate-150">
+		<header className="sticky top-0 z-40 bg-topbar">
 			<div className="mx-auto flex max-w-[1320px] items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6">
 				<Link
 					to="/"
 					aria-label="Repaint home"
-					className="header-item mr-3 flex items-center gap-2.5 text-[22px] font-bold tracking-tight"
-					style={at(80)}
+					className="mr-3 flex items-center gap-2.5 text-[22px] font-bold tracking-tight"
 				>
 					<img src="/branding/repaint.png" alt="" width={34} height={34} />
 					<span className="max-[359px]:hidden">Repaint</span>
 				</Link>
 				<nav className="hidden items-center gap-1 md:flex">
-					<Link to="/" hash="features" className={pill} style={at(150)}>
+					<Link to="/" hash="features" className={pill}>
 						Features
 					</Link>
-					<Link to="/" hash="plans" className={pill} style={at(200)}>
+					<Link to="/" hash="plans" className={pill}>
 						Plans
 					</Link>
 					<Link
 						to="/docs"
 						activeProps={{ className: "text-foreground" }}
 						className={pill}
-						style={at(250)}
 					>
 						Docs
 					</Link>
-					<Link to="/privacy" className={pill} style={at(300)}>
+					<Link to="/privacy" className={`${pill} max-lg:hidden`}>
 						Privacy
 					</Link>
-					<Link to="/terms" className={pill} style={at(350)}>
+					<Link to="/terms" className={`${pill} max-lg:hidden`}>
 						Terms
 					</Link>
 				</nav>
 				<div className="ml-auto flex items-center gap-2">
-					{/* The wrappers move, so the buttons keep their own press. */}
-					<span className="header-item hidden sm:block" style={at(400)}>
+					<span className="hidden sm:block">
 						<Button asChild variant="secondary">
 							<a href={links.dashboard}>Open dashboard</a>
 						</Button>
 					</span>
 					{links.invite && (
-						<span className="header-item block" style={at(460)}>
+						<span className="block">
 							<Button asChild>
 								<a href={links.invite}>Add to Discord</a>
 							</Button>
 						</span>
 					)}
-					<span className="header-item block md:hidden" style={at(500)}>
+					<span className="block md:hidden">
 						<Button
 							variant="ghost"
 							size="icon"
@@ -212,7 +203,7 @@ function TopBar({ links }: { readonly links: SiteLinks }) {
 function Footer({ links }: { readonly links: SiteLinks }) {
 	return (
 		<footer className="mt-12 bg-topbar">
-			<div className="mx-auto grid max-w-[1320px] gap-10 px-6 py-14 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
+			<div className="fade mx-auto grid max-w-[1320px] gap-10 px-6 py-14 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
 				<div>
 					<div className="flex items-center gap-2.5">
 						<img src="/branding/repaint.png" alt="" width={28} height={28} />
@@ -238,7 +229,8 @@ function Footer({ links }: { readonly links: SiteLinks }) {
 					<Link to="/terms">Terms of service</Link>
 				</FooterColumn>
 				<FooterColumn title="Contact">
-					<a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>
+					<Mail />
+					<a href="https://github.com/cobaltorum/Repaint">GitHub</a>
 				</FooterColumn>
 			</div>
 			<div className="mx-auto max-w-[1320px] px-6 pb-10 text-[14px] text-subtle">
@@ -260,9 +252,7 @@ function FooterColumn({
 }) {
 	return (
 		<div>
-			<h2 className="text-[13.5px] font-bold tracking-[0.06em] text-subtle uppercase">
-				{title}
-			</h2>
+			<h2 className="text-[15.5px] font-semibold">{title}</h2>
 			<div className="mt-3 flex flex-col gap-2.5 text-[15.5px] text-muted-foreground [&_a]:w-fit [&_a]:transition-colors [&_a:hover]:text-foreground">
 				{children}
 			</div>

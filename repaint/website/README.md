@@ -33,15 +33,11 @@ It runs on `http://127.0.0.1:3005`.
 
 ## Looks
 
-It shares the dashboard's look on purpose. `src/styles/globals.css` starts with a copy of the dashboard's colour tokens, and the paint roller and drips come from the dashboard's `Paint.tsx`. If the palette changes there, change it here too.
+It shares the dashboard's look on purpose. `src/styles/globals.css` starts with a copy of the dashboard's colour tokens. If the palette changes there, change it here too.
 
-The motion is plain CSS and React state, with no animation library:
+The motion is plain CSS, with no animation library. On the home page, paint is rolled on behind the hero and the closing panel, and each feature's picture plays its messages once when you reach it. Those are `.scene`s in `globals.css`. Everything else fades up softly with `.fade`, a whole block at a time. Give anything new on the page one too. Nothing moves with reduced motion on.
 
-- **The hero** loops a channel filling with spam until the paint roller crosses it. It's the same diagonal roll the dashboard plays between pages, measured in container units so it fits any box.
-- **The feature demos** loop only while they're on screen.
-- **Sections** rise in once as they scroll into view. They're only hidden once a script has run, so nothing is lost without JavaScript.
-
-With reduced motion on, every demo shows its final state, still.
+Show the contact address with `<Mail />`. Cloudflare rewrites plain email addresses in the page, which makes React draw the whole page again.
 
 ## Docs
 
@@ -64,7 +60,7 @@ Guides are written by hand, so a change to a feature or to a setting's name has 
 
 `src/routes/privacy.tsx` and `src/routes/terms.tsx` hold the policy and the terms as plain JSX. Each starts with an `UPDATED` date. Change it with any edit that changes what they say.
 
-The privacy policy describes what the code actually stores and for how long. When a feature starts storing something new, or a retention period, provider or plan limit changes, the policy has to change with it. The plan numbers on the home page are also copied by hand from `packages/config/src/Tiers.ts`.
+The privacy policy describes what the code actually stores and for how long. When a feature starts storing something new, or a retention period, provider or plan limit changes, the policy has to change with it.
 
 ## Checks
 

@@ -2,11 +2,6 @@ import { randomBytes } from "node:crypto";
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 
 /**
- * The hash of the one script written into the page by hand, in the root route.
- */
-const MARK_SCRIPTS_HASH = "'sha256-7VVFi5EEciLDo9h7j774rwxoJCAzWfKQhOfqYtLtWJs='";
-
-/**
  * Adds the browser security headers. Only the site's own scripts run: the router's carry a nonce
  * made for each request.
  */
@@ -19,7 +14,7 @@ const securityMiddleware = createMiddleware().server(async context => {
 		"Content-Security-Policy",
 		[
 			"default-src 'self'",
-			`script-src 'self' 'nonce-${nonce}' ${MARK_SCRIPTS_HASH} 'strict-dynamic'`,
+			`script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
 			"style-src 'self' 'unsafe-inline'",
 			"img-src 'self' https: data:",
 			"connect-src 'self'",

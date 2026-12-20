@@ -1,40 +1,51 @@
+import type { CSSProperties } from "react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/Button";
 import type { SiteLinks } from "@/lib/Site";
+import { Strokes } from "./Strokes";
 
 /**
- * The top of the home page, with Rhenium's entrance: the bucket drops in large and blurred, and
- * the words slide up after it. It plays once, in CSS,
- * as the page loads; visitors who prefer less motion get it already landed.
+ * The top of the home page. Paint is rolled on behind the words and the bucket as they fade in.
  */
 export function Hero({ links }: { readonly links: SiteLinks }) {
 	return (
-		<section className="relative isolate flex min-h-[calc(100svh-59px)] items-center justify-center overflow-hidden px-6 pt-16 pb-24">
-			<div className="flex max-w-[880px] flex-col items-center text-center">
+		<section className="scene relative isolate overflow-hidden text-white">
+			<Strokes />
+			<div className="mx-auto flex max-w-[1320px] flex-col gap-7 px-6 py-10 sm:flex-row-reverse sm:items-center sm:justify-between sm:py-14">
 				<img
 					src="/branding/repaint.png"
 					alt=""
-					width={212}
-					height={212}
-					className="hero-logo size-[160px] drop-shadow-[0_10px_24px_rgb(0_0_0/0.45)] sm:size-[212px]"
+					width={250}
+					height={250}
+					style={{ "--at": "350ms" } as CSSProperties}
+					className="fade -ml-3 size-[120px] sm:ml-0 sm:size-[190px] lg:size-[250px]"
 				/>
-				<h1 className="hero-line mt-10 text-[46px] leading-[1.02] font-extrabold tracking-[-0.045em] text-balance [text-shadow:0_3px_0_rgb(71_82_196/0.6),0_14px_36px_rgb(0_0_0/0.55)] sm:text-[76px]">
-					The moderator that never misses a spot.
-				</h1>
-				<p
-					className="hero-line mt-6 max-w-[620px] text-[18px] leading-[1.55] text-muted-foreground sm:text-[20px]"
-					style={{ animationDelay: "820ms" }}
-				>
-					Repaint reads what people mean, not just what they type.
-				</p>
-				<div
-					className="hero-line mt-10 flex flex-wrap justify-center gap-3"
-					style={{ animationDelay: "900ms" }}
-				>
-					{links.invite && (
-						<Button asChild size="lg">
-							<a href={links.invite}>Add to Discord</a>
+				<div>
+					<h1
+						style={{ "--at": "100ms" } as CSSProperties}
+						className="fade text-[min(10vw,46px)] leading-[1.02] font-extrabold tracking-[-0.045em] [text-shadow:0_3px_0_var(--deep)] lg:text-[76px]"
+					>
+						Servers get messy.
+						<br />
+						Repaint yours.
+					</h1>
+					<div
+						className="fade mt-8 flex flex-wrap gap-3"
+						style={{ "--at": "220ms" } as CSSProperties}
+					>
+						{links.invite && (
+							<Button
+								asChild
+								size="lg"
+								className="bg-white text-deep hover:bg-mist"
+							>
+								<a href={links.invite}>Add to Discord</a>
+							</Button>
+						)}
+						<Button asChild size="lg" className="bg-black/30 hover:bg-black/45">
+							<Link to="/docs">Read the docs</Link>
 						</Button>
-					)}
+					</div>
 				</div>
 			</div>
 		</section>

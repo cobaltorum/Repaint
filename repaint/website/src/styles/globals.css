@@ -126,76 +126,6 @@
 	}
 }
 
-/* A message arriving in a demo channel: it rises a little and fades in. */
-@keyframes message-in {
-	from {
-		opacity: 0;
-		transform: translateY(8px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-/* A section's content arriving as it scrolls into view. */
-@keyframes rise-in {
-	from {
-		opacity: 0;
-		transform: translateY(24px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-/*
- * Elements marked to rise wait hidden until they're in view, then rise once. Only once a script has
- * marked the page, so nothing stays hidden without one.
- */
-[data-js] .rise {
-	opacity: 0;
-}
-
-[data-js] .rise[data-seen] {
-	animation: rise-in 700ms var(--ease-out-quint) both;
-	animation-delay: var(--rise-delay, 0ms);
-}
-
-/* The top bar on the first render: the bar slides down, then its pieces drop in one by one. */
-@keyframes header-bar-in {
-	from {
-		opacity: 0;
-		transform: translateY(-100%);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-	}
-}
-
-@keyframes header-item-in {
-	from {
-		opacity: 0;
-		transform: translateY(-12px);
-		filter: blur(6px);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-		filter: blur(0);
-	}
-}
-
-.header-bar {
-	animation: header-bar-in 500ms var(--ease-out-quint) both;
-}
-
-.header-item {
-	animation: header-item-in 500ms var(--ease-out-quint) both;
-}
-
 /* The phone menu unfolds from under the bar, and folds back faster than it opens. */
 .site-menu {
 	grid-template-rows: 0fr;
@@ -214,45 +144,129 @@
 }
 
 /*
- * The opening, Rhenium's entrance repainted. The bucket drops in large and blurred (Rhenium v1's
- * logo-in), then the words slide up after it.
+ * A scene plays once when it comes on screen (useScenes): its paint is rolled on, or the messages in
+ * it come in one by one, each at its own `--at`. Move nothing but opacity and transform.
  */
-@keyframes logo-in {
-	from {
-		opacity: 0;
-		transform: scale(2) translateY(250px);
-		filter: blur(10px);
-	}
-	to {
-		opacity: 1;
-		transform: none;
-		filter: blur(0);
-	}
+.scene {
+	--start: 100ms;
 }
 
-@keyframes slide-in {
-	from {
-		opacity: 0;
-		translate: 0 50px;
-		filter: blur(10px);
-	}
-	to {
-		opacity: 1;
-		translate: 0 0;
-		filter: blur(0);
-	}
-}
-
-.hero-logo {
-	animation: logo-in 600ms 200ms both;
-}
-
-.hero-line {
-	animation: slide-in 450ms var(--ease-out-quint) 740ms both;
+/* A picture already on screen as the page loads waits for the hero's paint. */
+.scene.painted:not([data-scene]) {
+	--start: 1200ms;
 }
 
 /*
- * Discord, drawn 1:1: its dark theme's colours and its type, scoped to the demo clients so the
+ * Page content fades up softly, a whole block at a time, when it's reached. `--at` staggers blocks
+ * that come in together.
+ */
+@keyframes fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(18px);
+	}
+}
+
+.fade {
+	animation: fade-up 1200ms cubic-bezier(0.22, 1, 0.36, 1) var(--at, 0ms) backwards;
+
+	&[data-scene="waiting"] {
+		animation: none;
+		opacity: 0;
+	}
+}
+
+@keyframes roll-on {
+	from {
+		transform: translateY(-101%);
+	}
+}
+
+/* A stroke's paint repeats every half of its height, so running it by half loops without a seam. */
+@keyframes stroke-run {
+	to {
+		transform: translateY(-50%);
+	}
+}
+
+/* The round end leads as the stroke comes down, then stops below the panel's edge. */
+.stroke {
+	flex: 1 0 110px;
+	margin-right: -1px;
+	overflow: hidden;
+	border-radius: 0 0 56px 56px;
+	animation: roll-on 900ms cubic-bezier(0.65, 0, 0.2, 1) calc(var(--start) + var(--at)) backwards;
+
+	&::before {
+		content: "";
+		display: block;
+		height: 400%;
+		background: linear-gradient(var(--primary), var(--deep), var(--primary)) 0 0 / 100% 50%;
+		animation: stroke-run var(--pace) linear var(--offset) infinite;
+	}
+}
+
+@keyframes beat {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+
+.beat {
+	animation: beat 450ms var(--ease-out-quint) calc(var(--start) + var(--at)) backwards;
+}
+
+@keyframes strike {
+	from {
+		transform: scaleX(0);
+	}
+}
+
+/* Repaint's stroke through a message it deleted. */
+.strike {
+	position: relative;
+	width: fit-content;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: calc(50% - 1px) -4px auto;
+		height: 2px;
+		background: var(--lilac);
+		transform-origin: left;
+		animation: strike 350ms var(--ease-out-quint) calc(var(--start) + var(--at)) backwards;
+	}
+}
+
+.scene[data-scene="waiting"] {
+	.stroke {
+		animation: none;
+		transform: translateY(-101%);
+	}
+
+	.beat {
+		animation: none;
+		opacity: 0;
+	}
+
+	.strike::after {
+		animation: none;
+		transform: scaleX(0);
+	}
+}
+
+/* A panel in two paints, the second a stroke across its corner. */
+.painted {
+	background: linear-gradient(
+		112deg,
+		var(--ground) var(--split, 62%),
+		var(--stroke) var(--split, 62%)
+	);
+}
+
+/*
+ * Discord, drawn 1:1: its dark theme's colours and its type, scoped to the mock-ups so the
  * site's own UI keeps the dashboard's look around them.
  */
 .discord {
@@ -306,9 +320,6 @@
 @media (prefers-reduced-motion: reduce) {
 	html:focus-within {
 		scroll-behavior: auto;
-	}
-	[data-js] .rise {
-		opacity: 1;
 	}
 	*,
 	*::before,

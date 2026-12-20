@@ -2,7 +2,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { LegalPage, type LegalSection } from "@/components/legal/Legal";
 import { originOf } from "@/lib/Head";
-import { PRIVACY_EMAIL, pageHead } from "@/lib/Site";
+import { Mail } from "@/components/Mail";
+import { pageHead } from "@/lib/Site";
 
 export const Route = createFileRoute("/terms")({
 	head: ({ matches }) =>
@@ -18,8 +19,6 @@ export const Route = createFileRoute("/terms")({
 
 /** When these terms last changed. Change it with every edit that changes what they say. */
 const UPDATED = "December 17, 2026";
-
-const Mail = () => <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
 
 const SECTIONS: readonly LegalSection[] = [
 	{
