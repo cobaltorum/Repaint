@@ -205,6 +205,19 @@ export function BanRequests() {
 				/>
 			</SettingSection>
 
+			<SettingSection label="After review">
+				<SwitchBox
+					title="Delete reviewed requests"
+					description="Remove a request from the review channel once it's handled, instead of marking it."
+					checked={settings.delete_submission_on_review}
+					onChange={checked =>
+						change(
+							requests => void (requests.delete_submission_on_review = checked)
+						)
+					}
+				/>
+			</SettingSection>
+
 			<ReminderSection
 				noun="requests"
 				value={settings.reminder}
