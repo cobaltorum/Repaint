@@ -126,7 +126,7 @@ export const TIER_LIMITS = {
 		kind: "record",
 		label: "Account fingerprints",
 		unit: "members",
-		values: [100_000, 1_000_000]
+		values: [100_000, 10_000_000]
 	}),
 	account_links: defineLimit({
 		kind: "record",
@@ -229,7 +229,7 @@ export const TIER_LIMITS = {
 		kind: "storage",
 		label: "AI Auto Moderation data",
 		unit: "bytes",
-		values: [256 * MB, 4 * GB]
+		values: [256 * MB, 8 * GB]
 	}),
 	jev_scans_per_minute: defineLimit({
 		kind: "budget",

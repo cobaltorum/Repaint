@@ -499,7 +499,9 @@ export class ProfileStore {
 
 			transaction.usedBytes -= rows.reduce((total, row) => total + row.size, 0);
 
-			if (rows.length) this._counts.delete(guildId);
+			// Lowered rather than dropped, so a busy server isn't counted again each time someone leaves.
+			const held = this._counts.get(guildId);
+			if (rows.length && held) held.count = Math.max(0, held.count - rows.length);
 		});
 	}
 
