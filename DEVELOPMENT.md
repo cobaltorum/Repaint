@@ -41,8 +41,8 @@ Each folder has its own README covering what it does, how to run it, and how to 
 
 You'll need:
 
-- [Bun](https://bun.sh) (the version pinned in [package.json](package.json)) for installing and running scripts
-- Node.js, which actually runs the TypeScript apps
+- [Bun](https://bun.sh) (the version pinned in [package.json](package.json), 1.5 or newer) for installing, running scripts, and building the gateway and bot into executables
+- Node.js, which runs the other TypeScript apps
 - PostgreSQL and Redis
 - A Rust toolchain plus your platform's native linker, for the Rust services and `packages/regex`
 
@@ -72,7 +72,9 @@ Then start things in this order, each in its own terminal:
 2. The gateway: `node --enable-source-maps repaint/backend/gateway/dist/index.js`
 3. The bot: `node --enable-source-maps repaint/backend/bot/dist/index.js`
 
-Run the bot from the repository root so it finds `repaint.config.yml`. The dashboard, transcript viewer, media service and Plugin API are all optional; their READMEs explain how to add them.
+Run the bot from the repository root so it finds `repaint.config.yml`.
+
+`bun dev` does all of this in one terminal. In production, the gateway and bot don't run on Node: Bun's ahead-of-time compiler builds each into one executable (`bun scripts/Aot.ts gateway` or `bot`), and `bun dev` runs them the same way. `bun dev --node` runs them on Node instead, for debugging. The dashboard, transcript viewer, media service and Plugin API are all optional; their READMEs explain how to add them.
 
 ## Running it with Docker
 

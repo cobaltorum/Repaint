@@ -89,7 +89,6 @@ services:
                GATEWAY_NAMESPACE: ${GATEWAY_NAMESPACE:-repaint}
                SHARD_COUNT: ${SHARD_COUNT:-1}
                SENTRY_DSN: ${SENTRY_DSN:-}
-               SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}
                AXIOM_API_KEY: ${AXIOM_API_KEY:-}
                AXIOM_DATASET: ${AXIOM_DATASET:-}
                DEVELOPER_IDS: ${DEVELOPER_IDS:-}

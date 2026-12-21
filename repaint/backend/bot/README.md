@@ -24,6 +24,8 @@ bun run compile --filter=@repaint/repaint
 node --enable-source-maps repaint/backend/bot/dist/index.js
 ```
 
+In production it runs as one executable built by Bun's ahead-of-time compiler. `bun scripts/Aot.ts bot` writes it to `dist/bot-aot` after the compile above. The executable doesn't read `.env`, so its variables must be in the environment, as they are on Railway.
+
 Run it from the repository root, because that's where it looks for `repaint.config.yml`.
 
 Every variable is described in [`.env.example`](.env.example). The required ones are `BOT_TOKEN`, `DATABASE_URL` and `GATEWAY_REDIS_URL`. Some features switch on when you set their variables:

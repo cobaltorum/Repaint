@@ -1,4 +1,4 @@
-ARG BUN_VERSION=1.4.2
+ARG BUN_VERSION=1.5.0
 ARG NODE_VERSION=26-trixie-slim
 
 FROM oven/bun:${BUN_VERSION} AS manifests

@@ -56,7 +56,6 @@ export const env = createEnv({
 		SHARD_COUNT: z.coerce.number().int().min(1).default(1),
 		/** Where errors are reported. Without it, they aren't sent to Sentry. */
 		SENTRY_DSN: z.string().optional(),
-		SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
 		DEVELOPER_IDS: z
 			.string()
 			.transform(value => value.split(",").map(id => id.trim()))
