@@ -1,0 +1,59 @@
+# Builds every service's image and publishes it to GitHub's container registry, tagged with the
+# commit. The services check each other's protocol versions, so deploy them all from one commit.
+name: Images
+
+on:
+     # Never on pull requests: a fork's code must not run with permission to publish.
+     push:
+          branches: [main]
+     workflow_dispatch:
+
+concurrency:
+     group: images-${{ github.ref }}
+     cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+     image:
+          name: ${{ matrix.image }}
+          runs-on: ubuntu-24.04
+          timeout-minutes: 45
+          permissions:
+               contents: read
+               packages: write
+          strategy:
+               fail-fast: false
+               matrix:
+                    include:
+                         - { image: repaint, folder: backend/bot }
+                         - { image: repaint-gateway, folder: backend/gateway }
+                         - { image: repaint-automod, folder: automod-engine }
+                         - { image: repaint-messages, folder: message-ingestion }
+                         - { image: repaint-media, folder: media-ingestion }
+                         - { image: repaint-dashboard, folder: dashboard }
+                         - { image: repaint-devpanel, folder: devpanel }
+                         - { image: repaint-transcripts, folder: transcripts }
+                         - { image: repaint-website, folder: website }
+                         - { image: repaint-api, folder: api }
+          steps:
+               # Actions are pinned to commits, since a tag can be moved to other code.
+               - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                 with:
+                      persist-credentials: false
+               - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+               - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+                 with:
+                      registry: ghcr.io
+                      username: ${{ github.actor }}
+                      password: ${{ secrets.GITHUB_TOKEN }}
+               - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+                 with:
+                      context: .
+                      file: repaint/${{ matrix.folder }}/Dockerfile
+                      push: true
+                      tags: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ github.sha }}
+                      # Links the package to this repository.
+                      labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+                      cache-from: type=gha,scope=${{ matrix.image }}
+                      cache-to: type=gha,scope=${{ matrix.image }},mode=max
