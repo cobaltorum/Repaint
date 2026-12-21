@@ -18,6 +18,7 @@ import {
 import { Member, Message, User } from "@repaint/discord-core";
 import { DashboardAuditAction } from "@repaint/dashboard-contracts";
 import { sql } from "kysely";
+import { MaximumMuteDuration, timeoutUntil } from "@repaint/utils";
 import { BY_REPAINT, byModerator, infractionEvent, AuditLog } from "@lib/AuditLog.js";
 import {
 	captureError,
@@ -195,11 +196,11 @@ export class BanRequestManager {
 			(!data.targetMember.communicationDisabledUntil ||
 				data.targetMember.communicationDisabledUntil.getTime() <= Date.now())
 		) {
-			const timeout = new Date(Date.now() + 28 * 24 * 60 * 60 * 1_000);
-
 			targetTimedOut = await client
 				.editGuildMember(data.guildId, data.target.id, {
-					communication_disabled_until: timeout.toISOString()
+					communication_disabled_until: timeoutUntil(
+						new Date(Date.now() + MaximumMuteDuration)
+					)
 				})
 				.then(() => true)
 				.catch(error => {

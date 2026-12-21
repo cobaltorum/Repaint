@@ -26,7 +26,12 @@ import {
 	ResponseRenderResult,
 	CompiledResponse
 } from "@repaint/responses";
-import { PermanentExpirationRegex, parseDuration, MaximumMuteDuration } from "@repaint/utils";
+import {
+	PermanentExpirationRegex,
+	parseDuration,
+	MaximumMuteDuration,
+	timeoutUntil
+} from "@repaint/utils";
 import { sql } from "kysely";
 import { GuildChannel, Member } from "@repaint/discord-core";
 import { BotOperationError } from "@lib/BotErrors.js";
@@ -941,7 +946,7 @@ class CommandRun {
 						id("user"),
 						{
 							communication_disabled_until: ms
-								? new Date(Date.now() + ms).toISOString()
+								? timeoutUntil(new Date(Date.now() + ms))
 								: null
 						},
 						{ reason: auditReason }

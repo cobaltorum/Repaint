@@ -22,7 +22,8 @@ import {
 	PermanentExpirationRegex,
 	parseDuration,
 	MaximumMuteDuration,
-	MinimumMuteDuration
+	MinimumMuteDuration,
+	timeoutUntil
 } from "@repaint/utils";
 import { BY_REPAINT, infractionEvent, AuditLog, byModerator } from "@lib/AuditLog.js";
 import { isDiscordNotFoundError, truncate, captureError } from "@lib/Utils.js";
@@ -92,7 +93,7 @@ export async function updateInfractionExpiration(
 		await client.editGuildMember(
 			infraction.guild_id,
 			infraction.target_id,
-			{ communication_disabled_until: expiresAt!.toISOString() },
+			{ communication_disabled_until: timeoutUntil(expiresAt!) },
 			{ reason: auditReason }
 		);
 	}
@@ -923,7 +924,7 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 		await client.editGuildMember(
 			target.guildId,
 			target.id,
-			{ communication_disabled_until: expiresAt.toISOString() },
+			{ communication_disabled_until: timeoutUntil(expiresAt) },
 			{ reason: formatAuditLogReason(executor, infraction) }
 		);
 	} catch (error) {

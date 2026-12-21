@@ -8,7 +8,7 @@ import {
 	createTargetMemberVariables
 } from "@repaint/responses";
 import { InfractionThreshold } from "@repaint/config";
-import { PermanentExpirationRegex, parseDuration } from "@repaint/utils";
+import { PermanentExpirationRegex, parseDuration, timeoutUntil } from "@repaint/utils";
 import { Member, User } from "@repaint/discord-core";
 import ms from "ms";
 import { infractionEvent, AuditLog } from "@lib/AuditLog.js";
@@ -288,7 +288,7 @@ export class AutomaticInfractions {
 				await client.editGuildMember(
 					guildId,
 					target.id,
-					{ communication_disabled_until: infraction.expires_at!.toISOString() },
+					{ communication_disabled_until: timeoutUntil(infraction.expires_at!) },
 					{ reason }
 				);
 				return;
