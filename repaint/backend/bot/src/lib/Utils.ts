@@ -245,12 +245,9 @@ function stringifyError(value: unknown): string {
 export function initSentry(env: Env): void {
 	init({
 		dsn: env.SENTRY_DSN,
-		tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
 		integrations: [consoleIntegration(), nodeContextIntegration()],
 		// A failed request's URL can hold a webhook's token.
-		beforeSend: event => JSON.parse(hideWebhookTokens(JSON.stringify(event))) as typeof event,
-		beforeSendTransaction: event =>
-			JSON.parse(hideWebhookTokens(JSON.stringify(event))) as typeof event
+		beforeSend: event => JSON.parse(hideWebhookTokens(JSON.stringify(event))) as typeof event
 	});
 }
 
