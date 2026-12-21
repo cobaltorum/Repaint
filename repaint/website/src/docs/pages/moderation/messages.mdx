@@ -6,13 +6,16 @@ This page covers three commands: `/purge` deletes messages, `/search-messages` f
 /purge count:50
 /purge count:50 user:@sly.fox
 !purge 50 --user @sly.fox --channel #memes
+!purge 500 --user @sly.fox
 ```
 
-This deletes the most recent messages in a channel, up to 100 at a time. If you choose a user, it only deletes their messages.
+This deletes the most recent messages in a channel, up to 1,000 at a time. If you choose a user, it only deletes their messages.
 
-Repaint saves the deleted messages as a [transcript](/docs/server/storage#transcripts), and links to it in the reply.
+If you choose a user but no channel, Repaint deletes their newest messages in **every** channel, which helps clean up after a raid. It skips channels where you or Repaint can't manage messages, and says how many it skipped.
 
-- You and Repaint both need **View Channel**, **Read Message History**, and **Manage Messages** in the channel.
+Repaint saves the deleted messages as one [transcript](/docs/server/storage#transcripts), and links to it in the reply.
+
+- You and Repaint both need **View Channel**, **Read Message History**, and **Manage Messages** in each channel.
 - Repaint can't delete messages older than 14 days, because Discord doesn't let bots delete them in bulk.
 - Purges find messages in the [message cache](/docs/server/storage), so messages Repaint didn't save stay, such as ones sent before it joined or while your storage was full.
 
