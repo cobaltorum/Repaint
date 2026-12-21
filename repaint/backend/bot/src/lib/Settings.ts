@@ -11,6 +11,7 @@ import {
 	TIER_LIMITS,
 	TierId,
 	TierLimitKey,
+	ServerLimits,
 	tierAbove,
 	tierLimit,
 	tierName,
@@ -356,7 +357,7 @@ export async function getPlan(guildId: Snowflake): Promise<DashboardPlan> {
 	return {
 		tier: state.tier,
 		tierName: tierName(state.tier),
-		limits: resolveLimits(state.tier),
+		limits: describeLimits(state.limits),
 		grants: grants.map(grant => ({
 			id: grant.id,
 			tier: grant.tier,
@@ -387,16 +388,16 @@ export async function getPlan(guildId: Snowflake): Promise<DashboardPlan> {
 }
 
 /**
- * Resolves every tier limit for a tier, with the next tier that raises each one.
+ * Describes a guild's limits, with the next tier that raises each one.
  *
- * @param tier The tier.
+ * @param limits The guild's limits.
  * @returns The limits, by key.
  */
-function resolveLimits(tier: TierId): Record<string, DashboardLimit> {
+function describeLimits(limits: ServerLimits): Record<string, DashboardLimit> {
 	return Object.fromEntries(
 		(Object.keys(TIER_LIMITS) as TierLimitKey[]).map(key => {
 			const definition = TIER_LIMITS[key];
-			const value = tierLimit(key, tier);
+			const value = limits[key];
 			const higher = tierAbove(key, value);
 
 			return [
@@ -592,7 +593,7 @@ export async function saveConfig(
 		if (!parsed.success) throw new DashboardError("The supplied configuration is invalid.");
 
 		const next = parsed.data;
-		const [limitIssue] = checkTierLimits(next, latest.tier, latest.data as RawGuildConfig);
+		const [limitIssue] = checkTierLimits(next, latest.limits, latest.data as RawGuildConfig);
 
 		if (limitIssue) throw new DashboardError(limitIssue.message);
 

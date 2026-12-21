@@ -1,5 +1,5 @@
 import type { QuickActionChannelScope, QuickActionConfig } from "@repaint/config";
-import { TIERS, tierLimit, type TierId } from "@repaint/config/tiers";
+import { TIERS, tierLimit } from "@repaint/config/tiers";
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
 import { CountInput } from "@/components/settings/Inputs";
@@ -20,7 +20,7 @@ type Kind = "mutes" | "purges";
 export function QuickActions() {
 	const { workspace, draft, update } = useDraft();
 	const settings = draft.quick_actions;
-	const limit = tierLimit("quick_actions_per_member", workspace.tier as TierId);
+	const limit = workspace.limits.quick_actions_per_member;
 	const higher = TIERS.find(entry => tierLimit("quick_actions_per_member", entry.id) > limit);
 	const change = (edit: (actions: QuickActionConfig) => void) =>
 		update(config => edit(config.quick_actions));

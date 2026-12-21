@@ -512,17 +512,15 @@ export class AuditLog {
 
 	/**
 	 * Removes entries older than each server's plan keeps. Each plan gets a pass over entries past its
-	 * retention, which leaves servers on higher plans alone.
+	 * retention, which leaves servers on higher plans or with a longer override alone.
 	 *
 	 * @returns A promise that resolves once they're removed.
 	 */
 	public static async cleanup(): Promise<void> {
-		const highest = TIERS[TIERS.length - 1];
-
 		for (const tier of TIERS) {
 			const retentionMs = tierLimit("audit_log_retention_days", tier.id) * 86_400_000;
 			const cutoff = new Date(Date.now() - retentionMs);
-			const kept = tier.id === highest?.id ? null : TierManager.guildsAbove(tier.id);
+			const kept = TierManager.guildsKeeping("audit_log_retention_days", tier.id);
 
 			for (let batch = 0; batch < MAX_CLEANUP_BATCHES; batch++) {
 				const removed = await deleteAuditEntries(database, cutoff, kept, CLEANUP_BATCH);

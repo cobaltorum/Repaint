@@ -1,6 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import type { DashboardBotError } from "@repaint/dashboard-contracts";
 import {
 	ArrowRight,
@@ -76,7 +75,7 @@ export function ErrorLogPage() {
 	const remove = useServerFn(deleteErrors);
 	const navigate = useNavigate();
 	const guildId = workspace.server.id;
-	const retention = tierLimit("error_log_retention_days", workspace.tier as TierId);
+	const retention = workspace.limits.error_log_retention_days;
 
 	const [entries, setEntries] = useState<readonly DashboardBotError[] | null>(null);
 	const [cursor, setCursor] = useState<string | null>(null);

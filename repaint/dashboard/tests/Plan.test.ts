@@ -27,23 +27,23 @@ const grant = (tier: number, expiresAt: string | null) => ({
 
 test("describePlan names the plan and its end", () => {
 	expect(describePlan("Cozy", 0, "Swatch", [])).toBe("Cozy is on Swatch, the free plan.");
-	expect(describePlan("Cozy", 1, "Palette", [grant(1, null)])).toBe(
-		"Cozy is on Palette, with no end date."
+	expect(describePlan("Cozy", 1, "Paintbrush", [grant(1, null)])).toBe(
+		"Cozy is on Paintbrush, with no end date."
 	);
 	expect(
-		describePlan("Cozy", 1, "Palette", [
+		describePlan("Cozy", 1, "Paintbrush", [
 			grant(1, "2026-12-25T12:00:00Z"),
 			grant(1, "2026-03-01T12:00:00Z")
 		])
-	).toBe("Cozy is on Palette until 25 December 2026.");
+	).toBe("Cozy is on Paintbrush until 25 December 2026.");
 });
 
 test("describeKey says what a key gives", () => {
-	expect(describeKey({ tierName: "Palette", durationMs: 30 * 86_400_000 })).toBe(
-		"Palette for 30 days"
+	expect(describeKey({ tierName: "Paintbrush", durationMs: 30 * 86_400_000 })).toBe(
+		"Paintbrush for 30 days"
 	);
-	expect(describeKey({ tierName: "Palette", durationMs: null })).toBe(
-		"Palette, with no end date"
+	expect(describeKey({ tierName: "Paintbrush", durationMs: null })).toBe(
+		"Paintbrush, with no end date"
 	);
 });
 

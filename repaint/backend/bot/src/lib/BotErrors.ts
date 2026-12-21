@@ -133,12 +133,12 @@ const explanations: Record<string, readonly [string, string, string]> = {
 	storage_full: [
 		"Storage is full",
 		"One of this server's storage quotas is full, so Repaint has stopped storing new data there. When cached messages are full, deleted and edited message logs, message search, purges, quick actions, reports, and transcripts stop working for new messages.",
-		"Turn on automatic cleanup for this store in General Settings, lower how long items are kept, or upgrade to Palette for more storage."
+		"Turn on automatic cleanup for this store in General Settings, lower how long items are kept, or upgrade to Paintbrush for more storage."
 	],
 	detection_storage_low: [
 		"AI Auto Moderation storage is nearly full",
 		"New signals are being saved without their flagged messages to keep room, so cases show them as not checked. Flows keep working until storage is full.",
-		"Keep cleanup on for AI Auto Moderation in Plan & Storage, review open cases so closed ones can be removed, or upgrade to Palette for more storage."
+		"Keep cleanup on for AI Auto Moderation in Plan & Storage, review open cases so closed ones can be removed, or upgrade to Paintbrush for more storage."
 	],
 	detection_avatar_check: [
 		"Some avatars aren't compared",
@@ -158,22 +158,22 @@ const explanations: Record<string, readonly [string, string, string]> = {
 	plugin_rate_limited: [
 		"A plugin app reached its request limit",
 		"A plugin app sent more requests in a minute than its key or this server's plan allows, so some were refused. The app can send them again.",
-		"Have the app send fewer, larger batches, raise the key's limit on the Plugins page, or upgrade to Palette for more requests."
+		"Have the app send fewer, larger batches, raise the key's limit on the Plugins page, or upgrade to Paintbrush for more requests."
 	],
 	detection_account_fingerprints: [
 		"Account fingerprints are full",
 		"This server reads members' profiles, but keeps as many fingerprints as its plan allows, so changes by members without one aren't noticed. New members are still read.",
-		"Switch off profile surfaces you no longer need, or upgrade to Palette."
+		"Switch off profile surfaces you no longer need, or upgrade to Paintbrush."
 	],
 	detection_account_links: [
 		"Linked accounts couldn't be kept",
 		"An alt pattern matched, but this server keeps as many linked accounts as its plan allows, or AI Auto Moderation storage is full, so the accounts weren't linked.",
-		"Remove links you no longer need from case pages, remove a pattern's links, free AI Auto Moderation storage, or upgrade to Palette."
+		"Remove links you no longer need from case pages, remove a pattern's links, free AI Auto Moderation storage, or upgrade to Paintbrush."
 	],
 	detection_route_target: [
 		"A flow routes nowhere",
 		"A flow tried to move a signal or case to a flow that's off or past your plan's flow limit, so it stayed where it was.",
-		"Turn the target flow on, remove the Route step, or upgrade to Palette for more flows."
+		"Turn the target flow on, remove the Route step, or upgrade to Paintbrush for more flows."
 	],
 	detection_alert_channel: [
 		"AI Auto Moderation alerts are paused",
@@ -193,12 +193,12 @@ const explanations: Record<string, readonly [string, string, string]> = {
 	detection_queue_full: [
 		"Case queue is full",
 		"This server reached its open case limit, so a flow applied its rule for a full queue: it refused the new case, expired its oldest one, or acted on the new one without review.",
-		"Review open cases, let flows act on more of them automatically, or upgrade to Palette for more open cases. Signals are still recorded."
+		"Review open cases, let flows act on more of them automatically, or upgrade to Paintbrush for more open cases. Signals are still recorded."
 	],
 	storage_cleanup_recent: [
 		"Cleanup removed recent messages",
 		"A storage cleanup removed cached messages less than a day old to stay under this server's quota. Deleted and edited message logs, message search, purges, quick actions, reports, and transcripts can't use those messages anymore.",
-		'Raise the cleanup rule\'s target, turn off "Delete newer items if needed", or upgrade to Palette for more message storage.'
+		'Raise the cleanup rule\'s target, turn off "Delete newer items if needed", or upgrade to Paintbrush for more message storage.'
 	],
 	invalid_configuration: [
 		"Saved configuration is invalid",
@@ -547,15 +547,13 @@ export class BotErrorManager {
 	 * Removes a bounded batch of entries older than each guild's tier keeps.
 	 *
 	 * @remarks Each tier gets one pass: entries older than its retention are removed, except in
-	 * guilds on a higher tier. The highest tier's pass covers every guild.
+	 * guilds on a higher tier or with a longer override.
 	 */
 	public static async cleanup(): Promise<void> {
 		for (const tier of TIERS) {
 			const cutoff = new Date(
 				Date.now() - tierLimit("error_log_retention_days", tier.id) * 86_400_000
 			);
-			const isHighest = tier.id === TIERS[TIERS.length - 1]!.id;
-
 			await database
 				.deleteFrom("BotError")
 				.where(
@@ -565,12 +563,10 @@ export class BotErrorManager {
 						.selectFrom("BotError")
 						.select("id")
 						.where("last_seen_at", "<=", cutoff)
-						.$if(!isHighest, query =>
-							query.where(
-								"guild_id",
-								"not in",
-								TierManager.guildsAbove(tier.id)
-							)
+						.where(
+							"guild_id",
+							"not in",
+							TierManager.guildsKeeping("error_log_retention_days", tier.id)
 						)
 						.limit(1_000)
 				)
