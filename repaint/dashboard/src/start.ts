@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
 
-import { getDashboardEnvironment } from "./server/Environment";
+import { getDashboardEnvironment, log } from "./server/Environment";
 import { exceedsBodyLimit } from "./server/Request";
 
 const MaximumRequestLength = 512 * 1_024;
@@ -43,9 +43,27 @@ const csrfMiddleware = createCsrfMiddleware({
 	failureResponse: new Response("Forbidden", { status: 403 })
 });
 
+/**
+ * Logs every server function that fails, with its message, since the response alone shows only a 500.
+ */
+const errorLogMiddleware = createMiddleware({ type: "function" }).server(
+	async ({ next, serverFnMeta }) => {
+		try {
+			return await next();
+		} catch (error) {
+			log.warn(
+				{ err: error, serverFn: serverFnMeta.name, file: serverFnMeta.filename },
+				"A dashboard call failed."
+			);
+			throw error;
+		}
+	}
+);
+
 /** The TanStack Start instance used by the dashboard. */
 export const startInstance = createStart(() => ({
-	requestMiddleware: [securityMiddleware, csrfMiddleware]
+	requestMiddleware: [securityMiddleware, csrfMiddleware],
+	functionMiddleware: [errorLogMiddleware]
 }));
 
 /**

@@ -574,6 +574,9 @@ export const BanRequestConfigSchema = z.object({
 	 */
 	require_discord_permissions: z.boolean().default(false),
 
+	/** Whether reviewed request messages should be deleted instead of updated. */
+	delete_submission_on_review: z.boolean().default(false),
+
 	/** Number of recent message seconds deleted when an accepted request is banned. */
 	delete_message_seconds: z.number().int().min(0).max(604_800).nullable().default(null),
 

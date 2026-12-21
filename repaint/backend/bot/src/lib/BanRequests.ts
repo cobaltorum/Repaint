@@ -26,7 +26,7 @@ import {
 	isNoMutualServerError,
 	parseDiscordWebhookURL
 } from "@lib/Utils.js";
-import { formatAuditLogReason, InfractionManager } from "@lib/infractions/Infractions.js";
+import { renderAuditLogReason, InfractionManager } from "@lib/infractions/Infractions.js";
 import { client, database } from "@root/Runtime.js";
 import { sendLog } from "@lib/Logging.js";
 import { hasRoleHierarchy, findMissingDiscordPermission } from "@lib/Permissions.js";
@@ -197,11 +197,25 @@ export class BanRequestManager {
 				data.targetMember.communicationDisabledUntil.getTime() <= Date.now())
 		) {
 			targetTimedOut = await client
-				.editGuildMember(data.guildId, data.target.id, {
-					communication_disabled_until: timeoutUntil(
-						new Date(Date.now() + MaximumMuteDuration)
-					)
-				})
+				.editGuildMember(
+					data.guildId,
+					data.target.id,
+					{
+						communication_disabled_until: timeoutUntil(
+							new Date(Date.now() + MaximumMuteDuration)
+						)
+					},
+					{
+						reason: renderAuditLogReason(
+							data.config,
+							"audit_log.ban_request_timeout",
+							{
+								...createBanRequestVariables(pending),
+								...createRequesterUserVariables(data.requester)
+							}
+						)
+					}
+				)
 				.then(() => true)
 				.catch(error => {
 					captureError(error, "Apply the temporary ban-request timeout.", {
@@ -549,7 +563,12 @@ export class BanRequestManager {
 
 			try {
 				await client.banGuildMember(reviewer.guildId, target.id, banOptions, {
-					reason: formatAuditLogReason(reviewer, infraction)
+					reason: renderAuditLogReason(config, "audit_log.ban_request_ban", {
+						...infractionVariables,
+						...createBanRequestVariables(claimed, ReviewLabels[action]),
+						...reviewerVariables,
+						...createRequesterUserVariables(requester)
+					})
 				});
 			} catch (error) {
 				captureError(error, "Ban a user after accepting a ban request.", {
@@ -706,7 +725,14 @@ export class BanRequestManager {
 			const webhook = parseDiscordWebhookURL(config.data.ban_requests.webhook?.url);
 			const reviewMessageId = request.review_message_id;
 
-			if (response.status !== "ready" || !webhook || !reviewMessageId) continue;
+			if (!webhook || !reviewMessageId) continue;
+
+			if (config.data.ban_requests.delete_submission_on_review) {
+				await this._deleteReviewMessage(config, webhook, reviewMessageId);
+				continue;
+			}
+
+			if (response.status !== "ready") continue;
 
 			await editReviewMessage({
 				guildId,
@@ -801,6 +827,27 @@ export class BanRequestManager {
 	}
 
 	/**
+	 * Deletes a reviewed request's message, for servers that keep the review channel clear.
+	 *
+	 * @param config The guild configuration.
+	 * @param webhook The review webhook.
+	 * @param messageId The review message.
+	 */
+	private static async _deleteReviewMessage(
+		config: GuildConfig,
+		webhook: { id: Snowflake; token: string },
+		messageId: Snowflake
+	): Promise<void> {
+		await client.deleteWebhookMessage(webhook.id, webhook.token, messageId).catch(error => {
+			captureError(error, "Delete a reviewed ban request's message.", {
+				guildId: config.id,
+				channelId: config.data.ban_requests.webhook?.channel_id
+			});
+			return null;
+		});
+	}
+
+	/**
 	 * Updates the original webhook message with its final review state.
 	 *
 	 * @param config The guild configuration.
@@ -819,6 +866,12 @@ export class BanRequestManager {
 		if (!webhook || !request.review_message_id) return null;
 
 		const reviewMessageId = request.review_message_id;
+
+		if (config.data.ban_requests.delete_submission_on_review) {
+			await this._deleteReviewMessage(config, webhook, reviewMessageId);
+			return null;
+		}
+
 		const responseKey = ReviewMessageResponseKeys[action];
 		const response = config.render(responseKey, variables);
 		if (response.status !== "ready") return null;

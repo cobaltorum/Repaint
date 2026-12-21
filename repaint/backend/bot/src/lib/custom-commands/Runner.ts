@@ -973,7 +973,7 @@ class CommandRun {
 					}
 
 					const undone = source.undo
-						? await undoInfractionPunishment(found, executor, auditReason)
+						? await undoInfractionPunishment(found, executor, auditReason, config)
 						: null;
 					const deleted = await InfractionManager.deleteGuildInfraction(
 						config.id,
@@ -1045,7 +1045,8 @@ class CommandRun {
 				infraction,
 				expiresAt: ms === null ? null : new Date(Date.now() + ms),
 				executor,
-				reason: null
+				reason: null,
+				config
 			});
 		}
 

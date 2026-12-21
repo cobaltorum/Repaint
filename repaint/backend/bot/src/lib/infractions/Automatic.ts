@@ -208,7 +208,8 @@ export class AutomaticInfractions {
 				target,
 				executor,
 				infraction,
-				deleteMessageSeconds
+				deleteMessageSeconds,
+				config
 			});
 		} catch (error) {
 			await InfractionManager.deleteInfraction(infraction);
@@ -276,9 +277,9 @@ export class AutomaticInfractions {
 	private static async _applyAutomaticInfraction(
 		data: AutomaticInfractionExecutionData
 	): Promise<void> {
-		const { target, executor, infraction, deleteMessageSeconds } = data;
+		const { target, executor, infraction, deleteMessageSeconds, config } = data;
 		const { guildId } = executor;
-		const reason = formatAuditLogReason(executor, infraction);
+		const reason = formatAuditLogReason(config, executor, infraction);
 
 		switch (infraction.action) {
 			case InfractionAction.Warn:

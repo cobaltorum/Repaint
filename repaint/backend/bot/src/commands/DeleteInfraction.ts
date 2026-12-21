@@ -157,7 +157,7 @@ export default class DeleteInfraction extends Command {
 		let punishmentUndone = false;
 
 		if (undoPunishment) {
-			const result = await undoInfractionPunishment(infraction, executor, reason);
+			const result = await undoInfractionPunishment(infraction, executor, reason, config);
 
 			if (result === "replaced")
 				return config.render("delete_infraction.undo_replaced", variables);
