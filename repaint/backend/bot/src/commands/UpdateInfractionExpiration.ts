@@ -240,7 +240,8 @@ export default class UpdateInfractionExpiration extends Command {
 			infraction,
 			expiresAt,
 			executor,
-			reason
+			reason,
+			config
 		});
 		const completeVariables = {
 			...executorVariables,

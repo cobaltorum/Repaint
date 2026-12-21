@@ -10,11 +10,18 @@ import { Kysely } from "kysely";
 import { Member, User } from "@repaint/discord-core";
 import { Snowflake } from "@discordjs/core";
 import { InfractionManagementNotification } from "@repaint/config";
-import { GuildResponseKey, ResponseRenderVariables } from "@repaint/responses";
+import {
+	GuildResponseKey,
+	ResponseRenderVariables,
+	TextResponseKey,
+	createExecutorMemberVariables,
+	createInfractionVariables
+} from "@repaint/responses";
 import { truncate } from "@lib/Utils.js";
 import { client, database } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { AuditActor } from "@lib/AuditLog.js";
+import { BotErrorManager } from "@lib/BotErrors.js";
 import { ThresholdBasis } from "@lib/infractions/Automatic.js";
 import { EvidenceItem } from "@lib/infractions/EvidenceInput.js";
 import { MediaEvidence } from "@lib/infractions/MediaEvidence.js";
@@ -163,21 +170,71 @@ export function resolveInfractionSource(value: string): InfractionSource | null 
 	);
 }
 
+/** The response keys of the reasons Repaint writes in Discord's audit log. */
+export type AuditLogResponseKey = Extract<
+	GuildResponseKey & TextResponseKey,
+	`audit_log.${string}`
+>;
+
+/** Each punishment's audit log reason. Warnings make no Discord change, so they have none. */
+const PunishmentAuditLogKeys = {
+	[InfractionAction.Ban]: "audit_log.ban",
+	[InfractionAction.Kick]: "audit_log.kick",
+	[InfractionAction.Mute]: "audit_log.mute",
+	[InfractionAction.Unban]: "audit_log.unban",
+	[InfractionAction.Unmute]: "audit_log.unmute"
+} as const satisfies Partial<Record<InfractionAction, AuditLogResponseKey>>;
+
+/**
+ * Renders a reason for Discord's audit log from the server's template.
+ *
+ * @param config The guild configuration.
+ * @param key The audit log response.
+ * @param variables The response's variables.
+ * @returns The reason, cut to Discord's 512 characters, or undefined when the server left it empty.
+ * @remarks A broken template falls back to the default, so it never stops the action.
+ */
+export function renderAuditLogReason<Key extends AuditLogResponseKey>(
+	config: GuildConfig,
+	key: Key,
+	variables: ResponseRenderVariables<Key>
+): string | undefined {
+	let result = config.renderText(key, variables);
+
+	if (result.status === "invalid") {
+		BotErrorManager.record({
+			code: "invalid_response",
+			guildId: config.id,
+			responseKey: key,
+			operation: "Render an audit log reason."
+		});
+		result = config.renderTextDefault(key, variables);
+	}
+
+	const reason = result.status === "ready" ? result.text.trim() : "";
+	return reason ? truncate(reason, 512) : undefined;
+}
+
 /**
  * Formats an audit log reason for an infraction.
  *
+ * @param config The guild configuration.
  * @param executor The member who executed the infraction.
  * @param infraction The infraction to format the reason for.
- * @returns The formatted audit log reason.
- * @remarks The reason is truncated to 512 characters to comply with Discord's audit log limits.
+ * @returns The formatted audit log reason, or undefined when the server left it empty.
  */
-export function formatAuditLogReason(executor: Member, infraction: Infraction): string {
-	const reason = infraction.reason ?? "No reason provided.";
+export function formatAuditLogReason(
+	config: GuildConfig,
+	executor: Member,
+	infraction: Infraction
+): string | undefined {
+	const key = PunishmentAuditLogKeys[infraction.action as keyof typeof PunishmentAuditLogKeys];
+	if (!key) return undefined;
 
-	return truncate(
-		`ID: ${infraction.id} | Issued by @${executor.user.username}(${executor.id}) - ${reason}`,
-		512
-	);
+	return renderAuditLogReason(config, key, {
+		...createInfractionVariables(infraction),
+		...createExecutorMemberVariables(executor)
+	});
 }
 
 /**
@@ -346,6 +403,11 @@ export interface AutomaticInfractionExecutionData {
 	 * The message history removed by a ban.
 	 */
 	readonly deleteMessageSeconds: number;
+
+	/**
+	 * The guild configuration, for the audit log reason.
+	 */
+	readonly config: GuildConfig;
 }
 
 /**
@@ -431,6 +493,11 @@ export interface InfractionExpirationUpdateData {
 	 * The optional Discord audit-log reason.
 	 */
 	readonly reason: string | null;
+
+	/**
+	 * The guild configuration, for the audit log reason used when none is given.
+	 */
+	readonly config: GuildConfig;
 }
 
 /**

@@ -26,7 +26,7 @@ import {
 	isNoMutualServerError,
 	parseDiscordWebhookURL
 } from "@lib/Utils.js";
-import { formatAuditLogReason, InfractionManager } from "@lib/infractions/Infractions.js";
+import { renderAuditLogReason, InfractionManager } from "@lib/infractions/Infractions.js";
 import { client, database } from "@root/Runtime.js";
 import { sendLog } from "@lib/Logging.js";
 import { hasRoleHierarchy, findMissingDiscordPermission } from "@lib/Permissions.js";
@@ -197,11 +197,25 @@ export class BanRequestManager {
 				data.targetMember.communicationDisabledUntil.getTime() <= Date.now())
 		) {
 			targetTimedOut = await client
-				.editGuildMember(data.guildId, data.target.id, {
-					communication_disabled_until: timeoutUntil(
-						new Date(Date.now() + MaximumMuteDuration)
-					)
-				})
+				.editGuildMember(
+					data.guildId,
+					data.target.id,
+					{
+						communication_disabled_until: timeoutUntil(
+							new Date(Date.now() + MaximumMuteDuration)
+						)
+					},
+					{
+						reason: renderAuditLogReason(
+							data.config,
+							"audit_log.ban_request_timeout",
+							{
+								...createBanRequestVariables(pending),
+								...createRequesterUserVariables(data.requester)
+							}
+						)
+					}
+				)
 				.then(() => true)
 				.catch(error => {
 					captureError(error, "Apply the temporary ban-request timeout.", {
@@ -549,7 +563,12 @@ export class BanRequestManager {
 
 			try {
 				await client.banGuildMember(reviewer.guildId, target.id, banOptions, {
-					reason: formatAuditLogReason(reviewer, infraction)
+					reason: renderAuditLogReason(config, "audit_log.ban_request_ban", {
+						...infractionVariables,
+						...createBanRequestVariables(claimed, ReviewLabels[action]),
+						...reviewerVariables,
+						...createRequesterUserVariables(requester)
+					})
 				});
 			} catch (error) {
 				captureError(error, "Ban a user after accepting a ban request.", {

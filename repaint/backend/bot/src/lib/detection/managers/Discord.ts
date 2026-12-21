@@ -255,7 +255,13 @@ export const DETECTION_ACTION_DISCORD: ActionDiscord = {
 					infraction.guild_id,
 					client.user.id
 				);
-				const result = await undoInfractionPunishment(infraction, executor, reason);
+				const config = await ConfigManager.getGuildConfig(infraction.guild_id);
+				const result = await undoInfractionPunishment(
+					infraction,
+					executor,
+					reason,
+					config
+				);
 
 				// A running mute of someone who left can't be lifted until they're back.
 				return result === "member_left" ? "unsupported" : result;

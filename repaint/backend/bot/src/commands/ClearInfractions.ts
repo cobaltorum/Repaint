@@ -422,7 +422,12 @@ export default class ClearInfractions extends Command {
 			limit: data.count
 		});
 		const punishmentUndone = data.undo
-			? await ClearInfractions._undoLatestPunishment(infractions, executor, data.reason)
+			? await ClearInfractions._undoLatestPunishment(
+					infractions,
+					executor,
+					data.reason,
+					config
+				)
 			: false;
 		const cleared = await InfractionManager.deleteGuildInfractions(
 			data.guildId,
@@ -513,7 +518,8 @@ export default class ClearInfractions extends Command {
 	private static async _undoLatestPunishment(
 		infractions: readonly Infraction[],
 		executor: Member,
-		reason: string | null
+		reason: string | null,
+		config: GuildConfig
 	): Promise<boolean> {
 		const latest = [...infractions]
 			.sort(compareNewestFirst)
@@ -526,7 +532,9 @@ export default class ClearInfractions extends Command {
 		if (!latest) return false;
 
 		try {
-			return (await undoInfractionPunishment(latest, executor, reason)) === "undone";
+			return (
+				(await undoInfractionPunishment(latest, executor, reason, config)) === "undone"
+			);
 		} catch (error) {
 			captureError(error, "Could not undo a punishment while clearing infractions.", {
 				guildId: executor.guildId,

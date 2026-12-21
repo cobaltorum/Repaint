@@ -726,7 +726,7 @@ export async function executeQuickMute(
 			target.guildId,
 			target.id,
 			{ communication_disabled_until: timeoutUntil(expiresAt) },
-			{ reason: formatAuditLogReason(executor, infraction) }
+			{ reason: formatAuditLogReason(config, executor, infraction) }
 		);
 	} catch (error) {
 		await InfractionManager.deleteInfraction(infraction).catch(rollbackError => {

@@ -176,6 +176,27 @@ export class GuildResponses {
 	}
 
 	/**
+	 * Renders a text response's default, whatever the server replaced it with.
+	 *
+	 * @param key The stable response definition key.
+	 * @param variables The runtime variables required by the response definition.
+	 * @returns The rendered default text, or why there is none.
+	 */
+	public renderTextDefault<Key extends GuildResponseKey & TextResponseKey>(
+		key: Key,
+		variables: ResponseRenderVariables<Key>
+	): ResponseTextResult {
+		const response = getCompiledResponseDefault(key);
+
+		return renderCompiledText(
+			response,
+			this.id,
+			key,
+			this._withCommonVariables(response, key, variables)
+		);
+	}
+
+	/**
 	 * Checks whether a response should send one of its built-in files.
 	 *
 	 * @param key The stable response definition key.
@@ -760,6 +781,20 @@ export class GuildConfig {
 		variables: ResponseRenderVariables<Key>
 	): ResponseTextResult {
 		return this._responses.renderText(key, variables);
+	}
+
+	/**
+	 * Renders a text response's default, whatever the server replaced it with.
+	 *
+	 * @param key The stable response definition key.
+	 * @param variables The runtime variables required by the response definition.
+	 * @returns The rendered default text, or why there is none.
+	 */
+	public renderTextDefault<Key extends GuildResponseKey & TextResponseKey>(
+		key: Key,
+		variables: ResponseRenderVariables<Key>
+	): ResponseTextResult {
+		return this._responses.renderTextDefault(key, variables);
 	}
 
 	/**
