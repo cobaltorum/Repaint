@@ -31,7 +31,7 @@ const defaults = structuredClone(DefaultGuildConfig); // never mutate the shared
 | `automod/`, `detection/`, `custom-commands/`, `dictionaries/` | Schemas (and checks) for the bigger features                |
 | `Logging.ts`                                                  | Logging categories and destinations                         |
 | `Commands.ts`                                                 | Built-in command metadata the dashboard shows               |
-| `Tiers.ts`, `TierLimits.ts`                                   | What each tier gets                                         |
+| `Tiers.ts`, `TierLimits.ts`                                   | What each plan gets, and a server's limits with overrides   |
 | `Dashboard.ts`                                                | Dashboard access and grants                                 |
 
 Changing a schema doesn't migrate anything. Repaint is pre-release, so breaking changes are fine, but say what changed in your PR.

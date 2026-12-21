@@ -279,6 +279,32 @@ model TierGrant {
   @@id([guild_id, id])
 }
 
+/// Where a limit override came from.
+enum LimitOverrideSource {
+  /// A developer raised the limit.
+  Developer
+}
+
+/// Raises one limit for a guild above its tier's value. A guild's limit is the highest of its tier's value and its overrides that are neither expired nor revoked.
+model LimitOverride {
+  id         Int                 @id @default(autoincrement())
+  guild_id   String
+  /// The limit's key, such as "transcript_storage_bytes".
+  key        String
+  /// The limit's value while the override lasts.
+  value      Float
+  source     LimitOverrideSource
+  /// The developer who set it.
+  created_by String
+  note       String?
+  created_at DateTime            @default(now()) @db.Timestamptz(3)
+  /// When the override ends, or null when it's permanent.
+  expires_at DateTime?           @db.Timestamptz(3)
+  revoked_at DateTime?           @db.Timestamptz(3)
+
+  @@index([guild_id])
+}
+
 /// A key that grants a tier when redeemed. Only a hash of the key is stored.
 model TierKey {
   id                Int       @id @default(autoincrement())

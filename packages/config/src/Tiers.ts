@@ -3,7 +3,7 @@
  */
 export const TIERS = [
 	{ id: 0, name: "Swatch" },
-	{ id: 1, name: "Palette" }
+	{ id: 1, name: "Paintbrush" }
 ] as const;
 
 /**
@@ -84,116 +84,115 @@ export const TIER_LIMITS = {
 		kind: "config",
 		label: "Automod rules",
 		unit: "rules",
-		values: [25, 50]
+		values: [25, 40]
 	}),
 	automod_name_rules: defineLimit({
 		kind: "config",
 		label: "Automod name rules",
 		unit: "name rules",
-		values: [5, 50]
+		values: [5, 10]
 	}),
 	automod_messages: defineLimit({
 		kind: "config",
 		label: "Automod messages",
 		unit: "messages",
-		values: [50, 250]
+		values: [50, 100]
 	}),
 	custom_commands: defineLimit({
 		kind: "config",
 		label: "Custom commands",
 		unit: "commands",
-		values: [20, 50]
+		values: [20, 30]
 	}),
 	custom_command_tables: defineLimit({
 		kind: "config",
 		label: "Custom command tables",
 		unit: "tables",
-		values: [5, 20]
+		values: [5, 10]
 	}),
 	custom_command_table_entries: defineLimit({
 		kind: "config",
 		label: "Entries per table",
 		unit: "entries",
-		values: [100, 500]
+		values: [100, 250]
 	}),
 	open_message_reports: defineLimit({
 		kind: "record",
 		label: "Open message reports",
 		unit: "reports",
-		values: [20, 100]
+		values: [20, 40]
 	}),
 	account_fingerprints: defineLimit({
 		kind: "record",
 		label: "Account fingerprints",
 		unit: "members",
-		values: [100_000, 10_000_000]
+		values: [100_000, 250_000]
 	}),
 	account_links: defineLimit({
 		kind: "record",
 		label: "Linked accounts",
 		unit: "links",
-		values: [1_000, 10_000]
+		values: [1_000, 2_500]
 	}),
 	pending_ban_requests: defineLimit({
 		kind: "record",
 		label: "Pending ban requests",
 		unit: "requests",
-		values: [25, 150]
+		values: [25, 50]
 	}),
 	api_requests_per_minute: defineLimit({
 		kind: "setting",
 		label: "API requests per minute",
 		unit: "requests",
-		values: [60, 600]
+		values: [60, 120]
 	}),
 	quick_actions_per_member: defineLimit({
 		kind: "setting",
 		label: "Quick actions per member",
 		unit: "of each type",
-		values: [10, 50]
+		values: [10, 20]
 	}),
 	highlight_patterns: defineLimit({
 		kind: "setting",
 		label: "Highlights per member",
 		unit: "highlights",
-		values: [15, 50]
+		values: [15, 25]
 	}),
-	// Palette keeps transcripts with no time limit: they stay until storage cleanup removes them.
 	transcript_retention_days: defineLimit({
 		kind: "setting",
 		label: "Transcript retention",
 		unit: "days",
-		values: [14, Infinity]
+		values: [14, 30]
 	}),
 	audit_log_retention_days: defineLimit({
 		kind: "retention",
 		label: "Audit log retention",
 		unit: "days",
-		values: [30, 90]
+		values: [30, 60]
 	}),
 	error_log_retention_days: defineLimit({
 		kind: "retention",
 		label: "Error log retention",
 		unit: "days",
-		values: [14, 60]
+		values: [14, 30]
 	}),
 	live_events: defineLimit({
 		kind: "retention",
 		label: "Live feed",
 		unit: "signals",
-		values: [2_000, 4_000]
+		values: [2_000, 3_000]
 	}),
 	live_second_minutes: defineLimit({
 		kind: "retention",
 		label: "Live per-second history",
 		unit: "minutes",
-		values: [30, 60]
+		values: [30, 45]
 	}),
 	live_minute_hours: defineLimit({
 		kind: "retention",
 		label: "Live per-minute history",
 		unit: "hours",
-		values: [24, 48]
+		values: [24, 36]
 	}),
 	message_age_days: defineLimit({
 		kind: "retention",
@@ -205,88 +204,87 @@ export const TIER_LIMITS = {
 		kind: "storage",
 		label: "Cached messages",
 		unit: "bytes",
-		values: [1 * GB, 8 * GB]
+		values: [1 * GB, 2 * GB]
 	}),
 	transcript_storage_bytes: defineLimit({
 		kind: "storage",
 		label: "Transcripts",
 		unit: "bytes",
-		values: [1 * GB, 8 * GB]
+		values: [1 * GB, 2 * GB]
 	}),
 	media_storage_bytes: defineLimit({
 		kind: "storage",
 		label: "Transcript media",
 		unit: "bytes",
-		values: [1 * GB, 32 * GB]
+		values: [1 * GB, 4 * GB]
 	}),
 	media_file_bytes: defineLimit({
 		kind: "storage",
 		label: "Largest saved file",
 		unit: "bytes",
-		values: [50 * MB, 250 * MB]
+		values: [50 * MB, 100 * MB]
 	}),
 	detection_storage_bytes: defineLimit({
 		kind: "storage",
 		label: "AI Auto Moderation data",
 		unit: "bytes",
-		values: [256 * MB, 8 * GB]
+		values: [256 * MB, 512 * MB]
 	}),
 	jev_scans_per_minute: defineLimit({
 		kind: "budget",
 		label: "AI scans per minute",
 		unit: "scans",
-		values: [30, 120]
+		values: [30, 30]
 	}),
 	jev_scans_per_day: defineLimit({
 		kind: "budget",
 		label: "AI scans per day",
 		unit: "scans",
-		values: [5_000, 50_000]
+		values: [5_000, 5_000]
 	}),
 	// Jev bills input tokens ($0.042 a million, text and images alike), so this holds a server under
-	// $0.50 a month on Swatch and $3 on Palette, whatever its scan settings. The daily scans above still
-	// cap bursts.
+	// $0.50 a month on either plan, whatever its scan settings. The daily scans above still cap bursts.
 	jev_tokens_per_month: defineLimit({
 		kind: "budget",
 		label: "AI tokens per month",
 		unit: "tokens",
-		values: [11_000_000, 70_000_000]
+		values: [11_000_000, 11_000_000]
 	}),
 	custom_signals: defineLimit({
 		kind: "config",
 		label: "Custom signals",
 		unit: "signals",
-		values: [10, 25]
+		values: [10, 15]
 	}),
 	plugin_apps: defineLimit({
 		kind: "config",
 		label: "Plugin apps",
 		unit: "apps",
-		values: [3, 10]
+		values: [3, 5]
 	}),
 	detection_flows: defineLimit({
 		kind: "config",
 		label: "Detection flows",
 		unit: "flows",
-		values: [5, 20]
+		values: [5, 8]
 	}),
 	open_cases: defineLimit({
 		kind: "record",
 		label: "Open cases",
 		unit: "cases",
-		values: [50, 500]
+		values: [50, 100]
 	}),
 	case_age_days: defineLimit({
 		kind: "retention",
 		label: "Open case age",
 		unit: "days",
-		values: [14, 60]
+		values: [14, 30]
 	}),
 	signal_retention_days: defineLimit({
 		kind: "retention",
 		label: "Signal retention",
 		unit: "days",
-		values: [14, 30]
+		values: [14, 21]
 	})
 } as const;
 
@@ -338,6 +336,43 @@ export function tierLimit(key: TierLimitKey, tier: TierId): number {
 }
 
 /**
+ * A server's value for every limit.
+ */
+export type ServerLimits = Readonly<Record<TierLimitKey, number>>;
+
+/**
+ * Checks whether a string is a limit's key.
+ *
+ * @param key The string.
+ * @returns Whether it names a limit.
+ */
+export function isTierLimitKey(key: string): key is TierLimitKey {
+	return Object.hasOwn(TIER_LIMITS, key);
+}
+
+/**
+ * Works out a server's limits: each is the highest of its tier's value and the server's active
+ * overrides for it. Overrides with unknown keys are ignored.
+ *
+ * @param tier The server's tier.
+ * @param overrides The server's active overrides.
+ * @returns The server's value for every limit.
+ */
+export function resolveLimits(
+	tier: TierId,
+	overrides: readonly { readonly key: string; readonly value: number }[] = []
+): ServerLimits {
+	const limits = Object.fromEntries(
+		Object.keys(TIER_LIMITS).map(key => [key, tierLimit(key as TierLimitKey, tier)])
+	) as Record<TierLimitKey, number>;
+
+	for (const { key, value } of overrides)
+		if (isTierLimitKey(key)) limits[key] = Math.max(limits[key], value);
+
+	return limits;
+}
+
+/**
  * Gets a limit's highest value across every tier.
  *
  * @param key The limit.
@@ -362,7 +397,7 @@ export function tierAbove(key: TierLimitKey, value: number): TierId | null {
  * Gets a tier's name.
  *
  * @param tier The tier.
- * @returns The tier's name, such as "Palette".
+ * @returns The tier's name, such as "Paintbrush".
  */
 export function tierName(tier: TierId): string {
 	return TIERS[tier].name;
@@ -381,7 +416,7 @@ export function isTierId(value: number): value is TierId {
 /**
  * Finds a tier by its ID or name, ignoring case.
  *
- * @param value The ID or name, such as "1" or "palette".
+ * @param value The ID or name, such as "1" or "paintbrush".
  * @returns The tier, or null when none matches.
  */
 export function parseTier(value: string): TierId | null {

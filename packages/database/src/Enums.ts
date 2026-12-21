@@ -63,6 +63,10 @@ export const TierGrantSource = {
 	Manual: "Manual"
 } as const;
 export type TierGrantSource = (typeof TierGrantSource)[keyof typeof TierGrantSource];
+export const LimitOverrideSource = {
+	Developer: "Developer"
+} as const;
+export type LimitOverrideSource = (typeof LimitOverrideSource)[keyof typeof LimitOverrideSource];
 export const EvidenceKind = {
 	Link: "Link",
 	Text: "Text",
