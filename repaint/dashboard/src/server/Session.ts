@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { deleteCookie, getCookie, setCookie, getRequestHeader } from "@tanstack/react-start/server";
 import { getRedis } from "./Bot";
-import { getDashboardEnvironment } from "./Environment";
+import { getDashboardEnvironment, log } from "./Environment";
 import {
 	fetchDiscordGuilds,
 	fetchDiscordUser,
@@ -259,6 +259,12 @@ const ProductionOAuthStateCookieName = "__Host-repaint_dashboard_oauth_state";
 const SessionLifetime = 12 * 60 * 60 * 1_000;
 const GuildCacheLifetime = 5 * 60_000;
 
+/** How old a server list may get before a page waits for a new one, rather than using it while it's refreshed. */
+const StaleGuildLimit = 30 * 60_000;
+
+/** The server-list refreshes running in this process, so a page's calls start one between them. */
+const guildRefreshes = new Map<string, Promise<DiscordGuild[]>>();
+
 /** How long a confirmed sign-in is trusted before another change asks Discord again. */
 const AuthorizationLifetime = 15_000;
 
@@ -420,8 +426,56 @@ export async function getSessionGuilds(
 	force = false
 ): Promise<DiscordGuild[]> {
 	const maximumAge = force ? 15_000 : GuildCacheLifetime;
-	if (Date.now() - session.guildsFetchedAt < maximumAge) return session.guilds;
+	const age = Date.now() - session.guildsFetchedAt;
+	if (age < maximumAge) return session.guilds;
 
+	// Discord can take seconds to list servers, so a list that's only a little old is used while a
+	// new one is fetched. The bot checks permissions itself, and a change asks with `force`.
+	if (!force && age < StaleGuildLimit) {
+		void refreshSessionGuilds(session, maximumAge).catch((error: unknown) =>
+			log.warn(
+				{ err: error, userId: session.user.id },
+				"Could not refresh the server list."
+			)
+		);
+		return session.guilds;
+	}
+
+	return refreshSessionGuilds(session, maximumAge);
+}
+
+/**
+ * Asks Discord for a session's servers, unless another call in this process already is.
+ *
+ * @param session The authenticated dashboard session.
+ * @param maximumAge How old a stored list may be and still be used.
+ * @returns The authenticated user's Discord guilds.
+ */
+function refreshSessionGuilds(
+	session: DashboardSession,
+	maximumAge: number
+): Promise<DiscordGuild[]> {
+	const running = guildRefreshes.get(session.id);
+	if (running) return running;
+
+	const refresh = fetchSessionGuilds(session, maximumAge).finally(() =>
+		guildRefreshes.delete(session.id)
+	);
+	guildRefreshes.set(session.id, refresh);
+	return refresh;
+}
+
+/**
+ * Fetches a session's servers from Discord and stores them, holding the session lock.
+ *
+ * @param session The authenticated dashboard session.
+ * @param maximumAge How old a stored list may be and still be used.
+ * @returns The authenticated user's Discord guilds.
+ */
+async function fetchSessionGuilds(
+	session: DashboardSession,
+	maximumAge: number
+): Promise<DiscordGuild[]> {
 	await getSessionAccessToken(session);
 	return withSessionLock(session.id, async () => {
 		const current = await readSession(session.id);
