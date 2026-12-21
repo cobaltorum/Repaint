@@ -17,7 +17,8 @@ import {
 import { ChatInputCommandInteraction, GuildMessage, Member } from "@repaint/discord-core";
 import { captureError } from "@lib/Utils.js";
 import { client } from "@root/Runtime.js";
-import { deletePurgeMessages, isBulkDeletable } from "@lib/MessagePurge.js";
+import { DiscordSnowflake } from "@sapphire/snowflake";
+import { deletePurgeMessages, isBulkDeletable, PurgeResult } from "@lib/MessagePurge.js";
 import { Message as StoredMessage } from "@lib/MessageStore.js";
 import { Args } from "@handlers/Arguments.js";
 import { Command } from "@handlers/Commands.js";
@@ -27,7 +28,14 @@ import { Logging } from "@lib/Logging.js";
 import { TranscriptManager } from "@lib/Transcripts.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 
-const MAX_PURGE_COUNT = 100;
+const MAX_PURGE_COUNT = 1_000;
+
+// The most messages one message store search returns.
+const STORE_PAGE_SIZE = 1_000;
+
+// How far back a server-wide purge looks: Discord's fourteen days, less a minute so a message
+// doesn't age out between being found and deleted.
+const SERVER_PURGE_WINDOW_MS = 14 * 24 * 60 * 60 * 1_000 - 60_000;
 
 const REQUIRED_PERMISSIONS =
 	PermissionFlagsBits.ViewChannel |
@@ -78,17 +86,30 @@ type PurgeFromData = Omit<PurgeExecutionData, "count" | "fromId"> & {
 	readonly fromId: string;
 };
 
+/**
+ * A purge of one user's messages across every channel.
+ */
+type ServerPurgeData = Omit<PurgeExecutionData, "channelId" | "fromId" | "userId"> & {
+	readonly userId: string;
+};
+
 export default class Purge extends Command {
 	/**
 	 * Prevents overlapping command purges in the same channel.
 	 */
 	private static readonly _activeChannels = new Set<string>();
 
+	/**
+	 * Prevents overlapping server-wide purges in the same guild.
+	 */
+	private static readonly _activeGuilds = new Set<string>();
+
 	public constructor() {
 		super({
 			name: "purge",
-			examples: ["25", "50 --user @member --channel #general"],
-			description: "Delete up to 100 messages, optionally filtering by user and channel.",
+			examples: ["25", "50 --user @member --channel #general", "500 --user @member"],
+			description:
+				"Delete up to 1,000 messages. With a user and no channel, it deletes theirs in every channel.",
 			flags: [
 				{ keys: ["user", "u"], parseValue: true },
 				{ keys: ["channel", "c"], parseValue: true }
@@ -107,7 +128,7 @@ export default class Purge extends Command {
 			options: [
 				{
 					name: "count",
-					description: "The number of matching messages to delete, from 1 to 100.",
+					description: "The number of matching messages to delete, from 1 to 1,000.",
 					type: ApplicationCommandOptionType.Integer,
 					required: true,
 					min_value: 1,
@@ -115,12 +136,14 @@ export default class Purge extends Command {
 				},
 				{
 					name: "user",
-					description: "Only delete messages from this user.",
+					description:
+						"Only delete messages from this user, in every channel unless one is chosen.",
 					type: ApplicationCommandOptionType.User
 				},
 				{
 					name: "channel",
-					description: "The channel to purge. Defaults to this channel.",
+					description:
+						"The channel to purge. Defaults to this channel, or every channel with a user.",
 					type: ApplicationCommandOptionType.Channel,
 					channel_types: [
 						ChannelType.GuildText,
@@ -138,12 +161,25 @@ export default class Purge extends Command {
 		interaction: ChatInputCommandInteraction<"guild">,
 		config: GuildConfig
 	): Promise<ResponseRenderResult> | ResponseRenderResult {
-		const channelId = interaction.options.getChannel("channel")?.id ?? interaction.channelId;
+		const count = interaction.options.getInteger("count")!;
+		const userId = interaction.options.getUser("user")?.id ?? null;
+		const chosenId = interaction.options.getChannel("channel")?.id ?? null;
+
+		if (userId && !chosenId)
+			return Purge._executeServer({
+				count,
+				userId,
+				beforeId: interaction.id,
+				executor: interaction.member,
+				config
+			});
+
+		const channelId = chosenId ?? interaction.channelId;
 		if (!channelId) return config.render("purge.invalid_channel", {});
 
 		return Purge._execute({
-			count: interaction.options.getInteger("count")!,
-			userId: interaction.options.getUser("user")?.id ?? null,
+			count,
+			userId,
 			channelId,
 			beforeId: interaction.id,
 			executor: interaction.member,
@@ -178,6 +214,15 @@ export default class Purge extends Command {
 		if (!channelId) return config.render("purge.invalid_channel", {});
 
 		if (!args.finished) return config.render("purge.invalid_arguments", {});
+
+		if (userId && rawChannel === null)
+			return Purge._executeServer({
+				count,
+				userId,
+				beforeId: message.id,
+				executor: message.member!,
+				config
+			});
 
 		return Purge._execute({
 			count,
@@ -385,6 +430,191 @@ export default class Purge extends Command {
 	}
 
 	/**
+	 * Deletes one user's newest messages across every channel, each channel's in its own bulk
+	 * deletes. Channels where the moderator or Repaint can't manage messages, or that are being
+	 * purged already, are skipped.
+	 *
+	 * @param data The purge: how many, whose, and who asked.
+	 * @returns The customizable outcome, with one transcript for every channel.
+	 */
+	private static async _executeServer(data: ServerPurgeData): Promise<ResponseRenderResult> {
+		const { config, executor, userId } = data;
+
+		if (!Number.isSafeInteger(data.count) || data.count < 1 || data.count > MAX_PURGE_COUNT)
+			return config.render("purge.invalid_count", {});
+
+		const variables = {
+			...createExecutorMemberVariables(executor),
+			user_id: userId,
+			user_mention: `<@${userId}>`,
+			purge_requested: data.count,
+			purge_scanned: 0
+		};
+
+		if (this._activeGuilds.has(config.id))
+			return config.render("purge.server_busy", variables);
+
+		this._activeGuilds.add(config.id);
+		const lockedChannels: string[] = [];
+
+		try {
+			const selected = await this._selectServerMessages(data).catch(error => {
+				captureError(error, "Read message history for a server-wide purge.", {
+					guildId: config.id,
+					commandName: "purge"
+				});
+
+				return null;
+			});
+			if (!selected) return config.render("purge.server_history_failed", variables);
+
+			variables.purge_scanned = selected.length;
+			if (!selected.length) return config.render("purge.server_no_matches", variables);
+
+			const byChannel = Map.groupBy(selected, message => message.channel_id);
+			const bot = await client
+				.fetchGuildMember(config.id, client.user.id)
+				.catch(() => null);
+			const purges: { channelId: string; purge: PurgeResult }[] = [];
+			let skippedChannels = 0;
+			let skippedMessages = 0;
+
+			for (const [channelId, messages] of byChannel) {
+				const channel = await client.fetchChannel(channelId).catch(() => null);
+				const canPurge =
+					bot !== null &&
+					channel?.isGuildBased() === true &&
+					channel.guildId === config.id &&
+					channel.isTextBased() &&
+					channel.permissionsFor(executor).has(REQUIRED_PERMISSIONS) &&
+					channel.permissionsFor(bot).has(REQUIRED_PERMISSIONS) &&
+					!this._activeChannels.has(channelId);
+
+				if (!canPurge) {
+					skippedChannels++;
+					skippedMessages += messages.length;
+					continue;
+				}
+
+				this._activeChannels.add(channelId);
+				lockedChannels.push(channelId);
+
+				const purge = await deletePurgeMessages({
+					guildId: config.id,
+					channelId,
+					messageIds: messages.map(message => message.id),
+					messages,
+					requested: messages.length,
+					reason: `Purge issued by @${executor.user.username} (${executor.id})`,
+					actorId: executor.id
+				}).catch(error => {
+					captureError(error, "Bulk-delete messages during a server-wide purge.", {
+						guildId: config.id,
+						channelId,
+						commandName: "purge"
+					});
+
+					return null;
+				});
+
+				if (purge) purges.push({ channelId, purge });
+				else skippedMessages += messages.length;
+			}
+
+			const deleted = purges.flatMap(({ purge }) => purge.messages);
+			let transcriptFailed = false;
+
+			// One transcript for every channel; it groups the messages by channel.
+			const transcriptUrl = await TranscriptManager.create({
+				config,
+				channelId: null,
+				title: "Message purge",
+				messages: deleted.toSorted((left, right) =>
+					BigInt(left.id) < BigInt(right.id) ? -1 : 1
+				)
+			}).catch(error => {
+				transcriptFailed = true;
+
+				if (error instanceof RangeError) {
+					BotErrorManager.record({
+						code: "transcript_limit",
+						guildId: config.id,
+						operation: "Create a server-wide purge transcript."
+					});
+				} else {
+					captureError(error, "Create a server-wide purge transcript.", {
+						guildId: config.id
+					});
+				}
+
+				return null;
+			});
+
+			for (const { channelId, purge } of purges)
+				await Logging.purge({ config, channelId, purge, transcriptUrl }).catch(
+					error => {
+						captureError(error, "Log a completed server-wide purge.", {
+							guildId: config.id,
+							channelId
+						});
+					}
+				);
+
+			return config.render("purge.server_done", {
+				...variables,
+				purge_deleted: purges.reduce((total, { purge }) => total + purge.deleted, 0),
+				purge_failed:
+					purges.reduce((total, { purge }) => total + purge.failed, 0) +
+					skippedMessages,
+				purge_channels: purges.filter(({ purge }) => purge.deleted > 0).length,
+				purge_skipped_channels: skippedChannels,
+				transcript_url: transcriptUrl,
+				transcript_failed: transcriptFailed
+			});
+		} finally {
+			for (const channelId of lockedChannels) this._activeChannels.delete(channelId);
+			this._activeGuilds.delete(config.id);
+		}
+	}
+
+	/**
+	 * Selects a user's newest messages across every channel from the message store, newest first,
+	 * leaving out deleted ones and any too old to bulk-delete.
+	 *
+	 * @param data The purge.
+	 * @returns Up to `data.count` messages.
+	 */
+	private static async _selectServerMessages(data: ServerPurgeData): Promise<StoredMessage[]> {
+		const afterId = DiscordSnowflake.generate({
+			timestamp: Date.now() - SERVER_PURGE_WINDOW_MS
+		}).toString();
+		const selected: StoredMessage[] = [];
+		let beforeId = data.beforeId;
+
+		while (selected.length < data.count) {
+			const page = await MessageManager.searchByAuthor({
+				guildId: data.config.id,
+				authorIds: [data.userId],
+				channelIds: [],
+				beforeId,
+				afterId,
+				limit: STORE_PAGE_SIZE
+			});
+
+			selected.push(
+				...page.filter(message => !message.deleted && isBulkDeletable(message.id))
+			);
+
+			// shortcut: a page cut short by the store's age filter ends the search early; fine while
+			// the window above is shorter than message retention.
+			if (page.length < STORE_PAGE_SIZE) break;
+			beforeId = page.at(-1)!.id;
+		}
+
+		return selected.slice(0, data.count);
+	}
+
+	/**
 	 * Selects a purge's messages, reporting a history that can't be read.
 	 *
 	 * @param data The purge.
@@ -434,7 +664,7 @@ export default class Purge extends Command {
 
 		return {
 			messages: messages.slice(0, count).filter(message => isBulkDeletable(message.id)),
-			hasMore: messages.length > count
+			hasMore: messages.length > count || messages.length >= STORE_PAGE_SIZE
 		};
 	}
 }
