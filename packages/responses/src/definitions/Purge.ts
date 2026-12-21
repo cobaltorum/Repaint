@@ -28,7 +28,7 @@ const PurgeVariableDefinitions = {
 	},
 	purge_requested: {
 		type: "number",
-		description: "The requested number of matching messages to delete, from 1 to 100.",
+		description: "The requested number of matching messages to delete, from 1 to 1,000.",
 		example: 25
 	},
 	purge_scanned: {
@@ -36,6 +36,22 @@ const PurgeVariableDefinitions = {
 		description: "The number of matching messages found.",
 		example: 100
 	}
+} as const;
+
+const ServerPurgeVariableDefinitions = {
+	...ExecutorMemberVariableDefinitions,
+	user_id: {
+		type: "string",
+		description: "The user whose messages are deleted in every channel.",
+		example: "123456789012345679"
+	},
+	user_mention: {
+		type: "string",
+		description: "A mention of that user.",
+		example: "<@123456789012345679>"
+	},
+	purge_requested: PurgeVariableDefinitions.purge_requested,
+	purge_scanned: PurgeVariableDefinitions.purge_scanned
 } as const;
 
 export const PurgeResponseDefinitions = defineResponses({
@@ -49,7 +65,7 @@ export const PurgeResponseDefinitions = defineResponses({
 				card(
 					[
 						text(
-							"**Invalid Argument**\nProvide a whole number from 1 to 100: `purge <count> [-u @user] [-c #channel]`."
+							"**Invalid Argument**\nProvide a whole number from 1 to 1,000: `purge <count> [-u @user] [-c #channel]`."
 						),
 						...usage
 					],
@@ -311,6 +327,102 @@ export const PurgeResponseDefinitions = defineResponses({
 		},
 		default: {
 			content: "Successfully deleted **${purge_deleted}** {{#if purge_deleted == 1}}message{{else}}messages{{/if}} in ${channel_mention}{{#if user_mention}} from ${user_mention}{{/if}}.{{#if transcript_url}} [View transcript](${transcript_url}){{/if}}{{#if purge_failed > 0}}\n**${purge_failed}** selected {{#if purge_failed == 1}}message could{{else}}messages could{{/if}} not be deleted.{{/if}}{{#if transcript_failed}}\nThe transcript could not be created.{{/if}}",
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.server_busy": {
+		label: "Server-Wide Purge Busy",
+		type: "error",
+		variables: ServerPurgeVariableDefinitions,
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Action**\nA server-wide purge is already running. Wait for it to finish."
+						)
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.server_history_failed": {
+		label: "Server-Wide Purge History Failed",
+		type: "error",
+		variables: ServerPurgeVariableDefinitions,
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Action Failed**\nI couldn't read ${user_mention}'s messages. No messages were deleted."
+						)
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.server_no_matches": {
+		label: "Server-Wide Purge No Matches",
+		type: "normal",
+		variables: ServerPurgeVariableDefinitions,
+		default: {
+			content: "No messages from ${user_mention} to delete were found in any channel. Only messages less than 14 days old can be deleted.",
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.server_done": {
+		label: "Server-Wide Purge Done",
+		type: "normal",
+		variables: {
+			...ServerPurgeVariableDefinitions,
+			purge_deleted: {
+				type: "number",
+				description: "The number of messages successfully deleted.",
+				example: 240
+			},
+			purge_failed: {
+				type: "number",
+				description:
+					"The number of selected messages that weren't deleted, including those in skipped channels.",
+				example: 0
+			},
+			purge_channels: {
+				type: "number",
+				description: "The number of channels messages were deleted from.",
+				example: 6
+			},
+			purge_skipped_channels: {
+				type: "number",
+				description:
+					"The number of channels skipped because you or Repaint can't manage messages there, or a purge was already running there.",
+				example: 1
+			},
+			transcript_url: {
+				type: "string",
+				description:
+					"The encrypted transcript URL covering every channel, or null when unavailable or disabled.",
+				example: "https://transcripts.example/t/example#key",
+				nullable: true
+			},
+			transcript_failed: {
+				type: "boolean",
+				description: "Whether deletion completed but transcript generation failed.",
+				example: false
+			}
+		},
+		default: {
+			content: "Successfully deleted **${purge_deleted}** {{#if purge_deleted == 1}}message{{else}}messages{{/if}} from ${user_mention} across **${purge_channels}** {{#if purge_channels == 1}}channel{{else}}channels{{/if}}.{{#if transcript_url}} [View transcript](${transcript_url}){{/if}}{{#if purge_skipped_channels > 0}}\n**${purge_skipped_channels}** {{#if purge_skipped_channels == 1}}channel was{{else}}channels were{{/if}} skipped because you or I can't manage messages there, or a purge was already running.{{/if}}{{#if purge_failed > 0}}\n**${purge_failed}** selected {{#if purge_failed == 1}}message was{{else}}messages were{{/if}} not deleted.{{/if}}{{#if transcript_failed}}\nThe transcript could not be created.{{/if}}",
 			allowed_mentions: { parse: [] }
 		}
 	}
