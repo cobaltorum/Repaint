@@ -26,7 +26,7 @@ import { migrateFlowLevels } from "./detection/Migration.js";
 import { maximumTierLimit } from "./Tiers.js";
 import { AutomodConfigSchema } from "./automod/Schema.js";
 import { DashboardConfigSchema } from "./Dashboard.js";
-import { BuiltInCommandDefinitions } from "./Commands.js";
+import { BuiltInCommandDefinitions, commandMenu } from "./Commands.js";
 import {
 	analyzeCustomCommand,
 	createPunishmentPreset,
@@ -397,6 +397,12 @@ export const InfractionConfigSchema = z
 			.max(100)
 			.default([]),
 
+		/**
+		 * How many of the author's messages the transcript has when a message is added as evidence
+		 * from its menu, up to and including that message.
+		 */
+		message_evidence_count: z.number().int().min(1).max(25).default(5),
+
 		/** Re-posting files given as evidence to a channel of the server's own. */
 		media_evidence: z
 			.object({
@@ -713,6 +719,15 @@ const MessageCommandNameSchema = z
 		"Message command names may only contain lowercase letters, numbers, and separating dashes."
 	);
 
+/** The schema for the names command settings are saved under, which menu commands have too. */
+const CommandNameSchema = z
+	.string()
+	.trim()
+	.refine(
+		name => commandMenu(name) !== null || MessageCommandNameSchema.safeParse(name).success,
+		"Unknown command name."
+	);
+
 /** Built-in canonical names and aliases mapped to their owning command. */
 const BuiltInCommandOwners = new Map<string, string>();
 
@@ -919,7 +934,7 @@ export const CommandConfigSchema = z.preprocess(
 				.default([]),
 
 			/** Command-specific behavior keyed by canonical command name. */
-			overrides: z.record(MessageCommandNameSchema, CommandOverrideSchema).default({})
+			overrides: z.record(CommandNameSchema, CommandOverrideSchema).default({})
 		})
 		.superRefine((commands, context) => {
 			const prefixes = new Set<string>();

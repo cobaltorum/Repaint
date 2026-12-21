@@ -2,12 +2,12 @@ Repaint saves recent messages, transcripts, and AI Auto Moderation data for your
 
 ## What Repaint saves
 
-| Type                        | What it contains                                           | What it's used for                                     |
-| --------------------------- | ---------------------------------------------------------- | ------------------------------------------------------ |
-| **Message cache**           | Recent messages                                            | Message logs, search, purges, reports, and transcripts |
-| **Transcripts**             | Copies of messages that were purged or found with a search | Reading messages after they're deleted                 |
-| **Transcript media**        | Images and files from transcripts                          | Showing them after Discord's own links stop working    |
-| **AI Auto Moderation data** | Signals and cases                                          | Scores and reviews                                     |
+| Type                        | What it contains                                                        | What it's used for                                     |
+| --------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Message cache**           | Recent messages                                                         | Message logs, search, purges, reports, and transcripts |
+| **Transcripts**             | Copies of messages that were purged, searched for, or added as evidence | Reading messages after they're deleted                 |
+| **Transcript media**        | Images and files from transcripts                                       | Showing them after Discord's own links stop working    |
+| **AI Auto Moderation data** | Signals and cases                                                       | Scores and reviews                                     |
 
 <Limits only="message_age_days message_storage_bytes transcript_retention_days transcript_storage_bytes media_storage_bytes media_file_bytes detection_storage_bytes signal_retention_days" />
 
@@ -15,7 +15,7 @@ Infractions, notes, evidence, and settings don't count toward these limits, and 
 
 ## Transcripts
 
-A transcript is a web page that shows a list of messages as they looked in Discord. Repaint creates one when messages are purged or deleted in bulk, and when you use `/search-messages`. You get the link in the reply or in the log.
+A transcript is a web page that shows a list of messages as they looked in Discord. Repaint creates one when messages are purged or deleted in bulk, when you use `/search-messages`, and when you add a message as [evidence](/docs/moderation/evidence#from-a-message) from its menu. You get the link in the reply or in the log.
 
 <Warning>
 	Anyone with the link can read the transcript, without signing in. Only share transcript links

@@ -1,12 +1,13 @@
 import fs from "node:fs";
 import { RESTPostAPIApplicationCommandsJSONBody } from "@discordjs/core";
 import { RawFile } from "@discordjs/rest";
-import { ResponseRenderResult } from "@repaint/responses";
+import { ResponseReadyResult, ResponseRenderResult } from "@repaint/responses";
 import { ApplicationCommandInteraction, GuildMessage } from "@repaint/discord-core";
 import { ArgumentStream, Lexer, Parser } from "@sapphire/lexure";
 import { client } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { Args, FlagOptionStrategy } from "@handlers/Arguments.js";
+import { captureError } from "@lib/Utils.js";
 
 /**
  * A base class identifying a dynamically loaded handler.
@@ -305,6 +306,27 @@ export type CommandResponse = ResponseRenderResult & {
 	 */
 	readonly followUp?: Promise<ResponseRenderResult | null>;
 };
+
+/**
+ * Sends a response's follow-up once it's ready.
+ *
+ * @param response The response it follows.
+ * @param config The server's configuration.
+ * @param send Sends the follow-up's message.
+ */
+export async function sendFollowUp(
+	response: CommandResponse,
+	config: GuildConfig,
+	send: (body: ResponseReadyResult["body"]) => Promise<unknown>
+): Promise<void> {
+	try {
+		const followUp = await response.followUp;
+
+		if (followUp?.status === "ready") await send(followUp.body);
+	} catch (error) {
+		captureError(error, "Send a command's second response.", { guildId: config.id });
+	}
+}
 
 /**
  * A rendered command response, or null when the command acknowledged the interaction directly.

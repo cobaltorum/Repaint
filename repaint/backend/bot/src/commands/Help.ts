@@ -254,7 +254,8 @@ export default class Help extends Command {
 			: `/${command.name}`;
 
 		const examples =
-			registration?.type === ApplicationCommandType.Message
+			registration?.type === ApplicationCommandType.Message ||
+			registration?.type === ApplicationCommandType.User
 				? applicationUsage
 				: command.examples.map(
 						example => `${examplePrefix}${example ? ` ${example}` : ""}`

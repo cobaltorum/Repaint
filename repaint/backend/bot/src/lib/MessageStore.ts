@@ -170,6 +170,41 @@ export interface CleanupResult {
 }
 
 /**
+ * A search of one channel.
+ */
+export interface SearchChannelOptions {
+	/**
+	 * The guild the messages belong to.
+	 */
+	readonly guildId: string;
+
+	/**
+	 * The channel to search.
+	 */
+	readonly channelId: string;
+
+	/**
+	 * Whose messages to find, or null for everyone's.
+	 */
+	readonly authorId: string | null;
+
+	/**
+	 * The first message, included, or null for the newest ones.
+	 */
+	readonly fromId: string | null;
+
+	/**
+	 * The message or interaction to stop before.
+	 */
+	readonly beforeId: string;
+
+	/**
+	 * The most messages to return.
+	 */
+	readonly limit: number;
+}
+
+/**
  * Filters for an author's messages, newest first.
  */
 export interface SearchByAuthorOptions {
@@ -224,7 +259,8 @@ const Operation = {
 	Usage: 9,
 	Cleanup: 10,
 	SetFull: 11,
-	TakeActiveGuilds: 12
+	TakeActiveGuilds: 12,
+	SearchChannel: 13
 } as const;
 
 /**
@@ -391,6 +427,23 @@ export class MessageStoreClient {
 			options.channelIds,
 			options.beforeId,
 			options.afterId,
+			options.limit
+		])) as StoredRow[];
+	}
+
+	/**
+	 * Gets a channel's messages that aren't deleted.
+	 *
+	 * @param options The channel, whose messages, the ID bounds, and limit.
+	 * @returns The messages from `fromId` on, oldest first, or the newest ones, newest first.
+	 */
+	public async searchChannel(options: SearchChannelOptions): Promise<StoredRow[]> {
+		return (await this._request(Operation.SearchChannel, [
+			options.guildId,
+			options.channelId,
+			options.authorId,
+			options.fromId,
+			options.beforeId,
 			options.limit
 		])) as StoredRow[];
 	}

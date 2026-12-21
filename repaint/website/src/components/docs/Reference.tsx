@@ -117,7 +117,15 @@ export function CommandPage({ command }: { readonly command: BuiltInCommand }) {
 				</Fact>
 			</dl>
 			<h2 id="usage">Usage</h2>
-			<Usage title={command.isMenu ? "From a message" : "As a slash command"}>
+			<Usage
+				title={
+					command.menu === "user"
+						? "From a member"
+						: command.menu
+							? "From a message"
+							: "As a slash command"
+				}
+			>
 				{command.slashUsage}
 			</Usage>
 			{messageUsage.length > 0 && <Usage title="As a message">{messageUsage}</Usage>}

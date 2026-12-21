@@ -108,6 +108,9 @@ fn migrations() -> Vec<String> {
         .to_owned(),
         // Whether a bot or a webhook sent it, so logs can leave bots out.
         "ALTER TABLE messages ADD COLUMN author_bot INTEGER NOT NULL DEFAULT 0;".to_owned(),
+        // Purges go through a channel's messages by age.
+        "CREATE INDEX messages_by_channel ON messages (channel_id, id) WHERE deleted = 0;"
+            .to_owned(),
     ]
 }
 
@@ -150,6 +153,19 @@ pub struct AuthorSearch {
     pub channel_ids: Vec<i64>,
     pub before_id: Option<i64>,
     pub after_id: Option<i64>,
+    pub limit: u32,
+}
+
+/// A channel search: whose messages, and the ID bounds.
+pub struct ChannelSearch {
+    pub guild_id: i64,
+    pub channel_id: i64,
+    /// Whose messages are searched, or everyone's.
+    pub author_id: Option<i64>,
+    /// The first message, included, or none for the newest ones.
+    pub from_id: Option<i64>,
+    /// The message to stop before.
+    pub before_id: i64,
     pub limit: u32,
 }
 
@@ -399,6 +415,43 @@ impl ShardDatabase {
         messages.truncate(search.limit as usize);
 
         Ok(messages)
+    }
+
+    /// Gets a channel's messages that aren't deleted: from one on, oldest first, or the newest ones,
+    /// newest first.
+    pub fn search_channel(&self, search: &ChannelSearch) -> Result<Vec<StoredMessage>, String> {
+        let author_filter = if search.author_id.is_some() {
+            " AND author_id = ?6"
+        } else {
+            ""
+        };
+        let order = if search.from_id.is_some() {
+            "ASC"
+        } else {
+            "DESC"
+        };
+        let sql = format!(
+            "SELECT * FROM messages
+             WHERE channel_id = ?1 AND id >= ?2 AND id < ?3 AND guild_id = ?4 AND deleted = 0{author_filter}
+             ORDER BY id {order}
+             LIMIT ?5"
+        );
+        let mut values = vec![
+            search.channel_id,
+            search.from_id.unwrap_or(0),
+            search.before_id,
+            search.guild_id,
+            i64::from(search.limit),
+        ];
+        values.extend(search.author_id);
+
+        self.connection
+            .prepare_cached(&sql)
+            .map_err(to_error)?
+            .query_map(rusqlite::params_from_iter(values), to_message)
+            .map_err(to_error)?
+            .collect::<Result<_, _>>()
+            .map_err(to_error)
     }
 
     /// Replaces a message's content.

@@ -49,6 +49,7 @@ The framing is the same as the other services' ([ARCHITECTURE.md](../../ARCHITEC
 | 10  | Cleanup `[guildId, targetBytes, createdBefore?, shouldBypassOverflow]`           |
 | 11  | Set full `[guildId, isFull, at]`                                                 |
 | 12  | Take active guilds `[shardIds]`                                                  |
+| 13  | Search a channel `[guildId, channelId, authorId?, fromId?, beforeId, limit]`     |
 
 Error codes: 1 is an invalid request, 3 means overloaded, and 4 is an internal error.
 

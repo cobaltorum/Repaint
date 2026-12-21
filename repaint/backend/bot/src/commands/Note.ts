@@ -33,7 +33,7 @@ const NOTE_ACTIONS = ["add", "list", "edit", "remove"] as const;
 /**
  * The longest note a moderator may write, leaving room for the list entry's timestamps.
  */
-const MAX_NOTE_LENGTH = 1_000;
+export const MAX_NOTE_LENGTH = 1_000;
 
 /**
  * How many notes one list page shows, keeping the embed under Discord's size limit.
@@ -171,7 +171,7 @@ export default class Note extends Command {
 
 		switch (interaction.options.getSubcommand() as NoteAction) {
 			case "add":
-				return Note._add(
+				return Note.add(
 					interaction.options.getUser("user", true),
 					interaction.options.getString("content", true),
 					executor,
@@ -218,7 +218,7 @@ export default class Note extends Command {
 			if (!target) return config.render("note.target_not_found", executorVariables);
 
 			return action === "add"
-				? Note._add(target, args.restString(), executor, config)
+				? Note.add(target, args.restString(), executor, config)
 				: Note.renderList({ target, controller: executor, page: 1, config });
 		}
 
@@ -327,7 +327,7 @@ export default class Note extends Command {
 	 * @param config The guild configuration.
 	 * @returns The rendered command response.
 	 */
-	private static async _add(
+	public static async add(
 		target: User,
 		content: string | null,
 		executor: Member,

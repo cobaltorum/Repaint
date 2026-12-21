@@ -12,6 +12,7 @@ import {
 	TierId,
 	TierLimitKey,
 	tierLimit,
+	commandMenu,
 	isCommandEnabled
 } from "@repaint/config";
 import {
@@ -855,12 +856,15 @@ export class GuildConfig {
 	}
 
 	/**
-	 * Checks whether a command's interaction responses should be ephemeral.
+	 * Checks whether a command's interaction responses should be ephemeral. Those of menu commands
+	 * always are, so nobody in the channel sees who was looked up or punished.
 	 *
 	 * @param commandName The shared command name.
 	 * @returns Whether the guild configured ephemeral interaction responses.
 	 */
 	public isEphemeral(commandName: string): boolean {
+		if (commandMenu(commandName)) return true;
+
 		const custom = this._customCommands.find(command => command.name === commandName);
 
 		return (

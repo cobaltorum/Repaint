@@ -1,5 +1,6 @@
 import { Member, GuildChannel, Channel, PermissionsBitField } from "@repaint/discord-core";
-import { PermissionFlagsBits, ChannelType } from "@discordjs/core";
+import { PermissionFlagsBits, ChannelType, Snowflake } from "@discordjs/core";
+import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
 import { client } from "@root/Runtime.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { isDiscordNotFoundError, isHiddenChannel, captureError } from "@lib/Utils.js";
@@ -156,6 +157,42 @@ export async function findMissingDiscordPermission(
 
 	const where = channel ? ` in <#${channel.id}>` : "";
 	return `you need the ${requirement.permissionName} permission${where}`;
+}
+
+/**
+ * Refuses a member who can't run a command where they are, for the forms and buttons it opened:
+ * the command may have been turned off, or their access taken away, since.
+ *
+ * @param interaction Who's asking, and where.
+ * @param config The server's configuration.
+ * @param commandName The command.
+ * @returns The refusal, or null when they can run it.
+ */
+export async function findCommandRefusal(
+	interaction: { readonly member: Member; readonly channelId: Snowflake | null },
+	config: GuildConfig,
+	commandName: string
+): Promise<ResponseRenderResult | null> {
+	const { member, channelId } = interaction;
+	const variables = {
+		command_name: commandName,
+		...createExecutorMemberVariables(member)
+	};
+
+	if (!config.isCommandEnabled(commandName)) return config.render("command.disabled", variables);
+	if (!(await config.canExecuteApplicationCommand(member, commandName)))
+		return config.render("command.permission_denied", variables);
+
+	const channel = channelId ? await client.fetchChannel(channelId).catch(() => null) : null;
+
+	if (
+		channel?.isGuildBased() &&
+		(await config.canExecuteApplicationCommandInChannel(member, channel, commandName)) !==
+			true
+	)
+		return config.render("command.permission_denied", variables);
+
+	return null;
 }
 
 /**

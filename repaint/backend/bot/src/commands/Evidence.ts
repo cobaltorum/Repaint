@@ -20,6 +20,7 @@ import { Args } from "@handlers/Arguments.js";
 import { Command, CommandResponse } from "@handlers/Commands.js";
 import { InfractionManager, resolveInfractionUsers } from "@lib/infractions/Infractions.js";
 import { EVIDENCE_OPTION, EvidenceManager } from "@lib/infractions/Evidence.js";
+import { EvidenceItem } from "@lib/infractions/EvidenceInput.js";
 import {
 	EvidenceFiles,
 	FILES_FLAGS,
@@ -122,7 +123,7 @@ export default class Evidence extends Command {
 				config
 			);
 
-		return Evidence._add({
+		return Evidence.add({
 			id: interaction.options.getInteger("infraction"),
 			words: EvidenceManager.words(interaction.options.getString("evidence")),
 			files: optionFiles(
@@ -150,7 +151,7 @@ export default class Evidence extends Command {
 		// A leading number is always the infraction's ID. Where no evidence follows, the error names it.
 		const id = words[0] === undefined ? null : parseRecordId(words[0]);
 
-		return Evidence._add({
+		return Evidence.add({
 			id,
 			words: id === null ? words : words.slice(1),
 			files: messageFiles(message, args, { isAutomatic: true, isDeliberate: true }),
@@ -180,10 +181,12 @@ export default class Evidence extends Command {
 	 * and the config.
 	 * @returns The response.
 	 */
-	private static async _add(data: {
+	public static async add(data: {
 		readonly id: number | null;
 		readonly words: readonly string[];
 		readonly files: EvidenceFiles;
+		/** Makes one more item, once there's an infraction to add it to. */
+		readonly makeItem?: () => Promise<EvidenceItem>;
 		readonly executor: Member;
 		readonly config: GuildConfig;
 	}): Promise<CommandResponse> {
@@ -193,7 +196,7 @@ export default class Evidence extends Command {
 		const read = EvidenceManager.read(data);
 		if (read.refusal) return read.refusal;
 
-		if (!read.items.length && !read.media)
+		if (!read.items.length && !read.media && !data.makeItem)
 			return config.render("evidence.items_required", { ...variables, infraction_id: id });
 
 		const infraction =
@@ -210,10 +213,11 @@ export default class Evidence extends Command {
 				: config.render("evidence.id_required", variables);
 
 		const media = await read.media?.finish(infraction);
+		const made = await data.makeItem?.();
 		const added = await EvidenceManager.add({
 			infraction,
 			executor,
-			items: read.items,
+			items: made ? [...read.items, made] : read.items,
 			media: media?.stored,
 			config
 		});
