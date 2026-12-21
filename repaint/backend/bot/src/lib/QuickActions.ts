@@ -18,6 +18,7 @@ import {
 	createTargetMemberVariables
 } from "@repaint/responses";
 import ms from "ms";
+import { timeoutUntil } from "@repaint/utils";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { client, database } from "@root/Runtime.js";
 import { byModerator, infractionEvent, AuditLog } from "@lib/AuditLog.js";
@@ -724,7 +725,7 @@ export async function executeQuickMute(
 		await client.editGuildMember(
 			target.guildId,
 			target.id,
-			{ communication_disabled_until: expiresAt.toISOString() },
+			{ communication_disabled_until: timeoutUntil(expiresAt) },
 			{ reason: formatAuditLogReason(executor, infraction) }
 		);
 	} catch (error) {

@@ -277,6 +277,7 @@ export function ModerationLink({
 	readonly children: ReactNode;
 }) {
 	const { guildId = "" } = useParams({ strict: false });
+	const { canModerate } = useDraft().workspace;
 	const look = cn(
 		"group inline-flex items-center gap-1.5 text-[15.5px] font-semibold text-primary transition-colors duration-150 hover:text-[#c9cdfb]",
 		className
@@ -290,6 +291,9 @@ export function ModerationLink({
 			/>
 		</>
 	);
+
+	// Developer mode opens settings alone, so the link would lead nowhere.
+	if (!canModerate) return null;
 
 	return page === "queue" || page === "cases" ? (
 		<Link

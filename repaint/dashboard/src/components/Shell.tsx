@@ -651,7 +651,7 @@ function ServerSwitcher({
 			>
 				<DropdownMenuLabel>Your servers</DropdownMenuLabel>
 				{servers
-					.filter(server => server.installed)
+					.filter(server => server.installed && !server.isDeveloperOnly)
 					.map(server => (
 						<DropdownMenuItem
 							key={server.id}

@@ -5,6 +5,7 @@ import {
 	ApplicationCommandType,
 	ApplicationIntegrationType,
 	InteractionContextType,
+	PermissionFlagsBits,
 	RESTPostAPIApplicationCommandsJSONBody
 } from "@discordjs/core";
 import { validateRegex } from "@repaint/utils";
@@ -33,6 +34,7 @@ export default class Highlights extends Command {
 			type: ApplicationCommandType.ChatInput,
 			contexts: [InteractionContextType.Guild],
 			integration_types: [ApplicationIntegrationType.GuildInstall],
+			default_member_permissions: PermissionFlagsBits.ManageMessages.toString(),
 			description: this.description,
 			options: [
 				{

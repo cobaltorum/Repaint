@@ -10,8 +10,9 @@ import {
 	type RpcClient
 } from "@repaint/rpc";
 import { RedisTransport } from "@repaint/rpc/redis";
-import { rpcRequestGuildAccess } from "@repaint/dashboard-contracts";
+import { rpcRequestDeveloperMode, rpcRequestGuildAccess } from "@repaint/dashboard-contracts";
 import { getDashboardEnvironment } from "./Environment";
+import { guildIconUrl } from "./Discord";
 import { confirmDiscordAuthorization, getSessionGuilds, requireSession } from "./Session";
 
 /**
@@ -258,14 +259,20 @@ export async function authorize(
 	if (force) await confirmDiscordAuthorization(session);
 
 	let guild = (force ? session.guilds : await getSessionGuilds(session)).find(isRequested);
-	if (!guild && force) guild = (await getSessionGuilds(session, true)).find(isRequested);
-	if (!guild) throw new Error("You don't have permission to manage this server.");
+
+	if (!guild) {
+		// A developer needn't be in the server. The bot decides that, here and in the check below.
+		const { isOn } = await callBot(rpcRequestDeveloperMode, { actor: session.user.id });
+
+		if (!isOn && force) guild = (await getSessionGuilds(session, true)).find(isRequested);
+		if (!isOn && !guild) throw new Error("You don't have permission to manage this server.");
+	}
 
 	const access = await callBot(rpcRequestGuildAccess, {
 		guildId,
 		actor: session.user.id,
 		// An old list can't rule out a permission, so a fresh check looks for itself.
-		grantsOnly: !force && !guild.manageable,
+		grantsOnly: !force && !guild?.manageable,
 		fresh: force
 	});
 
@@ -274,11 +281,24 @@ export async function authorize(
 	if (level === "moderation" && !access.canModerate)
 		throw new Error("You don't have access to this server's moderation dashboard.");
 
+	const { developer } = access;
+
+	if (!guild && developer)
+		guild = {
+			id: guildId,
+			name: developer.name,
+			iconUrl: guildIconUrl(guildId, developer.icon),
+			manageable: false
+		};
+	if (!guild) throw new Error("You don't have permission to manage this server.");
+
 	return {
 		session,
 		guild,
 		canManageAccess: access.canManageAccess,
 		canEditSettings: access.allowed,
+		canModerate: access.canModerate,
+		isDeveloper: developer !== null,
 		lockedCommands: access.lockedCommands
 	};
 }

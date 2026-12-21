@@ -327,10 +327,12 @@ export function getGuilds(
 export function getGuildAccess(
 	context: DashboardContext
 ): ResponseInput<typeof rpcRequestGuildAccess> {
+	const { access, config, guild } = context;
+
 	return {
-		...context.access,
-		lockedCommands:
-			MigrationLock.commands(context.config)?.map(command => command.name) ?? null
+		...access,
+		lockedCommands: MigrationLock.commands(config)?.map(command => command.name) ?? null,
+		developer: access.isDeveloper ? { name: guild.name, icon: guild.icon ?? null } : null
 	};
 }
 

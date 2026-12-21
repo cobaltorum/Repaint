@@ -1,4 +1,5 @@
 import { Navigate, Outlet, createFileRoute, getRouteApi, useParams } from "@tanstack/react-router";
+import { Wrench } from "lucide-react";
 import { SaveBar, ModerationLink } from "@/components/settings/Layout";
 import {
 	PageView,
@@ -68,6 +69,19 @@ function ServerLayout() {
 							entrance.page
 						)}
 					>
+						{workspace.isDeveloper ? (
+							<p
+								role="status"
+								className="mb-6 flex items-center gap-3 rounded-[10px] bg-warning/10 px-5 py-3.5 text-[15.5px]"
+							>
+								<Wrench
+									aria-hidden="true"
+									className="size-[18px] shrink-0 text-warning"
+								/>
+								Developer mode is on. Your own permissions in this server
+								aren't checked, and saving changes it for real.
+							</p>
+						) : null}
 						{/* A locked server only has the Commands page, whatever address was opened. */}
 						{isLocked && (page !== "commands" || _splat) ? (
 							<Navigate

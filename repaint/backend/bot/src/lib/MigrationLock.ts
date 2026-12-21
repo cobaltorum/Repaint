@@ -284,11 +284,13 @@ export async function unlockServer(
 async function savedCommands({
 	guild,
 	actor,
-	config
+	config,
+	access
 }: DashboardContext): Promise<ReturnType<typeof commandsToSync>> {
 	const saved = MigrationLock.commands(config);
 
 	if (!saved) throw new DashboardError("This server is already unlocked.");
+	if (access.isDeveloper) return saved;
 
 	const { permissions } = await client.fetchGuildMember(guild.id, actor, { force: true });
 

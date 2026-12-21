@@ -1,15 +1,23 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { rpcRequestGuildAccess, rpcRequestGuilds } from "@repaint/dashboard-contracts";
+import {
+	rpcRequestDeveloperGuilds,
+	rpcRequestDeveloperMode,
+	rpcRequestGuildAccess,
+	rpcRequestGuilds,
+	type DashboardDeveloperMode
+} from "@repaint/dashboard-contracts";
 import { log, getDashboardEnvironment } from "./Environment";
 import {
 	createDiscordAuthorizationURL,
 	exchangeDiscordAuthorizationCode,
 	fetchDiscordUser,
 	fetchDiscordGuilds,
+	guildIconUrl,
 	revokeDiscordOAuthToken
 } from "./Discord";
 import {
+	confirmDiscordAuthorization,
 	consumeOAuthState,
 	createOAuthState,
 	createSession,
@@ -22,7 +30,7 @@ import {
 	writeReturnPath,
 	getSessionGuilds
 } from "./Session";
-import { enforceRateLimit, getClientIdentity, bot } from "./Bot";
+import { enforceRateLimit, getClientIdentity, bot, callBot } from "./Bot";
 import type { Server, SignedIn } from "@/lib/Types";
 
 const OAuthRateLimit = { maximum: 10, window: 10 * 60_000 } as const;
@@ -168,14 +176,32 @@ export const rememberReturnPath = createServerFn({ method: "POST" })
 	});
 
 /**
+ * Turns developer mode on or off. The bot refuses anyone who isn't one of Repaint's developers.
+ */
+export const changeDeveloperMode = createServerFn({ method: "POST" })
+	.validator(z.object({ csrfToken: z.string().max(128), isOn: z.boolean() }))
+	.handler(async ({ data }): Promise<void> => {
+		const session = await requireSession();
+
+		verifyMutation(session, data.csrfToken);
+		await enforceRateLimit("developer-mode", session.id, { maximum: 10, window: 60_000 });
+		await confirmDiscordAuthorization(session);
+		await callBot(rpcRequestDeveloperMode, { actor: session.user.id, isOn: data.isOn });
+	});
+
+/**
  * Lists the servers the signed-in user can open: those they manage, and those that gave them
- * dashboard access. Repaint's servers come first.
+ * dashboard access. Repaint's servers come first. Developer mode adds every other server.
  *
  * @returns The user and their servers, or null when nobody is signed in.
  */
 export const loadServers = createServerFn({ method: "GET" }).handler(
 	async (): Promise<
-		| (SignedIn & { readonly servers: readonly Server[]; readonly applicationId: string })
+		| (SignedIn & {
+				readonly servers: readonly Server[];
+				readonly applicationId: string;
+				readonly developerMode: DashboardDeveloperMode;
+		  })
 		| null
 	> => {
 		const session = await getSession();
@@ -183,8 +209,22 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 
 		await enforceRateLimit("servers", session.id, { maximum: 30, window: 60_000 });
 
-		const guilds = await getSessionGuilds(session);
+		const guilds = await getSessionGuilds(session).catch(async (error: unknown) => {
+			// Discord may have rejected the sign-in, which ends the session.
+			if (await getSession()) throw error;
+			return null;
+		});
+		if (!guilds) return null;
+
 		const connection = await bot();
+		const actor = session.user.id;
+		// The list still opens without it, so a bot that can't answer only hides the switch.
+		const modeRequest = connection
+			.send(rpcRequestDeveloperMode, { actor }, { timeout: 2_000 })
+			.catch((error: unknown) => {
+				log.warn({ err: error }, "Couldn't check developer mode.");
+				return { isDeveloper: false, isOn: false };
+			});
 		const installed = new Map<string, { available: boolean; isFromV1: boolean }>();
 
 		for (let offset = 0; offset < guilds.length; offset += 250) {
@@ -212,7 +252,7 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 								rpcRequestGuildAccess,
 								{
 									guildId: guild.id,
-									actor: session.user.id,
+									actor,
 									grantsOnly: true
 								},
 								{ timeout: 2_000 }
@@ -225,6 +265,7 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 								return null;
 							});
 
+						// Developer mode opens it below, apart from the user's own servers.
 						if (!access?.canModerate) return null;
 						canEditSettings = access.allowed;
 					}
@@ -236,12 +277,33 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 						installed: installed.has(guild.id),
 						available,
 						canEditSettings,
-						isFromV1: installed.get(guild.id)?.isFromV1 ?? false
+						isFromV1: installed.get(guild.id)?.isFromV1 ?? false,
+						isDeveloperOnly: false
 					};
 				})
 			);
 
 			servers.push(...batch.filter(server => server !== null));
+		}
+
+		const developerMode = await modeRequest;
+
+		if (developerMode.isOn) {
+			const listed = new Set(servers.map(server => server.id));
+			const replies = await connection.broadcast(rpcRequestDeveloperGuilds, { actor });
+
+			for (const { id, name, icon, available } of replies.flat())
+				if (!listed.has(id))
+					servers.push({
+						id,
+						name,
+						iconUrl: guildIconUrl(id, icon),
+						installed: true,
+						available,
+						canEditSettings: true,
+						isFromV1: false,
+						isDeveloperOnly: true
+					});
 		}
 
 		servers.sort(
@@ -254,7 +316,8 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 			user: session.user,
 			csrfToken: session.csrfToken,
 			servers,
-			applicationId: getDashboardEnvironment().clientId
+			applicationId: getDashboardEnvironment().clientId,
+			developerMode
 		};
 	}
 );

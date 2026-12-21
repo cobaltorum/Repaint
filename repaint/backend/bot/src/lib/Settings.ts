@@ -631,7 +631,9 @@ export async function saveConfig(
 			);
 		}
 
-		await assertEditorMaySave({ guild, actorId: actor, current: latest.data, next });
+		// A developer helping out needn't be in the server, let alone have its permissions.
+		if (!latestAccess.isDeveloper)
+			await assertEditorMaySave({ guild, actorId: actor, current: latest.data, next });
 		recordMediaAcceptance(next, latest.data, actor);
 
 		// Only a newly chosen alert channel is checked here, so a channel that stops being
@@ -680,7 +682,12 @@ export async function saveConfig(
 		});
 
 		log.info(
-			{ component: "dashboard", guildId, userId: actor },
+			{
+				component: "dashboard",
+				guildId,
+				userId: actor,
+				isDeveloper: latestAccess.isDeveloper ?? false
+			},
 			"Guild configuration saved."
 		);
 
@@ -742,12 +749,13 @@ export async function createWebhook(
 		);
 
 	// A webhook, saved before or new, is only handed to someone who could make one there.
-	await assertEditorMayCreateWebhook({
-		guild,
-		config: context.config.data,
-		actorId: context.actor,
-		channelId: channel.id
-	});
+	if (!context.access.isDeveloper)
+		await assertEditorMayCreateWebhook({
+			guild,
+			config: context.config.data,
+			actorId: context.actor,
+			channelId: channel.id
+		});
 
 	// Checked before a remembered webhook is reused, since a channel can stop being restricted.
 	if (input.ageRestricted && !("nsfw" in channel && channel.nsfw))
