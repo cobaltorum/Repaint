@@ -27,6 +27,7 @@ Repaint started as one big bot process. Over time the parts that were slow, stat
   dashboard ──┐                      ┌── api  (public Plugin API)
               └── Redis RPC ── bot ──┘
   transcripts ── PostgreSQL (read-only) + R2
+  devpanel ── PostgreSQL + Redis   (for the people who run Repaint)
   website        (static content, talks to nothing)
 ```
 
@@ -44,7 +45,7 @@ Because the gateway connection lives here and not in the bot, **restarting or re
 
 This is where Repaint's behaviour lives: commands, components, event handlers, infractions, reports, logging, quick actions, custom commands, detection and so on. It reads the gateway streams through `packages/discord-core`, which turns raw payloads into typed structures and keeps a bounded cache.
 
-The bot hands specialised work off to the services below over local sockets (Unix sockets in production, named pipes on Windows). All three use the same framing: a 4-byte length, a 1-byte opcode, a 4-byte request ID, then a MessagePack payload. The bot checks each service's protocol version when it connects, so deploy them together when a protocol changes.
+The bot hands specialised work off to the services below over sockets: Unix sockets, named pipes on Windows, or TCP with a shared `SERVICE_TOKEN` when the services run on separate machines, as they do on Railway. All three use the same framing: a 4-byte length, a 1-byte opcode, a 4-byte request ID, then a MessagePack payload. The bot checks each service's protocol version when it connects, so deploy them together when a protocol changes.
 
 ### Automod engine (`repaint/automod-engine`)
 
@@ -82,6 +83,10 @@ The viewer uses a read-only database role that can only see the transcript table
 ### Plugin API (`repaint/api`)
 
 Optional. A small public HTTP service that third-party apps call to send Repaint signals. It validates the shape and size of requests, rate-limits by address, and forwards everything else to the bot over its own Redis, separate from the dashboard's.
+
+### Developer panel (`repaint/devpanel`)
+
+For the people who run Repaint, not for server owners. It runs SQL against the database, changes servers' plans and handles data erasure requests, behind Discord sign-in plus an authenticator code, and records everything done in it. It keeps its sessions in Redis and talks to nothing else. Read [its README](repaint/devpanel/README.md) before changing how signing in works.
 
 ## Configuration, in layers
 

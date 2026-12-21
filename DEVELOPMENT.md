@@ -15,6 +15,7 @@ repaint/
 ├── message-ingestion/    Rust service that stores the messages the bot sees
 ├── media-ingestion/      Rust service that buffers attachments and reads media for AI automod
 ├── dashboard/            The web dashboard (dashboard.paint.blue)
+├── devpanel/             The developer panel, for the people who run Repaint
 ├── transcripts/          The encrypted transcript viewer
 ├── website/              The public site, privacy policy and terms (paint.blue)
 ├── api/                  The public Plugin API that third-party apps call
@@ -84,7 +85,7 @@ docker compose up -d --build
 
 The optional apps sit behind Compose profiles. List the ones you want in `COMPOSE_PROFILES`: `dashboard`, `transcripts`, `website`, `api`, `media`. Locally, `docker-compose.override.yaml` is picked up automatically and publishes the web apps on `127.0.0.1`.
 
-The compose file also has notes for deploying on [Dokploy](https://dokploy.com), which is what Repaint runs on.
+The compose file also has notes for deploying on [Dokploy](https://dokploy.com). The hosted Repaint runs on Railway, with each app as its own service.
 
 ## Day-to-day commands
 

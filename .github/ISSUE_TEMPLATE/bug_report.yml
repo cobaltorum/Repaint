@@ -35,11 +35,13 @@ body:
                  - Bot
                  - Gateway
                  - Dashboard
+                 - Website
                  - Transcript viewer
                  - Automod engine
                  - Message store
                  - Media service
                  - Plugin API
+                 - Developer panel
                  - Not sure
      - type: textarea
        id: logs
@@ -48,7 +50,7 @@ body:
             description: Anything relevant from the console or Sentry.
             render: text
      - type: input
-       id: commit
+       id: version
        attributes:
-            label: Commit
-            description: Which commit are you running? (`git rev-parse --short HEAD`)
+            label: Version
+            description: A release such as 1.2.0, or the commit you're running (`git rev-parse --short HEAD`). Leave it empty if you use the hosted bot.
