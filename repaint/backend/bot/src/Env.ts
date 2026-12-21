@@ -3,6 +3,7 @@ import { config } from "dotenv";
 import { z } from "zod";
 import { normalizePostgresSslMode } from "@repaint/database";
 
+// bun-ignore TS100172 only a run on Node reads .env; the executable gets its environment from its runner
 config({ path: new URL("../.env", import.meta.url) });
 
 export const env = createEnv({

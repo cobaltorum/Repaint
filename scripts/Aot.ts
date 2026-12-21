@@ -18,6 +18,11 @@ import { join } from "node:path";
 const root = join(import.meta.dir, "..");
 
 /**
+ * Modules that libraries load only when they're installed, and that the services don't install.
+ */
+const OPTIONAL_MODULES = ["zlib-sync", "supports-color"];
+
+/**
  * A service built ahead of time.
  */
 interface AotService {
@@ -107,6 +112,9 @@ export function aotCommand(name: AotServiceName): string[] {
 		...service.handlers.flatMap(folder => handlerFiles(join(cwd, folder))),
 		...workers,
 		...service.handlers.flatMap(folder => ["--asset", join(cwd, folder)]),
+		// Optional modules their libraries load inside a try: discord.js runs without zlib-sync, and
+		// debug without supports-color. Left out, they don't warn as missing.
+		...OPTIONAL_MODULES.flatMap(module => ["--external", module]),
 		"--outfile",
 		aotOutfile(name)
 	];

@@ -7,7 +7,7 @@ import {
 	flush as flushSentry,
 	init,
 	nodeContextIntegration
-} from "@sentry/node";
+} from "@sentry/node-core/light";
 import { Client } from "@repaint/discord-core";
 import { explainBotError, BotErrorManager } from "@lib/BotErrors.js";
 import { log, flushLogger, hideWebhookTokens } from "@root/Runtime.js";
