@@ -31,6 +31,7 @@ import {
 	InfractionExpirationUpdateData,
 	InfractionUndoResult,
 	formatAuditLogReason,
+	renderAuditLogReason,
 	isImmune,
 	BanOptions,
 	KickOptions,
@@ -82,12 +83,13 @@ export const PUNISHMENT_PERMISSIONS: Partial<
 export async function updateInfractionExpiration(
 	data: InfractionExpirationUpdateData
 ): Promise<Infraction> {
-	const { infraction, expiresAt, executor, reason } = data;
-	const auditReason = truncate(
-		reason ??
-			`Infraction ${infraction.id} expiration updated by @${executor.user.username} (${executor.id}).`,
-		512
-	);
+	const { infraction, expiresAt, executor, reason, config } = data;
+	const auditReason = reason
+		? truncate(reason, 512)
+		: renderAuditLogReason(config, "audit_log.mute_expiration", {
+				...createInfractionVariables(infraction),
+				...createExecutorMemberVariables(executor)
+			});
 
 	if (infraction.action === InfractionAction.Mute) {
 		await client.editGuildMember(
@@ -151,13 +153,15 @@ export async function updateInfractionExpiration(
  * @param infraction The infraction whose punishment should be undone.
  * @param executor The member requesting the undo.
  * @param reason The optional audit-log reason.
+ * @param config The guild configuration, for the audit log reason used when none is given.
  * @returns Whether the punishment was undone, unsupported, or replaced by a newer action, or
  * that it's a running mute of someone who left, which can't be lifted until they're back.
  */
 export async function undoInfractionPunishment(
 	infraction: Infraction,
 	executor: Member,
-	reason: string | null
+	reason: string | null,
+	config: GuildConfig
 ): Promise<InfractionUndoResult> {
 	if (infraction.action === InfractionAction.Warn) return "undone";
 
@@ -166,11 +170,12 @@ export async function undoInfractionPunishment(
 
 	if (!(await isCurrentPunishment(infraction))) return "replaced";
 
-	const auditReason = truncate(
-		reason ??
-			`Infraction ${infraction.id} deleted and punishment undone by @${executor.user.username} (${executor.id}).`,
-		512
-	);
+	const auditReason = reason
+		? truncate(reason, 512)
+		: renderAuditLogReason(config, "audit_log.punishment_undone", {
+				...createInfractionVariables(infraction),
+				...createExecutorMemberVariables(executor)
+			});
 
 	if (infraction.action === InfractionAction.Mute) {
 		const member = await client
@@ -686,7 +691,7 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 
 		// prettier-ignore
 		await client.banGuildMember(executor.guildId, target.id, {}, { 
-				reason: formatAuditLogReason(executor, infraction) 
+				reason: formatAuditLogReason(config, executor, infraction) 
 			});
 	} catch (error) {
 		captureError(error, "Could not ban the target.", {
@@ -803,7 +808,7 @@ export async function kick(data: KickOptions): Promise<PunishmentResult> {
 
 	try {
 		await client.removeGuildMember(target.guildId, target.id, {
-			reason: formatAuditLogReason(executor, infraction)
+			reason: formatAuditLogReason(config, executor, infraction)
 		});
 	} catch (error) {
 		captureError(error, "Could not kick the target.", {
@@ -925,7 +930,7 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 			target.guildId,
 			target.id,
 			{ communication_disabled_until: timeoutUntil(expiresAt) },
-			{ reason: formatAuditLogReason(executor, infraction) }
+			{ reason: formatAuditLogReason(config, executor, infraction) }
 		);
 	} catch (error) {
 		captureError(error, "Could not mute the target.", {
@@ -1028,7 +1033,7 @@ export async function unban(data: UnbanOptions): Promise<PunishmentResult> {
 
 	try {
 		await client.unbanGuildMember(executor.guildId, target.id, {
-			reason: formatAuditLogReason(executor, infraction)
+			reason: formatAuditLogReason(config, executor, infraction)
 		});
 	} catch (error) {
 		captureError(error, "Could not unban the target.", {
@@ -1141,7 +1146,7 @@ export async function unmute(data: UnmuteOptions): Promise<PunishmentResult> {
 			target.guildId,
 			target.id,
 			{ communication_disabled_until: null },
-			{ reason: formatAuditLogReason(executor, infraction) }
+			{ reason: formatAuditLogReason(config, executor, infraction) }
 		);
 	} catch (error) {
 		captureError(error, "Could not unmute the target.", {

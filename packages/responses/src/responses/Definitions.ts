@@ -7,6 +7,7 @@ import { compileResponse, type CompiledResponse } from "./Compiler.js";
 import { CommonResponseVariableDefinitions } from "./Variables.js";
 
 import { BanResponseDefinitions } from "../definitions/Ban.js";
+import { AuditLogResponseDefinitions } from "../definitions/AuditLog.js";
 import { BanRequestResponseDefinitions } from "../definitions/BanRequest.js";
 import { ClearInfractionsResponseDefinitions } from "../definitions/ClearInfractions.js";
 import { ClearOpenResponseDefinitions } from "../definitions/ClearOpen.js";
@@ -60,6 +61,7 @@ export type ResponseDefinitions = typeof HelpResponseDefinitions &
 	typeof HighlightResponseDefinitions &
 	typeof QuickActionResponseDefinitions &
 	typeof UserInfoResponseDefinitions &
+	typeof AuditLogResponseDefinitions &
 	typeof BanRequestResponseDefinitions &
 	typeof DetectionResponseDefinitions &
 	typeof MessageReportResponseDefinitions &
@@ -114,7 +116,8 @@ export const RESPONSE_DEFINITIONS: ResponseDefinitions = {
 	...KickResponseDefinitions,
 	...BanResponseDefinitions,
 	...UnmuteResponseDefinitions,
-	...UnbanResponseDefinitions
+	...UnbanResponseDefinitions,
+	...AuditLogResponseDefinitions
 };
 
 /** Every response key known to Repaint. */
