@@ -6,8 +6,8 @@
 # REPAINT_NETWORK_EXTERNAL=true so the services can reach databases deployed in Dokploy, leave
 # Isolated Deployments off, and add domains for the web apps in the Domains tab.
 #
-# To run the images GitHub builds instead of building here, set REPAINT_IMAGE_PREFIX and
-# REPAINT_IMAGE_TAG, and end Dokploy's Run Command with `up -d --no-build --pull always` in place of
+# To run the images a release published instead of building here, set REPAINT_IMAGE_PREFIX and
+# REPAINT_IMAGE_TAG to the release's tag, and end Dokploy's Run Command with `up -d --no-build --pull always` in place of
 # `up -d --build`.
 #
 # Locally: docker-compose.override.yaml is loaded automatically and publishes the web apps on
