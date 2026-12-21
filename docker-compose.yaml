@@ -6,6 +6,10 @@
 # REPAINT_NETWORK_EXTERNAL=true so the services can reach databases deployed in Dokploy, leave
 # Isolated Deployments off, and add domains for the web apps in the Domains tab.
 #
+# To run the images GitHub builds instead of building here, set REPAINT_IMAGE_PREFIX and
+# REPAINT_IMAGE_TAG, and end Dokploy's Run Command with `up -d --no-build --pull always` in place of
+# `up -d --build`.
+#
 # Locally: docker-compose.override.yaml is loaded automatically and publishes the web apps on
 # localhost. Dokploy runs this file on its own, so it never loads the override.
 
@@ -13,7 +17,7 @@ name: repaint
 
 services:
      repaint-automod:
-          image: repaint-automod:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-automod:${REPAINT_IMAGE_TAG:-local}
           build:
                context: .
                dockerfile: repaint/automod-engine/Dockerfile
@@ -35,7 +39,7 @@ services:
      # Stores the messages the bot sees, read straight from the gateway streams, and answers the
      # bot's lookups over a socket.
      repaint-messages:
-          image: repaint-messages:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-messages:${REPAINT_IMAGE_TAG:-local}
           build:
                context: .
                dockerfile: repaint/message-ingestion/Dockerfile
@@ -63,7 +67,7 @@ services:
 
      # The only process that connects to Discord's gateway; it publishes events to the bot.
      repaint-gateway:
-          image: repaint-gateway:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-gateway:${REPAINT_IMAGE_TAG:-local}
           build:
                context: .
                dockerfile: repaint/backend/gateway/Dockerfile
@@ -78,7 +82,7 @@ services:
           restart: unless-stopped
 
      repaint-bot:
-          image: repaint:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint:${REPAINT_IMAGE_TAG:-local}
           build:
                context: .
                dockerfile: repaint/backend/bot/Dockerfile
@@ -135,7 +139,7 @@ services:
 
      # Optional web apps: enable them with COMPOSE_PROFILES in .env.
      repaint-dashboard:
-          image: repaint-dashboard:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-dashboard:${REPAINT_IMAGE_TAG:-local}
           profiles: [dashboard]
           build:
                context: .
@@ -156,7 +160,7 @@ services:
           restart: unless-stopped
 
      repaint-devpanel:
-          image: repaint-devpanel:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-devpanel:${REPAINT_IMAGE_TAG:-local}
           profiles: [devpanel]
           build:
                context: .
@@ -182,7 +186,7 @@ services:
           restart: unless-stopped
 
      repaint-transcripts:
-          image: repaint-transcripts:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-transcripts:${REPAINT_IMAGE_TAG:-local}
           profiles: [transcripts]
           build:
                context: .
@@ -203,7 +207,7 @@ services:
           restart: unless-stopped
 
      repaint-website:
-          image: repaint-website:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-website:${REPAINT_IMAGE_TAG:-local}
           profiles: [website]
           build:
                context: .
@@ -226,7 +230,7 @@ services:
 
      # Optional: the public Plugin API, on a subdomain of its own. Enable it with the api profile.
      repaint-api:
-          image: repaint-api:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-api:${REPAINT_IMAGE_TAG:-local}
           profiles: [api]
           build:
                context: .
@@ -246,7 +250,7 @@ services:
      # Optional: buffers message attachments in R2 so transcripts can keep them, and reads media
      # into frames for AI Auto Moderation.
      repaint-media:
-          image: repaint-media:local
+          image: ${REPAINT_IMAGE_PREFIX:-}repaint-media:${REPAINT_IMAGE_TAG:-local}
           profiles: [media]
           build:
                context: .
