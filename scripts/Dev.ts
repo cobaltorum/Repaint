@@ -6,13 +6,18 @@
  *   bun dev                    the bot and everything it needs, plus the dashboard
  *   bun dev bot dashboard      only the services named
  *   bun dev all                every service, including the website, transcripts and dev panel
+ *   bun dev --node             the gateway and bot on Node instead of compiled ahead of time
  *
- * TypeScript services are compiled first and run from dist with Node, as in production. Rust
+ * TypeScript services are compiled first. The gateway and bot are then built into executables by
+ * Bun's ahead-of-time compiler, as in production; the other TypeScript services run from dist with
+ * Node. Rust
  * services run their release executables, rebuilt when their sources are newer. The web apps run
  * their Vite dev servers.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
+import { aotCommand, aotOutfile, requireAotBun, type AotServiceName } from "./Aot.ts";
 
 // This file lives in scripts/, one folder below the repository root.
 const root = join(import.meta.dir, "..");
@@ -33,7 +38,13 @@ interface Service {
 	readonly isDefault: boolean;
 	/** How it runs: a compiled Node entry, a Rust executable, or a Vite dev server. */
 	readonly kind:
-		| { readonly type: "node"; readonly package: string; readonly entry: string }
+		| {
+				readonly type: "node";
+				readonly package: string;
+				readonly entry: string;
+				/** Built ahead of time, unless `--node` is passed. */
+				readonly aot?: AotServiceName;
+		  }
 		| { readonly type: "rust"; readonly binary: string }
 		| { readonly type: "vite" };
 }
@@ -44,7 +55,12 @@ const SERVICES: readonly Service[] = [
 		color: "\x1b[36m",
 		folder: "repaint/backend/gateway",
 		isDefault: true,
-		kind: { type: "node", package: "@repaint/gateway", entry: "dist/index.js" }
+		kind: {
+			type: "node",
+			package: "@repaint/gateway",
+			entry: "dist/index.js",
+			aot: "gateway"
+		}
 	},
 	{
 		name: "messages",
@@ -73,7 +89,12 @@ const SERVICES: readonly Service[] = [
 		color: "\x1b[32m",
 		folder: "repaint/backend/bot",
 		isDefault: true,
-		kind: { type: "node", package: "@repaint/repaint", entry: "dist/index.js" }
+		kind: {
+			type: "node",
+			package: "@repaint/repaint",
+			entry: "dist/index.js",
+			aot: "bot"
+		}
 	},
 	{
 		name: "dashboard",
@@ -239,7 +260,30 @@ function killTree(child: Bun.Subprocess): void {
 	else child.kill("SIGINT");
 }
 
-const chosen = chooseServices(process.argv.slice(2));
+/**
+ * A service's own .env. A compiled executable can't find it the way the service does, by its path
+ * next to the code, so it's passed in. Like dotenv, it only fills in what's unset.
+ *
+ * @param service The service.
+ */
+async function dotEnv(service: Service): Promise<Record<string, string>> {
+	const cwd = join(root, service.folder);
+	const text = await Bun.file(join(cwd, ".env"))
+		.text()
+		.catch(() => "");
+	const { parse } = createRequire(join(cwd, "package.json"))("dotenv") as {
+		parse(source: string): Record<string, string>;
+	};
+
+	return parse(text);
+}
+
+const args = process.argv.slice(2);
+const isAot = !args.includes("--node");
+
+if (isAot) requireAotBun();
+
+const chosen = chooseServices(args.filter(arg => arg !== "--node"));
 const packages = chosen.flatMap(service =>
 	service.kind.type === "node" ? [service.kind.package] : []
 );
@@ -261,30 +305,48 @@ for (const service of chosen)
 			join(root, service.folder)
 		);
 
+// The executables built ahead of time, by service name.
+const compiled = new Map<string, string>();
+
+if (isAot)
+	for (const service of chosen)
+		if (service.kind.type === "node" && service.kind.aot) {
+			await prepare(
+				`Compiling ${service.name} ahead of time`,
+				aotCommand(service.kind.aot)
+			);
+			compiled.set(service.name, aotOutfile(service.kind.aot) + executable);
+		}
+
 const environment = await serviceEnvironment();
 const width = Math.max(...chosen.map(service => service.name.length));
 let isStopping = false;
 
-const running = chosen.map(service => {
-	const cwd = join(root, service.folder);
-	const command =
-		service.kind.type === "node"
-			? ["node", "--enable-source-maps", service.kind.entry]
-			: service.kind.type === "rust"
-				? [join(cwd, "dist", service.kind.binary + executable)]
-				: [bun, "run", "dev"];
+const running = await Promise.all(
+	chosen.map(async service => {
+		const cwd = join(root, service.folder);
+		const executablePath = compiled.get(service.name);
+		const command = executablePath
+			? [executablePath]
+			: service.kind.type === "node"
+				? ["node", "--enable-source-maps", service.kind.entry]
+				: service.kind.type === "rust"
+					? [join(cwd, "dist", service.kind.binary + executable)]
+					: [bun, "run", "dev"];
+		const env = executablePath ? { ...(await dotEnv(service)), ...environment } : environment;
 
-	const prefix = `${service.color}${service.name.padEnd(width)}${RESET} │ `;
-	const child = Bun.spawn(command, { cwd, stdout: "pipe", stderr: "pipe", env: environment });
+		const prefix = `${service.color}${service.name.padEnd(width)}${RESET} │ `;
+		const child = Bun.spawn(command, { cwd, stdout: "pipe", stderr: "pipe", env });
 
-	void relay(prefix, child.stdout);
-	void relay(prefix, child.stderr);
-	void child.exited.then(code => {
-		if (!isStopping) console.log(`${prefix}\x1b[31mexited with ${code}${RESET}`);
-	});
+		void relay(prefix, child.stdout);
+		void relay(prefix, child.stderr);
+		void child.exited.then(code => {
+			if (!isStopping) console.log(`${prefix}\x1b[31mexited with ${code}${RESET}`);
+		});
 
-	return child;
-});
+		return child;
+	})
+);
 
 /**
  * Stops every process and exits, forcing it after five seconds.

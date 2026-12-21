@@ -22,6 +22,8 @@ bun run compile --filter=@repaint/gateway
 node --enable-source-maps repaint/backend/gateway/dist/index.js
 ```
 
+In production it runs as one executable built by Bun's ahead-of-time compiler. `bun scripts/Aot.ts gateway` writes it to `dist/gateway-aot` after the compile above. The executable doesn't read `.env`, so its variables must be in the environment, as they are on Railway.
+
 Start it before the bot or alongside it. The bot retries its first login while the relay identifies.
 
 | Variable            | Default   | What it's for                                                |

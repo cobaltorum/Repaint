@@ -1,4 +1,4 @@
-ARG BUN_VERSION=1.4.2
+ARG BUN_VERSION=1.5.0
 ARG NODE_VERSION=26-bookworm-slim
 ARG RUST_VERSION=1.94.1-slim-bookworm
 
@@ -55,9 +55,6 @@ COPY repaint/backend/bot/package.json ./repaint/backend/bot/package.json
 FROM base AS development-dependencies
 RUN bun install --frozen-lockfile
 
-FROM base AS production-dependencies
-RUN bun install --frozen-lockfile --production
-
 FROM base AS build
 COPY tsconfig.json tsup.config.ts ./
 
@@ -77,6 +74,7 @@ COPY packages/storage ./packages/storage
 COPY packages/plugins ./packages/plugins
 COPY packages/discord-core ./packages/discord-core
 COPY repaint/backend/bot ./repaint/backend/bot
+COPY scripts/Aot.ts ./scripts/Aot.ts
 
 COPY --from=regex-build /build/*.node ./packages/regex/
 
@@ -91,43 +89,27 @@ RUN bun run --cwd packages/responses compile
 RUN bun run --cwd packages/config compile
 RUN bun run --cwd packages/dashboard-contracts compile
 RUN bun run --cwd repaint/backend/bot compile
+RUN bun scripts/Aot.ts bot
 
+# The bot is one executable built by Bun's AOT compiler, with the native regex inside it. Node stays
+# only for the Prisma CLI, which applies migrations and exits before the bot starts.
 FROM node:${NODE_VERSION} AS runtime
 WORKDIR /app
 
-ENV NODE_ENV=production \
-	NODE_OPTIONS=--enable-source-maps
+ENV NODE_ENV=production
 
-# Use jemalloc and return unused pages after 60 seconds.
 RUN apt-get update \
-	&& apt-get install --no-install-recommends -y libjemalloc2 openssl \
+	&& apt-get install --no-install-recommends -y openssl \
 	&& rm -rf /var/lib/apt/lists/*
-ENV LD_PRELOAD=libjemalloc.so.2 \
-	MALLOC_CONF=dirty_decay_ms:60000,muzzy_decay_ms:60000,background_thread:true
 
 # Applies migrations before the bot starts. Keep the version in step with bun.lock.
 RUN npm install --global prisma@7.10.1 && npm cache clean --force
 
-COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
-COPY --from=production-dependencies --chown=node:node /app/repaint ./repaint
-COPY --from=production-dependencies --chown=node:node /app/packages ./packages
-COPY --from=build --chown=node:node /app/packages/config/dist ./packages/config/dist
-COPY --from=build --chown=node:node /app/packages/dashboard-contracts/dist ./packages/dashboard-contracts/dist
-COPY --from=build --chown=node:node /app/packages/rpc/dist ./packages/rpc/dist
-COPY --from=build --chown=node:node /app/packages/database/dist ./packages/database/dist
-COPY --from=build --chown=node:node /app/packages/transcripts/dist ./packages/transcripts/dist
-COPY --from=build --chown=node:node /app/packages/responses/dist ./packages/responses/dist
-COPY --from=build --chown=node:node /app/packages/utils/dist ./packages/utils/dist
-COPY --from=build --chown=node:node /app/packages/storage/dist ./packages/storage/dist
-COPY --from=build --chown=node:node /app/packages/plugins/dist ./packages/plugins/dist
-COPY --from=build --chown=node:node /app/packages/discord-core/dist ./packages/discord-core/dist
-COPY --from=build --chown=node:node /app/repaint/backend/bot/package.json ./repaint/backend/bot/package.json
-COPY --from=build --chown=node:node /app/repaint/backend/bot/dist ./repaint/backend/bot/dist
-COPY --from=build --chown=node:node /app/packages/regex ./packages/regex
 COPY --chown=node:node packages/database/prisma ./packages/database/prisma
 COPY --chown=node:node packages/database/prisma.deploy.config.mjs ./packages/database/
+COPY --from=build --chown=node:node /app/repaint/backend/bot/dist/bot-aot ./bot
 
 USER node
 
 # A migration that fails stops the bot from starting on a database it doesn't match.
-ENTRYPOINT ["sh", "-c", "cd packages/database && prisma migrate deploy --config prisma.deploy.config.mjs && cd /app && exec node repaint/backend/bot/dist/index.js"]
+ENTRYPOINT ["sh", "-c", "cd packages/database && prisma migrate deploy --config prisma.deploy.config.mjs && cd /app && exec ./bot"]

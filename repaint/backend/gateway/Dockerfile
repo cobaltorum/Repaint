@@ -1,4 +1,4 @@
-ARG BUN_VERSION=1.4.2
+ARG BUN_VERSION=1.5.0
 ARG NODE_VERSION=26-bookworm-slim
 
 FROM oven/bun:${BUN_VERSION} AS bun
@@ -40,9 +40,6 @@ COPY repaint/backend/bot/package.json ./repaint/backend/bot/package.json
 FROM base AS development-dependencies
 RUN bun install --frozen-lockfile
 
-FROM base AS production-dependencies
-RUN bun install --frozen-lockfile --production
-
 FROM base AS build
 COPY tsconfig.json tsup.config.ts ./
 
@@ -52,22 +49,25 @@ COPY --from=development-dependencies /app/packages ./packages
 
 COPY packages/discord-core ./packages/discord-core
 COPY repaint/backend/gateway ./repaint/backend/gateway
+COPY scripts/Aot.ts ./scripts/Aot.ts
 
 RUN bun run --cwd packages/discord-core compile
 RUN bun run --cwd repaint/backend/gateway compile
+RUN bun scripts/Aot.ts gateway
 
-FROM node:${NODE_VERSION} AS runtime
+# The gateway is one executable built by Bun's AOT compiler, so it needs neither Node nor node_modules.
+FROM debian:bookworm-slim AS runtime
 WORKDIR /app
 
-ENV NODE_ENV=production \
-	NODE_OPTIONS=--enable-source-maps
+ENV NODE_ENV=production
 
-COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
-COPY --from=production-dependencies --chown=node:node /app/repaint ./repaint
-COPY --from=production-dependencies --chown=node:node /app/packages ./packages
-COPY --from=build --chown=node:node /app/packages/discord-core/dist ./packages/discord-core/dist
-COPY --from=build --chown=node:node /app/repaint/backend/gateway/dist ./repaint/backend/gateway/dist
+RUN apt-get update \
+	&& apt-get install --no-install-recommends -y ca-certificates \
+	&& rm -rf /var/lib/apt/lists/* \
+	&& useradd --system --uid 1000 --no-create-home repaint
 
-USER node
+COPY --from=build --chown=repaint:repaint /app/repaint/backend/gateway/dist/gateway-aot ./gateway
 
-ENTRYPOINT ["node", "repaint/backend/gateway/dist/index.js"]
+USER repaint
+
+ENTRYPOINT ["./gateway"]
