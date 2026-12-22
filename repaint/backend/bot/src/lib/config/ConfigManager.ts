@@ -340,6 +340,8 @@ export class ConfigManager {
 				operation: "Load the saved guild configuration."
 			});
 
+   log.error({ err: result.error, msg: "Failed to load the saved configuration.", id });
+
 			// Its commands stay registered, because it didn't choose the defaults.
 			const config = new GuildConfig(id, DefaultGuildConfig, tier);
 
