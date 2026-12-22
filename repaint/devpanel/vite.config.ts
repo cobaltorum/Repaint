@@ -34,6 +34,12 @@ export default defineConfig(({ mode }) => {
 		envDir: EnvironmentDirectory,
 		// Nothing prefixed for the browser: every setting here is a server secret.
 		envPrefix: "DEVPANEL_PUBLIC_",
+		// The config schemas the SQL builder checks configs with use the native regex module, which
+		// loads on the server only.
+		optimizeDeps: { exclude: ["@repaint/regex"] },
+		ssr: { external: ["@repaint/regex"] },
+		// zlib-sync is an optional @discordjs/ws addon it loads lazily and skips when missing.
+		build: { rolldownOptions: { external: ["zlib-sync"] } },
 		resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
 		server: { host: "127.0.0.1", port: 3_007 },
 		preview: { host: "127.0.0.1", port: 3_007 },
