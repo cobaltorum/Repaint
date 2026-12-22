@@ -156,7 +156,7 @@ export const TIER_LIMITS = {
 		kind: "setting",
 		label: "Highlights per member",
 		unit: "highlights",
-		values: [15, 25]
+		values: [15, 50]
 	}),
 	transcript_retention_days: defineLimit({
 		kind: "setting",
