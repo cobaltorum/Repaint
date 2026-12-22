@@ -316,7 +316,7 @@ export default class Highlights extends Command {
 		const variables = {
 			channel_id: channel.id,
 			channel_name: channel.name ?? "Unknown Channel",
-			channel_mention: channel.toString(),
+			channel_mention: `<#${channel.id}>`,
 			scope_type:
 				scope?.type === HighlightChannelScopeType.Include ? "Included" : "Excluded"
 		};
