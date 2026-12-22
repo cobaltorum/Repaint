@@ -1,8 +1,19 @@
 import { useRouter } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { RadioGroup } from "radix-ui";
+import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger
+} from "@/components/ui/Dialog";
+import { forgetSigned } from "@/lib/Signed";
 import { cn } from "@/lib/Utils";
 import { unlockWriting } from "@/server/Auth";
 
@@ -23,7 +34,7 @@ export function SignInFrame({
 		<main className="grid min-h-dvh place-items-center px-4 py-10">
 			<section
 				aria-label={title}
-				className="grid w-full max-w-[440px] justify-items-center gap-5 rounded-[14px] bg-card p-6 text-center shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_12px_32px_rgb(0_0_0/0.55)] sm:p-8"
+				className="grid w-full max-w-[440px] animate-in justify-items-center gap-5 rounded-[14px] bg-card p-6 delay-100 duration-200 fill-mode-backwards fade-in slide-in-from-bottom-3 text-center shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_12px_32px_rgb(0_0_0/0.55)] sm:p-8"
 			>
 				<img src="/branding/repaint.png" alt="" width={64} height={64} />
 				<div className="grid gap-1">
@@ -53,7 +64,7 @@ export function Notice({
 		<p
 			role="alert"
 			className={cn(
-				"w-full rounded-[10px] px-4 py-2.5 text-left text-[15px]",
+				"w-full animate-in rounded-[10px] px-4 py-2.5 text-left text-[15px] duration-200 ease-out-quint fade-in slide-in-from-top-1",
 				tone === "error"
 					? "bg-destructive/15 text-destructive"
 					: "bg-warning/15 text-warning"
@@ -175,7 +186,10 @@ export function UnlockChanges({ csrfToken }: { readonly csrfToken: string }): Re
 				submitLabel="Unlock changes"
 				onCode={async code => {
 					const isRight = await unlockWriting({ data: { code, csrfToken } });
-					if (isRight) await router.invalidate();
+					if (isRight) {
+						forgetSigned();
+						await router.invalidate();
+					}
 
 					return isRight;
 				}}
@@ -201,5 +215,122 @@ export function Card({
 		<section className={cn("rounded-[14px] bg-card p-4 sm:p-5", className)}>
 			{children}
 		</section>
+	);
+}
+
+/**
+ * A button that asks before it does something that can't be taken back.
+ *
+ * @param props What it asks, what the confirming button says, and what it does.
+ * @returns The button and its dialog.
+ */
+export function Confirm({
+	title,
+	description,
+	action,
+	isDestructive = false,
+	onConfirm,
+	...trigger
+}: Omit<ComponentProps<typeof Button>, "title"> & {
+	readonly title: string;
+	readonly description: ReactNode;
+	/** The confirming button's label, such as "Revoke". */
+	readonly action: string;
+	readonly isDestructive?: boolean;
+	readonly onConfirm: () => Promise<void>;
+}): ReactNode {
+	const [isOpen, setOpen] = useState(false);
+	const [isBusy, setBusy] = useState(false);
+
+	return (
+		<Dialog open={isOpen} onOpenChange={next => !isBusy && setOpen(next)}>
+			<DialogTrigger asChild>
+				<Button {...trigger} />
+			</DialogTrigger>
+			<DialogContent
+				showCloseButton={false}
+				className="rounded-[14px] border-0 bg-background p-6 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-md"
+			>
+				<DialogHeader className="gap-1.5">
+					<DialogTitle className="text-2xl font-bold tracking-tight">
+						{title}
+					</DialogTitle>
+					<DialogDescription className="text-[15.5px]">
+						{description}
+					</DialogDescription>
+				</DialogHeader>
+				<div className="flex justify-end gap-2">
+					<DialogClose asChild>
+						<Button variant="secondary" disabled={isBusy}>
+							Cancel
+						</Button>
+					</DialogClose>
+					<Button
+						variant={isDestructive ? "destructive" : "default"}
+						disabled={isBusy}
+						onClick={async () => {
+							setBusy(true);
+
+							try {
+								await onConfirm();
+							} finally {
+								setBusy(false);
+								setOpen(false);
+							}
+						}}
+					>
+						{isBusy ? "Working…" : action}
+					</Button>
+				</div>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+/**
+ * A short explanation under a field's name, for anyone new to the panel.
+ *
+ * @param props What it says.
+ * @returns The hint.
+ */
+export function Hint({ children }: { readonly children: ReactNode }): ReactNode {
+	return <span className="text-[14px] font-normal text-muted-foreground">{children}</span>;
+}
+
+/**
+ * A few choices side by side, one picked, like the dashboard's.
+ *
+ * @param props What it's for, the choices, the one picked, and what picking does.
+ * @returns The control.
+ */
+export function Segmented<Value extends string>({
+	label,
+	value,
+	options,
+	onChange
+}: {
+	readonly label: string;
+	readonly value: Value;
+	readonly options: readonly { readonly value: Value; readonly label: string }[];
+	readonly onChange: (value: Value) => void;
+}): ReactNode {
+	return (
+		<RadioGroup.Root
+			aria-label={label}
+			orientation="horizontal"
+			value={value}
+			className="inline-flex w-fit flex-wrap gap-1 rounded-[12px] bg-card p-1"
+			onValueChange={next => onChange(next as Value)}
+		>
+			{options.map(option => (
+				<RadioGroup.Item
+					key={option.value}
+					value={option.value}
+					className="h-10 rounded-[9px] px-4 text-[15.5px] font-semibold text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-secondary data-[state=checked]:text-foreground"
+				>
+					{option.label}
+				</RadioGroup.Item>
+			))}
+		</RadioGroup.Root>
 	);
 }

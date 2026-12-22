@@ -2,8 +2,8 @@ import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { Card, Notice, PageHeading, UnlockChanges } from "@/components/Panel";
-import { Button } from "@/components/ui/Button";
+import { Card, Confirm, Hint, Notice, PageHeading, UnlockChanges } from "@/components/Panel";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { getErasure, resolveErasure, type ErasureDetails } from "@/server/Tools";
 
 export const Route = createFileRoute("/_app/erasure/$id")({
@@ -40,8 +40,23 @@ function Erasure(): ReactNode {
 					? `, due by ${new Date(request.dueAt).toLocaleDateString(undefined, { dateStyle: "medium" })}.`
 					: "."}
 			</PageHeading>
-			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
-				<div className="grid content-start gap-4">
+			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+				<div className="grid min-w-0 gap-4">
+					<Card>
+						<h2 className="mb-1 text-lg font-semibold">What Repaint holds</h2>
+						<p className="mb-3 text-[15px] text-muted-foreground">
+							Cached messages expire within 14 days on their own, inside the
+							deadline, so they aren't listed. Transcripts are encrypted with
+							keys Repaint doesn't have.
+						</p>
+						<HeldData request={request} canErase={isPending && signed.canWrite} />
+					</Card>
+				</div>
+				{/* The request itself stays in view beside what's held. */}
+				<div className="grid gap-4 lg:sticky lg:top-24">
+					{isPending && !signed.canWrite ? (
+						<UnlockChanges csrfToken={signed.csrfToken} />
+					) : null}
 					{request.note ? (
 						<Card>
 							<h2 className="mb-2 text-lg font-semibold">What they wrote</h2>
@@ -58,20 +73,13 @@ function Erasure(): ReactNode {
 							</p>
 						</Card>
 					)}
-					<Card>
-						<h2 className="mb-1 text-lg font-semibold">What Repaint holds</h2>
-						<p className="mb-3 text-[15px] text-muted-foreground">
-							Cached messages expire within 14 days on their own, inside the
-							deadline, so they aren't listed. Transcripts are encrypted with
-							keys Repaint doesn't have.
-						</p>
-						<HeldData request={request} canErase={isPending && signed.canWrite} />
-					</Card>
-				</div>
-				<div className="grid content-start gap-4">
-					{isPending && !signed.canWrite ? (
-						<UnlockChanges csrfToken={signed.csrfToken} />
-					) : null}
+					{request.note || !isPending ? null : (
+						<Card>
+							<p className="text-[15px] text-muted-foreground">
+								They didn't write anything with the request.
+							</p>
+						</Card>
+					)}
 				</div>
 			</div>
 		</>
@@ -108,12 +116,6 @@ function HeldData({
 	const held = request.data.filter(entry => entry.rows > 0);
 
 	async function resolve(decision: "erase" | "decline"): Promise<void> {
-		const question =
-			decision === "erase"
-				? `Erase ${chosen.size} kinds of data for ${request.username}? This can't be undone.`
-				: `Decline ${request.username}'s request?`;
-		if (!window.confirm(question)) return;
-
 		setSaving(true);
 		setError(null);
 
@@ -141,13 +143,17 @@ function HeldData({
 
 	return (
 		<div className="grid gap-4">
+			<Hint>
+				Tick each kind of data to erase. The number is how many records are held. What
+				they did as a moderator is kept unless you tick it.
+			</Hint>
 			{(["subject", "actor"] as const).map(role => {
 				const entries = held.filter(entry => entry.role === role);
 				if (!entries.length) return null;
 
 				return (
 					<fieldset key={role} className="grid gap-1.5">
-						<legend className="mb-1 text-[14px] font-bold tracking-[0.05em] text-subtle uppercase">
+						<legend className="mb-1 text-[15px] font-semibold text-subtle">
 							{role === "subject"
 								? "About them"
 								: "What they did as a moderator"}
@@ -155,16 +161,14 @@ function HeldData({
 						{entries.map(entry => (
 							<label
 								key={entry.key}
-								className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] bg-background/60 px-3 py-2"
+								className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] bg-background/60 px-3 py-2 transition-colors duration-150 hover:bg-background/90"
 							>
-								<input
-									type="checkbox"
-									className="size-5 accent-[var(--primary)]"
+								<Checkbox
 									disabled={!canErase}
 									checked={chosen.has(entry.key)}
-									onChange={event => {
+									onCheckedChange={isChecked => {
 										const next = new Set(chosen);
-										if (event.target.checked) next.add(entry.key);
+										if (isChecked === true) next.add(entry.key);
 										else next.delete(entry.key);
 										setChosen(next);
 									}}
@@ -181,14 +185,18 @@ function HeldData({
 			{canErase ? (
 				<>
 					{error ? <Notice>{error}</Notice> : null}
-					<Button
+					<Confirm
 						variant="destructive"
 						size="lg"
 						disabled={isSaving || !chosen.size}
-						onClick={() => void resolve("erase")}
+						title={`Erase ${request.username}'s data?`}
+						description={`This erases ${chosen.size} kinds of data, and it can't be undone.`}
+						action="Erase"
+						isDestructive
+						onConfirm={() => resolve("erase")}
 					>
 						Erase what's chosen
-					</Button>
+					</Confirm>
 					<div className="grid gap-2 border-t border-border pt-4">
 						<label htmlFor="reason" className="text-[15px] font-semibold">
 							Or decline, with the reason they'll be given
@@ -200,13 +208,16 @@ function HeldData({
 							onChange={event => setReason(event.target.value)}
 							className="min-h-24 rounded-[10px] border border-input bg-background p-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 						/>
-						<Button
+						<Confirm
 							variant="secondary"
 							disabled={isSaving || !reason.trim()}
-							onClick={() => void resolve("decline")}
+							title={`Decline ${request.username}'s request?`}
+							description="They'll be told, with the reason you gave."
+							action="Decline"
+							onConfirm={() => resolve("decline")}
 						>
 							Decline
-						</Button>
+						</Confirm>
 					</div>
 				</>
 			) : null}
