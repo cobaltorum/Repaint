@@ -1,5 +1,4 @@
 import type { AutomodNameRule, AutomodRule, AutomodTrigger, DictionaryType } from "@repaint/config";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import {
 	AtSign,
 	CaseUpper,
@@ -159,10 +158,7 @@ export function RuleList({ kind }: { readonly kind: RuleKind }) {
 	const [leaving, setLeaving] = useState<number | null>(null);
 	const [editing, setEditing] = useState<number | null>(null);
 	const [isOpen, setOpen] = useState(false);
-	const limit = tierLimit(
-		kind === "message" ? "automod_rules" : "automod_name_rules",
-		workspace.tier as TierId
-	);
+	const limit = workspace.limits[kind === "message" ? "automod_rules" : "automod_name_rules"];
 	const noun = kind === "message" ? "message rule" : "name rule";
 	const open = (index: number | null) => {
 		setEditing(index);
@@ -1187,10 +1183,7 @@ function describeTriggerType(type: TriggerType, kind: RuleKind): string {
  */
 export function RuleSection({ kind }: { readonly kind: RuleKind }) {
 	const { workspace } = useDraft();
-	const limit = tierLimit(
-		kind === "message" ? "automod_rules" : "automod_name_rules",
-		workspace.tier as TierId
-	);
+	const limit = workspace.limits[kind === "message" ? "automod_rules" : "automod_name_rules"];
 
 	return (
 		<SettingSection

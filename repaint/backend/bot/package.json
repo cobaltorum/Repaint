@@ -32,7 +32,7 @@
 		"@sapphire/lexure": "^1.1.12",
 		"@sapphire/result": "^2.8.0",
 		"@sapphire/snowflake": "^3.5.5",
-		"@sentry/node": "^10.76.2",
+		"@sentry/node-core": "^10.78.0",
 		"@t3-oss/env-core": "^0.13.11",
 		"@repaint/config": "workspace:*",
 		"@repaint/dashboard-contracts": "workspace:*",

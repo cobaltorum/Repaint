@@ -18,7 +18,7 @@ export const Route = createFileRoute("/terms")({
 });
 
 /** When these terms last changed. Change it with every edit that changes what they say. */
-const UPDATED = "December 20, 2026";
+const UPDATED = "December 22, 2026";
 
 const SECTIONS: readonly LegalSection[] = [
 	{
@@ -244,8 +244,8 @@ const SECTIONS: readonly LegalSection[] = [
 		content: (
 			<>
 				<p>
-					Repaint has a free plan, Swatch, and a plan with higher limits, Palette.
-					Palette has no price yet. If we start charging for it, we'll publish the
+					Repaint has a free plan, Swatch, and a plan with higher limits, Paintbrush.
+					Paintbrush has no price yet. If we start charging for it, we'll publish the
 					price and any extra terms before anyone is charged, and nothing will be
 					charged without your agreement.
 				</p>

@@ -1,14 +1,31 @@
-import { Link, Outlet, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { Database, FileClock, LayoutGrid, LogOut, Server, ShieldCheck, Trash2 } from "lucide-react";
+import {
+	Link,
+	Outlet,
+	createFileRoute,
+	redirect,
+	useRouterState,
+	useNavigate
+} from "@tanstack/react-router";
+import {
+	Database,
+	FileClock,
+	KeyRound,
+	LayoutGrid,
+	LogOut,
+	Server,
+	ShieldCheck,
+	Trash2
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/Utils";
-import { getSigned, signOut } from "@/server/Auth";
+import { forgetSigned, loadSigned } from "@/lib/Signed";
+import { signOut } from "@/server/Auth";
 
 export const Route = createFileRoute("/_app")({
 	beforeLoad: async () => {
-		const signed = await getSigned();
+		const signed = await loadSigned();
 		if (!signed) throw redirect({ to: "/login" });
 
 		return { signed };
@@ -21,6 +38,7 @@ const SECTIONS = [
 	{ to: "/", label: "Overview", icon: LayoutGrid },
 	{ to: "/sql", label: "SQL", icon: Database },
 	{ to: "/servers", label: "Servers", icon: Server },
+	{ to: "/keys", label: "Keys", icon: KeyRound },
 	{ to: "/erasure", label: "Erasure", icon: Trash2 },
 	{ to: "/audit", label: "Audit log", icon: FileClock }
 ] as const;
@@ -57,7 +75,7 @@ function Layout(): ReactNode {
 					</nav>
 					<span
 						className={cn(
-							"ml-auto hidden items-center gap-1.5 rounded-full px-3 py-1 text-[13.5px] font-semibold sm:flex",
+							"ml-auto hidden items-center gap-1.5 rounded-full px-3 py-1 text-[13.5px] font-semibold transition-colors duration-300 sm:flex",
 							signed.canWrite
 								? "bg-warning/15 text-warning"
 								: "bg-secondary text-muted-foreground"
@@ -84,6 +102,7 @@ function Layout(): ReactNode {
 						aria-label="Sign out"
 						onClick={async () => {
 							await signOut({ data: { csrfToken: signed.csrfToken } });
+							forgetSigned();
 							await navigate({ to: "/login" });
 						}}
 					>
@@ -99,7 +118,7 @@ function Layout(): ReactNode {
 					))}
 				</nav>
 			</header>
-			<main className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8">
+			<main className="mx-auto max-w-[1320px] px-4 py-6 [view-transition-name:page] sm:px-6 sm:py-8">
 				<Outlet />
 			</main>
 		</div>
@@ -113,12 +132,20 @@ function Layout(): ReactNode {
  * @returns The link.
  */
 function SectionLink({ to, label, icon: Icon }: (typeof SECTIONS)[number]): ReactNode {
+	// The page being opened, even while it loads, so a click lights its tab straight away.
+	const pathname = useRouterState({ select: state => state.location.pathname });
+	const isCurrent = to === "/" ? pathname === "/" : pathname.startsWith(to);
+
 	return (
 		<Link
 			to={to}
-			activeOptions={{ exact: to === "/" }}
-			className="flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[15.5px] font-semibold text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground"
-			activeProps={{ className: "bg-sidebar-accent !text-white" }}
+			aria-current={isCurrent ? "page" : undefined}
+			className={cn(
+				"flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[15.5px] font-semibold transition-colors duration-150",
+				isCurrent
+					? "bg-sidebar-accent text-white"
+					: "text-muted-foreground hover:bg-card hover:text-foreground"
+			)}
 		>
 			<Icon className="size-[18px]" />
 			{label}

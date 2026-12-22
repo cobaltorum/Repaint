@@ -1,6 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
 import type { AutomodAction, AutomodMessage, AutomodNameAction } from "@repaint/config";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import type { ResponseVariableDefinitions } from "@repaint/responses";
 import {
 	BellRing,
@@ -860,7 +859,7 @@ export function MessageDialog({
 	const history = useHistory<AutomodMessage>({ id: "", template: { content: "" } });
 	const [wasOpen, setWasOpen] = useState(false);
 	const [error, setError] = useState("");
-	const limit = tierLimit("automod_messages", workspace.tier as TierId);
+	const limit = workspace.limits.automod_messages;
 
 	// Each opening starts from the message, or a new one.
 	if (open !== wasOpen) {
@@ -992,7 +991,7 @@ export function MessagesSection() {
 	const [editing, setEditing] = useState<number | null>(null);
 	const [isOpen, setOpen] = useState(false);
 	const [notice, setNotice] = useState("");
-	const limit = tierLimit("automod_messages", workspace.tier as TierId);
+	const limit = workspace.limits.automod_messages;
 	const rules = [
 		...draft.automod.rules,
 		...draft.automod.native_rules,

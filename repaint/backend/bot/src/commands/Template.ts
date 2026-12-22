@@ -13,8 +13,7 @@ import {
 	RawGuildConfig,
 	RiskCheck,
 	setContentScanning,
-	setRiskCheck,
-	tierLimit
+	setRiskCheck
 } from "@repaint/config";
 import { ResponseRenderResult } from "@repaint/responses";
 import { ButtonInteraction, GuildMessage } from "@repaint/discord-core";
@@ -796,7 +795,7 @@ async function buildSettings(
 	];
 
 	// The same helpers as the dashboard's switches, which add the flows the signals need.
-	const flowLimit = tierLimit("detection_flows", (await TierManager.getState(guildId)).tier);
+	const flowLimit = (await TierManager.getState(guildId)).limits.detection_flows;
 	let detection = setContentScanning(config.detection, true, flowLimit) ?? config.detection;
 
 	for (const check of RISK_CHECKS)

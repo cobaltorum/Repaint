@@ -1,4 +1,3 @@
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import { Flag, Gavel, Lock, Scale, Zap } from "lucide-react";
 import { isCommandEnabled } from "@repaint/config/commands";
 import { FeatureRow, ModerationLink, PageHeader } from "@/components/settings/Layout";
@@ -49,11 +48,10 @@ function ModerationHub() {
 			: !settings.webhook
 				? `On, but ${noun} have nowhere to go: pick a review channel`
 				: `${noun.charAt(0).toUpperCase() + noun.slice(1)} go to ${channelName(settings.webhook.channel_id)}${settings.reviewer_roles.length ? "" : ", and no role can review them yet"}`;
-	const tier = workspace.tier as TierId;
 	const reports = workspace.plan.records.open_message_reports;
-	const reportLimit = tierLimit("open_message_reports", tier);
+	const reportLimit = workspace.limits.open_message_reports;
 	const requests = workspace.plan.records.pending_ban_requests;
-	const requestLimit = tierLimit("pending_ban_requests", tier);
+	const requestLimit = workspace.limits.pending_ban_requests;
 	const quick = draft.quick_actions;
 	const lockdown = draft.lockdown;
 	const commands = punishmentCommands(workspace.commands);

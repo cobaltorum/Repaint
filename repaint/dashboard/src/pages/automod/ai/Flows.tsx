@@ -6,7 +6,6 @@ import {
 	type DetectionFlow,
 	type FlowStep
 } from "@repaint/config/detection";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import type { DashboardCaseSubject, DashboardFlowTest } from "@repaint/dashboard-contracts";
 import { FlaskConical, Plus, Trash2, Workflow } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
@@ -55,7 +54,7 @@ export function Flows() {
 	const [leaving, setLeaving] = useState<number | null>(null);
 	const [editing, setEditing] = useState<number | null>(null);
 	const [isOpen, setOpen] = useState(false);
-	const limit = tierLimit("detection_flows", workspace.tier as TierId);
+	const limit = workspace.limits.detection_flows;
 	const write = (next: Flow[]) =>
 		change(settings => void (settings.flows = next as unknown as typeof settings.flows));
 	const open = (index: number | null) => {

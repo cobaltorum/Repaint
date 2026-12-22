@@ -2,6 +2,7 @@ import { createEnv } from "@t3-oss/env-core";
 import { config } from "dotenv";
 import { z } from "zod";
 
+// bun-ignore TS100172 only a run on Node reads .env; the executable gets its environment from its runner
 config({ path: new URL("../.env", import.meta.url) });
 
 export const env = createEnv({

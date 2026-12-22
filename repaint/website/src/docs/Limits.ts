@@ -9,7 +9,7 @@ export const LIMIT_KEYS: readonly string[] = limits.map(limit => limit.key);
  * Finds a plan limit.
  *
  * @param key The limit's key.
- * @returns Its name, and its value on Swatch and Palette as text.
+ * @returns Its name, and its value on Swatch and Paintbrush as text.
  */
 export function planLimit(key: string) {
 	const limit = limits.find(entry => entry.key === key);

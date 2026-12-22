@@ -5,7 +5,7 @@ import {
 	EmbedJSON,
 	MessageComponentJSON
 } from "@repaint/discord-core";
-import { FREE_TIER, TIERS, TierId, tierLimit } from "@repaint/config";
+import { FREE_TIER, TIERS, tierLimit } from "@repaint/config";
 import { log, shardIds } from "@root/Runtime.js";
 import {
 	ExpiryPass,
@@ -347,15 +347,15 @@ export class MessageManager {
 		const passes: ExpiryPass[] = [];
 
 		for (const tier of TIERS) {
-			const isHighest = tier.id === TIERS[TIERS.length - 1]!.id;
-			const higher = isHighest
-				? new Set<string>()
-				: await TierManager.guildsAtLeast((tier.id + 1) as TierId);
+			const higher = await TierManager.guildsKeeping(
+				"message_age_days",
+				tier.id
+			).execute();
 
 			passes.push({
 				createdBefore:
 					now - Math.min(ttl, tierLimit("message_age_days", tier.id) * DAY_MS),
-				exceptGuildIds: [...higher]
+				exceptGuildIds: higher.map(row => row.guild_id)
 			});
 		}
 
@@ -467,12 +467,11 @@ export class MessageManager {
 	 * @returns The age limit, in milliseconds.
 	 */
 	private static _ageMs(guildId: string): number {
-		const tier = ConfigManager.guilds.get(guildId)?.tier ?? FREE_TIER;
+		const days =
+			ConfigManager.guilds.get(guildId)?.limit("message_age_days") ??
+			tierLimit("message_age_days", FREE_TIER);
 
-		return Math.min(
-			ConfigManager.global.database.messages.ttl,
-			tierLimit("message_age_days", tier) * DAY_MS
-		);
+		return Math.min(ConfigManager.global.database.messages.ttl, days * DAY_MS);
 	}
 
 	/**

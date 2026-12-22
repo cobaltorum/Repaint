@@ -1,5 +1,4 @@
 import { BUILT_IN_RISK_KINDS, setRiskCheck, type RiskCheck } from "@repaint/config/detection";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import { useState } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
 import { ChannelSelect, EntityPicker } from "@/components/settings/Pickers";
@@ -121,7 +120,7 @@ export function RiskAnalysis() {
 	const { detection, change } = useDetection();
 	const [refused, setRefused] = useState<RiskCheck | null>(null);
 	const risk = detection.risk_analysis;
-	const flowLimit = tierLimit("detection_flows", workspace.tier as TierId);
+	const flowLimit = workspace.limits.detection_flows;
 
 	return (
 		<>

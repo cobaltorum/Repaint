@@ -22,7 +22,7 @@ Discord's attachment links expire after about a day, and deleted messages' attac
 2. **Saved:** when the bot saves a transcript, it copies the attachments that transcript shows to `media/<guild>/<attachment>` and records them in PostgreSQL. Saved media counts toward the server's quota.
 3. **Expired:** an R2 lifecycle rule (set by the bot on startup) deletes `buffer/` after a day.
 
-Files over a server's limit (50 MB on Swatch, 250 MB on Palette) aren't dropped:
+Files over a server's limit (50 MB on Swatch, 100 MB on Paintbrush) aren't dropped:
 
 - **Video, audio and GIFs** keep their beginning. ffmpeg copies streams without re-encoding up to about 95% of the limit.
 - **Still images** are re-encoded as smaller JPEGs until they fit.

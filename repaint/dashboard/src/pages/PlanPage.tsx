@@ -50,7 +50,7 @@ const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
 /**
- * Says which plan the server is on and until when, such as "Cozy Corner is on Palette until
+ * Says which plan the server is on and until when, such as "Cozy Corner is on Paintbrush until
  * 25 December 2026."
  */
 export function describePlan(
@@ -77,7 +77,7 @@ export function formatDate(time: number | string): string {
 }
 
 /**
- * What a key gives, such as "Palette for 30 days" or "Palette, with no end date".
+ * What a key gives, such as "Paintbrush for 30 days" or "Paintbrush, with no end date".
  */
 export function describeKey(preview: Pick<DashboardKeyPreview, "tierName" | "durationMs">): string {
 	if (preview.durationMs === null) return `${preview.tierName}, with no end date`;
@@ -646,7 +646,6 @@ function StoreDialog({
 	const rule = draft.rule;
 	const [wasOpen, setWasOpen] = useState(false);
 	const { bytes, quota, percent, state } = useStore(kind, rule);
-	const tier = workspace.tier as TierId;
 	const noun = kind === "messages" ? "messages" : kind === "detection" ? "closed cases" : kind;
 	const isCostly = kind === "messages" && deletesMore(saved, rule);
 	const isStopping =
@@ -701,7 +700,7 @@ function StoreDialog({
 						{kind === "messages" ? (
 							<span className="text-[15px] text-muted-foreground">
 								Your plan keeps messages for up to{" "}
-								{formatLimit(tierLimit("message_age_days", tier), "days")}.
+								{formatLimit(workspace.limits.message_age_days, "days")}.
 							</span>
 						) : null}
 					</div>
@@ -727,7 +726,7 @@ function StoreDialog({
 										: "Logs, search, purges and the rest stop working for every new message until there's room. Turn on cleanup so Repaint can make room."
 									: rule.enabled
 										? "When storage gets full, Repaint removes the oldest messages so new ones keep being cached. A removed message can no longer be used by the features that read it."
-										: `With cleanup off, once storage is full new messages stop being cached, and logs, search, purges and the rest stop working for them. Old messages aren't kept forever either: your plan keeps them for ${formatLimit(tierLimit("message_age_days", tier), "days")}.`
+										: `With cleanup off, once storage is full new messages stop being cached, and logs, search, purges and the rest stop working for them. Old messages aren't kept forever either: your plan keeps them for ${formatLimit(workspace.limits.message_age_days, "days")}.`
 							}
 							dependents={MESSAGE_DEPENDENTS}
 							dependentsLabel="What can't use a message that isn't cached"
@@ -753,7 +752,7 @@ function StoreDialog({
 										: "New cases don't open and open cases stop updating until there's room. Turn on cleanup so Repaint can make room."
 									: rule.enabled
 										? "When storage gets full, Repaint removes expired signals and the oldest closed cases, so new signals keep being saved. Open cases are never removed."
-										: `With cleanup off, once storage is full new signals stop being saved, so new cases don't open and open cases stop updating. Old signals aren't kept forever either: your plan keeps them for ${formatLimit(tierLimit("signal_retention_days", tier), "days")}.`
+										: `With cleanup off, once storage is full new signals stop being saved, so new cases don't open and open cases stop updating. Old signals aren't kept forever either: your plan keeps them for ${formatLimit(workspace.limits.signal_retention_days, "days")}.`
 							}
 							dependents={DETECTION_DEPENDENTS}
 							dependentsLabel="What stops while signals can't be saved"
@@ -769,7 +768,7 @@ function StoreDialog({
 					{kind === "transcripts" ? (
 						<TranscriptSettings
 							value={draft.transcripts}
-							tier={tier}
+							cap={workspace.limits.transcript_retention_days}
 							onChange={transcripts =>
 								history.set(current => ({ ...current, transcripts }))
 							}
@@ -783,7 +782,7 @@ function StoreDialog({
 								description="Bigger attachments keep only their Discord link, which stops working after a while."
 							>
 								<span className="text-[15.5px] tabular-nums">
-									{formatBytes(tierLimit("media_file_bytes", tier))}
+									{formatBytes(workspace.limits.media_file_bytes)}
 								</span>
 							</InlineSetting>
 						</SettingsCard>
@@ -929,14 +928,14 @@ function StoreDialog({
  */
 function TranscriptSettings({
 	value,
-	tier,
+	cap,
 	onChange
 }: {
 	readonly value: RawGuildConfig["transcripts"];
-	readonly tier: TierId;
+	/** The longest the plan keeps transcripts, in days. */
+	readonly cap: number;
 	readonly onChange: (value: RawGuildConfig["transcripts"]) => void;
 }) {
-	const cap = tierLimit("transcript_retention_days", tier);
 	const isUnlimited = !Number.isFinite(cap);
 	const NONE = "none";
 	// Unset keeps them as long as the plan allows.

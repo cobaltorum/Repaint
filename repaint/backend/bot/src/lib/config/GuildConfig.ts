@@ -11,7 +11,8 @@ import {
 	InfractionManagementNotification,
 	TierId,
 	TierLimitKey,
-	tierLimit,
+	ServerLimits,
+	resolveLimits,
 	commandMenu,
 	isCommandEnabled
 } from "@repaint/config";
@@ -466,6 +467,11 @@ export class GuildConfig {
 	public readonly tierValidUntil: number | null;
 
 	/**
+	 * The guild's value for every limit: its tier's, raised by its active overrides.
+	 */
+	public readonly limits: ServerLimits;
+
+	/**
 	 * The compiled automod rules for this configuration snapshot.
 	 */
 	public readonly automod: GuildAutomod;
@@ -509,11 +515,12 @@ export class GuildConfig {
 	public constructor(
 		id: Snowflake,
 		data: RawGuildConfig,
-		tier: TierState = { tier: FREE_TIER, validUntil: null }
+		tier: TierState = { tier: FREE_TIER, validUntil: null, limits: resolveLimits(FREE_TIER) }
 	) {
 		this.id = id;
 		this.tier = tier.tier;
 		this.tierValidUntil = tier.validUntil;
+		this.limits = tier.limits;
 		this.permissions = new Collection();
 		this.data = deepFreeze(structuredClone(data));
 		this.automod = new GuildAutomod(id, this.data.automod, this.data.dictionaries, {
@@ -533,13 +540,13 @@ export class GuildConfig {
 	 * The effective built-in and custom commands, keyed by canonical name.
 	 */
 	/**
-	 * Gets one of the tier's limits.
+	 * Gets one of the guild's limits.
 	 *
 	 * @param key The limit.
-	 * @returns The limit's value on this guild's tier.
+	 * @returns The limit's value: its tier's, raised by any active override.
 	 */
 	public limit(key: TierLimitKey): number {
-		return tierLimit(key, this.tier);
+		return this.limits[key];
 	}
 
 	/**

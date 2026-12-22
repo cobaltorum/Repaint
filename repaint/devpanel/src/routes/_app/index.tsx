@@ -84,9 +84,7 @@ function Figure({
 }): ReactNode {
 	const body = (
 		<Card className={cn("h-full transition-colors", to && "hover:bg-card-hover")}>
-			<p className="text-[14px] font-bold tracking-[0.05em] text-subtle uppercase">
-				{label}
-			</p>
+			<p className="text-[15.5px] font-semibold text-muted-foreground">{label}</p>
 			<p
 				className={cn(
 					"mt-1 text-4xl font-bold tabular-nums",

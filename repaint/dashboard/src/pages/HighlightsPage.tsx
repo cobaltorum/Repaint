@@ -1,4 +1,4 @@
-import { TIERS, tierLimit, type TierId } from "@repaint/config/tiers";
+import { TIERS, tierLimit } from "@repaint/config/tiers";
 import { CountInput, DelayInput } from "@/components/settings/Inputs";
 import { PageHeader, SettingBox, SettingSection } from "@/components/settings/Layout";
 import { Switch } from "@/components/ui/Switch";
@@ -13,8 +13,7 @@ export function HighlightsPage() {
 	const { workspace, draft, update } = useDraft();
 	const page = findPage("highlights");
 	const settings = draft.highlights;
-	const tier = workspace.tier as TierId;
-	const limit = tierLimit("highlight_patterns", tier);
+	const limit = workspace.limits.highlight_patterns;
 	const higher = TIERS.find(entry => tierLimit("highlight_patterns", entry.id) > limit);
 
 	if (!page) return null;

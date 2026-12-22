@@ -1,4 +1,4 @@
-import type { BuiltInCommandDefinition, RawGuildConfig } from "@repaint/config";
+import type { BuiltInCommandDefinition, RawGuildConfig, ServerLimits } from "@repaint/config";
 import type { DashboardPlan } from "@repaint/dashboard-contracts";
 
 /**
@@ -96,6 +96,8 @@ export interface Workspace extends SignedIn {
 	readonly roles: readonly Role[];
 	readonly channels: readonly Channel[];
 	readonly tier: number;
+	/** The server's value for every limit: its tier's, raised by any override. */
+	readonly limits: ServerLimits;
 	/** The tier grants behind the plan, how full each store is, and the open records that count. */
 	readonly plan: Pick<DashboardPlan, "grants" | "storage" | "records">;
 	/** What this Repaint instance can do: AI scans, reading profiles, and reading custom statuses. */

@@ -4,7 +4,6 @@ import {
 	hasRunningContentFlow,
 	setContentScanning
 } from "@repaint/config/detection";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import { useState } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
 import { EntityPicker } from "@/components/settings/Pickers";
@@ -40,7 +39,7 @@ export function ContentScanning() {
 	const patterns = useDictionaries("Patterns");
 	const scan = detection.content_analysis;
 	const bypass = scan.filter_bypass;
-	const flowLimit = tierLimit("detection_flows", workspace.tier as TierId);
+	const flowLimit = workspace.limits.detection_flows;
 	const isIdle = scan.enabled && !hasRunningContentFlow(detection, flowLimit);
 
 	return (

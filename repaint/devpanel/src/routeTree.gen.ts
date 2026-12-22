@@ -15,6 +15,7 @@ import { Route as CodeRouteImport } from './routes/code'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAuditRouteImport } from './routes/_app/audit'
+import { Route as AppKeysRouteImport } from './routes/_app/keys'
 import { Route as AppServersRouteImport } from './routes/_app/servers'
 import { Route as AppSqlRouteImport } from './routes/_app/sql'
 import { Route as AppErasureIndexRouteImport } from './routes/_app/erasure.index'
@@ -49,6 +50,11 @@ const AppAuditRoute = AppAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AppRoute,
 } as any)
+const AppKeysRoute = AppKeysRouteImport.update({
+  id: '/keys',
+  path: '/keys',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppServersRoute = AppServersRouteImport.update({
   id: '/servers',
   path: '/servers',
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/code': typeof CodeRoute
   '/login': typeof LoginRoute
   '/audit': typeof AppAuditRoute
+  '/keys': typeof AppKeysRoute
   '/servers': typeof AppServersRoute
   '/sql': typeof AppSqlRoute
   '/erasure/$id': typeof AppErasureIdRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/code': typeof CodeRoute
   '/login': typeof LoginRoute
   '/audit': typeof AppAuditRoute
+  '/keys': typeof AppKeysRoute
   '/servers': typeof AppServersRoute
   '/sql': typeof AppSqlRoute
   '/': typeof AppIndexRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   '/code': typeof CodeRoute
   '/login': typeof LoginRoute
   '/_app/audit': typeof AppAuditRoute
+  '/_app/keys': typeof AppKeysRoute
   '/_app/servers': typeof AppServersRoute
   '/_app/sql': typeof AppSqlRoute
   '/_app/': typeof AppIndexRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/code'
     | '/login'
     | '/audit'
+    | '/keys'
     | '/servers'
     | '/sql'
     | '/erasure/$id'
@@ -123,6 +133,7 @@ export interface FileRouteTypes {
     | '/code'
     | '/login'
     | '/audit'
+    | '/keys'
     | '/servers'
     | '/sql'
     | '/'
@@ -135,6 +146,7 @@ export interface FileRouteTypes {
     | '/code'
     | '/login'
     | '/_app/audit'
+    | '/_app/keys'
     | '/_app/servers'
     | '/_app/sql'
     | '/_app/'
@@ -193,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAuditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/keys': {
+      id: '/_app/keys'
+      path: '/keys'
+      fullPath: '/keys'
+      preLoaderRoute: typeof AppKeysRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/servers': {
       id: '/_app/servers'
       path: '/servers'
@@ -226,6 +245,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAuditRoute: typeof AppAuditRoute
+  AppKeysRoute: typeof AppKeysRoute
   AppServersRoute: typeof AppServersRoute
   AppSqlRoute: typeof AppSqlRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -235,6 +255,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAuditRoute: AppAuditRoute,
+  AppKeysRoute: AppKeysRoute,
   AppServersRoute: AppServersRoute,
   AppSqlRoute: AppSqlRoute,
   AppIndexRoute: AppIndexRoute,

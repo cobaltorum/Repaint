@@ -15,6 +15,7 @@ import type {
 	MessageReportStatus,
 	UsageKind,
 	TierGrantSource,
+	LimitOverrideSource,
 	EvidenceKind,
 	CustomCommandRunStatus,
 	CustomCommandSessionKind,
@@ -1045,6 +1046,33 @@ export type InfractionRemovalJobTable = {
 export type InfractionRemovalJob = Selectable<InfractionRemovalJobTable>;
 export type NewInfractionRemovalJob = Insertable<InfractionRemovalJobTable>;
 export type InfractionRemovalJobUpdate = Updateable<InfractionRemovalJobTable>;
+export type LimitOverrideTable = {
+	id: Generated<number>;
+	guild_id: string;
+	/**
+	 * The limit's key, such as "transcript_storage_bytes".
+	 */
+	key: string;
+	/**
+	 * The limit's value while the override lasts.
+	 */
+	value: number;
+	source: LimitOverrideSource;
+	/**
+	 * The developer who set it.
+	 */
+	created_by: string;
+	note: string | null;
+	created_at: Generated<Date>;
+	/**
+	 * When the override ends, or null when it's permanent.
+	 */
+	expires_at: Date | null;
+	revoked_at: Date | null;
+};
+export type LimitOverride = Selectable<LimitOverrideTable>;
+export type NewLimitOverride = Insertable<LimitOverrideTable>;
+export type LimitOverrideUpdate = Updateable<LimitOverrideTable>;
 export type LockdownExpirationTable = {
 	/**
 	 * The guild in lockdown.
@@ -1506,6 +1534,7 @@ export type DB = {
 	Infraction: InfractionTable;
 	InfractionEvidence: InfractionEvidenceTable;
 	InfractionRemovalJob: InfractionRemovalJobTable;
+	LimitOverride: LimitOverrideTable;
 	LockdownExpiration: LockdownExpirationTable;
 	MessageReport: MessageReportTable;
 	ModerationDay: ModerationDayTable;

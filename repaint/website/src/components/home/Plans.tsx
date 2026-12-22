@@ -43,7 +43,9 @@ export function Plans() {
 									</span>
 								</th>
 								<th scope="col" className="bg-primary/10 px-3 py-5 sm:px-6">
-									<span className="text-[22px] font-bold">Palette</span>
+									<span className="text-[22px] font-bold">
+										Paintbrush
+									</span>
 									<span className="mt-1 block text-[14.5px] font-normal text-muted-foreground">
 										Price coming soon
 									</span>
@@ -51,7 +53,7 @@ export function Plans() {
 							</tr>
 						</thead>
 						<tbody className="divide-y">
-							{ROWS.map(({ label, values: [swatch, palette] }) => (
+							{ROWS.map(({ label, values: [swatch, paintbrush] }) => (
 								<tr key={label}>
 									<th
 										scope="row"
@@ -63,7 +65,7 @@ export function Plans() {
 										{swatch}
 									</td>
 									<td className="bg-primary/10 px-3 py-4 sm:px-6 text-[15.5px] font-semibold">
-										{palette}
+										{paintbrush}
 									</td>
 								</tr>
 							))}

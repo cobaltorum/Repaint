@@ -569,7 +569,7 @@ function cloneValue(value: unknown, seen: WeakMap<object, unknown>): unknown {
 	}
 
 	if (value instanceof RegExp) {
-		const clone = new RegExp(value.source, value.flags);
+		const clone = structuredClone(value);
 		clone.lastIndex = value.lastIndex;
 		seen.set(value, clone);
 		cloneProperties(value, clone, seen);

@@ -1,5 +1,12 @@
-import { TIERS, isTierId } from "@repaint/config/tiers";
+import {
+	MAX_MESSAGE_AGE_DAYS,
+	TIERS,
+	TIER_LIMITS,
+	isTierId,
+	isTierLimitKey
+} from "@repaint/config/tiers";
 import { MAX_RECORD_ID, nextId } from "@repaint/database";
+import { generateTierKey, hashTierKey, normalizeTierKey } from "@repaint/database/keys";
 import { createServerFn } from "@tanstack/react-start";
 import { sql as kyselySql } from "kysely";
 import { z } from "zod";
@@ -232,6 +239,19 @@ export interface Grant {
 	readonly isActive: boolean;
 }
 
+/** A server's limit override, as the servers page shows it. */
+export interface Override {
+	readonly id: number;
+	readonly key: string;
+	readonly value: number;
+	readonly createdBy: string;
+	readonly note: string | null;
+	readonly createdAt: string;
+	readonly expiresAt: string | null;
+	readonly revokedAt: string | null;
+	readonly isActive: boolean;
+}
+
 /**
  * Names a tier.
  *
@@ -252,13 +272,15 @@ export const lookUpServer = createServerFn({ method: "GET" })
 			data
 		}): Promise<{
 			readonly tier: string;
+			readonly tierId: number;
 			readonly hasConfig: boolean;
 			readonly grants: Grant[];
+			readonly overrides: Override[];
 		}> => {
 			await requireDeveloper();
 
 			const now = new Date();
-			const [grants, config] = await Promise.all([
+			const [grants, config, overrides] = await Promise.all([
 				db()
 					.selectFrom("TierGrant")
 					.selectAll()
@@ -270,7 +292,14 @@ export const lookUpServer = createServerFn({ method: "GET" })
 					.selectFrom("Config")
 					.select("id")
 					.where("id", "=", data.guildId)
-					.executeTakeFirst()
+					.executeTakeFirst(),
+				db()
+					.selectFrom("LimitOverride")
+					.selectAll()
+					.where("guild_id", "=", data.guildId)
+					.orderBy("created_at", "desc")
+					.limit(100)
+					.execute()
 			]);
 			const mapped = grants.map(grant => ({
 				id: grant.id,
@@ -292,12 +321,30 @@ export const lookUpServer = createServerFn({ method: "GET" })
 					TIERS[0].id as number
 				);
 
-			return { tier: tierName(top), hasConfig: config !== undefined, grants: mapped };
+			return {
+				tier: tierName(top),
+				tierId: top,
+				hasConfig: config !== undefined,
+				grants: mapped,
+				overrides: overrides.map(override => ({
+					id: override.id,
+					key: override.key,
+					value: override.value,
+					createdBy: override.created_by,
+					note: override.note,
+					createdAt: override.created_at.toISOString(),
+					expiresAt: override.expires_at?.toISOString() ?? null,
+					revokedAt: override.revoked_at?.toISOString() ?? null,
+					isActive:
+						override.revoked_at === null &&
+						(override.expires_at === null || override.expires_at > now)
+				}))
+			};
 		}
 	);
 
 /**
- * Sets a server's tier, the way the bot's `premium tier set` does: its active grants are revoked,
+ * Sets a server's tier: its active grants are revoked,
  * a manual grant is added (none for Swatch), and the bot is told so cached configs reload.
  */
 export const setServerTier = createServerFn({ method: "POST" })
@@ -382,6 +429,232 @@ export const revokeGrant = createServerFn({ method: "POST" })
 			actorOf(session),
 			"tier.revoke",
 			`Revoked ${tierName(grant.tier)} grant ${data.grantId} on ${grant.guild_id}.`,
+			callerIp()
+		);
+	});
+
+/**
+ * Raises one of a server's limits, replacing the developer override it had for that limit, and
+ * tells the bot so cached configs reload.
+ */
+export const setLimitOverride = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			guildId: Snowflake,
+			key: z.string().refine(isTierLimitKey, "That limit doesn't exist."),
+			value: z.number().positive().finite(),
+			days: z.number().int().min(1).max(3_650).nullable(),
+			note: z.string().max(500),
+			csrfToken: CsrfToken
+		})
+	)
+	.handler(async ({ data }): Promise<void> => {
+		const session = await requireDeveloper(data.csrfToken);
+		requireWriting(session);
+
+		// Discord's rules on storing message content cap it, whatever the plan.
+		if (data.key === "message_age_days" && data.value > MAX_MESSAGE_AGE_DAYS)
+			throw new Error(
+				`Messages can't be cached for more than ${MAX_MESSAGE_AGE_DAYS} days.`
+			);
+
+		const now = new Date();
+
+		await db()
+			.transaction()
+			.execute(async transaction => {
+				await transaction
+					.updateTable("LimitOverride")
+					.set({ revoked_at: now })
+					.where("guild_id", "=", data.guildId)
+					.where("key", "=", data.key)
+					.where("source", "=", "Developer")
+					.where("revoked_at", "is", null)
+					.execute();
+
+				await transaction
+					.insertInto("LimitOverride")
+					.values({
+						guild_id: data.guildId,
+						key: data.key,
+						value: data.value,
+						source: "Developer",
+						created_by: session.user.id,
+						note: data.note || null,
+						expires_at: data.days
+							? new Date(now.getTime() + data.days * 86_400_000)
+							: null
+					})
+					.execute();
+
+				await kyselySql`SELECT pg_notify('config_updated', ${data.guildId})`.execute(
+					transaction
+				);
+			});
+
+		await audit(
+			actorOf(session),
+			"limit.set",
+			`${data.guildId} ${data.key} raised to ${data.value}${data.days ? ` for ${data.days} days` : ""}.${data.note ? ` Note: ${data.note}` : ""}`,
+			callerIp()
+		);
+	});
+
+/**
+ * Revokes one limit override.
+ */
+export const revokeLimitOverride = createServerFn({ method: "POST" })
+	.validator(z.object({ guildId: Snowflake, overrideId: RecordId, csrfToken: CsrfToken }))
+	.handler(async ({ data }): Promise<void> => {
+		const session = await requireDeveloper(data.csrfToken);
+		requireWriting(session);
+
+		const override = await db()
+			.updateTable("LimitOverride")
+			.set({ revoked_at: new Date() })
+			.where("guild_id", "=", data.guildId)
+			.where("id", "=", data.overrideId)
+			.where("revoked_at", "is", null)
+			.returning(["guild_id", "key"])
+			.executeTakeFirst();
+
+		if (!override) throw new Error("That override is already revoked.");
+
+		await kyselySql`SELECT pg_notify('config_updated', ${override.guild_id})`.execute(db());
+		await audit(
+			actorOf(session),
+			"limit.revoke",
+			`Revoked the ${TIER_LIMITS[override.key as keyof typeof TIER_LIMITS]?.label ?? override.key} override ${data.overrideId} on ${override.guild_id}.`,
+			callerIp()
+		);
+	});
+
+/** A key, as the keys page shows it. */
+export interface Key {
+	readonly id: number;
+	readonly tier: string;
+	readonly days: number | null;
+	readonly uses: number;
+	readonly maxUses: number;
+	readonly createdBy: string;
+	readonly note: string | null;
+	readonly createdAt: string;
+	readonly revokedAt: string | null;
+	readonly isRedeemable: boolean;
+}
+
+/**
+ * Lists the newest keys, or the one key that matches a typed key.
+ */
+export const listKeys = createServerFn({ method: "GET" })
+	.validator(z.object({ code: z.string().max(64).optional() }))
+	.handler(async ({ data }): Promise<{ readonly keys: Key[]; readonly isSearch: boolean }> => {
+		await requireDeveloper();
+
+		const characters = data.code ? normalizeTierKey(data.code) : null;
+		if (data.code && !characters) return { keys: [], isSearch: true };
+
+		const now = new Date();
+		const keys = await db()
+			.selectFrom("TierKey")
+			.selectAll()
+			.$if(characters !== null, query =>
+				query.where("code_hash", "=", hashTierKey(characters!))
+			)
+			.orderBy("created_at", "desc")
+			.limit(100)
+			.execute();
+
+		return {
+			isSearch: characters !== null,
+			keys: keys.map(key => ({
+				id: key.id,
+				tier: tierName(key.tier),
+				days:
+					key.grant_duration_ms === null
+						? null
+						: Math.round(Number(key.grant_duration_ms) / 86_400_000),
+				uses: key.redemption_count,
+				maxUses: key.max_redemptions,
+				createdBy: key.created_by,
+				note: key.note,
+				createdAt: key.created_at.toISOString(),
+				revokedAt: key.revoked_at?.toISOString() ?? null,
+				isRedeemable:
+					key.revoked_at === null &&
+					(key.redeemable_until === null || key.redeemable_until > now) &&
+					key.redemption_count < key.max_redemptions
+			}))
+		};
+	});
+
+/**
+ * Creates a key that grants a plan when redeemed. The key is returned once; only its hash is kept.
+ */
+export const createKey = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			tier: z.number().int(),
+			days: z.number().int().min(1).max(3_650).nullable(),
+			uses: z.number().int().min(1).max(1_000),
+			note: z.string().max(500),
+			csrfToken: CsrfToken
+		})
+	)
+	.handler(async ({ data }): Promise<{ readonly code: string }> => {
+		const session = await requireDeveloper(data.csrfToken);
+		requireWriting(session);
+
+		if (!isTierId(data.tier) || data.tier === TIERS[0].id)
+			throw new Error("Keys can only grant a paid plan.");
+
+		const { code, hash } = generateTierKey();
+
+		await db()
+			.insertInto("TierKey")
+			.values({
+				code_hash: hash,
+				tier: data.tier,
+				grant_duration_ms: data.days === null ? null : String(data.days * 86_400_000),
+				max_redemptions: data.uses,
+				created_by: session.user.id,
+				note: data.note || null
+			})
+			.execute();
+
+		await audit(
+			actorOf(session),
+			"key.create",
+			`Created a ${tierName(data.tier)} key${data.days ? ` for ${data.days} days` : ", permanent"}, ${data.uses} ${data.uses === 1 ? "use" : "uses"}.${data.note ? ` Note: ${data.note}` : ""}`,
+			callerIp()
+		);
+
+		return { code };
+	});
+
+/**
+ * Revokes a key so it can't be redeemed again. Grants already made from it stay.
+ */
+export const revokeKey = createServerFn({ method: "POST" })
+	.validator(z.object({ keyId: RecordId, csrfToken: CsrfToken }))
+	.handler(async ({ data }): Promise<void> => {
+		const session = await requireDeveloper(data.csrfToken);
+		requireWriting(session);
+
+		const key = await db()
+			.updateTable("TierKey")
+			.set({ revoked_at: new Date() })
+			.where("id", "=", data.keyId)
+			.where("revoked_at", "is", null)
+			.returning(["id", "tier"])
+			.executeTakeFirst();
+
+		if (!key) throw new Error("That key is already revoked.");
+
+		await audit(
+			actorOf(session),
+			"key.revoke",
+			`Revoked ${tierName(key.tier)} key ${key.id}.`,
 			callerIp()
 		);
 	});

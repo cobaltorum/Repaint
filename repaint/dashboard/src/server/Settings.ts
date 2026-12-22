@@ -12,6 +12,11 @@ import {
 	webhooksOf,
 	type LogWebhook,
 	isTierId,
+	isTierLimitKey,
+	resolveLimits,
+	FREE_TIER,
+	type ServerLimits,
+	type TierLimitKey,
 	DefaultGuildConfig,
 	CustomCommandBaseVariableDefinitions,
 	CustomCommandDoneTemplate,
@@ -47,7 +52,8 @@ import {
 	type DashboardPluginKeyReply,
 	type DashboardPlugins,
 	type DashboardPluginWebhookReply,
-	type DashboardReviewReply
+	type DashboardReviewReply,
+	type DashboardPlan
 } from "@repaint/dashboard-contracts";
 import {
 	AutomodMessageVariableDefinitions,
@@ -139,6 +145,7 @@ export const loadWorkspace = createServerFn({ method: "GET" })
 				isManageable: manageableChannels.has(channel.id)
 			})),
 			tier: result.plan.tier,
+			limits: limitValues(result.plan),
 			plan: {
 				grants: result.plan.grants,
 				storage: result.plan.storage,
@@ -225,9 +232,8 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 			new Set(snapshot.roles.map(role => role.id)),
 			currentConfig
 		);
-		const tier = current.plan.tier;
 		const issues = [
-			...(isTierId(tier) ? checkTierLimits(config, tier, currentConfig) : []),
+			...checkTierLimits(config, limitValues(current.plan), currentConfig),
 			// Dictionaries are checked on save, so a stored config never fails to load over them.
 			...findDictionaryIssues(config)
 		];
@@ -583,6 +589,24 @@ export const previewMessage = createServerFn({ method: "POST" })
 
 		return invalid(result.diagnostic.message, result.diagnostic.path);
 	});
+
+/**
+ * Reads a server's limits from its plan, using its tier's value for any the plan lacks.
+ *
+ * @param plan The plan.
+ * @returns The server's value for every limit.
+ */
+function limitValues(plan: DashboardPlan): ServerLimits {
+	const limits: Record<TierLimitKey, number> = {
+		...resolveLimits(isTierId(plan.tier) ? plan.tier : FREE_TIER)
+	};
+
+	// JSON carries "no limit" (Infinity) as null.
+	for (const [key, limit] of Object.entries(plan.limits))
+		if (isTierLimitKey(key)) limits[key] = (limit.value as number | null) ?? Infinity;
+
+	return limits;
+}
 
 function invalid(message: string, path: readonly (string | number)[] = []): MessagePreview {
 	return { status: "invalid", message, path };

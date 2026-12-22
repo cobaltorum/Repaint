@@ -4,7 +4,7 @@ import {
 	tierAbove,
 	tierLimit,
 	tierName,
-	type TierId,
+	type ServerLimits,
 	type TierLimitKey
 } from "./Tiers.js";
 
@@ -115,19 +115,19 @@ export interface TierLimitIssue {
 }
 
 /**
- * Finds config values that go over the tier's limits.
+ * Finds config values that go over the server's limits.
  *
  * A value over its limit is only an issue when it's also higher than in the saved config. A server
  * over a limit after a downgrade can still save other changes and remove items, but can't add any.
  *
  * @param next The config being saved.
- * @param tier The server's tier.
+ * @param limits The server's limits.
  * @param current The saved config, when there is one.
  * @returns The values over their limits.
  */
 export function checkTierLimits(
 	next: RawGuildConfig,
-	tier: TierId,
+	limits: ServerLimits,
 	current?: RawGuildConfig
 ): TierLimitIssue[] {
 	const issues: TierLimitIssue[] = [];
@@ -136,7 +136,7 @@ export function checkTierLimits(
 		TierLimitKey,
 		LimitReader
 	][]) {
-		const limit = tierLimit(key, tier);
+		const limit = limits[key];
 		const previous = new Map(
 			current ? read(current).map(entry => [entry.id, entry.value]) : []
 		);
@@ -147,7 +147,7 @@ export function checkTierLimits(
 			issues.push({
 				key,
 				path: entry.path.map(String),
-				message: limitMessage(key, tier)
+				message: limitMessage(key, limit)
 			});
 		}
 	}
@@ -159,12 +159,11 @@ export function checkTierLimits(
  * Explains a limit, naming the tier that raises it.
  *
  * @param key The limit.
- * @param tier The server's tier.
- * @returns The message, such as "Your plan allows 25 rules. Palette allows 50."
+ * @param limit The server's value for it.
+ * @returns The message, such as "Your plan allows 25 rules. Paintbrush allows 40."
  */
-export function limitMessage(key: TierLimitKey, tier: TierId): string {
+export function limitMessage(key: TierLimitKey, limit: number): string {
 	const definition = TIER_LIMITS[key];
-	const limit = tierLimit(key, tier);
 	const higher = tierAbove(key, limit);
 	const allowance = `Your plan allows ${limit} ${definition.unit}.`;
 	const higherLimit = higher === null ? null : tierLimit(key, higher);

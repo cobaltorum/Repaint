@@ -381,8 +381,8 @@ export const SECTIONS: readonly DocsSection[] = [
 				slug: "server/plans",
 				title: "Plans and limits",
 				description:
-					"Compare the Swatch and Palette plans, redeem a key, and see what happens when a plan ends.",
-				keywords: "swatch palette premium go free price limit tier redeem key"
+					"Compare the Swatch and Paintbrush plans, redeem a key, and see what happens when a plan ends.",
+				keywords: "swatch paintbrush premium go free price limit tier plan redeem key"
 			},
 			{
 				slug: "server/storage",

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/privacy")({
 });
 
 /** When this policy last changed. Change it with every edit that changes what it says. */
-const UPDATED = "December 17, 2026";
+const UPDATED = "December 22, 2026";
 
 const SECTIONS: readonly LegalSection[] = [
 	{
@@ -96,8 +96,10 @@ const SECTIONS: readonly LegalSection[] = [
 					Repaint gets almost everything from Discord, through Discord's API, as part
 					of being in a server. We only keep what a feature needs. The tables below
 					list everything Repaint stores, grouped by feature. Where a period depends
-					on the server's plan, it's given as "Swatch / Palette". Swatch is the free
-					plan.
+					on the server's plan, it's given as "Swatch / Paintbrush". Swatch is the
+					free plan. We can also raise a limit for one server, which can make one of
+					these periods longer for it. The message cache is never kept longer than 14
+					days.
 				</p>
 
 				<h3>Discord account details</h3>
@@ -158,7 +160,7 @@ const SECTIONS: readonly LegalSection[] = [
 						[
 							"The audit log: settings changes and moderation actions, and who made them",
 							"Showing staff who did what",
-							"30 / 90 days"
+							"30 / 60 days"
 						]
 					]}
 				/>
@@ -170,7 +172,7 @@ const SECTIONS: readonly LegalSection[] = [
 						[
 							"Copies of messages when they're purged or deleted in bulk, encrypted",
 							"Keeping evidence after messages are gone",
-							"14 days on Swatch. On Palette, until the server's storage cleanup removes them"
+							"14 / 30 days"
 						],
 						[
 							"Images and files from those messages, saved to storage",
@@ -212,7 +214,7 @@ const SECTIONS: readonly LegalSection[] = [
 						[
 							"Signals and cases: what was found, scores, and the message or profile detail involved",
 							"Letting staff review what the AI found and what was done",
-							"Content up to 14 days; the rest 14 / 30 days"
+							"Content up to 14 days; the rest 14 / 21 days"
 						],
 						[
 							"Daily counts of what was found",
@@ -321,7 +323,7 @@ const SECTIONS: readonly LegalSection[] = [
 						[
 							"Signals plugins send about members",
 							"Feeding the server's AI Auto Moderation cases",
-							"Like other signals: 14 / 30 days"
+							"Like other signals: 14 / 21 days"
 						]
 					]}
 				/>
@@ -333,7 +335,7 @@ const SECTIONS: readonly LegalSection[] = [
 						[
 							"Error reports and service logs, which can include Discord IDs of servers, channels and members",
 							"Finding and fixing problems, and keeping Repaint secure",
-							"The server's error log 14 / 60 days; our logging and error providers keep theirs for a limited period set by our account with them"
+							"The server's error log 14 / 30 days; our logging and error providers keep theirs for a limited period set by our account with them"
 						],
 						[
 							"This website's server logs: IP address, page and browser",
@@ -520,9 +522,8 @@ const SECTIONS: readonly LegalSection[] = [
 			<>
 				<p>
 					Each section above gives its period. In short: the message cache is kept 7
-					or 14 days, AI content at most 14 days, logs at most 90 days, and
-					moderation records, settings and transcripts on Palette until they're
-					removed.
+					or 14 days, AI content at most 14 days, logs at most 60 days, transcripts
+					at most 30 days, and moderation records and settings until they're removed.
 				</p>
 				<p>
 					<strong>When Repaint leaves a server</strong>, data with a set period keeps

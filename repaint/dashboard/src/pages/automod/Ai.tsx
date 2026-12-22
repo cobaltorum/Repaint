@@ -1,4 +1,3 @@
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import { Bell, FileSearch, Radar, Sparkles, UserRoundSearch, Workflow } from "lucide-react";
 import {
 	FeatureRow,
@@ -41,8 +40,8 @@ export function Ai({ path }: { readonly path: readonly string[] }) {
 		check => typeof check === "object" && "enabled" in check && check.enabled
 	).length;
 	const surfaces = Object.values(detection.account_content.surfaces).filter(Boolean).length;
-	const flowLimit = tierLimit("detection_flows", workspace.tier as TierId);
-	const signalLimit = tierLimit("custom_signals", workspace.tier as TierId);
+	const flowLimit = workspace.limits.detection_flows;
+	const signalLimit = workspace.limits.custom_signals;
 	const customSignals = detection.content_analysis.custom_signals.length;
 
 	return (

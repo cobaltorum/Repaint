@@ -1,5 +1,4 @@
 import { RESERVED_CUSTOM_SIGNAL, type CustomSignal } from "@repaint/config/detection";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import { Plus, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
@@ -43,7 +42,7 @@ export function CustomSignals() {
 	const [leaving, setLeaving] = useState<number | null>(null);
 	const [editing, setEditing] = useState<number | null>(null);
 	const [isOpen, setOpen] = useState(false);
-	const limit = tierLimit("custom_signals", workspace.tier as TierId);
+	const limit = workspace.limits.custom_signals;
 	const write = (next: Signal[]) =>
 		change(settings => void (settings.content_analysis.custom_signals = next));
 	const open = (index: number | null) => {

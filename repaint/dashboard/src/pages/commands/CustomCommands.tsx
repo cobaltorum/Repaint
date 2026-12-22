@@ -1,6 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { RawGuildConfig } from "@repaint/config";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import {
 	ChevronDown,
 	Copy,
@@ -65,7 +64,7 @@ export function CustomCommands() {
 	const [importError, setImportError] = useState("");
 	const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
 	const commands = draft.commands.custom;
-	const limit = tierLimit("custom_commands", workspace.tier as TierId);
+	const limit = workspace.limits.custom_commands;
 	const isFull = commands.length >= Math.min(limit, MOST_COMMANDS);
 	const taken = new Set(commands.flatMap(command => [command.name, ...command.aliases]));
 
@@ -509,7 +508,7 @@ function Tables() {
 	const [isOpen, setOpen] = useState(false);
 	const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
 	const tables = draft.commands.tables;
-	const limit = tierLimit("custom_command_tables", workspace.tier as TierId);
+	const limit = workspace.limits.custom_command_tables;
 	const isFull = tables.length >= Math.min(limit, MOST_TABLES);
 
 	const open = (index: number, table: Table) => {
@@ -707,7 +706,7 @@ function Tables() {
 							.map(table => table.name)
 					)
 				}
-				entryLimit={tierLimit("custom_command_table_entries", workspace.tier as TierId)}
+				entryLimit={workspace.limits.custom_command_table_entries}
 				onOpenChange={setOpen}
 				onSave={table =>
 					update(config => {

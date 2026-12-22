@@ -29,6 +29,7 @@ export async function loadHandlers<Handler>(
 	const handlers: Handler[] = [];
 
 	for (const file of discover(directory)) {
+		// bun-ignore TS100064 every handler file is an entry point of the executable
 		const candidate: unknown = (await import(file.href)).default;
 
 		if (typeof candidate !== "function" || !(candidate.prototype instanceof base)) {

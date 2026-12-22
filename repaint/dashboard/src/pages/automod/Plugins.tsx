@@ -1,6 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
 import type { DashboardPluginApp, DashboardPluginKind } from "@repaint/dashboard-contracts";
-import { tierLimit, type TierId } from "@repaint/config/tiers";
 import { Copy, KeyRound, Plug, Plus, Webhook } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
@@ -61,7 +60,7 @@ export function Plugins() {
 	const [leaving, setLeaving] = useState<number | null>(null);
 	const apps = draft.detection.plugins.apps;
 	const rows = useRowKeys(apps.length);
-	const limit = plugins?.appLimit ?? tierLimit("plugin_apps", workspace.tier as TierId);
+	const limit = plugins?.appLimit ?? workspace.limits.plugin_apps;
 	const guildId = workspace.server.id;
 
 	useEffect(() => {
