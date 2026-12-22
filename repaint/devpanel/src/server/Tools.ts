@@ -12,7 +12,20 @@ import { sql as kyselySql } from "kysely";
 import { z } from "zod";
 
 import { callerIp, requireDeveloper, requireWriting, type PanelSession } from "./Session";
+import { checkConfig, configPaths } from "./Configs";
 import { audit, db, readSql, sql } from "./Database";
+import {
+	BuilderQuerySchema,
+	RowEditSchema,
+	checkEdit,
+	checkQuery,
+	compileEdit,
+	compileQuery,
+	readable,
+	resultFields,
+	type ConfigPaths,
+	type ResultField
+} from "@/lib/Query";
 
 import type postgres from "postgres";
 
@@ -133,7 +146,7 @@ export type QueryResult =
 			readonly status: "done";
 			readonly command: string;
 			readonly columns: readonly string[];
-			readonly rows: readonly (readonly string[])[];
+			readonly rows: readonly (readonly (string | null)[])[];
 			readonly rowCount: number;
 			readonly isTruncated: boolean;
 			readonly elapsedMs: number;
@@ -145,10 +158,10 @@ export type QueryResult =
  * Turns a value from Postgres into text for the results table.
  *
  * @param value The value.
- * @returns Its text, or "NULL".
+ * @returns Its text, or null.
  */
-function display(value: unknown): string {
-	if (value === null || value === undefined) return "NULL";
+function display(value: unknown): string | null {
+	if (value === null || value === undefined) return null;
 	if (value instanceof Date) return value.toISOString();
 	if (Buffer.isBuffer(value)) return `\\x${value.toString("hex")}`;
 	if (typeof value === "object")
@@ -210,6 +223,177 @@ export const runQuery = createServerFn({ method: "POST" })
 			actorOf(session),
 			"sql",
 			`${data.query}\n-- ${mode}: ${result.status === "done" ? `${result.command} ${result.rowCount}` : result.status}`,
+			callerIp()
+		);
+
+		return result;
+	});
+
+/** A value in a builder result: JSON as it's stored; dates, big numbers and bytes as text. */
+export type Cell =
+	string | number | boolean | null | { readonly [key: string]: Cell } | readonly Cell[];
+
+/** What the builder shows for a query. */
+export type BuilderResult =
+	| {
+			readonly status: "done";
+			readonly fields: readonly ResultField[];
+			readonly rows: readonly (readonly Cell[])[];
+			readonly elapsedMs: number;
+	  }
+	| { readonly status: "error"; readonly message: string };
+
+/**
+ * Turns a value from Postgres into one the browser can take.
+ *
+ * @param value The value.
+ * @returns The cell.
+ */
+function cell(value: unknown): Cell {
+	if (value === undefined) return null;
+	if (value instanceof Date) return value.toISOString();
+	if (Buffer.isBuffer(value)) return `\\x${value.toString("hex")}`;
+	if (typeof value === "bigint") return value.toString();
+
+	return value as Cell;
+}
+
+/**
+ * Gets the paths inside each config column, which the builder offers. They come from the config
+ * schemas, which only load on the server.
+ */
+export const getConfigPaths = createServerFn({ method: "GET" }).handler(
+	async (): Promise<ConfigPaths> => {
+		await requireDeveloper();
+
+		return configPaths();
+	}
+);
+
+/**
+ * Checks edits before they're applied, configs against their schemas included, without changing
+ * anything.
+ */
+export const checkEdits = createServerFn({ method: "POST" })
+	.validator(z.object({ edits: z.array(RowEditSchema).min(1).max(100), csrfToken: CsrfToken }))
+	.handler(async ({ data }): Promise<readonly string[]> => {
+		await requireDeveloper(data.csrfToken);
+
+		return data.edits.flatMap(edit => checkEdit(edit, checkConfig));
+	});
+
+/**
+ * Runs a query from the builder. It's checked against the catalog and compiled again here, then
+ * run on the login that can only read, since it can only read anyway. Every query is audited.
+ */
+export const runBuilderQuery = createServerFn({ method: "POST" })
+	.validator(z.object({ query: BuilderQuerySchema, csrfToken: CsrfToken }))
+	.handler(async ({ data }): Promise<BuilderResult> => {
+		const session = await requireDeveloper(data.csrfToken);
+		const paths = configPaths();
+		const problems = checkQuery(data.query, paths);
+
+		if (problems.length) return { status: "error", message: problems.join(" ") };
+
+		const compiled = compileQuery(data.query, paths);
+		const fields = resultFields(data.query, paths);
+		const started = performance.now();
+		let result: BuilderResult;
+
+		try {
+			const rows = await readSql().begin("read only", transaction =>
+				transaction.unsafe(
+					compiled.sql,
+					compiled.parameters as postgres.ParameterOrJSON<never>[]
+				)
+			);
+
+			result = {
+				status: "done",
+				fields,
+				rows: rows.map(row => fields.map(field => cell(row[field.label]))),
+				elapsedMs: Math.round(performance.now() - started)
+			};
+		} catch (error) {
+			result = {
+				status: "error",
+				message: error instanceof Error ? error.message : String(error)
+			};
+		}
+
+		await audit(
+			actorOf(session),
+			"sql.builder",
+			`${readable(compiled)}\n-- read only: ${result.status === "done" ? `SELECT ${result.rows.length}` : "error"}`,
+			callerIp()
+		);
+
+		return result;
+	});
+
+/** What applying edits did. */
+export type EditResult =
+	| { readonly status: "done"; readonly rowCount: number }
+	| { readonly status: "needs_code" }
+	| { readonly status: "error"; readonly message: string };
+
+/** Which tables hold configs the bot reloads when told, and the channel that tells it. */
+const CONFIG_CHANNELS: Readonly<Record<string, string>> = {
+	Config: "config_updated",
+	UserConfig: "user_config_updated"
+};
+
+/**
+ * Applies edits made in the builder's results, all in one transaction. Each must match exactly one
+ * row by its whole key, or nothing is changed. Edited configs tell the bot to reload them.
+ */
+export const applyEdits = createServerFn({ method: "POST" })
+	.validator(z.object({ edits: z.array(RowEditSchema).min(1).max(100), csrfToken: CsrfToken }))
+	.handler(async ({ data }): Promise<EditResult> => {
+		const session = await requireDeveloper(data.csrfToken);
+
+		if (!session.canWrite) return { status: "needs_code" };
+
+		const problems = data.edits.flatMap(edit => checkEdit(edit, checkConfig));
+
+		if (problems.length) return { status: "error", message: problems.join(" ") };
+
+		const compiled = data.edits.map(edit => compileEdit(edit));
+		let result: EditResult;
+
+		try {
+			await sql().begin(async transaction => {
+				for (const [index, query] of compiled.entries()) {
+					const rows = await transaction.unsafe(
+						query.sql,
+						query.parameters as postgres.ParameterOrJSON<never>[]
+					);
+
+					if (rows.count !== 1)
+						throw new Error(
+							`An edit matched ${rows.count} rows instead of one, so nothing was changed.`
+						);
+
+					const edit = data.edits[index];
+					const channel = edit && CONFIG_CHANNELS[edit.table];
+
+					if (channel)
+						await transaction`SELECT pg_notify(${channel}, ${String(edit.key.id)})`;
+				}
+			});
+
+			result = { status: "done", rowCount: compiled.length };
+		} catch (error) {
+			result = {
+				status: "error",
+				message: error instanceof Error ? error.message : String(error)
+			};
+		}
+
+		await audit(
+			actorOf(session),
+			"sql.edit",
+			`${compiled.map(query => `${readable(query)};`).join("\n")}\n-- ${result.status === "done" ? `UPDATE ${result.rowCount}` : "error, rolled back"}`,
 			callerIp()
 		);
 
