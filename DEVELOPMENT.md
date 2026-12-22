@@ -18,8 +18,7 @@ repaint/
 ├── devpanel/             The developer panel, for the people who run Repaint
 ├── transcripts/          The encrypted transcript viewer
 ├── website/              The public site, privacy policy and terms (paint.blue)
-├── api/                  The public Plugin API that third-party apps call
-└── v1-migrator/          One-time job that moves servers from v1 (Rhenium)
+└── api/                  The public Plugin API that third-party apps call
 
 packages/
 ├── config/           Guild, user, and instance config schemas and defaults

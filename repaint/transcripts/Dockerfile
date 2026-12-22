@@ -8,7 +8,6 @@ COPY packages/config/package.json ./packages/config/package.json
 COPY packages/dashboard-contracts/package.json ./packages/dashboard-contracts/package.json
 COPY packages/plugins/package.json ./packages/plugins/package.json
 COPY repaint/api/package.json ./repaint/api/package.json
-COPY repaint/v1-migrator/package.json ./repaint/v1-migrator/package.json
 COPY packages/database/package.json ./packages/database/package.json
 COPY packages/regex/package.json ./packages/regex/package.json
 COPY packages/responses/package.json ./packages/responses/package.json

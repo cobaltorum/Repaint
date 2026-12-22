@@ -19,7 +19,6 @@ Read these before changing code:
 | `repaint/transcripts`     | The transcript viewer                                                 |
 | `repaint/devpanel`        | The developer panel (`@repaint/devpanel`); read its README first      |
 | `repaint/api`             | The Plugin API                                                        |
-| `repaint/v1-migrator`     | The one-time job that moves servers from v1                           |
 | `packages/*`              | Shared packages: config, database, responses, discord-core and others |
 
 Package names don't always match folder names. Check `package.json` before filtering a command.

@@ -323,25 +323,6 @@
 				"vite": "8.3.8"
 			}
 		},
-		"repaint/v1-migrator": {
-			"name": "@repaint/v1-migrator",
-			"dependencies": {
-				"@discordjs/core": "^2.6.0",
-				"@discordjs/rest": "^2.6.3",
-				"@repaint/config": "workspace:*",
-				"@repaint/database": "workspace:*",
-				"@repaint/utils": "workspace:*",
-				"dotenv": "^18.0.8",
-				"kysely": "^0.29.7",
-				"kysely-postgres-js": "^5.0.1",
-				"postgres": "^3.4.9",
-				"zod": "^4.6.7"
-			},
-			"devDependencies": {
-				"@types/node": "^26.6.5",
-				"typescript": "6"
-			}
-		},
 		"repaint/website": {
 			"name": "@repaint/website",
 			"dependencies": {
@@ -3250,8 +3231,6 @@
 		"@repaint/transcripts": ["@repaint/transcripts@workspace:packages/transcripts"],
 
 		"@repaint/utils": ["@repaint/utils@workspace:packages/utils"],
-
-		"@repaint/v1-migrator": ["@repaint/v1-migrator@workspace:repaint/v1-migrator"],
 
 		"@repaint/website": ["@repaint/website@workspace:repaint/website"],
 
