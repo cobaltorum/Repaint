@@ -1,5 +1,5 @@
 import { ResponseRenderResult } from "@repaint/responses";
-import { ChatInputCommandInteraction, User } from "@repaint/discord-core";
+import { ChatInputCommandInteraction, GuildMessage, Member, User } from "@repaint/discord-core";
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
@@ -10,6 +10,7 @@ import {
 } from "@discordjs/core";
 import { validateRegex } from "@repaint/utils";
 import { truncate } from "@lib/Utils.js";
+import { Args } from "@handlers/Arguments.js";
 import { Command } from "@handlers/Commands.js";
 import { HighlightManager, HighlightChannelScopeType, HighlightSettings } from "@lib/Highlights.js";
 import { GuildConfig } from "@config/GuildConfig.js";
@@ -19,11 +20,34 @@ import { GuildConfig } from "@config/GuildConfig.js";
  */
 const MaximumPatternLength = 512;
 
+/**
+ * The subcommands inside the pattern, channel, and user groups.
+ */
+const GROUP_ACTIONS = ["add", "remove", "clear"] as const;
+
+/**
+ * A subcommand inside the pattern, channel, or user group.
+ */
+type GroupAction = (typeof GROUP_ACTIONS)[number];
+
+/**
+ * A highlight channel as either kind of command gives it.
+ */
+interface ScopeChannel {
+	readonly id: string;
+	readonly name?: string | null;
+}
+
 export default class Highlights extends Command {
 	public constructor() {
 		super({
 			name: "highlights",
-			examples: ["pattern add pattern:hello", "list"],
+			examples: [
+				"pattern add hello",
+				"channel add #general include",
+				"user add @member",
+				"list"
+			],
 			description: "Manage your message highlight notifications."
 		});
 	}
@@ -197,45 +221,113 @@ export default class Highlights extends Command {
 
 		const group = interaction.options.getSubcommandGroup();
 		const subcommand = interaction.options.getSubcommand();
+		const member = interaction.member;
 
-		if (group === "pattern") return this._handlePattern(interaction, config, subcommand);
-		if (group === "channel") return this._handleChannel(interaction, config, subcommand);
-		if (group === "user") return this._handleUser(interaction, config, subcommand);
-		if (subcommand === "list") return this._list(interaction, config);
-		if (subcommand === "clear") return this._clear(interaction, config);
+		if (group === "pattern")
+			return this._handlePattern(
+				member,
+				config,
+				subcommand,
+				interaction.options.getString("pattern")
+			);
+		if (group === "channel")
+			return this._handleChannel(
+				member,
+				config,
+				subcommand,
+				interaction.options.getChannel("channel"),
+				interaction.options.getInteger("type") as HighlightChannelScopeType | null
+			);
+		if (group === "user")
+			return this._handleUser(
+				member,
+				config,
+				subcommand,
+				interaction.options.getUser("user")
+			);
+		if (subcommand === "list") return this._list(member, config);
+		if (subcommand === "clear") return this._clear(member, config);
 
 		throw new Error(`Unknown highlights subcommand "${subcommand}".`);
+	}
+
+	public async executeMessage(
+		message: GuildMessage,
+		args: Args,
+		config: GuildConfig
+	): Promise<ResponseRenderResult | null> {
+		if (!config.data.highlights.enabled) return config.render("highlights.unavailable", {});
+
+		const member = message.member!;
+		const group = args.getString()?.toLowerCase();
+
+		if (group === "list") return this._list(member, config);
+		if (group === "clear") return this._clear(member, config);
+		if (group !== "pattern" && group !== "channel" && group !== "user") return null; // Unknown subcommands are ignored.
+
+		const action = args.getString()?.toLowerCase();
+
+		if (!GROUP_ACTIONS.includes(action as GroupAction)) return null;
+		if (action === "clear") {
+			if (group === "pattern") return this._handlePattern(member, config, action, null);
+			if (group === "channel")
+				return this._handleChannel(member, config, action, null, null);
+			return this._handleUser(member, config, action, null);
+		}
+
+		if (group === "pattern")
+			return this._handlePattern(member, config, action!, args.restString());
+
+		if (group === "user")
+			return this._handleUser(member, config, action!, await args.getUser());
+
+		const channel = await args.getChannel();
+		const type = args.getString()?.toLowerCase();
+
+		return this._handleChannel(
+			member,
+			config,
+			action!,
+			channel,
+			type === "include"
+				? HighlightChannelScopeType.Include
+				: type === "exclude"
+					? HighlightChannelScopeType.Exclude
+					: null
+		);
 	}
 
 	/**
 	 * Handles a pattern-management subcommand.
 	 *
-	 * @param interaction The invoking interaction.
+	 * @param member The member whose highlights change.
 	 * @param config The guild configuration.
 	 * @param subcommand The selected subcommand.
+	 * @param pattern The pattern given, or null when none was.
 	 * @returns The rendered operation result.
 	 */
 	private async _handlePattern(
-		interaction: ChatInputCommandInteraction<"guild">,
+		member: Member,
 		config: GuildConfig,
-		subcommand: string
+		subcommand: string,
+		pattern: string | null
 	): Promise<ResponseRenderResult> {
-		const settings = await HighlightManager.getSettings(
-			interaction.guildId,
-			interaction.user.id
-		);
+		const settings = await HighlightManager.getSettings(member.guildId, member.id);
 
 		if (subcommand === "clear") {
 			if (settings.patterns.length === 0)
 				return config.render("highlights.patterns_empty", {});
 
-			await HighlightManager.setPatterns(interaction.guildId, interaction.user.id, []);
+			await HighlightManager.setPatterns(member.guildId, member.id, []);
 			return config.render("highlights.patterns_cleared", {
 				pattern_count: settings.patterns.length
 			});
 		}
 
-		const pattern = interaction.options.getString("pattern", true);
+		// A slash command enforces the length; a message doesn't.
+		if (!pattern || pattern.length > MaximumPatternLength)
+			return config.render("highlights.pattern_length", {});
+
 		const variables = { highlight_pattern: pattern };
 
 		if (subcommand === "add") {
@@ -260,8 +352,8 @@ export default class Highlights extends Command {
 				return config.render("highlights.pattern_exists", variables);
 
 			await HighlightManager.setPatterns(
-				interaction.guildId,
-				interaction.user.id,
+				member.guildId,
+				member.id,
 				settings.patterns.concat(pattern)
 			);
 			return config.render("highlights.pattern_added", variables);
@@ -272,8 +364,8 @@ export default class Highlights extends Command {
 				return config.render("highlights.pattern_missing", variables);
 
 			await HighlightManager.setPatterns(
-				interaction.guildId,
-				interaction.user.id,
+				member.guildId,
+				member.id,
 				settings.patterns.filter(entry => entry !== pattern)
 			);
 
@@ -286,32 +378,34 @@ export default class Highlights extends Command {
 	/**
 	 * Handles a channel-scope subcommand.
 	 *
-	 * @param interaction The invoking interaction.
+	 * @param member The member whose highlights change.
 	 * @param config The guild configuration.
 	 * @param subcommand The selected subcommand.
+	 * @param channel The channel given, or null when none was found.
+	 * @param type Whether to include or exclude the channel, or null when not given.
 	 * @returns The rendered operation result.
 	 */
 	private async _handleChannel(
-		interaction: ChatInputCommandInteraction<"guild">,
+		member: Member,
 		config: GuildConfig,
-		subcommand: string
+		subcommand: string,
+		channel: ScopeChannel | null,
+		type: HighlightChannelScopeType | null
 	): Promise<ResponseRenderResult> {
-		const settings = await HighlightManager.getSettings(
-			interaction.guildId,
-			interaction.user.id
-		);
+		const settings = await HighlightManager.getSettings(member.guildId, member.id);
 
 		if (subcommand === "clear") {
 			if (settings.channelScopes.length === 0)
 				return config.render("highlights.channels_empty", {});
 
-			await HighlightManager.clearChannelScopes(interaction.guildId, interaction.user.id);
+			await HighlightManager.clearChannelScopes(member.guildId, member.id);
 			return config.render("highlights.channels_cleared", {
 				channel_count: settings.channelScopes.length
 			});
 		}
 
-		const channel = interaction.options.getChannel("channel", true);
+		if (!channel) return config.render("highlights.channel_not_found", {});
+
 		const scope = settings.channelScopes.find(entry => entry.channelId === channel.id);
 		const variables = {
 			channel_id: channel.id,
@@ -322,19 +416,10 @@ export default class Highlights extends Command {
 		};
 
 		if (subcommand === "add") {
-			const type = interaction.options.getInteger(
-				"type",
-				true
-			) as HighlightChannelScopeType;
-
+			if (type === null) return config.render("highlights.channel_type_required", {});
 			if (scope) return config.render("highlights.channel_exists", variables);
 
-			await HighlightManager.addChannelScope(
-				interaction.guildId,
-				interaction.user.id,
-				channel.id,
-				type
-			);
+			await HighlightManager.addChannelScope(member.guildId, member.id, channel.id, type);
 
 			return config.render("highlights.channel_added", {
 				...variables,
@@ -345,11 +430,7 @@ export default class Highlights extends Command {
 		if (subcommand === "remove") {
 			if (!scope) return config.render("highlights.channel_missing", variables);
 
-			await HighlightManager.removeChannelScope(
-				interaction.guildId,
-				interaction.user.id,
-				channel.id
-			);
+			await HighlightManager.removeChannelScope(member.guildId, member.id, channel.id);
 
 			return config.render("highlights.channel_removed", {
 				...variables,
@@ -364,48 +445,43 @@ export default class Highlights extends Command {
 	/**
 	 * Handles a user-blacklist subcommand.
 	 *
-	 * @param interaction The invoking interaction.
+	 * @param member The member whose highlights change.
 	 * @param config The guild configuration.
 	 * @param subcommand The selected subcommand.
+	 * @param user The user given, or null when none was found.
 	 * @returns The rendered operation result.
 	 */
 	private async _handleUser(
-		interaction: ChatInputCommandInteraction<"guild">,
+		member: Member,
 		config: GuildConfig,
-		subcommand: string
+		subcommand: string,
+		user: User | null
 	): Promise<ResponseRenderResult> {
-		const settings = await HighlightManager.getSettings(
-			interaction.guildId,
-			interaction.user.id
-		);
+		const settings = await HighlightManager.getSettings(member.guildId, member.id);
 
 		if (subcommand === "clear") {
 			if (settings.userBlacklist.length === 0)
 				return config.render("highlights.users_empty", {});
 
-			await HighlightManager.setUserBlacklist(
-				interaction.guildId,
-				interaction.user.id,
-				[]
-			);
+			await HighlightManager.setUserBlacklist(member.guildId, member.id, []);
 			return config.render("highlights.users_cleared", {
 				user_count: settings.userBlacklist.length
 			});
 		}
 
-		const user = interaction.options.getUser("user", true);
+		if (!user) return config.render("highlights.user_not_found", {});
+
 		const variables = this._createUserVariables(user);
 
 		if (subcommand === "add") {
-			if (user.id === interaction.user.id)
-				return config.render("highlights.user_self", variables);
+			if (user.id === member.id) return config.render("highlights.user_self", variables);
 
 			if (settings.userBlacklist.includes(user.id))
 				return config.render("highlights.user_exists", variables);
 
 			await HighlightManager.setUserBlacklist(
-				interaction.guildId,
-				interaction.user.id,
+				member.guildId,
+				member.id,
 				settings.userBlacklist.concat(user.id)
 			);
 
@@ -417,8 +493,8 @@ export default class Highlights extends Command {
 				return config.render("highlights.user_missing", variables);
 
 			await HighlightManager.setUserBlacklist(
-				interaction.guildId,
-				interaction.user.id,
+				member.guildId,
+				member.id,
 				settings.userBlacklist.filter(id => id !== user.id)
 			);
 
@@ -431,18 +507,12 @@ export default class Highlights extends Command {
 	/**
 	 * Renders the invoking member's complete highlight settings.
 	 *
-	 * @param interaction The invoking interaction.
+	 * @param member The member whose highlights are shown.
 	 * @param config The guild configuration.
 	 * @returns The rendered settings response.
 	 */
-	private async _list(
-		interaction: ChatInputCommandInteraction<"guild">,
-		config: GuildConfig
-	): Promise<ResponseRenderResult> {
-		const settings = await HighlightManager.getSettings(
-			interaction.guildId,
-			interaction.user.id
-		);
+	private async _list(member: Member, config: GuildConfig): Promise<ResponseRenderResult> {
+		const settings = await HighlightManager.getSettings(member.guildId, member.id);
 
 		if (!this._hasSettings(settings)) return config.render("highlights.empty", {});
 
@@ -470,22 +540,16 @@ export default class Highlights extends Command {
 	/**
 	 * Clears the invoking member's complete highlight settings.
 	 *
-	 * @param interaction The invoking interaction.
+	 * @param member The member whose highlights are cleared.
 	 * @param config The guild configuration.
 	 * @returns The rendered operation result.
 	 */
-	private async _clear(
-		interaction: ChatInputCommandInteraction<"guild">,
-		config: GuildConfig
-	): Promise<ResponseRenderResult> {
-		const settings = await HighlightManager.getSettings(
-			interaction.guildId,
-			interaction.user.id
-		);
+	private async _clear(member: Member, config: GuildConfig): Promise<ResponseRenderResult> {
+		const settings = await HighlightManager.getSettings(member.guildId, member.id);
 
 		if (!this._hasSettings(settings)) return config.render("highlights.empty", {});
 
-		await HighlightManager.clearSettings(interaction.guildId, interaction.user.id);
+		await HighlightManager.clearSettings(member.guildId, member.id);
 		return config.render("highlights.cleared", {});
 	}
 

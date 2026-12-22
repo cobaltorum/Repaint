@@ -12,7 +12,7 @@ import {
 	createReviewerMemberVariables,
 	createTargetUserVariables
 } from "@repaint/responses";
-import { ChatInputCommandInteraction } from "@repaint/discord-core";
+import { ChatInputCommandInteraction, GuildMessage, Member, User } from "@repaint/discord-core";
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
@@ -30,6 +30,7 @@ import {
 } from "@lib/reports/Reports.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { ConfigManager } from "@config/ConfigManager.js";
+import { Args } from "@handlers/Arguments.js";
 import { Command } from "@handlers/Commands.js";
 import { MessageReportManager } from "@lib/reports/MessageReports.js";
 
@@ -38,7 +39,12 @@ export default class Reports extends Command {
 		super({
 			name: "reports",
 			category: "Moderation",
-			examples: ["search", "blacklist user:@member"],
+			examples: [
+				"search",
+				"search @member",
+				"blacklist @member 7d",
+				"leaderboard accuracy"
+			],
 			description: "Manage the message report system.",
 			acknowledgement: "reply"
 		});
@@ -138,45 +144,109 @@ export default class Reports extends Command {
 			flags: MessageFlags.Ephemeral
 		});
 
+		const subcommand = interaction.options.getSubcommand(true);
+
+		return Reports._execute(interaction.member, config, subcommand, {
+			target: interaction.options.getUser("user"),
+			duration: interaction.options.getString("duration"),
+			query: interaction.options.getString("query")
+		});
+	}
+
+	public async executeMessage(
+		message: GuildMessage,
+		args: Args,
+		config: GuildConfig
+	): Promise<ResponseRenderResult | null> {
+		const subcommand = args.getString()?.toLowerCase();
+
+		if (!["blacklist", "unblacklist", "search", "leaderboard"].includes(subcommand!))
+			return null; // Unknown subcommands are ignored.
+
+		// Searching takes an optional user; a user that can't be found is still an error.
+		const given = subcommand !== "leaderboard" && !args.finished;
+		const target = given ? await args.getUser() : null;
+
+		if (given && !target)
+			return config.render(
+				"message_report.target_not_found",
+				createReviewerMemberVariables(message.member!)
+			);
+
+		return Reports._execute(message.member!, config, subcommand!, {
+			target,
+			duration: subcommand === "blacklist" ? args.getString() : null,
+			query:
+				subcommand === "leaderboard" ? (args.getString()?.toLowerCase() ?? null) : null
+		});
+	}
+
+	/**
+	 * Checks that the member may manage reports, then runs the subcommand.
+	 *
+	 * @param member The member managing reports.
+	 * @param config The current guild configuration.
+	 * @param subcommand The selected subcommand.
+	 * @param input The user, duration, and leaderboard given, null for each one that wasn't.
+	 * @returns The rendered response.
+	 */
+	private static async _execute(
+		member: Member,
+		config: GuildConfig,
+		subcommand: string,
+		input: { target: User | null; duration: string | null; query: string | null }
+	): Promise<ResponseRenderResult> {
 		if (!MessageReportManager.isConfigured(config))
 			return config.render(
 				"message_report.not_configured",
-				createRequesterUserVariables(interaction.user)
+				createRequesterUserVariables(member.user)
 			);
 
-		const reviewerVariables = createReviewerMemberVariables(interaction.member);
+		const reviewerVariables = createReviewerMemberVariables(member);
 
-		if (!MessageReportManager.canReview(interaction.member, config))
+		if (!MessageReportManager.canReview(member, config))
 			return config.render(
 				"message_report.management_permission_denied",
 				reviewerVariables
 			);
 
-		const subcommand = interaction.options.getSubcommand(true);
-
 		switch (subcommand) {
 			case "blacklist":
-				return Reports._setBlacklist(interaction, config, true);
-
 			case "unblacklist":
-				return Reports._setBlacklist(interaction, config, false);
+				if (!input.target)
+					return config.render("message_report.target_not_found", reviewerVariables);
+
+				return Reports._setBlacklist(
+					member,
+					config,
+					subcommand === "blacklist",
+					input.target,
+					subcommand === "blacklist" ? input.duration : null
+				);
 
 			case "search":
 				return searchReports({
 					config,
-					reviewer: interaction.member,
-					targetId: interaction.options.getUser("user")?.id ?? null,
+					reviewer: member,
+					targetId: input.target?.id ?? null,
 					page: 1
 				});
 
 			case "leaderboard":
+				if (
+					!Object.values(MessageReportLeaderboard).includes(
+						input.query as MessageReportLeaderboardValue
+					)
+				)
+					return config.render(
+						"message_report.invalid_leaderboard",
+						reviewerVariables
+					);
+
 				return renderLeaderboard({
 					config,
-					reviewer: interaction.member,
-					query: interaction.options.getString(
-						"query",
-						true
-					) as MessageReportLeaderboardValue
+					reviewer: member,
+					query: input.query as MessageReportLeaderboardValue
 				});
 
 			default:
@@ -187,26 +257,28 @@ export default class Reports extends Command {
 	/**
 	 * Updates the configured report blacklist.
 	 *
-	 * @param interaction The management interaction containing the target user.
+	 * @param reviewer The member managing reports.
 	 * @param config The current guild configuration.
 	 * @param blacklisted Whether the target should be added or removed.
+	 * @param target The user to blacklist or unblacklist.
+	 * @param given The blacklist's duration, or null when none was given.
 	 * @returns The rendered blacklist update response.
 	 */
 	private static async _setBlacklist(
-		interaction: ChatInputCommandInteraction<"guild">,
+		reviewer: Member,
 		config: GuildConfig,
-		blacklisted: boolean
+		blacklisted: boolean,
+		target: User,
+		given: string | null
 	): Promise<ResponseRenderResult> {
-		const target = interaction.options.getUser("user", true);
 		const variables = {
-			...createReviewerMemberVariables(interaction.member),
+			...createReviewerMemberVariables(reviewer),
 			...createTargetUserVariables(target)
 		};
 
-		if (blacklisted && target.id === interaction.user.id)
+		if (blacklisted && target.id === reviewer.id)
 			return config.render("message_report.blacklist_self", variables);
 
-		const given = blacklisted ? interaction.options.getString("duration") : null;
 		const duration = given === null ? null : parseDuration(given);
 
 		if (

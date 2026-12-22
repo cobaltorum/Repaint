@@ -1,5 +1,5 @@
 import { ResponseRenderResult, createExecutorMemberVariables } from "@repaint/responses";
-import { ChatInputCommandInteraction } from "@repaint/discord-core";
+import { ChatInputCommandInteraction, GuildMessage, Member } from "@repaint/discord-core";
 import {
 	ApplicationCommandOptionType,
 	ApplicationCommandType,
@@ -18,16 +18,39 @@ import {
 	QuickActionManager
 } from "@lib/QuickActions.js";
 import { GuildConfig } from "@config/GuildConfig.js";
+import { Args } from "@handlers/Arguments.js";
 import { Command } from "@handlers/Commands.js";
+
+/**
+ * The longest reason a quick mute may record.
+ */
+const MaximumReasonLength = 1_024;
+
+/**
+ * The values a quick action subcommand was given, null for each one it wasn't.
+ */
+interface QuickActionInput {
+	readonly reaction: string | null;
+	readonly duration: string | null;
+	readonly reason: string | null;
+	/** How many messages a quick purge deletes, or a quick mute purges. */
+	readonly purgeAmount: number | null;
+}
 
 export default class QuickActions extends Command {
 	public constructor() {
 		super({
 			name: "quick",
 			category: "Moderation",
-			examples: ["mutes list", "purges list"],
+			examples: [
+				"mutes add 🔇 1h Spamming --purge_amount 10",
+				"purges add 🧹 50",
+				"mutes list",
+				"purges remove 🧹"
+			],
 			description: "Manage your reaction-triggered moderation actions.",
-			acknowledgement: "defer"
+			acknowledgement: "defer",
+			flags: [{ keys: ["purge_amount", "purge", "p"], parseValue: true }]
 		});
 	}
 
@@ -156,34 +179,93 @@ export default class QuickActions extends Command {
 		config: GuildConfig
 	): Promise<ResponseRenderResult> {
 		const group = interaction.options.getSubcommandGroup(true);
-		const subcommand = interaction.options.getSubcommand(true);
 
+		return this._execute(
+			interaction.member,
+			config,
+			group,
+			interaction.options.getSubcommand(true),
+			{
+				reaction: interaction.options.getString("reaction"),
+				duration: interaction.options.getString("duration"),
+				reason: interaction.options.getString("reason"),
+				purgeAmount: interaction.options.getInteger(
+					group === "purges" ? "amount" : "purge_amount"
+				)
+			}
+		);
+	}
+
+	public async executeMessage(
+		message: GuildMessage,
+		args: Args,
+		config: GuildConfig
+	): Promise<ResponseRenderResult | null> {
+		const group = args.getString()?.toLowerCase();
+		const subcommand = args.getString()?.toLowerCase();
+
+		if (group !== "mutes" && group !== "purges") return null; // Unknown subcommands are ignored.
+		if (!["add", "remove", "list", "clear"].includes(subcommand!)) return null;
+
+		const isAdd = subcommand === "add";
+		const reaction =
+			subcommand === "add" || subcommand === "remove" ? args.getString() : null;
+		const duration = isAdd && group === "mutes" ? args.getDuration() : null;
+		const purgeAmount =
+			group === "purges" ? args.getString() : args.getOption("purge_amount", "purge", "p");
+
+		return this._execute(message.member!, config, group, subcommand!, {
+			reaction,
+			duration,
+			reason: isAdd && group === "mutes" ? args.restString() : null,
+			// A bad amount becomes NaN, which the handlers reject.
+			purgeAmount: isAdd && purgeAmount !== null ? Number(purgeAmount) : null
+		});
+	}
+
+	/**
+	 * Checks that the member may manage the group, then runs the subcommand.
+	 *
+	 * @param member The member managing their quick actions.
+	 * @param config The guild configuration controlling quick actions.
+	 * @param group The quick action group.
+	 * @param subcommand The selected operation.
+	 * @param input The values the subcommand was given.
+	 * @returns The rendered operation result.
+	 */
+	private async _execute(
+		member: Member,
+		config: GuildConfig,
+		group: string,
+		subcommand: string,
+		input: QuickActionInput
+	): Promise<ResponseRenderResult> {
 		if (group === "mutes") {
 			if (!config.data.quick_actions.mutes.enabled)
 				return config.render("quick.mutes_unavailable", {});
 
-			if (!canUseQuickMutes(interaction.member, config)) {
+			if (!canUseQuickMutes(member, config)) {
 				return config.render(
 					"quick.mutes_permission",
-					createExecutorMemberVariables(interaction.member)
+					createExecutorMemberVariables(member)
 				);
 			}
 
-			return this._handleMutes(interaction, config, subcommand);
+			return this._handleMutes(member, config, subcommand, input);
 		}
 
 		if (group === "purges") {
 			if (!config.data.quick_actions.purges.enabled)
 				return config.render("quick.purges_unavailable", {});
 
-			if (!canUseQuickPurges(interaction.member, config)) {
+			if (!canUseQuickPurges(member, config)) {
 				return config.render(
 					"quick.purges_permission",
-					createExecutorMemberVariables(interaction.member)
+					createExecutorMemberVariables(member)
 				);
 			}
 
-			return this._handlePurges(interaction, config, subcommand);
+			return this._handlePurges(member, config, subcommand, input);
 		}
 
 		throw new Error(`Unknown quick action group "${group}".`);
@@ -192,33 +274,32 @@ export default class QuickActions extends Command {
 	/**
 	 * Handles a quick mute configuration subcommand.
 	 *
-	 * @param interaction The guild interaction that invoked the command.
+	 * @param member The member managing their quick mutes.
 	 * @param config The guild configuration controlling quick mutes.
 	 * @param subcommand The selected operation.
+	 * @param input The values the subcommand was given.
 	 * @returns The rendered operation result.
 	 */
 	private async _handleMutes(
-		interaction: ChatInputCommandInteraction<"guild">,
+		member: Member,
 		config: GuildConfig,
-		subcommand: string
+		subcommand: string,
+		input: QuickActionInput
 	): Promise<ResponseRenderResult> {
-		if (subcommand === "list") return this._listMutes(interaction, config);
+		if (subcommand === "list") return this._listMutes(member, config);
 
 		if (subcommand === "clear") {
-			const count = await QuickActionStore.clearQuickMutes(
-				interaction.guildId,
-				interaction.user.id
-			);
+			const count = await QuickActionStore.clearQuickMutes(member.guildId, member.id);
 
 			return count === 0
 				? config.render("quick.mutes_empty", {})
 				: config.render("quick.mutes_cleared", { action_count: count });
 		}
 
-		const reaction = QuickActionManager.validateReaction(
-			interaction.guildId,
-			interaction.options.getString("reaction", true)
-		);
+		const reaction =
+			input.reaction === null
+				? null
+				: QuickActionManager.validateReaction(member.guildId, input.reaction);
 		if (!reaction) return config.render("quick.invalid_emoji", {});
 
 		const variables = {
@@ -228,8 +309,8 @@ export default class QuickActions extends Command {
 
 		if (subcommand === "remove") {
 			const removed = await QuickActionStore.deleteQuickMute(
-				interaction.guildId,
-				interaction.user.id,
+				member.guildId,
+				member.id,
 				reaction.identifier
 			);
 
@@ -243,16 +324,13 @@ export default class QuickActions extends Command {
 			throw new Error(`Unknown quick mute subcommand "${subcommand}".`);
 
 		const existing = await QuickActionStore.getQuickMute(
-			interaction.guildId,
-			interaction.user.id,
+			member.guildId,
+			member.id,
 			reaction.identifier
 		);
 		if (existing) return config.render("quick.mute_exists", variables);
 
-		const actions = await QuickActionStore.listQuickMutes(
-			interaction.guildId,
-			interaction.user.id
-		);
+		const actions = await QuickActionStore.listQuickMutes(member.guildId, member.id);
 		if (
 			actions.length >=
 			config.clamp(
@@ -269,7 +347,7 @@ export default class QuickActions extends Command {
 			});
 		}
 
-		const durationMs = parseDuration(interaction.options.getString("duration", true));
+		const durationMs = input.duration === null ? null : parseDuration(input.duration);
 		if (
 			durationMs === null ||
 			durationMs < MinimumMuteDuration ||
@@ -278,18 +356,23 @@ export default class QuickActions extends Command {
 			return config.render("quick.mute_invalid_duration", {});
 		}
 
-		const purgeAmount = interaction.options.getInteger("purge_amount") ?? 0;
+		const purgeAmount = input.purgeAmount ?? 0;
+		if (!Number.isInteger(purgeAmount) || purgeAmount < 0)
+			return config.render("quick.purge_amount_invalid", {});
 		if (purgeAmount > config.data.quick_actions.mutes.purge_limit) {
 			return config.render("quick.mute_purge_limit", {
 				maximum_purge: config.data.quick_actions.mutes.purge_limit
 			});
 		}
 
-		const reason = interaction.options.getString("reason", true);
+		// A slash command enforces the length; a message doesn't.
+		const reason = input.reason;
+		if (!reason || reason.length > MaximumReasonLength)
+			return config.render("quick.mute_reason_length", {});
 
 		await QuickActionStore.createQuickMute({
-			guildId: interaction.guildId,
-			userId: interaction.user.id,
+			guildId: member.guildId,
+			userId: member.id,
 			reaction: reaction.identifier,
 			durationMs,
 			reason,
@@ -308,33 +391,32 @@ export default class QuickActions extends Command {
 	/**
 	 * Handles a quick purge configuration subcommand.
 	 *
-	 * @param interaction The guild interaction that invoked the command.
+	 * @param member The member managing their quick purges.
 	 * @param config The guild configuration controlling quick purges.
 	 * @param subcommand The selected operation.
+	 * @param input The values the subcommand was given.
 	 * @returns The rendered operation result.
 	 */
 	private async _handlePurges(
-		interaction: ChatInputCommandInteraction<"guild">,
+		member: Member,
 		config: GuildConfig,
-		subcommand: string
+		subcommand: string,
+		input: QuickActionInput
 	): Promise<ResponseRenderResult> {
-		if (subcommand === "list") return this._listPurges(interaction, config);
+		if (subcommand === "list") return this._listPurges(member, config);
 
 		if (subcommand === "clear") {
-			const count = await QuickActionStore.clearQuickPurges(
-				interaction.guildId,
-				interaction.user.id
-			);
+			const count = await QuickActionStore.clearQuickPurges(member.guildId, member.id);
 
 			return count === 0
 				? config.render("quick.purges_empty", {})
 				: config.render("quick.purges_cleared", { action_count: count });
 		}
 
-		const reaction = QuickActionManager.validateReaction(
-			interaction.guildId,
-			interaction.options.getString("reaction", true)
-		);
+		const reaction =
+			input.reaction === null
+				? null
+				: QuickActionManager.validateReaction(member.guildId, input.reaction);
 		if (!reaction) return config.render("quick.invalid_emoji", {});
 
 		const variables = {
@@ -344,8 +426,8 @@ export default class QuickActions extends Command {
 
 		if (subcommand === "remove") {
 			const removed = await QuickActionStore.deleteQuickPurge(
-				interaction.guildId,
-				interaction.user.id,
+				member.guildId,
+				member.id,
 				reaction.identifier
 			);
 
@@ -359,16 +441,13 @@ export default class QuickActions extends Command {
 			throw new Error(`Unknown quick purge subcommand "${subcommand}".`);
 
 		const existing = await QuickActionStore.getQuickPurge(
-			interaction.guildId,
-			interaction.user.id,
+			member.guildId,
+			member.id,
 			reaction.identifier
 		);
 		if (existing) return config.render("quick.purge_exists", variables);
 
-		const actions = await QuickActionStore.listQuickPurges(
-			interaction.guildId,
-			interaction.user.id
-		);
+		const actions = await QuickActionStore.listQuickPurges(member.guildId, member.id);
 		if (
 			actions.length >=
 			config.clamp(
@@ -385,7 +464,9 @@ export default class QuickActions extends Command {
 			});
 		}
 
-		const purgeAmount = interaction.options.getInteger("amount", true);
+		const purgeAmount = input.purgeAmount;
+		if (purgeAmount === null || !Number.isInteger(purgeAmount) || purgeAmount < 1)
+			return config.render("quick.purge_amount_invalid", {});
 		if (purgeAmount > config.data.quick_actions.purges.maximum) {
 			return config.render("quick.purge_limit", {
 				maximum_purge: config.data.quick_actions.purges.maximum
@@ -393,8 +474,8 @@ export default class QuickActions extends Command {
 		}
 
 		await QuickActionStore.createQuickPurge({
-			guildId: interaction.guildId,
-			userId: interaction.user.id,
+			guildId: member.guildId,
+			userId: member.id,
 			reaction: reaction.identifier,
 			purgeAmount
 		});
@@ -408,25 +489,16 @@ export default class QuickActions extends Command {
 	/**
 	 * Renders the invoking member's quick mute list.
 	 *
-	 * @param interaction The guild interaction that invoked the command.
+	 * @param member The member whose quick mutes are listed.
 	 * @param config The guild configuration used to render the response.
 	 * @returns The rendered quick mute list or empty-state response.
 	 */
-	private async _listMutes(
-		interaction: ChatInputCommandInteraction<"guild">,
-		config: GuildConfig
-	): Promise<ResponseRenderResult> {
-		const actions = await QuickActionStore.listQuickMutes(
-			interaction.guildId,
-			interaction.user.id
-		);
+	private async _listMutes(member: Member, config: GuildConfig): Promise<ResponseRenderResult> {
+		const actions = await QuickActionStore.listQuickMutes(member.guildId, member.id);
 		if (actions.length === 0) return config.render("quick.mutes_empty", {});
 
 		const lines = actions.map(action => {
-			const reaction = QuickActionManager.displayReaction(
-				interaction.guildId,
-				action.reaction
-			);
+			const reaction = QuickActionManager.displayReaction(member.guildId, action.reaction);
 			const purge = action.purge_amount > 0 ? ` · purge ${action.purge_amount}` : "";
 			const reason = truncate(action.reason.replaceAll("`", "'"), 256);
 			return `${reaction} → **${ms(Number(action.duration_ms), { long: true })}**${purge}\n└ ${reason}`;
@@ -441,25 +513,16 @@ export default class QuickActions extends Command {
 	/**
 	 * Renders the invoking member's quick purge list.
 	 *
-	 * @param interaction The guild interaction that invoked the command.
+	 * @param member The member whose quick purges are listed.
 	 * @param config The guild configuration used to render the response.
 	 * @returns The rendered quick purge list or empty-state response.
 	 */
-	private async _listPurges(
-		interaction: ChatInputCommandInteraction<"guild">,
-		config: GuildConfig
-	): Promise<ResponseRenderResult> {
-		const actions = await QuickActionStore.listQuickPurges(
-			interaction.guildId,
-			interaction.user.id
-		);
+	private async _listPurges(member: Member, config: GuildConfig): Promise<ResponseRenderResult> {
+		const actions = await QuickActionStore.listQuickPurges(member.guildId, member.id);
 		if (actions.length === 0) return config.render("quick.purges_empty", {});
 
 		const lines = actions.map(action => {
-			const reaction = QuickActionManager.displayReaction(
-				interaction.guildId,
-				action.reaction
-			);
+			const reaction = QuickActionManager.displayReaction(member.guildId, action.reaction);
 			return `${reaction} → **${action.purge_amount} messages**`;
 		});
 
