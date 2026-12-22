@@ -1,6 +1,6 @@
 import { ComponentType } from "@discordjs/core";
 import { defineResponses } from "../responses/Define.js";
-import { card, CARD_FLAGS, divider, text } from "./Cards.js";
+import { card, CARD_FLAGS, divider, text, usage } from "./Cards.js";
 
 import {
 	ExecutorMemberVariableDefinitions,
@@ -197,6 +197,48 @@ export const QuickActionResponseDefinitions = defineResponses({
 						text(
 							"**Invalid Argument**\nProvide one Unicode emoji or a custom emoji from this server."
 						)
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"quick.mute_reason_length": {
+		label: "Quick Mute Reason Length",
+		type: "error",
+		variables: {},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Argument**\nProvide a reason of up to 1,024 characters."
+						),
+						...usage
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"quick.purge_amount_invalid": {
+		label: "Quick Purge Amount Invalid",
+		type: "error",
+		variables: {},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Argument**\nProvide a whole number of messages to purge."
+						),
+						...usage
 					],
 					0xed4245
 				)

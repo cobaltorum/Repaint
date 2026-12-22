@@ -101,6 +101,27 @@ export const HighlightResponseDefinitions = defineResponses({
 		}
 	},
 
+	"highlights.pattern_length": {
+		label: "Highlights Pattern Length",
+		type: "error",
+		variables: {},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Argument**\nProvide a pattern of up to 512 characters."
+						),
+						...usage
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
 	"highlights.pattern_limit": {
 		label: "Highlights Pattern Limit",
 		type: "error",
@@ -213,6 +234,48 @@ export const HighlightResponseDefinitions = defineResponses({
 		}
 	},
 
+	"highlights.channel_not_found": {
+		label: "Highlights Channel Not Found",
+		type: "error",
+		variables: {},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Argument**\nThat channel could not be found."
+						),
+						...usage
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"highlights.channel_type_required": {
+		label: "Highlights Channel Type Required",
+		type: "error",
+		variables: {},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Missing Argument**\nChoose whether to `include` or `exclude` the channel."
+						),
+						...usage
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
 	"highlights.channel_exists": {
 		label: "Highlights Channel Exists",
 		type: "error",
@@ -295,6 +358,27 @@ export const HighlightResponseDefinitions = defineResponses({
 		variables: {},
 		default: {
 			content: "You have no highlight channel scopes to clear.",
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"highlights.user_not_found": {
+		label: "Highlights User Not Found",
+		type: "error",
+		variables: {},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Argument**\nThat user could not be found."
+						),
+						...usage
+					],
+					0xed4245
+				)
+			],
 			allowed_mentions: { parse: [] }
 		}
 	},
