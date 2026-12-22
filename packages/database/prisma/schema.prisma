@@ -9,6 +9,11 @@ generator kysely {
   previewFeatures      = ["partialIndexes"]
 }
 
+generator catalog {
+  provider = "bun ./scripts/Catalog.ts"
+  output   = "../src"
+}
+
 datasource db {
   provider = "postgresql"
 }

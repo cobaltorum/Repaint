@@ -18,7 +18,7 @@ import { InfractionAction, normalizePostgresSslMode } from "@repaint/database";
 
 ## The schema
 
-`prisma/schema.prisma` is the source of truth. The `prisma-kysely` generator turns it into `src/Schema.ts` (Kysely table types) and `src/Enums.ts`. Don't edit those two by hand; change the schema and regenerate. Apps query with Kysely, and Prisma is only used for the schema tooling.
+`prisma/schema.prisma` is the source of truth. The `prisma-kysely` generator turns it into `src/Schema.ts` (Kysely table types) and `src/Enums.ts`, and `scripts/Catalog.ts` writes `src/Catalog.ts`: every table, its key and its columns' kinds, for code that builds queries at runtime, such as the dev panel's query builder. The catalog is checked against `Schema.ts`, so it fails typecheck if the two drift. Don't edit those three by hand; change the schema and regenerate. Apps query with Kysely, and Prisma is only used for the schema tooling.
 
 From the repository root:
 

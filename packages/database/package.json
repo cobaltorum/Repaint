@@ -32,6 +32,11 @@
 			"types": "./dist/keys.d.ts",
 			"import": "./dist/keys.js",
 			"require": "./dist/keys.cjs"
+		},
+		"./catalog": {
+			"types": "./dist/catalog.d.ts",
+			"import": "./dist/catalog.js",
+			"require": "./dist/catalog.cjs"
 		}
 	},
 	"scripts": {
@@ -50,6 +55,7 @@
 		"@repaint/discord-core": "workspace:*"
 	},
 	"devDependencies": {
+		"@prisma/generator-helper": "7.10.1",
 		"prisma": "^7.10.1",
 		"prisma-kysely": "^3.2.1"
 	}
