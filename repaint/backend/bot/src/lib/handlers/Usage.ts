@@ -282,11 +282,33 @@ function usageLines(data: {
 	});
 
 	if (data.message) {
+		const registration = data.command.applicationCommand;
+		const declared = new Set(
+			registration && "options" in registration
+				? optionNames(registration.options ?? [])
+				: []
+		);
+
 		for (const flag of data.command.flags) {
 			if (data.options.some(option => flag.keys.includes(option.name))) continue;
+			// A flag standing for another subcommand's option belongs to that subcommand only.
+			if (flag.keys.some(key => declared.has(key))) continue;
 			argumentsList.push(`[--${flag.keys[0]}${flag.parseValue ? " <value>" : ""}]`);
 		}
 	}
 
 	return [[data.path, ...argumentsList].join(" ")];
+}
+
+/**
+ * Lists every option name in a command's registration, through subcommands and groups.
+ *
+ * @param options The registered options.
+ * @returns The names.
+ */
+function optionNames(options: readonly APIApplicationCommandOption[]): string[] {
+	return options.flatMap(option => [
+		option.name,
+		...("options" in option ? optionNames(option.options ?? []) : [])
+	]);
 }

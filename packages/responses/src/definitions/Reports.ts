@@ -3,7 +3,7 @@ import type { ResponseTemplateValue } from "../responses/Types.js";
 import { ButtonStyle, ComponentType, MessageFlags } from "@discordjs/core";
 
 import { defineResponses } from "../responses/Define.js";
-import { actionButton, card, CARD_FLAGS, divider, row, text } from "./Cards.js";
+import { actionButton, card, CARD_FLAGS, divider, row, text, usage } from "./Cards.js";
 import { MessageReportVariableDefinitions } from "../responses/variables/MessageReports.js";
 import { ReviewerMemberVariableDefinitions } from "../responses/variables/Members.js";
 import {
@@ -1079,6 +1079,27 @@ export const MessageReportResponseDefinitions = defineResponses({
 		}
 	},
 
+	"message_report.target_not_found": {
+		label: "Message Report Target Not Found",
+		type: "error",
+		variables: ReviewerMemberVariableDefinitions,
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Argument**\nThat user could not be found."
+						),
+						...usage
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
 	"message_report.blacklist_self": {
 		label: "Message Report Blacklist Self",
 		type: "error",
@@ -1197,6 +1218,27 @@ export const MessageReportResponseDefinitions = defineResponses({
 						)
 					],
 					0x57f287
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"message_report.invalid_leaderboard": {
+		label: "Message Report Invalid Leaderboard",
+		type: "error",
+		variables: ReviewerMemberVariableDefinitions,
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Argument**\nChoose the `accuracy`, `activity`, or `reported` leaderboard."
+						),
+						...usage
+					],
+					0xed4245
 				)
 			],
 			allowed_mentions: { parse: [] }
