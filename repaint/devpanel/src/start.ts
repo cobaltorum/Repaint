@@ -1,6 +1,11 @@
 import { randomBytes } from "node:crypto";
 
-import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
+import {
+	createCsrfMiddleware,
+	createMiddleware,
+	createServerOnlyFn,
+	createStart
+} from "@tanstack/react-start";
 
 import { getPanelEnvironment } from "./server/Environment";
 import { exceedsBodyLimit } from "./server/Request";
@@ -34,12 +39,15 @@ const securityMiddleware = createMiddleware().server(async context => {
 	return result;
 });
 
+/** The panel's origin, read only on the server so the client bundle leaves out the environment. */
+const panelOrigin = createServerOnlyFn(() => getPanelEnvironment().origin);
+
 /**
  * Validates browser metadata for every exposed server function.
  */
 const csrfMiddleware = createCsrfMiddleware({
 	filter: context => context.handlerType === "serverFn",
-	origin: origin => origin === getPanelEnvironment().origin,
+	origin: origin => origin === panelOrigin(),
 	failureResponse: new Response("Forbidden", { status: 403 })
 });
 
