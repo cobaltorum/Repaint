@@ -10,7 +10,7 @@
 	</p>
 </div>
 
-The developer panel, for the people who run Repaint, not for server owners. It runs SQL against the production database, changes servers' plans, raises single limits for a server, makes plan keys, handles data erasure requests, and records everything done in it.
+The developer panel, for the people who run Repaint, not for server owners. It queries the production database, with a query builder whose choices come from the schema or as raw SQL, edits single rows, changes servers' plans, raises single limits for a server, makes plan keys, handles data erasure requests, and records everything done in it.
 
 Dev access can do anything to anyone's data, so the panel is built to be the hardest thing in the repo to get into. If you change anything about how signing in works, read this first.
 
@@ -18,11 +18,11 @@ Dev access can do anything to anyone's data, so the panel is built to be the har
 
 - **Only listed developers.** `DEVPANEL_DEVELOPERS` lists Discord user IDs. It's read from the environment, never the database, so nothing written to the database can make someone a developer. Someone removed from the list is signed out at their next request.
 - **Two steps to sign in.** Discord OAuth proves who someone is (scope `identify` only; the token is revoked as soon as the user is read, and never stored). Then a six-digit code from their authenticator app finishes it. Codes are checked in constant time, can't be reused, and five wrong ones in 15 minutes end the session.
-- **One more code to change anything.** A session starts read-only. Its first write (a SQL write, a plan change, a raised limit, a key, an erasure) asks for another code; after that, the session can write until it ends. Until then, the SQL console runs in a read-only transaction.
+- **One more code to change anything.** A session starts read-only. Its first write (a SQL write, an edited row, a plan change, a raised limit, a key, an erasure) asks for another code; after that, the session can write until it ends. Until then, the SQL console runs in a read-only transaction.
 - **Short sessions.** Sessions live in Redis under the `devpanel:` prefix, keyed by a hash of the cookie. They last 8 hours at most and end after 30 minutes idle. The cookie is `__Host-`, `HttpOnly`, `Secure` and `SameSite=Strict`. Signing in again replaces any older session.
 - **Every request is checked.** Each server function checks the session, and anything that changes something also checks the session's CSRF token, on top of the origin check and `SameSite=Strict`.
 - **Browser hardening.** A nonce-based CSP, no framing, `no-store` caching, `noindex`, and images only from itself and Discord's CDN. Nothing server-side reaches the browser bundle.
-- **Everything is audited.** Sign-ins, refused sign-ins, wrong codes, every query (with whether it ran read-only), every plan change, raised limit, key and erasure go to the `DevAuditEntry` table, and to the panel's log. A SQL query could edit the table, so the log is the copy to trust: ship it somewhere the panel can't reach.
+- **Everything is audited.** Sign-ins, refused sign-ins, wrong codes, every query (with whether it ran read-only), every edited row, every plan change, raised limit, key and erasure go to the `DevAuditEntry` table, and to the panel's log. A SQL query could edit the table, so the log is the copy to trust: ship it somewhere the panel can't reach.
 
 ## Setting it up
 
