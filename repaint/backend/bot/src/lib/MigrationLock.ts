@@ -7,12 +7,7 @@ import {
 	Snowflake
 } from "@discordjs/core";
 import { SavedCommand, SavedOverride, commandsToSync } from "@repaint/config";
-import {
-	savedPermissionsEndpoint,
-	unlockServerEndpoint,
-	RequestOutput,
-	ResponseInput
-} from "@repaint/dashboard-contracts";
+import { DashboardSavedCommand } from "@repaint/dashboard-contracts";
 import { ClientEvents, Events, Interaction } from "@repaint/discord-core";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { GuildConfig } from "@config/GuildConfig.js";
@@ -205,10 +200,10 @@ export class MigrationLock {
  */
 export async function getSavedPermissions(
 	context: DashboardContext
-): Promise<ResponseInput<typeof savedPermissionsEndpoint>> {
+): Promise<DashboardSavedCommand[]> {
 	const { guild } = context;
 	const saved = await savedCommands(context);
-	const commands: ResponseInput<typeof savedPermissionsEndpoint> = [];
+	const commands: DashboardSavedCommand[] = [];
 
 	for (const command of saved) {
 		const id = GuildCommandManager.commandId(guild.id, command.name);
@@ -239,7 +234,7 @@ export async function getSavedPermissions(
  */
 export async function unlockServer(
 	context: DashboardContext,
-	{ shouldSkipSync }: Pick<RequestOutput<typeof unlockServerEndpoint>, "shouldSkipSync">
+	{ shouldSkipSync }: { shouldSkipSync: boolean }
 ): Promise<true> {
 	const { guild, actor } = context;
 

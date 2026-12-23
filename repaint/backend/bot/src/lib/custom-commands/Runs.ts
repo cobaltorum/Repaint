@@ -1,10 +1,5 @@
 import { Snowflake } from "@discordjs/core";
-import {
-	DashboardCustomCommandRun,
-	customCommandRunsEndpoint,
-	RequestOutput,
-	ResponseInput
-} from "@repaint/dashboard-contracts";
+import { DashboardCustomCommandRun } from "@repaint/dashboard-contracts";
 import {
 	CustomCommandRunStatus,
 	CustomCommandSession,
@@ -334,7 +329,7 @@ async function clearExpiredPrompts(): Promise<void> {
  */
 export function getCustomCommandRuns(
 	context: DashboardContext,
-	request: RequestOutput<typeof customCommandRunsEndpoint>
-): Promise<ResponseInput<typeof customCommandRunsEndpoint>> {
+	request: { commandName: string }
+): Promise<DashboardCustomCommandRun[]> {
 	return listRuns(context.guild.id, request.commandName);
 }

@@ -19,7 +19,7 @@ beforeAll(async () => {
 	// Loaded after the environment is set, since the module reads it when it loads.
 	const api = await import("@root/DashboardApi.js");
 
-	api.registerDashboardHandlers();
+	await api.loadRoutes();
 	base = `http://127.0.0.1:${await api.startDashboardApi()}`;
 	stop = api.stopDashboardApi;
 });
@@ -104,5 +104,45 @@ describe("the dashboard API", () => {
 			code: "REJECTED",
 			message: "Only Repaint's developers can use developer mode."
 		});
+	});
+});
+
+describe("route files", () => {
+	it("turn their place under src/routes into a URL path", async () => {
+		const { routePath } = await import("@root/DashboardApi.js");
+
+		expect(routePath(["Guilds.ts"])).toBe("/guilds");
+		expect(routePath(["guilds", "$guildId", "SavedPermissions.js"])).toBe(
+			"/guilds/:guildId/saved-permissions"
+		);
+		expect(routePath(["guilds", "$guildId", "cases", "$caseId.ts"])).toBe(
+			"/guilds/:guildId/cases/:caseId"
+		);
+	});
+
+	it("match literal segments before parameters", async () => {
+		const { createRoute, matchRoute, registerRoute } = await import("@root/DashboardApi.js");
+		const { z } = await import("zod");
+		const byId = createRoute({
+			access: "account",
+			params: z.object({ testId: z.string() }),
+			handler: () => "by id"
+		});
+		const literal = createRoute({ access: "account", handler: () => "literal" });
+
+		registerRoute("GET", "/tests/:testId", byId);
+		registerRoute("GET", "/tests/latest", literal);
+
+		expect(matchRoute("GET", "/tests/latest")?.loaded.route).toBe(literal);
+		expect(matchRoute("GET", "/tests/7")).toMatchObject({ params: { testId: "7" } });
+		expect(matchRoute("POST", "/tests/7")).toBeNull();
+	});
+
+	it("refuse params that don't match the path", async () => {
+		const { createRoute, registerRoute } = await import("@root/DashboardApi.js");
+		const route = createRoute({ access: "account", handler: () => null });
+
+		expect(() => registerRoute("GET", "/things/:thingId", route)).toThrow(/params schema/);
+		expect(() => registerRoute("GET", "/guilds/:guildId/things", route)).toThrow(/guildId/);
 	});
 });

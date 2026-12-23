@@ -11,14 +11,9 @@ import { Microservice } from "@repaint/rpc";
 import { activePluginApps } from "@repaint/config";
 import {
 	DashboardPluginKeyReply,
-	pluginKeyCreateEndpoint,
-	pluginKeyRevokeEndpoint,
-	pluginKeyRotateEndpoint,
-	pluginWebhookRemoveEndpoint,
-	pluginWebhookSetEndpoint,
-	pluginsEndpoint,
-	RequestOutput,
-	ResponseInput
+	DashboardPluginWebhookReply,
+	DashboardPlugins,
+	DashboardReviewReply
 } from "@repaint/dashboard-contracts";
 import { postNotice, readWebhookAddress, PluginDelivery } from "@lib/plugins/Delivery.js";
 import { listPluginCases, readPluginCase } from "@lib/plugins/Cases.js";
@@ -216,10 +211,7 @@ const WEBHOOK_CHANGES = {
  * @param context The authorized guild.
  * @returns The page.
  */
-export async function getPlugins({
-	guild,
-	config
-}: DashboardContext): Promise<ResponseInput<typeof pluginsEndpoint>> {
+export async function getPlugins({ guild, config }: DashboardContext): Promise<DashboardPlugins> {
 	const { store } = PluginManager;
 	const [keys, states, webhooks] = await Promise.all([
 		store.listKeys(guild.id),
@@ -300,8 +292,13 @@ export async function getPlugins({
  */
 export async function createPluginKey(
 	{ guild, actor, config }: DashboardContext,
-	request: RequestOutput<typeof pluginKeyCreateEndpoint>
-): Promise<ResponseInput<typeof pluginKeyCreateEndpoint>> {
+	request: {
+		appId: string;
+		name: string;
+		kinds: string[];
+		requestsPerMinute: number | null;
+	}
+): Promise<DashboardPluginKeyReply> {
 	const { store } = PluginManager;
 	const scope = readKeyRequest({
 		request,
@@ -338,8 +335,8 @@ export async function createPluginKey(
  */
 export async function rotatePluginKey(
 	{ guild, actor }: DashboardContext,
-	{ keyId, overlapHours }: RequestOutput<typeof pluginKeyRotateEndpoint>
-): Promise<ResponseInput<typeof pluginKeyRotateEndpoint>> {
+	{ keyId, overlapHours }: { keyId: string; overlapHours: number }
+): Promise<DashboardPluginKeyReply> {
 	const { store } = PluginManager;
 	const key = (await store.listKeys(guild.id)).find(entry => entry.id === keyId);
 	const missing = refused(
@@ -373,8 +370,8 @@ export async function rotatePluginKey(
  */
 export async function revokePluginKey(
 	{ guild, actor }: DashboardContext,
-	{ keyId }: RequestOutput<typeof pluginKeyRevokeEndpoint>
-): Promise<ResponseInput<typeof pluginKeyRevokeEndpoint>> {
+	{ keyId }: { keyId: string }
+): Promise<DashboardReviewReply> {
 	if (!(await PluginManager.store.revokeKey(guild.id, keyId)))
 		return { done: false, message: "That key was already revoked, or isn't there." };
 
@@ -397,8 +394,8 @@ export async function revokePluginKey(
  */
 export async function setPluginWebhook(
 	{ guild, actor, config }: DashboardContext,
-	{ appId, url }: RequestOutput<typeof pluginWebhookSetEndpoint>
-): Promise<ResponseInput<typeof pluginWebhookSetEndpoint>> {
+	{ appId, url }: { appId: string; url: string }
+): Promise<DashboardPluginWebhookReply> {
 	const key = PluginManager.secretKey;
 
 	if (!key)
@@ -448,8 +445,8 @@ export async function setPluginWebhook(
  */
 export async function removePluginWebhook(
 	{ guild, actor }: DashboardContext,
-	{ appId }: RequestOutput<typeof pluginWebhookRemoveEndpoint>
-): Promise<ResponseInput<typeof pluginWebhookRemoveEndpoint>> {
+	{ appId }: { appId: string }
+): Promise<DashboardReviewReply> {
 	if (!(await PluginManager.store.removeWebhook(guild.id, appId)))
 		return { done: false, message: "There was no address to remove." };
 

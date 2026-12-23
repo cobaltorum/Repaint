@@ -1,146 +1,25 @@
-import {
-	GuildRequest,
-	ageConfirmationEndpoint,
-	auditExportEndpoint,
-	flagEndpoint,
-	liveEndpoint,
-	statisticsEndpoint,
-	memberEndpoint,
-	memberSearchEndpoint,
-	pluginsEndpoint,
-	pluginKeyCreateEndpoint,
-	pluginKeyRotateEndpoint,
-	pluginKeyRevokeEndpoint,
-	pluginWebhookSetEndpoint,
-	pluginWebhookRemoveEndpoint,
-	moveCaseEndpoint,
-	removeAccountLinkEndpoint,
-	removePatternLinksEndpoint,
-	testAltPatternEndpoint,
-	overviewEndpoint,
-	auditLogEndpoint,
-	deleteEvidenceEndpoint,
-	developerGuildsEndpoint,
-	developerModeEndpoint,
-	evidenceEndpoint,
-	banRequestEndpoint,
-	caseEndpoint,
-	caseContentEndpoint,
-	casesEndpoint,
-	confirmAgeEndpoint,
-	deleteCaseMessagesEndpoint,
-	deleteReportedMessageEndpoint,
-	punishCaseMemberEndpoint,
-	punishReportedMemberEndpoint,
-	reviewCaseEndpoint,
-	reviewPlanEndpoint,
-	reviewReportEndpoint,
-	configEndpoint,
-	createWebhookEndpoint,
-	customCommandRunsEndpoint,
-	deleteErrorsEndpoint,
-	errorLogEndpoint,
-	guildAccessEndpoint,
-	guildStateEndpoint,
-	guildsEndpoint,
-	keyPreviewEndpoint,
-	nativeAutoModRulesEndpoint,
-	redeemKeyEndpoint,
-	reportEndpoint,
-	reportContentEndpoint,
-	reviewBanRequestEndpoint,
-	saveConfigEndpoint,
-	savedPermissionsEndpoint,
-	testFlowsEndpoint,
-	unlockServerEndpoint,
-	withdrawAgeEndpoint,
-	DEADLINE_HEADER,
-	Endpoint,
-	EndpointFailure,
-	RequestOutput,
-	ResponseInput,
-	USER_HEADER
-} from "@repaint/dashboard-contracts";
+import { DEADLINE_HEADER, USER_HEADER } from "@repaint/dashboard-contracts";
 import { createHash, timingSafeEqual } from "node:crypto";
+import fs from "node:fs";
 import { createServer, IncomingMessage, ServerResponse } from "node:http";
 import { AddressInfo } from "node:net";
 import { RpcError } from "@repaint/rpc";
-import { ZodType } from "zod";
+import { z } from "zod";
 import { DashboardAccess, resolveDashboardAccess } from "@repaint/config";
 import { DashboardAccessRequest, DashboardContext, DashboardError } from "@lib/Dashboard.js";
 import { captureError, isDiscordNotFoundError } from "@lib/Utils.js";
 import { client, log, shardIds } from "@root/Runtime.js";
 import { env } from "@root/Env.js";
 import { DashboardWorkers } from "@root/Workers.js";
-import { getGuilds, getGuildAccess, getGuildState } from "./lib/Dashboard.js";
-import { deleteEvidence, getEvidence } from "@lib/infractions/EvidenceViews.js";
-import {
-	removeAccountLink,
-	removePatternLinks,
-	testAltPattern,
-	confirmAge,
-	getAgeConfirmation,
-	getCaseContent,
-	withdrawAge,
-	flag,
-	testFlows,
-	getCaseDetail,
-	getCases,
-	deleteCaseMessages,
-	getReviewPlan,
-	moveCase,
-	punishCaseMemberFromDashboard,
-	reviewCase
-} from "./lib/detection/managers/Dashboard.js";
-import { exportAuditLog, getAuditLog } from "./lib/AuditViews.js";
-import { getLive, getOverview } from "./lib/live/Live.js";
-import { getStatistics } from "./lib/Statistics.js";
-import { getMember, searchMembers } from "./lib/Members.js";
-import {
-	createPluginKey,
-	getPlugins,
-	removePluginWebhook,
-	revokePluginKey,
-	rotatePluginKey,
-	setPluginWebhook
-} from "./lib/plugins/Plugins.js";
-import {
-	deleteReportedMessage,
-	getBanRequest,
-	getReport,
-	getReportContent,
-	punishReportedMember,
-	reviewBanRequest,
-	reviewReport
-} from "./lib/Queue.js";
-import { getConfig, saveConfig, createWebhook, previewKey, redeemKey } from "./lib/Settings.js";
-import { getCustomCommandRuns } from "./lib/custom-commands/Runs.js";
-import { deleteErrors, getErrorLog } from "./lib/BotErrors.js";
-import { getNativeAutoModRules } from "./lib/Automod.js";
-import { MigrationLock, getSavedPermissions, unlockServer } from "@lib/MigrationLock.js";
+import { MigrationLock } from "@lib/MigrationLock.js";
 import { ConfigManager } from "@config/ConfigManager.js";
-import { getDeveloperGuilds, isDeveloperModeOn, setDeveloperMode } from "@lib/DeveloperMode.js";
+import { isDeveloperModeOn } from "@lib/DeveloperMode.js";
 
 /**
  * The message sent for failures that aren't the user's to fix.
  */
 const UNEXPECTED_FAILURE =
 	"The bot could not complete this request. Check its permissions and selected channel.";
-
-/**
- * An endpoint whose request names a guild and the signed-in user.
- */
-type GuildEndpoint = Endpoint & { readonly request: ZodType<GuildRequest> };
-
-/**
- * Runs one endpoint's handler on this worker.
- */
-type LocalHandler = (request: never, deadline: number) => unknown;
-
-/**
- * The handlers this worker runs, by endpoint key.
- */
-const handlers = new Map<string, { endpoint: Endpoint; run: LocalHandler }>();
 
 /**
  * The largest request body read, in bytes.
@@ -154,65 +33,138 @@ const DefaultDeadline = 10_000;
 const MaximumDeadline = 60_000;
 
 /**
- * Endpoints every worker answers for its own guilds, whose answers are joined.
+ * A Discord ID, as the path and the user header carry it.
  */
-const GATHERED = new Set<Endpoint>([guildsEndpoint, developerGuildsEndpoint]);
+export const Snowflake = z.string().regex(/^\d{17,20}$/);
 
 /**
- * Names an endpoint, the same way in every process.
- *
- * @param endpoint The endpoint.
- * @returns Its method and path.
+ * A record's ID within its server.
  */
-export function endpointKey(endpoint: Endpoint): string {
-	return `${endpoint.method} ${endpoint.path}`;
+export const RecordId = z.number().int().min(1).max(2_147_483_647);
+
+/**
+ * A record's ID within its server, read from the path.
+ */
+export const RecordIdParam = z.coerce.number().int().min(1).max(2_147_483_647);
+
+/**
+ * The methods a route file may export.
+ */
+export const ROUTE_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
+
+export type RouteMethod = (typeof ROUTE_METHODS)[number];
+
+/**
+ * A route's params or input schema, or none.
+ */
+type Schema = z.ZodObject | undefined;
+
+/**
+ * What a schema parses to, or an empty object without one.
+ */
+type Parsed<S extends Schema> = S extends z.ZodObject ? z.output<S> : Record<string, never>;
+
+/**
+ * What the dashboard sends for a schema, or nothing without one.
+ */
+type Sent<S extends Schema> = S extends z.ZodObject ? z.input<S> : Record<string, never>;
+
+/**
+ * What a handler receives.
+ */
+interface ServiceRequest<P extends Schema, I extends Schema> {
+	/**
+	 * The path's parameters other than `guildId`, parsed by the route's `params`.
+	 */
+	params: Parsed<P>;
+
+	/**
+	 * The query of a GET, or the body of any other method, parsed by the route's `input`.
+	 */
+	input: Parsed<I>;
+
+	/**
+	 * When the dashboard stops waiting, in epoch milliseconds.
+	 */
+	deadline: number;
+}
+
+interface AccountRequest<P extends Schema, I extends Schema> extends ServiceRequest<P, I> {
+	/**
+	 * The signed-in user the dashboard calls for.
+	 */
+	actor: string;
+}
+
+interface GuildRequest<P extends Schema, I extends Schema> extends AccountRequest<P, I> {
+	/**
+	 * The guild, its config and the user's checked access.
+	 */
+	context: DashboardContext;
+}
+
+interface BaseOptions<P extends Schema, I extends Schema> {
+	/**
+	 * Parses the path's parameters other than `guildId`. They arrive as text, so use `z.coerce`
+	 * for numbers.
+	 */
+	params?: P;
+
+	/**
+	 * Parses the query of a GET, or the body of any other method.
+	 */
+	input?: I;
 }
 
 /**
- * Runs an endpoint's handler on this worker.
- *
- * @param key The endpoint's key.
- * @param request The parsed request.
- * @param deadline When the dashboard stops waiting.
- * @returns The handler's response.
+ * A route that names no user, such as checking which guilds the bot is in.
  */
-export async function runLocally(
-	key: string,
-	request: unknown,
-	deadline: number
-): Promise<unknown> {
-	const handler = handlers.get(key);
+interface ServiceOptions<P extends Schema, I extends Schema, O> extends BaseOptions<P, I> {
+	access: "service";
 
-	if (!handler) throw new RpcError("NOT_FOUND", "This worker doesn't answer that endpoint.");
+	/**
+	 * Asks every worker and joins their answers, for lists that span guilds.
+	 */
+	gathered?: boolean;
 
-	return handler.run(request as never, deadline);
+	handler(request: ServiceRequest<P, I>): O | Promise<O>;
 }
 
 /**
- * The access a guild call needs: `settings` for the server's settings and anything that names its
- * private channels, or `moderation` for the moderation dashboard, which everyone with settings
- * access may open too.
+ * A route about the signed-in user rather than a guild.
  */
-type AccessLevel = "settings" | "moderation";
+interface AccountOptions<P extends Schema, I extends Schema, O> extends BaseOptions<P, I> {
+	access: "account";
+
+	/**
+	 * Asks every worker and joins their answers, for lists that span guilds.
+	 */
+	gathered?: boolean;
+
+	handler(request: AccountRequest<P, I>): O | Promise<O>;
+}
 
 /**
- * How a guild call's access is checked.
+ * A route under `/guilds/$guildId`. Its handler runs only after the guild is found on this worker
+ * and the user's access is checked.
  */
-interface AccessOptions<Request> {
+interface GuildOptions<P extends Schema, I extends Schema, O> extends BaseOptions<P, I> {
 	/**
-	 * The access the call needs. Every call says, so none is opened to moderators by accident.
+	 * `settings` for the server's settings and anything that names its private channels, or
+	 * `moderation` for the moderation dashboard, which everyone with settings access may open too.
+	 * Every route says, so none is opened to moderators by accident.
 	 */
-	level: AccessLevel;
+	access: "settings" | "moderation";
 
 	/**
-	 * Whether to check Discord again instead of using cached membership.
+	 * Whether to check Discord again instead of using cached membership. Changes should.
 	 */
-	fresh?(request: Request): boolean;
+	fresh?: boolean | ((input: Parsed<I>) => boolean);
 
 	/**
 	 * Whether to skip users who couldn't have an explicit grant.
 	 */
-	grantsOnly?(request: Request): boolean;
+	grantsOnly?(input: Parsed<I>): boolean;
 
 	/**
 	 * Runs the handler even when access is denied, so it can report the denial.
@@ -223,202 +175,301 @@ interface AccessOptions<Request> {
 	 * Answers while the server waits for its v1 command permissions too.
 	 */
 	shouldAllowLocked?: boolean;
+
+	handler(request: GuildRequest<P, I>): O | Promise<O>;
+}
+
+type AnyOptions =
+	| ServiceOptions<Schema, Schema, unknown>
+	| AccountOptions<Schema, Schema, unknown>
+	| GuildOptions<Schema, Schema, unknown>;
+
+/**
+ * One method of a route file.
+ */
+export interface Route<Input = unknown, Output = unknown> {
+	readonly options: AnyOptions;
+
+	/**
+	 * What the dashboard sends and gets back, read by `bun run routes:generate`. Never set.
+	 */
+	readonly types?: { input: Input; output: Output };
 }
 
 /**
- * Registers every dashboard endpoint's handler on this worker. Add an endpoint here after
- * defining it in `@repaint/dashboard-contracts` and writing its handler.
+ * Every route made by `createRoute`, so the loader can tell them from other exports.
  */
-export function registerDashboardHandlers(): void {
-	/**
-	 * Registers an endpoint that takes no server.
-	 */
-	function account<E extends Endpoint>(
-		endpoint: E,
-		handler: (request: RequestOutput<E>) => ResponseInput<E> | Promise<ResponseInput<E>>
-	): void {
-		handlers.set(endpointKey(endpoint), {
-			endpoint,
-			run: (request: RequestOutput<E>) => handler(request)
+const created = new WeakSet<Route>();
+
+/**
+ * Defines one method of a route. Export it from a file under `src/routes` named for the method,
+ * such as `export const GET = createRoute({ ... })`. The file's path is the URL: folders and
+ * files starting with `$` are parameters, and PascalCase file names become kebab-case.
+ *
+ * @param options The access it needs, its schemas and its handler.
+ * @returns The route.
+ */
+export function createRoute<P extends Schema = undefined, I extends Schema = undefined, O = never>(
+	options: GuildOptions<P, I, O>
+): Route<Sent<I>, Awaited<O>>;
+export function createRoute<P extends Schema = undefined, I extends Schema = undefined, O = never>(
+	options: AccountOptions<P, I, O>
+): Route<Sent<I>, Awaited<O>>;
+export function createRoute<P extends Schema = undefined, I extends Schema = undefined, O = never>(
+	options: ServiceOptions<P, I, O>
+): Route<Sent<I>, Awaited<O>>;
+export function createRoute(options: AnyOptions): Route {
+	const route: Route = Object.freeze({ options });
+
+	created.add(route);
+	return route;
+}
+
+/**
+ * A route the server answers, with its URL pattern.
+ */
+interface LoadedRoute {
+	method: RouteMethod;
+	path: string;
+	segments: readonly string[];
+	route: Route;
+}
+
+/**
+ * The routes this process answers, most specific first.
+ */
+const routes: LoadedRoute[] = [];
+
+/**
+ * Turns a route file's place under `src/routes` into its URL path.
+ *
+ * @param parts The folders and file name, such as `["guilds", "$guildId", "SavedPermissions.ts"]`.
+ * @returns The path, such as `/guilds/:guildId/saved-permissions`.
+ */
+export function routePath(parts: readonly string[]): string {
+	return parts
+		.map((part, index) => {
+			const name = index === parts.length - 1 ? part.replace(/\.(js|ts)$/, "") : part;
+
+			if (name.startsWith("$")) return `:${name.slice(1)}`;
+			return name.replace(/(?<=[a-z0-9])([A-Z])/g, "-$1").toLowerCase();
+		})
+		.reduce((path, segment) => `${path}/${segment}`, "");
+}
+
+/**
+ * Adds a route, after checking its parameters match its path.
+ *
+ * @param method The HTTP method.
+ * @param path The URL path, with `:name` parameters.
+ * @param route The route.
+ * @throws Error when the route doesn't fit its path or repeats another.
+ */
+export function registerRoute(method: RouteMethod, path: string, route: Route): void {
+	const segments = path.split("/").slice(1);
+	const names = segments.filter(segment => segment.startsWith(":")).map(name => name.slice(1));
+	const isGuild = route.options.access === "settings" || route.options.access === "moderation";
+	const expected = names.filter(name => name !== "guildId").sort();
+	const declared = Object.keys(route.options.params?.shape ?? {}).sort();
+
+	if (isGuild !== names.includes("guildId"))
+		throw new Error(`${method} ${path}: only guild routes may have a guildId parameter.`);
+	if (expected.join() !== declared.join())
+		throw new Error(
+			`${method} ${path}: its params schema must parse ${expected.join(", ")}.`
+		);
+	if (routes.some(other => other.method === method && other.path === path))
+		throw new Error(`${method} ${path} is defined twice.`);
+
+	routes.push({ method, path, segments, route });
+	// Literal segments win over parameters, so `/cases/stats` beats `/cases/:caseId`.
+	routes.sort((left, right) => {
+		for (
+			let index = 0;
+			index < Math.min(left.segments.length, right.segments.length);
+			index++
+		) {
+			const leftParam = left.segments[index]!.startsWith(":");
+
+			if (leftParam !== right.segments[index]!.startsWith(":")) return leftParam ? 1 : -1;
+		}
+
+		return 0;
+	});
+}
+
+/**
+ * Loads every route file under a folder. Call it once, before the server starts.
+ *
+ * @param directory The routes folder.
+ */
+export async function loadRoutes(directory = new URL("./routes/", import.meta.url)): Promise<void> {
+	for (const parts of discover(directory)) {
+		const file = new URL(parts.map(part => encodeURIComponent(part)).join("/"), directory);
+		// bun-ignore TS100064 every route file is an entry point of the executable
+		const module = (await import(file.href)) as Record<string, unknown>;
+
+		for (const [name, value] of Object.entries(module)) {
+			if (!ROUTE_METHODS.includes(name as RouteMethod)) continue;
+			if (!created.has(value as Route))
+				throw new Error(`${file.href}: export ${name} must be made by createRoute.`);
+
+			registerRoute(name as RouteMethod, routePath(parts), value as Route);
+		}
+	}
+}
+
+/**
+ * Lists route files under a folder, as their folders and file name.
+ */
+function discover(directory: URL, parents: readonly string[] = []): string[][] {
+	return fs
+		.readdirSync(directory, { withFileTypes: true })
+		.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
+		.flatMap(entry => {
+			if (entry.isDirectory())
+				return discover(new URL(`${encodeURIComponent(entry.name)}/`, directory), [
+					...parents,
+					entry.name
+				]);
+			if (!entry.isFile() || !/\.(js|ts)$/.test(entry.name)) return [];
+			if (/\.(d|test|spec)\.(js|ts)$/.test(entry.name)) return [];
+
+			return [[...parents, entry.name]];
 		});
+}
+
+/**
+ * Finds the route for a request.
+ *
+ * @param method The HTTP method.
+ * @param pathname The URL path.
+ * @returns The route and the path's parameters, or null.
+ */
+export function matchRoute(
+	method: string,
+	pathname: string
+): { loaded: LoadedRoute; params: Record<string, string> } | null {
+	const parts = pathname.split("/").slice(1);
+
+	for (const loaded of routes) {
+		if (loaded.method !== method || loaded.segments.length !== parts.length) continue;
+
+		const params: Record<string, string> = {};
+		const isMatch = loaded.segments.every((segment, index) => {
+			const part = decodeURIComponent(parts[index]!);
+
+			if (!segment.startsWith(":")) return segment === part;
+			params[segment.slice(1)] = part;
+			return part.length > 0;
+		});
+
+		if (isMatch) return { loaded, params };
 	}
 
-	/**
-	 * Registers a guild endpoint. Its handler runs only after the guild is found on this worker
-	 * and the user's access is checked.
-	 */
-	function guild<E extends GuildEndpoint>(
-		endpoint: E,
-		handler: (
-			context: DashboardContext,
-			request: RequestOutput<E>
-		) => ResponseInput<E> | Promise<ResponseInput<E>>,
-		access: AccessOptions<RequestOutput<E>>
-	): void {
-		handlers.set(endpointKey(endpoint), {
-			endpoint,
-			run: async (request: RequestOutput<E>, deadline: number) => {
-				try {
-					return await handler(await authorize(request, deadline, access), request);
-				} catch (error) {
-					if (error instanceof RpcError) throw error;
-					captureError(error, "Process a dashboard request.", {
-						guildId: request.guildId
-					});
-					throw new RpcError("INTERNAL", UNEXPECTED_FAILURE);
-				}
-			}
-		});
+	return null;
+}
+
+/**
+ * What a worker needs to run a route: everything already parsed.
+ */
+interface RouteCall {
+	guildId: string | null;
+	params: Record<string, unknown>;
+	input: Record<string, unknown>;
+	actor: string | null;
+}
+
+/**
+ * Runs a route's handler on this worker.
+ *
+ * @param key The route's method and path.
+ * @param call The parsed request.
+ * @param deadline When the dashboard stops waiting.
+ * @returns The handler's response.
+ */
+export async function runLocally(key: string, call: RouteCall, deadline: number): Promise<unknown> {
+	const loaded = routes.find(candidate => `${candidate.method} ${candidate.path}` === key);
+
+	if (!loaded) throw new RpcError("NOT_FOUND", "This worker doesn't answer that route.");
+
+	const { options } = loaded.route;
+	const request = { params: call.params, input: call.input, actor: call.actor, deadline };
+
+	if (options.access === "service" || options.access === "account")
+		return options.handler(request as never);
+
+	try {
+		const context = await authorize(
+			call.guildId!,
+			call.actor!,
+			call.input,
+			deadline,
+			options
+		);
+
+		return await options.handler({ ...request, context } as never);
+	} catch (error) {
+		if (error instanceof RpcError) throw error;
+		captureError(error, "Process a dashboard request.", { guildId: call.guildId });
+		throw new RpcError("INTERNAL", UNEXPECTED_FAILURE);
 	}
-
-	account(guildsEndpoint, getGuilds);
-	account(developerModeEndpoint, setDeveloperMode);
-	account(developerGuildsEndpoint, getDeveloperGuilds);
-	// A viewer's own age confirmation takes no server, so it can be read and withdrawn anywhere.
-	account(ageConfirmationEndpoint, request => getAgeConfirmation(request.actor));
-	account(withdrawAgeEndpoint, request => withdrawAge(request.actor));
-
-	const settings = { level: "settings" } as const;
-	const moderation = { level: "moderation" } as const;
-
-	guild(casesEndpoint, getCases, moderation);
-	guild(caseEndpoint, getCaseDetail, moderation);
-	guild(reportEndpoint, getReport, moderation);
-	guild(banRequestEndpoint, getBanRequest, moderation);
-	guild(reportContentEndpoint, getReportContent, moderation);
-	// Reports and ban requests keep their own reviewer roles: each call checks them.
-	guild(reviewReportEndpoint, reviewReport, { level: "moderation", fresh: () => true });
-	guild(deleteReportedMessageEndpoint, deleteReportedMessage, {
-		level: "moderation",
-		fresh: () => true
-	});
-	guild(punishReportedMemberEndpoint, punishReportedMember, {
-		level: "moderation",
-		fresh: () => true
-	});
-	guild(reviewBanRequestEndpoint, reviewBanRequest, {
-		level: "moderation",
-		fresh: () => true
-	});
-	guild(caseContentEndpoint, getCaseContent, moderation);
-	guild(auditLogEndpoint, getAuditLog, moderation);
-	guild(auditExportEndpoint, exportAuditLog, moderation);
-	guild(evidenceEndpoint, getEvidence, moderation);
-	// Deleting evidence takes the evidence manager roles, which the handler checks with Discord.
-	guild(deleteEvidenceEndpoint, deleteEvidence, { level: "moderation", fresh: () => true });
-	guild(liveEndpoint, getLive, moderation);
-	guild(statisticsEndpoint, getStatistics, moderation);
-	guild(memberEndpoint, getMember, moderation);
-	guild(memberSearchEndpoint, searchMembers, moderation);
-	guild(pluginsEndpoint, getPlugins, settings);
-	// A key lets an app set flows going, so it takes the editor's access as it is now.
-	guild(pluginKeyCreateEndpoint, createPluginKey, { level: "settings", fresh: () => true });
-	guild(pluginKeyRotateEndpoint, rotatePluginKey, { level: "settings", fresh: () => true });
-	guild(pluginKeyRevokeEndpoint, revokePluginKey, { level: "settings", fresh: () => true });
-	guild(pluginWebhookSetEndpoint, setPluginWebhook, { level: "settings", fresh: () => true });
-	guild(pluginWebhookRemoveEndpoint, removePluginWebhook, {
-		level: "settings",
-		fresh: () => true
-	});
-	guild(overviewEndpoint, getOverview, moderation);
-	guild(confirmAgeEndpoint, confirmAge, { level: "moderation", fresh: () => true });
-	// Opening the moderation dashboard doesn't make anyone a reviewer: each call checks that too.
-	guild(reviewPlanEndpoint, getReviewPlan, moderation);
-	guild(reviewCaseEndpoint, reviewCase, { level: "moderation", fresh: () => true });
-	guild(moveCaseEndpoint, moveCase, { level: "moderation", fresh: () => true });
-	guild(flagEndpoint, flag, { level: "moderation", fresh: () => true });
-	guild(removeAccountLinkEndpoint, removeAccountLink, {
-		level: "moderation",
-		fresh: () => true
-	});
-	guild(deleteCaseMessagesEndpoint, deleteCaseMessages, {
-		level: "moderation",
-		fresh: () => true
-	});
-	guild(punishCaseMemberEndpoint, punishCaseMemberFromDashboard, {
-		level: "moderation",
-		fresh: () => true
-	});
-
-	// The server's channels and roles count as settings, since they name private channels.
-	guild(guildStateEndpoint, getGuildState, { level: "settings", shouldAllowLocked: true });
-	guild(guildAccessEndpoint, getGuildAccess, {
-		level: "settings",
-		fresh: request => request.fresh === true,
-		grantsOnly: request => request.grantsOnly === true,
-		shouldAllowDenied: true,
-		shouldAllowLocked: true
-	});
-	guild(configEndpoint, getConfig, { level: "settings", shouldAllowLocked: true });
-	guild(savedPermissionsEndpoint, getSavedPermissions, {
-		level: "settings",
-		fresh: () => true,
-		shouldAllowLocked: true
-	});
-	guild(unlockServerEndpoint, unlockServer, {
-		level: "settings",
-		fresh: () => true,
-		shouldAllowLocked: true
-	});
-	guild(saveConfigEndpoint, saveConfig, settings);
-	guild(testFlowsEndpoint, testFlows, settings);
-	guild(removePatternLinksEndpoint, removePatternLinks, settings);
-	guild(testAltPatternEndpoint, testAltPattern, settings);
-	guild(createWebhookEndpoint, createWebhook, { level: "settings", fresh: () => true });
-	guild(errorLogEndpoint, getErrorLog, settings);
-	guild(deleteErrorsEndpoint, deleteErrors, { level: "settings", fresh: () => true });
-	guild(nativeAutoModRulesEndpoint, getNativeAutoModRules, settings);
-	guild(customCommandRunsEndpoint, getCustomCommandRuns, settings);
-	guild(keyPreviewEndpoint, previewKey, settings);
-	guild(redeemKeyEndpoint, redeemKey, settings);
 }
 
 /**
  * Finds the guild on this worker, loads its configuration and checks the user's access.
  *
- * @param request The guild and user.
+ * @param guildId The guild.
+ * @param actor The user.
+ * @param input The parsed input, for access options that depend on it.
  * @param deadline When the caller stops waiting.
- * @param access How access is checked.
+ * @param options The route's access options.
  * @returns The context guild handlers receive.
  * @throws DashboardError when the guild is missing or unavailable, access is denied, or the call
  * expired.
  */
-async function authorize<Request extends GuildRequest>(
-	request: Request,
+async function authorize(
+	guildId: string,
+	actor: string,
+	input: Record<string, unknown>,
 	deadline: number,
-	access: AccessOptions<Request>
+	options: GuildOptions<Schema, Schema, unknown>
 ): Promise<DashboardContext> {
-	const guild = client.state.guilds.peek(request.guildId);
+	const guild = client.state.guilds.peek(guildId);
 
 	if (!guild) throw new DashboardError("The bot isn't in this server.");
 	if (guild.unavailable) throw new DashboardError("This server is temporarily unavailable.");
 
 	// Every config write sends config_updated, which reloads the cached copy.
 	const config = await ConfigManager.getGuildConfig(guild.id);
+	const parsed = input as never;
 	const result = await checkDashboardAccess({
 		guild,
-		userId: request.actor,
+		userId: actor,
 		config: config.data.dashboard,
-		fresh: access.fresh?.(request) ?? false,
-		grantsOnly: access.grantsOnly?.(request) ?? false
+		fresh:
+			typeof options.fresh === "function"
+				? options.fresh(parsed)
+				: (options.fresh ?? false),
+		grantsOnly: options.grantsOnly?.(parsed) ?? false
 	});
 
-	const isAllowed = access.level === "settings" ? result.allowed : result.canModerate;
+	const isAllowed = options.access === "settings" ? result.allowed : result.canModerate;
 
-	if (!access.shouldAllowDenied && !isAllowed)
+	if (!options.shouldAllowDenied && !isAllowed)
 		throw new DashboardError(
-			access.level === "settings"
+			options.access === "settings"
 				? "You do not have access to this server's settings."
 				: "You do not have access to this server's moderation dashboard."
 		);
-	if (!access.shouldAllowLocked && MigrationLock.isLocked(guild.id))
+	if (!options.shouldAllowLocked && MigrationLock.isLocked(guild.id))
 		throw new DashboardError(
 			"This server is locked. Sync its command permissions from v1 on the Commands page to unlock it."
 		);
 	if (deadline <= Date.now())
 		throw new DashboardError("This dashboard request expired. Reload before retrying.");
 
-	return { guild, actor: request.actor, config, access: result, expiresAt: deadline };
+	return { guild, actor, config, access: result, expiresAt: deadline };
 }
 
 /**
@@ -502,21 +553,16 @@ let server: ReturnType<typeof createServer> | null = null;
 
 /**
  * Starts answering the dashboard over HTTP, when DASHBOARD_API_TOKEN is set. Call it once the
- * guilds are cached.
+ * guilds are cached and the routes are loaded.
  *
  * @returns The port it listens on, or null when it doesn't run.
  */
 export async function startDashboardApi(): Promise<number | null> {
 	if (!env.DASHBOARD_API_TOKEN || server) return null;
 
-	const routes = [...handlers.values()].map(({ endpoint }) => ({
-		method: endpoint.method,
-		pattern: new RegExp(`^${endpoint.path.replace(":guildId", "(\\d{17,20})")}$`),
-		endpoint
-	}));
 	const expected = digest(`Bearer ${env.DASHBOARD_API_TOKEN}`);
 	const started = createServer((request, response) => {
-		void answer(request, response, routes, expected);
+		void answer(request, response, expected);
 	});
 
 	await new Promise<void>((resolve, reject) => {
@@ -550,27 +596,16 @@ export async function stopDashboardApi(): Promise<void> {
 }
 
 /**
- * A path the server answers.
- */
-interface Route {
-	method: string;
-	pattern: RegExp;
-	endpoint: Endpoint;
-}
-
-/**
- * Answers one call: checks the token, finds the endpoint, validates the request, runs it on the
- * guild's worker and validates the response.
+ * Answers one call: checks the token, finds the route, parses the request, and runs it on the
+ * guild's worker.
  *
  * @param request The HTTP request.
  * @param response The HTTP response.
- * @param routes The paths the server answers.
  * @param expected The digest of the expected Authorization header.
  */
 async function answer(
 	request: IncomingMessage,
 	response: ServerResponse,
-	routes: readonly Route[],
 	expected: Buffer
 ): Promise<void> {
 	try {
@@ -578,77 +613,60 @@ async function answer(
 			throw new RpcError("UNAUTHORIZED", "The dashboard's token is wrong.");
 
 		const url = new URL(request.url ?? "/", "http://bot");
-		let guildId: string | undefined;
-		const route = routes.find(candidate => {
-			const match =
-				candidate.method === request.method && candidate.pattern.exec(url.pathname);
+		const match = matchRoute(request.method ?? "GET", url.pathname);
 
-			if (match) guildId = match[1];
-			return match;
-		});
+		if (!match) throw new RpcError("NOT_FOUND", "There's no such route.");
 
-		if (!route) throw new RpcError("NOT_FOUND", "There's no such endpoint.");
+		const { loaded } = match;
+		const { options } = loaded.route;
+		const { guildId = null, ...rawParams } = match.params;
+
+		if (guildId !== null && !Snowflake.safeParse(guildId).success)
+			throw new RpcError("NOT_FOUND", "There's no such route.");
+
+		const actor = Snowflake.safeParse(request.headers[USER_HEADER]);
+
+		if (options.access !== "service" && !actor.success)
+			throw new RpcError("BAD_REQUEST", `The ${USER_HEADER} header must name a user.`);
 
 		const header = Number(request.headers[DEADLINE_HEADER]);
 		const deadline = Math.min(
 			Number.isFinite(header) ? header : Date.now() + DefaultDeadline,
 			Date.now() + MaximumDeadline
 		);
-		const input: unknown = JSON.parse(
-			request.method === "GET"
-				? (url.searchParams.get("input") ?? "{}")
-				: await readBody(request)
-		);
+		const body =
+			loaded.method === "GET" ? url.searchParams.get("input") : await readBody(request);
+		const input: unknown = JSON.parse(body || "{}");
 
 		if (typeof input !== "object" || input === null || Array.isArray(input))
 			throw new RpcError("BAD_REQUEST", "The request must be a JSON object.");
 
-		// The path and the header win over the body, so a call can't name another guild or user.
-		const parsed = route.endpoint.request.safeParse({
-			...input,
-			actor: request.headers[USER_HEADER],
-			...(guildId ? { guildId } : {})
-		});
+		const call: RouteCall = {
+			guildId,
+			params: parse(options.params, rawParams),
+			input: parse(options.input, input),
+			actor: actor.success ? actor.data : null
+		};
+		const key = `${loaded.method} ${loaded.path}`;
+		const result =
+			"gathered" in options && options.gathered
+				? (
+						await Promise.all(
+							workers.all().map(worker => worker.call(key, call, deadline))
+						)
+					).flat()
+				: await (guildId ? workers.forGuild(guildId) : workers.any()).call(
+						key,
+						call,
+						deadline
+					);
 
-		if (!parsed.success)
-			throw new RpcError(
-				"BAD_REQUEST",
-				parsed.error.issues
-					.map(issue => `${issue.path.join(".")}: ${issue.message}`)
-					.join("; ")
-			);
-
-		const key = endpointKey(route.endpoint);
-		const result = GATHERED.has(route.endpoint)
-			? (
-					await Promise.all(
-						workers.all().map(worker => worker.call(key, parsed.data, deadline))
-					)
-				).flat()
-			: await (guildId ? workers.forGuild(guildId) : workers.any()).call(
-					key,
-					parsed.data,
-					deadline
-				);
-		const checked = route.endpoint.response.safeParse(result);
-
-		if (!checked.success) {
-			captureError(
-				new TypeError(
-					`The "${key}" handler returned a response that fails its schema.`
-				),
-				"Answer a dashboard request.",
-				{ guildId }
-			);
-			throw new RpcError("INTERNAL", UNEXPECTED_FAILURE);
-		}
-
-		send(response, 200, checked.data);
+		send(response, 200, result ?? null);
 	} catch (error) {
-		if (error instanceof SyntaxError)
+		if (error instanceof SyntaxError || error instanceof URIError)
 			return send(response, 400, {
 				code: "BAD_REQUEST",
-				message: "The request isn't JSON."
+				message: "The request's path or JSON is malformed."
 			});
 		if (error instanceof RpcError)
 			return send(response, STATUSES[error.code] ?? 422, {
@@ -659,6 +677,30 @@ async function answer(
 		captureError(error, "Answer a dashboard request.");
 		send(response, 500, { code: "INTERNAL", message: UNEXPECTED_FAILURE });
 	}
+}
+
+/**
+ * Parses part of a request with a route's schema. Without one, the part is ignored.
+ *
+ * @param schema The schema.
+ * @param value The part.
+ * @returns The parsed value.
+ * @throws RpcError when it fails the schema.
+ */
+function parse(schema: Schema, value: object): Record<string, unknown> {
+	if (!schema) return {};
+
+	const parsed = schema.safeParse(value);
+
+	if (!parsed.success)
+		throw new RpcError(
+			"BAD_REQUEST",
+			parsed.error.issues
+				.map(issue => `${issue.path.join(".")}: ${issue.message}`)
+				.join("; ")
+		);
+
+	return parsed.data;
 }
 
 /**
@@ -699,7 +741,7 @@ async function readBody(request: IncomingMessage): Promise<string> {
  * @param status The status.
  * @param body The body.
  */
-function send(response: ServerResponse, status: number, body: unknown | EndpointFailure): void {
+function send(response: ServerResponse, status: number, body: unknown): void {
 	response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
 }
 

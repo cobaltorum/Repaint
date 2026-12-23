@@ -6,10 +6,8 @@ import {
 	DashboardAuditEntry,
 	DashboardAuditExport,
 	MAX_EXPORTED_AUDIT_ENTRIES,
-	auditExportEndpoint,
-	auditLogEndpoint,
-	RequestOutput,
-	ResponseInput
+	DashboardAuditFilter,
+	DashboardAuditLog
 } from "@repaint/dashboard-contracts";
 import { isAuditAction, isAuditReference, listAuditEntries } from "@lib/AuditLog.js";
 import { CaseLookups } from "@lib/detection/CaseBrowser.js";
@@ -185,8 +183,8 @@ const DAY_MS = 86_400_000;
  */
 export async function getAuditLog(
 	context: DashboardContext,
-	{ filter, page }: RequestOutput<typeof auditLogEndpoint>
-): Promise<ResponseInput<typeof auditLogEndpoint>> {
+	{ filter, page }: { filter: DashboardAuditFilter; page: number }
+): Promise<DashboardAuditLog> {
 	const retentionDays = context.config.limit("audit_log_retention_days");
 	const [found, lookups] = await Promise.all([
 		listAuditEntries(database, context.guild.id, filter, cutoffOf(retentionDays), {
@@ -216,8 +214,8 @@ export async function getAuditLog(
  */
 export async function exportAuditLog(
 	{ guild, actor, config }: DashboardContext,
-	{ filter }: RequestOutput<typeof auditExportEndpoint>
-): Promise<ResponseInput<typeof auditExportEndpoint>> {
+	{ filter }: { filter: DashboardAuditFilter }
+): Promise<DashboardAuditExport> {
 	const cutoff = cutoffOf(config.limit("audit_log_retention_days"));
 	const [found, viewer] = await Promise.all([
 		listAuditEntries(database, guild.id, filter, cutoff, {

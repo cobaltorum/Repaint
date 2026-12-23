@@ -10,30 +10,23 @@ import {
 import { ResponseRenderResult } from "@repaint/responses";
 import { ButtonInteraction, Member, StringSelectMenuInteraction } from "@repaint/discord-core";
 import {
-	caseContentEndpoint,
-	confirmAgeEndpoint,
 	DashboardAccountLink,
-	removeAccountLinkEndpoint,
-	removePatternLinksEndpoint,
-	testAltPatternEndpoint,
 	DashboardCaseList,
 	DashboardPerson,
 	DashboardQueueItem,
-	caseEndpoint,
-	casesEndpoint,
-	flagEndpoint,
 	DashboardTestCase,
-	testFlowsEndpoint,
 	DASHBOARD_CASE_PUNISHMENTS,
 	DashboardCasePunishment,
 	DashboardPunishmentChoice,
-	deleteCaseMessagesEndpoint,
-	moveCaseEndpoint,
-	punishCaseMemberEndpoint,
-	reviewCaseEndpoint,
-	reviewPlanEndpoint,
-	RequestOutput,
-	ResponseInput
+	DASHBOARD_CASE_VERDICTS,
+	DashboardAgeConfirmation,
+	DashboardCaseContent,
+	DashboardCaseDetail,
+	DashboardCaseQuery,
+	DashboardFlowTest,
+	DashboardPatternTest,
+	DashboardReviewPlan,
+	DashboardReviewReply
 } from "@repaint/dashboard-contracts";
 import {
 	findAltPatternProblem,
@@ -357,8 +350,8 @@ export async function getAgeConfirmation(userId: string): Promise<{ confirmedAt:
  */
 export async function confirmAge(
 	{ actor }: DashboardContext,
-	{ version }: RequestOutput<typeof confirmAgeEndpoint>
-): Promise<ResponseInput<typeof confirmAgeEndpoint>> {
+	{ version }: { version: number }
+): Promise<DashboardAgeConfirmation> {
 	const confirmedAt = await recordAgeConfirmation(database, actor, version, new Date());
 
 	if (!confirmedAt)
@@ -390,8 +383,8 @@ export async function withdrawAge(userId: string): Promise<{ confirmedAt: null }
  */
 export async function getCaseContent(
 	context: DashboardContext,
-	{ caseId }: RequestOutput<typeof caseContentEndpoint>
-): Promise<ResponseInput<typeof caseContentEndpoint>> {
+	{ caseId }: { caseId: number }
+): Promise<DashboardCaseContent> {
 	const answer = await answerCaseContent(
 		database,
 		context.actor,
@@ -500,8 +493,8 @@ export async function readAccountLinks(
  */
 export async function removeAccountLink(
 	{ guild, actor }: DashboardContext,
-	{ linkId }: RequestOutput<typeof removeAccountLinkEndpoint>
-): Promise<ResponseInput<typeof removeAccountLinkEndpoint>> {
+	{ linkId }: { linkId: number }
+): Promise<DashboardReviewReply> {
 	const viewer = await fetchViewer(guild.id, actor);
 	const link = await AltLinkManager.store.find(guild.id, linkId);
 
@@ -530,8 +523,8 @@ export async function removeAccountLink(
  */
 export async function removePatternLinks(
 	{ guild, actor }: DashboardContext,
-	{ patternId }: RequestOutput<typeof removePatternLinksEndpoint>
-): Promise<ResponseInput<typeof removePatternLinksEndpoint>> {
+	{ patternId }: { patternId: string }
+): Promise<DashboardReviewReply> {
 	const count = await AltLinkManager.store.remove(guild.id, { patternId });
 
 	if (count)
@@ -555,8 +548,8 @@ export async function removePatternLinks(
  */
 export async function testAltPattern(
 	{ actor }: DashboardContext,
-	{ pattern, text }: RequestOutput<typeof testAltPatternEndpoint>
-): Promise<ResponseInput<typeof testAltPatternEndpoint>> {
+	{ pattern, text }: { pattern: string; text: string }
+): Promise<DashboardPatternTest> {
 	const problem = findAltPatternProblem([{ name: "this one", pattern }]);
 
 	if (problem) return { status: "invalid", problem };
@@ -584,8 +577,8 @@ const NAME_TIME_MS = 4_000;
  */
 export async function getCases(
 	context: DashboardContext,
-	{ query }: RequestOutput<typeof casesEndpoint>
-): Promise<ResponseInput<typeof casesEndpoint>> {
+	{ query }: { query: DashboardCaseQuery }
+): Promise<DashboardCaseList> {
 	const { config } = context;
 	const { page, flows, queue, waiting } = await DetectionManager.browseCases(config, query);
 	const lookups = await createLookups(context);
@@ -635,8 +628,8 @@ export function describeQueueFill(
  */
 export async function getCaseDetail(
 	context: DashboardContext,
-	{ caseId }: RequestOutput<typeof caseEndpoint>
-): Promise<ResponseInput<typeof caseEndpoint>> {
+	{ caseId }: { caseId: number }
+): Promise<DashboardCaseDetail | null> {
 	const found = await DetectionManager.readCase(context.guild.id, caseId);
 
 	if (!found) return null;
@@ -765,8 +758,8 @@ const REFUSALS = {
  */
 export async function flag(
 	{ guild, actor, config }: DashboardContext,
-	{ flowId, target, reason }: RequestOutput<typeof flagEndpoint>
-): Promise<ResponseInput<typeof flagEndpoint>> {
+	{ flowId, target, reason }: { flowId: string; target: string; reason: string | null }
+): Promise<DashboardReviewReply> {
 	const viewer = await fetchViewer(guild.id, actor);
 
 	if (!canReviewCases(viewer, config))
@@ -870,8 +863,8 @@ const SHOWN_CASES = 25;
  */
 export async function testFlows(
 	context: DashboardContext,
-	{ detection }: RequestOutput<typeof testFlowsEndpoint>
-): Promise<ResponseInput<typeof testFlowsEndpoint>> {
+	{ detection }: { detection: string }
+): Promise<DashboardFlowTest> {
 	const result = await DetectionManager.testFlows(context.config, detection);
 
 	if (result.status === "invalid") return result;
@@ -945,8 +938,8 @@ function describeAction(action: SimulatedAction): string {
  */
 export async function getReviewPlan(
 	context: DashboardContext,
-	{ caseId }: RequestOutput<typeof reviewPlanEndpoint>
-): Promise<ResponseInput<typeof reviewPlanEndpoint>> {
+	{ caseId }: { caseId: number }
+): Promise<DashboardReviewPlan> {
 	const { guild, actor, config } = context;
 	const viewer = await fetchViewer(guild.id, actor);
 
@@ -1001,8 +994,8 @@ export async function getReviewPlan(
  */
 export async function moveCase(
 	context: DashboardContext,
-	{ caseId, flowId }: RequestOutput<typeof moveCaseEndpoint>
-): Promise<ResponseInput<typeof moveCaseEndpoint>> {
+	{ caseId, flowId }: { caseId: number; flowId: string }
+): Promise<DashboardReviewReply> {
 	const { guild, actor, config } = context;
 	const viewer = await fetchViewer(guild.id, actor);
 
@@ -1074,8 +1067,16 @@ function moveTargets(
  */
 export async function reviewCase(
 	context: DashboardContext,
-	{ caseId, verdict, expected }: RequestOutput<typeof reviewCaseEndpoint>
-): Promise<ResponseInput<typeof reviewCaseEndpoint>> {
+	{
+		caseId,
+		verdict,
+		expected
+	}: {
+		caseId: number;
+		verdict: (typeof DASHBOARD_CASE_VERDICTS)[number];
+		expected?: "full" | "deletions_only";
+	}
+): Promise<DashboardReviewReply> {
 	const { guild, actor } = context;
 	const viewer = await fetchViewer(guild.id, actor);
 	const { review } = DetectionManager.delivery;
@@ -1108,8 +1109,8 @@ export async function reviewCase(
  */
 export async function deleteCaseMessages(
 	{ guild, actor }: DashboardContext,
-	{ caseId }: RequestOutput<typeof deleteCaseMessagesEndpoint>
-): Promise<ResponseInput<typeof deleteCaseMessagesEndpoint>> {
+	{ caseId }: { caseId: number }
+): Promise<DashboardReviewReply> {
 	const viewer = await fetchViewer(guild.id, actor);
 	const outcome = await DetectionManager.delivery.review.deleteMessages(
 		guild.id,
@@ -1130,8 +1131,18 @@ export async function deleteCaseMessages(
  */
 export async function punishCaseMemberFromDashboard(
 	{ guild, actor, config }: DashboardContext,
-	{ caseId, action, reason, duration }: RequestOutput<typeof punishCaseMemberEndpoint>
-): Promise<ResponseInput<typeof punishCaseMemberEndpoint>> {
+	{
+		caseId,
+		action,
+		reason,
+		duration
+	}: {
+		caseId: number;
+		action: DashboardCasePunishment;
+		reason: string | null;
+		duration: string | null;
+	}
+): Promise<DashboardReviewReply> {
 	const outcome = await punishCaseMember({
 		guildId: guild.id,
 		caseId,

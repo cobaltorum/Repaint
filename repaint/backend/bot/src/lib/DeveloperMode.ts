@@ -1,10 +1,8 @@
 import { Snowflake } from "@discordjs/core";
 import {
 	developerModeKey,
-	developerGuildsEndpoint,
-	developerModeEndpoint,
-	RequestOutput,
-	ResponseInput
+	DashboardDeveloperGuild,
+	DashboardDeveloperMode
 } from "@repaint/dashboard-contracts";
 import { DashboardError } from "@lib/Dashboard.js";
 import { env } from "@root/Env.js";
@@ -34,9 +32,10 @@ export async function isDeveloperModeOn(userId: Snowflake): Promise<boolean> {
  * @returns The mode as it is now.
  * @throws DashboardError when someone else tries to change it.
  */
-export async function setDeveloperMode(
-	request: RequestOutput<typeof developerModeEndpoint>
-): Promise<ResponseInput<typeof developerModeEndpoint>> {
+export async function setDeveloperMode(request: {
+	actor: string;
+	isOn?: boolean;
+}): Promise<DashboardDeveloperMode> {
 	const { actor, isOn } = request;
 	const isDeveloper = env.DEVELOPER_IDS.includes(actor);
 
@@ -61,9 +60,9 @@ export async function setDeveloperMode(
  * @param request The user.
  * @returns The servers, or none for anyone else.
  */
-export async function getDeveloperGuilds(
-	request: RequestOutput<typeof developerGuildsEndpoint>
-): Promise<ResponseInput<typeof developerGuildsEndpoint>> {
+export async function getDeveloperGuilds(request: {
+	actor: string;
+}): Promise<DashboardDeveloperGuild[]> {
 	if (!(await isDeveloperModeOn(request.actor))) return [];
 
 	return [...client.state.guilds.keys()].flatMap(id => {

@@ -6,10 +6,7 @@ import {
 	DashboardMemberContent,
 	DashboardMemberQuery,
 	DashboardPerson,
-	memberEndpoint,
-	memberSearchEndpoint,
-	RequestOutput,
-	ResponseInput
+	DashboardMember
 } from "@repaint/dashboard-contracts";
 import { Kysely } from "kysely";
 import { DiscordSnowflake } from "@sapphire/snowflake";
@@ -268,8 +265,8 @@ interface ShownSections {
  */
 export async function getMember(
 	context: DashboardContext,
-	{ query }: RequestOutput<typeof memberEndpoint>
-): Promise<ResponseInput<typeof memberEndpoint>> {
+	{ query }: { query: DashboardMemberQuery }
+): Promise<DashboardMember> {
 	const { guild, actor } = context;
 	const { memberId } = query;
 	const [viewer, counts, confirmedAt, member, lookups] = await Promise.all([
@@ -320,8 +317,8 @@ export async function getMember(
  */
 export async function searchMembers(
 	context: DashboardContext,
-	{ search }: RequestOutput<typeof memberSearchEndpoint>
-): Promise<ResponseInput<typeof memberSearchEndpoint>> {
+	{ search }: { search: string }
+): Promise<readonly DashboardPerson[]> {
 	const id = /^(?:<@!?)?(\d{17,20})>?$/.exec(search)?.[1];
 
 	if (id) {

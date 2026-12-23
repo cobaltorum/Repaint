@@ -1,9 +1,8 @@
 import {
 	DashboardEvidence,
-	deleteEvidenceEndpoint,
-	evidenceEndpoint,
-	RequestOutput,
-	ResponseInput
+	DashboardEvidenceDeletion,
+	DashboardEvidenceFilter,
+	DashboardEvidenceList
 } from "@repaint/dashboard-contracts";
 import { InfractionEvidence } from "@repaint/database";
 import { Member } from "@repaint/discord-core";
@@ -84,8 +83,8 @@ export async function readInfractionEvidence(
  */
 export async function getEvidence(
 	context: DashboardContext,
-	{ filter, page }: RequestOutput<typeof evidenceEndpoint>
-): Promise<ResponseInput<typeof evidenceEndpoint>> {
+	{ filter, page }: { filter: DashboardEvidenceFilter; page: number }
+): Promise<DashboardEvidenceList> {
 	const guildId = context.guild.id;
 	const query = database
 		.selectFrom("InfractionEvidence as evidence")
@@ -152,8 +151,8 @@ export async function getEvidence(
  */
 export async function deleteEvidence(
 	context: DashboardContext,
-	{ ids }: RequestOutput<typeof deleteEvidenceEndpoint>
-): Promise<ResponseInput<typeof deleteEvidenceEndpoint>> {
+	{ ids }: { ids: number[] }
+): Promise<DashboardEvidenceDeletion> {
 	const executor = await fetchMember(context.guild.id, context.actor, true);
 
 	if (!EvidenceManager.canManage(executor, context.config))

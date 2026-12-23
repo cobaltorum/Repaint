@@ -6,10 +6,9 @@ import {
 	LIVE_FEED_PAGE_SIZE,
 	DashboardChannelName,
 	DashboardPluginHealth,
-	liveEndpoint,
-	overviewEndpoint,
-	RequestOutput,
-	ResponseInput
+	DashboardLive,
+	DashboardLiveQuery,
+	DashboardOverview
 } from "@repaint/dashboard-contracts";
 import { DB, SignalSource } from "@repaint/database";
 import { Kysely, sql } from "kysely";
@@ -553,8 +552,8 @@ const NAMES = new RecentNames();
  */
 export async function getLive(
 	context: DashboardContext,
-	{ query }: RequestOutput<typeof liveEndpoint>
-): Promise<ResponseInput<typeof liveEndpoint>> {
+	{ query }: { query: DashboardLiveQuery }
+): Promise<DashboardLive> {
 	const { guild, config } = context;
 	const { detection } = config.data;
 	const numbers = Live.telemetry;
@@ -624,9 +623,7 @@ export async function getLive(
  * @param context The authorized guild, viewer, and configuration.
  * @returns The page, with no content.
  */
-export async function getOverview(
-	context: DashboardContext
-): Promise<ResponseInput<typeof overviewEndpoint>> {
+export async function getOverview(context: DashboardContext): Promise<DashboardOverview> {
 	const { guild, config } = context;
 	const numbers = Live.telemetry;
 	const keptSince = new Date(Date.now() - config.limit("audit_log_retention_days") * DAY_MS);

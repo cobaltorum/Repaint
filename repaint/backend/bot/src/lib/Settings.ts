@@ -27,13 +27,11 @@ import {
 	DashboardLimit,
 	DashboardPlan,
 	MEDIA_EVIDENCE_WARNING,
-	keyPreviewEndpoint,
-	redeemKeyEndpoint,
-	configEndpoint,
-	saveConfigEndpoint,
-	createWebhookEndpoint,
-	RequestOutput,
-	ResponseInput
+	ConfigDocument,
+	DashboardConfigView,
+	DashboardKeyPreview,
+	DashboardRedemption,
+	DashboardWebhook
 } from "@repaint/dashboard-contracts";
 import { BanRequestStatus, MessageReportStatus, UsageKind } from "@repaint/database";
 import { DashboardError, DashboardContext } from "@lib/Dashboard.js";
@@ -466,8 +464,8 @@ async function countProfiles(guildId: Snowflake): Promise<number> {
  */
 export async function previewKey(
 	context: DashboardContext,
-	request: RequestOutput<typeof keyPreviewEndpoint>
-): Promise<ResponseInput<typeof keyPreviewEndpoint>> {
+	request: { code: string }
+): Promise<DashboardKeyPreview | null> {
 	const key = await TierManager.findRedeemableKey(request.code);
 	if (!key) return null;
 
@@ -488,8 +486,8 @@ export async function previewKey(
  */
 export async function redeemKey(
 	context: DashboardContext,
-	request: RequestOutput<typeof redeemKeyEndpoint>
-): Promise<ResponseInput<typeof redeemKeyEndpoint>> {
+	request: { code: string }
+): Promise<DashboardRedemption | null> {
 	const grant = await TierManager.redeemKey(request.code, context.guild.id, context.actor);
 	if (!grant) return null;
 
@@ -537,9 +535,7 @@ export function recordMediaAcceptance(
  * @param context The authorized guild and its configuration.
  * @returns The configuration document and plan.
  */
-export async function getConfig(
-	context: DashboardContext
-): Promise<ResponseInput<typeof configEndpoint>> {
+export async function getConfig(context: DashboardContext): Promise<DashboardConfigView> {
 	return {
 		config: context.config.data,
 		revision: createConfigHash(context.config.data),
@@ -566,8 +562,8 @@ export async function getConfig(
  */
 export async function saveConfig(
 	context: DashboardContext,
-	input: RequestOutput<typeof saveConfigEndpoint>
-): Promise<ResponseInput<typeof saveConfigEndpoint>> {
+	input: { config: unknown; revision: string }
+): Promise<ConfigDocument> {
 	const { guild, actor } = context;
 	// Dashboard calls only arrive when the dashboard's Redis is configured.
 	const redis = dashboardRedis!;
@@ -736,8 +732,8 @@ export async function fetchBotAvatar(): Promise<string | null> {
  */
 export async function createWebhook(
 	context: DashboardContext,
-	input: RequestOutput<typeof createWebhookEndpoint>
-): Promise<ResponseInput<typeof createWebhookEndpoint>> {
+	input: { channelId: string; ageRestricted?: boolean }
+): Promise<DashboardWebhook> {
 	const { guild } = context;
 	// Dashboard calls only arrive when the dashboard's Redis is configured.
 	const redis = dashboardRedis!;

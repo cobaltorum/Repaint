@@ -1,12 +1,10 @@
 import { DashboardAccess, DashboardConfig } from "@repaint/config";
 import { RpcError } from "@repaint/rpc";
 import {
-	RequestOutput,
-	ResponseInput,
 	AGE_CONFIRMATION_WORDING,
-	guildsEndpoint,
-	guildAccessEndpoint,
-	guildStateEndpoint
+	DashboardGuildAccess,
+	DashboardGuildAvailability,
+	GuildState
 } from "@repaint/dashboard-contracts";
 import { PermissionFlagsBits } from "@discordjs/core";
 import { Guild, Member, Role } from "@repaint/discord-core";
@@ -308,9 +306,7 @@ export async function withdrawAgeConfirmation(database: Kysely<DB>, userId: stri
  * @param request The guilds to look for.
  * @returns The guilds this worker has, whether each is available, and whether it moved from v1.
  */
-export function getGuilds(
-	request: RequestOutput<typeof guildsEndpoint>
-): ResponseInput<typeof guildsEndpoint> {
+export function getGuilds(request: { guildIds: readonly string[] }): DashboardGuildAvailability[] {
 	return request.guildIds.flatMap(id => {
 		const retained = client.state.guilds.peek(id);
 		return retained
@@ -326,9 +322,7 @@ export function getGuilds(
  * @param context The guild and the user's access.
  * @returns The user's access.
  */
-export function getGuildAccess(
-	context: DashboardContext
-): ResponseInput<typeof guildAccessEndpoint> {
+export function getGuildAccess(context: DashboardContext): DashboardGuildAccess {
 	const { access, config, guild } = context;
 
 	return {
@@ -347,7 +341,7 @@ export function getGuildAccess(
  */
 function findChannelAccess(
 	guildId: string
-): Pick<ResponseInput<typeof guildStateEndpoint>, "publicChannelIds" | "manageableChannelIds"> {
+): Pick<GuildState, "publicChannelIds" | "manageableChannelIds"> {
 	const everyone = client.state.roles.get(guildId);
 	const repaint = client.state.members.get(`${guildId}:${client.user.id}`);
 	const channels = client.state
@@ -376,9 +370,7 @@ function findChannelAccess(
  * @param context The authorized guild.
  * @returns The guild's state.
  */
-export function getGuildState({
-	guild
-}: DashboardContext): ResponseInput<typeof guildStateEndpoint> {
+export function getGuildState({ guild }: DashboardContext): GuildState {
 	return {
 		guild: {
 			id: guild.id,

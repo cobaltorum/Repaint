@@ -2,13 +2,7 @@ import { createHash } from "node:crypto";
 import { DiscordAPIError, HTTPError } from "@discordjs/rest";
 import { sql } from "kysely";
 import { NewBotError } from "@repaint/database";
-import {
-	deleteErrorsEndpoint,
-	errorLogEndpoint,
-	DashboardBotErrors,
-	RequestOutput,
-	ResponseInput
-} from "@repaint/dashboard-contracts";
+import { DashboardBotErrors } from "@repaint/dashboard-contracts";
 import { TIERS, tierLimit } from "@repaint/config";
 import { z, ZodError } from "zod";
 import { database, log } from "@root/Runtime.js";
@@ -664,8 +658,8 @@ export class BotErrorManager {
  */
 export async function getErrorLog(
 	context: DashboardContext,
-	request: RequestOutput<typeof errorLogEndpoint>
-): Promise<ResponseInput<typeof errorLogEndpoint>> {
+	request: { cursor?: string }
+): Promise<DashboardBotErrors> {
 	try {
 		return await BotErrorManager.list({
 			guildId: context.guild.id,
@@ -688,7 +682,7 @@ export async function getErrorLog(
  */
 export async function deleteErrors(
 	context: DashboardContext,
-	request: RequestOutput<typeof deleteErrorsEndpoint>
-): Promise<ResponseInput<typeof deleteErrorsEndpoint>> {
+	request: { ids: string[] | null }
+): Promise<{ deleted: number }> {
 	return { deleted: await BotErrorManager.delete(context.guild.id, request.ids) };
 }
