@@ -2,20 +2,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { MaximumLogChannels } from "@repaint/config/logging";
 import type { DashboardBotError } from "@repaint/dashboard-contracts";
-import { ChevronDown, ChevronRight, MessageSquareText, TriangleAlert } from "lucide-react";
+import { ChevronRight, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
 import { EntityPicker, POSTABLE } from "@/components/settings/Pickers";
 import { PageHeader, SettingSection } from "@/components/settings/Layout";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Switch } from "@/components/ui/Switch";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuTrigger
-} from "@/components/ui/DropdownMenu";
 import { useDraft } from "@/lib/Draft";
 import { timeAgo } from "@/lib/Errors";
 import {
@@ -193,59 +186,23 @@ function LogCard({
 				</div>
 			</Reveal>
 
-			{hasMore || info.messages.length ? (
-				<div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-3 py-1.5">
-					{hasMore ? (
-						<button
-							type="button"
-							aria-expanded={isOpen}
-							className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-[6px] px-2 py-2 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
-							onClick={() => setOpen(!isOpen)}
-						>
-							<ChevronRight
-								aria-hidden="true"
-								className={cn(
-									"size-4 shrink-0 transition-transform duration-200 ease-out-quint",
-									isOpen && "rotate-90"
-								)}
-							/>
-							<span className="truncate">{summary}</span>
-						</button>
-					) : (
-						<span className="flex-1" />
-					)}
-					{info.messages.length ? (
-						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<button
-									type="button"
-									className="group flex items-center gap-2 rounded-[6px] px-3 py-2 text-[15px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground data-[state=open]:bg-control-hover data-[state=open]:text-foreground"
-								>
-									<MessageSquareText
-										aria-hidden="true"
-										className="size-4"
-									/>
-									Log messages
-									<ChevronDown
-										aria-hidden="true"
-										className="size-4 transition-transform duration-200 group-data-[state=open]:rotate-180"
-									/>
-								</button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end" className="min-w-52">
-								<DropdownMenuLabel>Edit the message for</DropdownMenuLabel>
-								{info.messages.map(([key, label]) => (
-									<DropdownMenuItem
-										key={key}
-										className="py-2 text-[15px]"
-										onSelect={() => go("responses", { open: key })}
-									>
-										{label}
-									</DropdownMenuItem>
-								))}
-							</DropdownMenuContent>
-						</DropdownMenu>
-					) : null}
+			{hasMore ? (
+				<div className="border-t border-white/[0.06] px-3 py-1.5">
+					<button
+						type="button"
+						aria-expanded={isOpen}
+						className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-[6px] px-2 py-2 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
+						onClick={() => setOpen(!isOpen)}
+					>
+						<ChevronRight
+							aria-hidden="true"
+							className={cn(
+								"size-4 shrink-0 transition-transform duration-200 ease-out-quint",
+								isOpen && "rotate-90"
+							)}
+						/>
+						<span className="truncate">{summary}</span>
+					</button>
 				</div>
 			) : null}
 
