@@ -753,7 +753,7 @@ export type KeyResult<Value> =
 export const previewKey = createServerFn({ method: "POST" })
 	.validator(KeyRequest)
 	.handler(async ({ data }): Promise<KeyResult<DashboardKeyPreview>> => {
-		const preview = await requestKey("GET /guilds/:guildId/plan-key", data);
+		const preview = await requestKey("POST /guilds/:guildId/plan-key/preview", data);
 
 		return preview
 			? { status: "ready", value: preview }
@@ -779,7 +779,7 @@ export const redeemKey = createServerFn({ method: "POST" })
  * @throws When the member can't manage the server or has tried too many keys.
  */
 async function requestKey<
-	R extends "GET /guilds/:guildId/plan-key" | "POST /guilds/:guildId/plan-key"
+	R extends "POST /guilds/:guildId/plan-key/preview" | "POST /guilds/:guildId/plan-key"
 >(route: R, data: z.infer<typeof KeyRequest>): Promise<BotOutput<R>> {
 	const { session, guild } = await authorize(data.guildId, true);
 

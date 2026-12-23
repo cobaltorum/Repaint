@@ -9,4 +9,14 @@ describe("the dashboard's route map", () => {
 		// When this fails, run `bun run routes:generate` and commit the result.
 		expect(committed).toBe(await generateRoutes());
 	});
+
+	it("never takes a secret in a GET's URL", () => {
+		const map = readFileSync(OUTPUT, "utf8");
+		// A GET's input travels in its URL, which proxies and logs may keep.
+		const reads = [...map.matchAll(/"GET [^"]+": \{[^]*?input: ([^]*?);\s*output:/g)];
+
+		expect(reads.length).toBeGreaterThan(0);
+		for (const [, input] of reads)
+			expect(input).not.toMatch(/\b(code|key|token|secret|password)\??:/i);
+	});
 });

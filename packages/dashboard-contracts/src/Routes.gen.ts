@@ -193,11 +193,6 @@ export interface BotRoutes {
 		input: Record<string, never>;
 		output: DashboardOverview;
 	};
-	"GET /guilds/:guildId/plan-key": {
-		params: { guildId: string };
-		input: { code: string };
-		output: DashboardKeyPreview | null;
-	};
 	"POST /guilds/:guildId/plan-key": {
 		params: { guildId: string };
 		input: { code: string };
@@ -338,6 +333,11 @@ export interface BotRoutes {
 			section: "signals" | "cases" | "infractions" | "notes" | "names" | "links";
 		};
 		output: DashboardMember;
+	};
+	"POST /guilds/:guildId/plan-key/preview": {
+		params: { guildId: string };
+		input: { code: string };
+		output: DashboardKeyPreview | null;
 	};
 	"POST /guilds/:guildId/plugin-keys/:keyId/rotate": {
 		params: { guildId: string; keyId: string | number };
