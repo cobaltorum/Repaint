@@ -944,7 +944,7 @@ function ComponentSettings({
 		<Dialog open={open} onOpenChange={changeOpen}>
 			<DialogContent
 				showCloseButton={false}
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-xl"
+				className="max-h-[calc(100dvh-max(2rem,10dvh)-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-xl"
 				// Esc closes an open suggestion list first.
 				onEscapeKeyDown={event => {
 					if (isSuggesting()) event.preventDefault();

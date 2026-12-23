@@ -111,7 +111,7 @@ export function TableDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-[10px] border-0 bg-card sm:max-w-2xl"
+				className="max-h-[calc(100dvh-max(2rem,10dvh)-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-[10px] border-0 bg-card sm:max-w-2xl"
 				onKeyDown={undoKeys(history)}
 			>
 				<DialogHeader>

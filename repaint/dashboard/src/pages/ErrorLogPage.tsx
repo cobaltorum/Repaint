@@ -691,7 +691,7 @@ function ErrorDialog({
 
 	return (
 		<Dialog open={group !== null} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 sm:max-w-xl">
+			<DialogContent className="max-h-[calc(100dvh-max(2rem,10dvh)-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 sm:max-w-xl">
 				<div className="grid gap-1 border-b border-white/[0.06] px-5 py-4">
 					<DialogTitle className="text-[18px] font-semibold">
 						{latest.title}

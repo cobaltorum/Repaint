@@ -540,7 +540,7 @@ function EditorSession({
 	return (
 		<DialogContent
 			showCloseButton={false}
-			className="h-[min(880px,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-visible rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-5xl"
+			className="top-[50%] h-[min(880px,calc(100dvh-2rem))] translate-y-[-50%] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-visible rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-5xl"
 			// Clicking outside would throw work away, so only Esc, the X, and the buttons close it.
 			onInteractOutside={event => event.preventDefault()}
 			// Radix only calls this when no popover is open on top, so Esc closes those first.
