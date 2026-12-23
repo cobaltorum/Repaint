@@ -52,7 +52,8 @@ export const runtimeModule = {
 	commandRegistry: new Collection<string, Command>(),
 	automod: null,
 	r2: null,
-	dashboard: null,
+	shardIds: [0],
+	dashboardRedis: null,
 	plugins: null,
 	hideWebhookTokens: (text: string) => text
 };
