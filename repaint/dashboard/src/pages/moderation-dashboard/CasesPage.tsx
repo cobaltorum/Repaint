@@ -12,9 +12,10 @@ import {
 import { useState, useEffect, useMemo, useRef } from "react";
 import { RefreshCw } from "lucide-react";
 import { flagToFlow, loadCases } from "@/server/ModerationDashboard";
-import { Field, INPUT, Select, Section, Fold, IdFilter } from "./Controls";
+import { Empty, Field, INPUT, ListSkeleton, Select, Section, Fold, IdFilter } from "./Controls";
 import { ActionDialog } from "./ReviewDialogs";
 import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/Utils";
 import {
 	KIND_NAMES,
@@ -334,6 +335,9 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 					{list.queue.banRequests.open} ban{" "}
 					{list.queue.banRequests.open === 1 ? "request" : "requests"}.
 				</p>
+			) : isQueue ? (
+				// Holds the line's place until the queue loads, so the list doesn't move down.
+				<Skeleton className="ml-1 h-[22.5px] w-80 rounded-[4px] bg-card" />
 			) : null}
 			<Fold>
 				{error ? (
@@ -349,12 +353,13 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 				className="grid gap-2 transition-opacity duration-200 aria-busy:opacity-60"
 				aria-busy={loading}
 			>
+				{!list && !error ? <ListSkeleton /> : null}
 				{list && !list.items.length && !loading && !error ? (
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<Empty>
 						{isQueue
 							? "Nothing is waiting for review."
 							: "No cases match these filters."}
-					</p>
+					</Empty>
 				) : null}
 				{list?.items.map((item, index) => (
 					<button

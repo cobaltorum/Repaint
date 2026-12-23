@@ -210,7 +210,7 @@ export function SettingsNavigation({
 							params={{ guildId, page: page.slug }}
 							resetScroll={false}
 							disabled={isLocked && page.slug !== "commands"}
-							className="flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-white/[0.04] hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40"
+							className="flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 not-data-[status=active]:hover:bg-white/[0.04] hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40"
 							activeProps={{
 								className: "bg-sidebar-accent !text-white font-semibold"
 							}}

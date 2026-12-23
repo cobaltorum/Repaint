@@ -12,6 +12,8 @@ import {
 	DialogTitle
 } from "@/components/ui/Dialog";
 import { undoKeys, useHistory } from "@/lib/History";
+import { useRowKeys } from "@/lib/Rows";
+import { LeavingRow } from "./CustomCommands";
 import { cn } from "@/lib/Utils";
 
 /**
@@ -68,6 +70,9 @@ export function TableDialog({
 		setError("");
 		history.set(current => ({ ...current, ...next }));
 	};
+
+	const rows = useRowKeys(table.entries.length);
+	const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
 
 	const setEntry = (index: number, field: "key" | "value", value: string) =>
 		change({
@@ -151,67 +156,100 @@ export function TableDialog({
 						</label>
 					</div>
 
-					<div className="grid gap-2">
+					<div className="flex flex-col gap-2">
 						<div className="flex items-baseline justify-between">
 							<span className="font-semibold">Entries</span>
 							<span className="text-sm text-muted-foreground">
 								{table.entries.length} of {entryLimit}
 							</span>
 						</div>
-						{table.entries.map((entry, index) => (
-							<div
-								key={index}
-								className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-start gap-2 duration-150 animate-in fade-in slide-in-from-top-1"
-							>
-								<input
-									aria-label={`Entry ${index + 1} key`}
-									placeholder="Key"
-									maxLength={100}
-									className={cn(fieldClass, "h-10")}
-									value={entry.key}
-									onChange={event =>
-										setEntry(index, "key", event.target.value)
-									}
-								/>
-								<textarea
-									aria-label={`Entry ${index + 1} value`}
-									placeholder="Value"
-									rows={1}
-									maxLength={4_000}
-									className={cn(
-										fieldClass,
-										"field-sizing-content min-h-10 resize-none py-2"
-									)}
-									value={entry.value}
-									onChange={event =>
-										setEntry(index, "value", event.target.value)
-									}
-								/>
-								<button
-									type="button"
-									aria-label={`Remove entry ${index + 1}`}
-									className="grid size-10 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
-									onClick={() =>
+						{table.entries.map((entry, index) => {
+							const key = rows.keys[index]!;
+
+							return (
+								<LeavingRow
+									key={key}
+									isNew={rows.isNew(key)}
+									isLeaving={leaving.has(key)}
+									onGone={() => {
+										setLeaving(
+											current =>
+												new Set(
+													[...current].filter(
+														entry => entry !== key
+													)
+												)
+										);
+										rows.remove(index);
 										change({
 											entries: table.entries.filter(
 												(_, position) => position !== index
 											)
-										})
-									}
+										});
+									}}
 								>
-									<Trash2 aria-hidden="true" className="size-4" />
-								</button>
-							</div>
-						))}
+									<div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-start gap-2">
+										<input
+											aria-label={`Entry ${index + 1} key`}
+											placeholder="Key"
+											maxLength={100}
+											className={cn(fieldClass, "h-10")}
+											value={entry.key}
+											onChange={event =>
+												setEntry(
+													index,
+													"key",
+													event.target.value
+												)
+											}
+										/>
+										<textarea
+											aria-label={`Entry ${index + 1} value`}
+											placeholder="Value"
+											rows={1}
+											maxLength={4_000}
+											className={cn(
+												fieldClass,
+												"field-sizing-content min-h-10 resize-none py-2"
+											)}
+											value={entry.value}
+											onChange={event =>
+												setEntry(
+													index,
+													"value",
+													event.target.value
+												)
+											}
+										/>
+										<button
+											type="button"
+											aria-label={`Remove entry ${index + 1}`}
+											className="grid size-10 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+											onClick={() =>
+												setLeaving(current =>
+													new Set(current).add(key)
+												)
+											}
+										>
+											<Trash2
+												aria-hidden="true"
+												className="size-4"
+											/>
+										</button>
+									</div>
+								</LeavingRow>
+							);
+						})}
 						<button
 							type="button"
 							disabled={table.entries.length >= entryLimit}
 							className="flex w-fit items-center gap-2 rounded-[5px] py-1 text-[15.5px] font-medium text-lilac underline-offset-4 hover:underline disabled:opacity-50"
-							onClick={() =>
+							onClick={() => {
+								rows.add();
 								change({
 									entries: [...table.entries, { key: "", value: "" }]
-								})
-							}
+								});
+							}}
 						>
 							<Plus aria-hidden="true" className="size-4" />
 							Add entry

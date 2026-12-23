@@ -163,7 +163,7 @@ const PAGES: readonly ModerationPage[] = [
 const ORDER = PAGES.map(entry => entry.slug || "overview");
 
 const NAV_LINK =
-	"flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-white/[0.04] hover:text-foreground";
+	"flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 not-aria-[current=page]:hover:bg-white/[0.04] hover:text-foreground";
 
 function ModerationLayout() {
 	const { server, csrfToken } = Route.useLoaderData();

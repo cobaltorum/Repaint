@@ -57,6 +57,8 @@ export function ArgumentList({
 	const [isOpen, setOpen] = useState(false);
 	const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
 	const names = value.map(entry => (isObject(entry) ? String(entry.name ?? "") : ""));
+	// Names added here, which unfold instead of only fading in.
+	const [added, setAdded] = useState<ReadonlySet<string>>(new Set());
 
 	const open = (index: number, argument: DraftObject) => {
 		setEdit({ index, value: argument });
@@ -79,119 +81,109 @@ export function ArgumentList({
 	};
 
 	return (
-		<div className="grid gap-2">
-			{value.length ? (
-				<ul className="grid overflow-hidden rounded-[8px] bg-card">
-					{value.map((entry, index) => {
-						const argument = isObject(entry) ? entry : {};
-						const name = names[index]!;
-						const issue = [...issues].find(
-							([key]) =>
-								key === `arguments.${index}` ||
-								key.startsWith(`arguments.${index}.`)
-						)?.[1];
+		<div className="flex flex-col gap-2">
+			{/* Always there, so adding the first argument unfolds it; empty, it takes back its gap. */}
+			<ul className="grid overflow-hidden rounded-[8px] bg-card transition-[margin-bottom] duration-200 ease-out-quint empty:-mb-2">
+				{value.map((entry, index) => {
+					const argument = isObject(entry) ? entry : {};
+					const name = names[index]!;
+					const issue = [...issues].find(
+						([key]) =>
+							key === `arguments.${index}` ||
+							key.startsWith(`arguments.${index}.`)
+					)?.[1];
 
-						return (
-							<li key={name || index} data-path={`arguments.${index}`}>
-								<LeavingRow
-									isLeaving={leaving.has(name)}
-									onGone={() => {
-										setLeaving(
-											current =>
-												new Set(
-													[...current].filter(
-														entry => entry !== name
-													)
+					return (
+						<li key={name || index} data-path={`arguments.${index}`}>
+							<LeavingRow
+								isNew={added.has(name)}
+								isLeaving={leaving.has(name)}
+								onGone={() => {
+									setLeaving(
+										current =>
+											new Set(
+												[...current].filter(
+													entry => entry !== name
 												)
-										);
-										onChange(value.filter(item => item !== entry));
-									}}
+											)
+									);
+									onChange(value.filter(item => item !== entry));
+								}}
+							>
+								<div
+									className={cn(
+										"flex items-center gap-2 py-1.5 pr-2 pl-1.5",
+										index > 0 && "border-t border-white/[0.06]"
+									)}
 								>
-									<div
-										className={cn(
-											"flex items-center gap-2 py-1.5 pr-2 pl-1.5",
-											index > 0 && "border-t border-white/[0.06]"
-										)}
+									<button
+										type="button"
+										className="grid min-w-0 flex-1 gap-0.5 rounded-[6px] px-2.5 py-2 text-left transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+										onClick={() =>
+											open(index, structuredClone(argument))
+										}
 									>
-										<button
-											type="button"
-											className="grid min-w-0 flex-1 gap-0.5 rounded-[6px] px-2.5 py-2 text-left transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
-											onClick={() =>
-												open(index, structuredClone(argument))
-											}
-										>
-											<span className="flex flex-wrap items-center gap-2">
-												<code className="font-mono text-[15px] font-semibold text-lilac">
-													{argument.flag
-														? `--${name}`
-														: name}
-												</code>
+										<span className="flex flex-wrap items-center gap-2">
+											<code className="font-mono text-[15px] font-semibold text-lilac">
+												{argument.flag ? `--${name}` : name}
+											</code>
+											<span className="rounded-[4px] bg-secondary px-1.5 py-0.5 text-[13px] font-medium text-muted-foreground">
+												{ArgumentTypeLabels[
+													argument.type as CustomCommandArgumentType
+												] ?? ""}
+											</span>
+											{argument.required ? (
 												<span className="rounded-[4px] bg-secondary px-1.5 py-0.5 text-[13px] font-medium text-muted-foreground">
-													{ArgumentTypeLabels[
-														argument.type as CustomCommandArgumentType
-													] ?? ""}
+													Required
 												</span>
-												{argument.required ? (
-													<span className="rounded-[4px] bg-secondary px-1.5 py-0.5 text-[13px] font-medium text-muted-foreground">
-														Required
-													</span>
-												) : null}
-											</span>
-											<span
-												className={cn(
-													"truncate text-[15px]",
-													issue
-														? "text-destructive"
-														: "text-muted-foreground"
-												)}
-											>
-												{issue ??
-													(String(
-														argument.description ?? ""
-													) ||
-														"No description")}
-											</span>
-										</button>
-										<IconButton
-											label={`Move ${name} up`}
-											disabled={index === 0}
-											onClick={() => move(index, -1)}
+											) : null}
+										</span>
+										<span
+											className={cn(
+												"truncate text-[15px]",
+												issue
+													? "text-destructive"
+													: "text-muted-foreground"
+											)}
 										>
-											<ArrowUp
-												aria-hidden="true"
-												className="size-4"
-											/>
-										</IconButton>
-										<IconButton
-											label={`Move ${name} down`}
-											disabled={index === value.length - 1}
-											onClick={() => move(index, 1)}
-										>
-											<ArrowDown
-												aria-hidden="true"
-												className="size-4"
-											/>
-										</IconButton>
-										<IconButton
-											label={`Remove ${name}`}
-											onClick={() =>
-												setLeaving(current =>
-													new Set(current).add(name)
-												)
-											}
-										>
-											<Trash2
-												aria-hidden="true"
-												className="size-4"
-											/>
-										</IconButton>
-									</div>
-								</LeavingRow>
-							</li>
-						);
-					})}
-				</ul>
-			) : null}
+											{issue ??
+												(String(argument.description ?? "") ||
+													"No description")}
+										</span>
+									</button>
+									<IconButton
+										label={`Move ${name} up`}
+										disabled={index === 0}
+										onClick={() => move(index, -1)}
+									>
+										<ArrowUp aria-hidden="true" className="size-4" />
+									</IconButton>
+									<IconButton
+										label={`Move ${name} down`}
+										disabled={index === value.length - 1}
+										onClick={() => move(index, 1)}
+									>
+										<ArrowDown
+											aria-hidden="true"
+											className="size-4"
+										/>
+									</IconButton>
+									<IconButton
+										label={`Remove ${name}`}
+										onClick={() =>
+											setLeaving(current =>
+												new Set(current).add(name)
+											)
+										}
+									>
+										<Trash2 aria-hidden="true" className="size-4" />
+									</IconButton>
+								</div>
+							</LeavingRow>
+						</li>
+					);
+				})}
+			</ul>
 
 			<button
 				type="button"
@@ -211,15 +203,17 @@ export function ArgumentList({
 				catalog={catalog}
 				takenNames={new Set(names.filter((_, index) => index !== edit?.index))}
 				onOpenChange={setOpen}
-				onApply={argument =>
-					onChange(
-						edit?.index === -1
-							? [...value, argument]
-							: value.map((entry, position) =>
-									position === edit?.index ? argument : entry
-								)
-					)
-				}
+				onApply={argument => {
+					if (edit?.index === -1) {
+						setAdded(new Set(added).add(String(argument.name ?? "")));
+						onChange([...value, argument]);
+					} else
+						onChange(
+							value.map((entry, position) =>
+								position === edit?.index ? argument : entry
+							)
+						);
+				}}
 			/>
 		</div>
 	);

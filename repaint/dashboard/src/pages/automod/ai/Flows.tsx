@@ -76,7 +76,7 @@ export function Flows() {
 			</SubpageHeader>
 
 			<SettingSection label="Your flows" note={`Your plan runs up to ${limit} flows.`}>
-				<Reveal isOpen={!flows.length} gap={8}>
+				<Reveal isOpen={flows.length === (leaving === null ? 0 : 1)} gap={8}>
 					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No flows yet. Turning on content scanning or a risk check adds one.
 					</p>

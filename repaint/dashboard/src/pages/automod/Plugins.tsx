@@ -118,7 +118,7 @@ export function Plugins() {
 					<Skeleton className="h-[76px] rounded-[10px] bg-card" />
 				) : (
 					<>
-						<Reveal isOpen={!apps.length} gap={8}>
+						<Reveal isOpen={apps.length === (leaving === null ? 0 : 1)} gap={8}>
 							<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 								No apps connected yet.
 							</p>

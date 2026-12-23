@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/Utils";
 import { formatPerson, formatTime, type EvidenceSearch } from "@/lib/ModerationDashboard";
 import { deleteEvidence, loadEvidence } from "@/server/ModerationDashboard";
-import { Fold, IdFilter, RecordIdFilter, Section } from "./Controls";
+import { Empty, Fold, IdFilter, ListSkeleton, RecordIdFilter, Section } from "./Controls";
 
 const MODERATION_ROUTE = getRouteApi("/_app/moderation/$guildId");
 
@@ -191,12 +191,13 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 				className="grid gap-2 transition-opacity duration-200 aria-busy:opacity-60"
 				aria-busy={loading}
 			>
+				{!list && !error ? <ListSkeleton /> : null}
 				{list && !list.entries.length && !loading && !error ? (
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<Empty>
 						{isFiltered
 							? "No evidence matches these filters."
 							: "No evidence yet. Moderators add it with -e on a punishment, or with the evidence command."}
-					</p>
+					</Empty>
 				) : null}
 				{list?.entries.map((entry, index) => (
 					<div

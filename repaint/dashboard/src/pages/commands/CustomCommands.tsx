@@ -10,7 +10,7 @@ import {
 	Trash2,
 	Upload
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { SubpageHeader } from "@/components/settings/Layout";
 import { Button } from "@/components/ui/Button";
 import {
@@ -178,6 +178,7 @@ export function CustomCommands() {
 							command={command}
 							isPaused={index >= limit}
 							isLeaving={leaving.has(command.name)}
+							isOnly={commands.every(entry => leaving.has(entry.name))}
 							canDuplicate={!isFull}
 							onToggle={enabled =>
 								update(
@@ -223,7 +224,7 @@ export function CustomCommands() {
 					))}
 				</div>
 			) : (
-				<p className="mb-8 rounded-[10px] bg-card px-5 py-8 text-center text-[15.5px] text-muted-foreground animate-in fade-in">
+				<p className="mb-8 rounded-[10px] bg-card px-5 py-[29px] text-center text-[15.5px] text-muted-foreground animate-in fade-in">
 					No custom commands yet. Start one from New command, or import one someone
 					shared.
 				</p>
@@ -305,6 +306,7 @@ function CommandRow({
 	command,
 	isPaused,
 	isLeaving,
+	isOnly,
 	canDuplicate,
 	onToggle,
 	onDuplicate,
@@ -315,6 +317,8 @@ function CommandRow({
 	/** Whether it's past the plan's limit, so it doesn't run. */
 	readonly isPaused: boolean;
 	readonly isLeaving: boolean;
+	/** Whether every command is leaving, so this one goes at once. */
+	readonly isOnly: boolean;
 	readonly canDuplicate: boolean;
 	readonly onToggle: (enabled: boolean) => void;
 	readonly onDuplicate: () => void;
@@ -324,7 +328,7 @@ function CommandRow({
 	const { workspace } = useDraft();
 
 	return (
-		<LeavingRow isLeaving={isLeaving} onGone={onGone}>
+		<LeavingRow isLeaving={isLeaving} isOnly={isOnly} onGone={onGone}>
 			<div className="flex items-center gap-4 py-3.5 pr-3 pl-5">
 				<Link
 					to="/$guildId/$page/$"
@@ -423,12 +427,18 @@ function CommandRow({
  */
 export function LeavingRow({
 	isLeaving,
+	isOnly = false,
 	isNew = false,
 	fadesIn = true,
 	onGone,
 	children
 }: {
 	readonly isLeaving: boolean;
+	/**
+	 * Whether every row in its list is leaving. The row then goes at once, so the list's empty
+	 * message takes its place instead of the list folding shut and the message opening after.
+	 */
+	readonly isOnly?: boolean;
 	/** Whether it was just added, so it unfolds instead of only fading in. */
 	readonly isNew?: boolean;
 	/** Whether it fades in when first shown. Off when its whole list already animates in. */
@@ -439,21 +449,47 @@ export function LeavingRow({
 }) {
 	const [isFolded, setFolded] = useState(isNew);
 	const [isUnfolding, setUnfolding] = useState(isNew);
+	const ref = useRef<HTMLDivElement>(null);
+	// The gap of a flex column it sits in, taken back while folded, so the gap doesn't stay behind a
+	// row folded shut and then vanish at once, or appear at once before a new row unfolds.
+	const [gap, setGap] = useState(0);
+	// Off until a frame after the gap is measured, so taking it back doesn't animate.
+	const [canAnimate, setCanAnimate] = useState(false);
+
+	useLayoutEffect(() => {
+		const parent = ref.current?.parentElement;
+
+		if (parent && getComputedStyle(parent).display.includes("flex"))
+			setGap(parseFloat(getComputedStyle(parent).rowGap) || 0);
+	}, []);
 
 	useEffect(() => {
-		if (!isFolded) return;
+		const frame = requestAnimationFrame(() => setCanAnimate(true));
+
+		return () => cancelAnimationFrame(frame);
+	}, []);
+
+	useEffect(() => {
+		if (isLeaving && isOnly) onGone();
+	}, [isLeaving, isOnly]);
+
+	useEffect(() => {
+		if (!isFolded || !canAnimate) return;
 
 		// A frame folded first, so the browser has a height to unfold from.
 		const frame = requestAnimationFrame(() => setFolded(false));
 
 		return () => cancelAnimationFrame(frame);
-	}, [isFolded]);
+	}, [isFolded, canAnimate]);
 
 	return (
 		<div
+			ref={ref}
 			inert={isLeaving}
+			style={{ marginTop: isLeaving || isFolded ? -gap : 0 }}
 			className={cn(
-				"grid transition-[grid-template-rows,opacity] duration-200 ease-out-quint",
+				"grid duration-200 ease-out-quint",
+				canAnimate && "transition-[grid-template-rows,opacity,margin-top]",
 				!isNew && fadesIn && "animate-in fade-in",
 				isLeaving || isFolded
 					? "grid-rows-[0fr] opacity-0"
@@ -609,6 +645,7 @@ function Tables() {
 						<LeavingRow
 							key={table.name}
 							isLeaving={leaving.has(table.name)}
+							isOnly={tables.every(entry => leaving.has(entry.name))}
 							onGone={() => {
 								setLeaving(
 									current =>

@@ -107,6 +107,14 @@
 	* {
 		@apply border-border outline-ring/60;
 	}
+	/* Only a transition class opts into transitions. CSS transitions every property by default, so
+	   a duration meant for an entrance animation would also slide a reused element's padding and
+	   size into place, like the error log's empty state taking over from its placeholder. */
+	*,
+	::before,
+	::after {
+		transition-property: none;
+	}
 	html {
 		background: var(--background);
 		color-scheme: dark;
@@ -123,6 +131,13 @@
 	:focus-visible {
 		@apply outline-2 outline-offset-2 outline-ring;
 	}
+}
+
+/* Toasts rise above the save bar while it shows, rather than covering it. */
+body:has([data-slot="save-bar"][aria-hidden="false"])
+	[data-sonner-toaster][data-y-position="bottom"] {
+	--offset-bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4.5rem) !important;
+	--mobile-offset-bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4.5rem) !important;
 }
 
 /* The paint loader: a drop swells at the brush's tip, falls faster and faster, and splashes. */

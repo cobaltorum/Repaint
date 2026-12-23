@@ -235,45 +235,43 @@ export function FlowStepList({
 				const info = infoOf(step.type);
 
 				return (
-					<div key={key} className="flex flex-col gap-2">
-						<ItemRow
-							icon={info?.icon ?? Ban}
-							title={info?.label ?? "A step that can't be shown"}
-							summary={describeStep(step as Step, flows, signals)}
-							isNew={rows.isNew(key)}
-							isLeaving={leaving === key}
-							canEdit={Boolean(info?.isEditable)}
-							onMoveUp={
-								index > 0
-									? () => {
-											const next = [...steps];
+					<ItemRow
+						key={key}
+						icon={info?.icon ?? Ban}
+						title={info?.label ?? "A step that can't be shown"}
+						summary={describeStep(step as Step, flows, signals)}
+						isNew={rows.isNew(key)}
+						isLeaving={leaving === key}
+						canEdit={Boolean(info?.isEditable)}
+						onMoveUp={
+							index > 0
+								? () => {
+										const next = [...steps];
 
-											[next[index - 1], next[index]] = [
-												next[index]!,
-												next[index - 1]!
-											];
-											onChange(next);
-										}
-									: null
-							}
-							onEdit={() =>
-								setEditing({ index, step: structuredClone(step) as Step })
-							}
-							onRemove={() => setLeaving(key)}
-							onGone={() => {
-								setLeaving(null);
-								rows.remove(index);
-								onChange(steps.filter((_, position) => position !== index));
-							}}
+										[next[index - 1], next[index]] = [
+											next[index]!,
+											next[index - 1]!
+										];
+										onChange(next);
+									}
+								: null
+						}
+						onEdit={() =>
+							setEditing({ index, step: structuredClone(step) as Step })
+						}
+						onRemove={() => setLeaving(key)}
+						onGone={() => {
+							setLeaving(null);
+							rows.remove(index);
+							onChange(steps.filter((_, position) => position !== index));
+						}}
+					>
+						<Branches
+							step={step}
+							place={place}
+							onChange={next => replace(index, next)}
 						/>
-						{leaving === key ? null : (
-							<Branches
-								step={step}
-								place={place}
-								onChange={next => replace(index, next)}
-							/>
-						)}
-					</div>
+					</ItemRow>
 				);
 			})}
 			<DropdownMenu>

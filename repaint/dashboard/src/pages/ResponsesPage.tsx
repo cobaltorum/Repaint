@@ -63,6 +63,8 @@ export function shortLabel(label: string, prefix: string): string {
 }
 
 let listRequest: Promise<ResponseSummary[]> | null = null;
+/** The list once loaded, so coming back to the page shows it straight away. */
+let loadedList: ResponseSummary[] | null = null;
 const details = new Map<string, Promise<ResponseDetails>>();
 
 /**
@@ -74,7 +76,7 @@ export function ResponsesPage() {
 	const page = findPage("responses");
 	const getList = useServerFn(loadResponseList);
 	const getResponse = useServerFn(loadResponse);
-	const [list, setList] = useState<ResponseSummary[] | null>(null);
+	const [list, setList] = useState<ResponseSummary[] | null>(loadedList);
 	const [search, setSearch] = useState("");
 	const [isEditedOnly, setEditedOnly] = useState(false);
 	const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(new Set());
@@ -91,10 +93,13 @@ export function ResponsesPage() {
 	useEffect(() => {
 		let isCurrent = true;
 
-		listRequest ??= getList().catch(error => {
-			listRequest = null;
-			throw error;
-		});
+		listRequest ??= getList().then(
+			next => (loadedList = next),
+			error => {
+				listRequest = null;
+				throw error;
+			}
+		);
 		listRequest.then(
 			next => isCurrent && setList(next),
 			() => toast.error("Couldn't load the responses")
