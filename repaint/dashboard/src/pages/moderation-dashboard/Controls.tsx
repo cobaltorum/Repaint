@@ -66,7 +66,7 @@ export function Modal({
 			<Dialog open={isOpen} onOpenChange={open => !open && close()}>
 				<DialogContent
 					className={cn(
-						"flex max-h-[calc(100dvh-max(2rem,10dvh)-2rem)] flex-col gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)]",
+						"flex max-h-[calc(100dvh-4rem)] flex-col gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)]",
 						size === "lg" ? "sm:max-w-4xl" : "sm:max-w-xl"
 					)}
 					onOpenAutoFocus={event => event.preventDefault()}
