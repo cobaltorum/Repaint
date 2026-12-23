@@ -174,7 +174,7 @@ export function ServerHomePage() {
 							to="/$guildId/$page"
 							params={{ guildId: current.id, page: chip.slug }}
 							resetScroll={false}
-							className="group flex flex-col overflow-hidden rounded-[10px] bg-card transition-[translate,background-color] duration-200 ease-out-quint hover:-translate-y-0.5 hover:bg-secondary"
+							className="group flex flex-col overflow-hidden rounded-[10px] bg-card [clip-path:inset(0_round_10px)] focus-visible:-outline-offset-2 transition-[translate,background-color] duration-200 ease-out-quint hover:-translate-y-0.5 hover:bg-secondary"
 						>
 							<span
 								className="flex h-28 items-end px-5 pb-3"
