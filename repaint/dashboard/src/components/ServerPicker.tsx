@@ -135,7 +135,7 @@ export function ServerListReveal({
 			{opening ? (
 				<PaintLoader
 					label="Opening your server"
-					className="absolute inset-0 animate-in duration-[260ms] fade-in slide-in-from-right-6"
+					className="absolute inset-0 animate-in delay-[400ms] duration-[260ms] fade-in fill-mode-backwards slide-in-from-right-6"
 				/>
 			) : null}
 			<div
@@ -145,7 +145,7 @@ export function ServerListReveal({
 					ease,
 					!isReady && (isReturning ? "-translate-x-full" : "translate-x-full"),
 					!isReady && "opacity-0",
-					opening && "-translate-x-6 opacity-0 duration-[260ms]"
+					opening && "-translate-x-6 opacity-0 delay-[400ms] duration-[260ms]"
 				)}
 			>
 				{children}
@@ -256,9 +256,14 @@ export function ServerPicker({ area }: { readonly area: ServerArea }) {
 			? ({ to: "/moderation/$guildId", params: { guildId } } as const)
 			: ({ to: "/$guildId", params: { guildId } } as const);
 
-		// The list shows the loader while the server loads; then the roller paints its pages on.
+		// A quick load goes straight to the roller. A slower one shows the loader after 400 ms, and
+		// lets it finish fading in, so the roller never starts on the list and loader half-crossed.
 		// A failed load isn't thrown by the preload; the server's own error page shows it.
+		const started = performance.now();
 		await router.preloadRoute(destination);
+		const elapsed = performance.now() - started;
+		if (elapsed > 400 && elapsed < 660)
+			await new Promise(resolve => setTimeout(resolve, 660 - elapsed));
 		await router.navigate({ ...destination, viewTransition: { types: ["paint-roll"] } });
 	}
 }
