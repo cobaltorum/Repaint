@@ -1,16 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Redis } from "ioredis";
 import { getCookie, setCookie } from "@tanstack/react-start/server";
-import {
-	DEADLINE_HEADER,
-	USER_HEADER,
-	developerModeEndpoint,
-	guildAccessEndpoint,
-	type Endpoint,
-	type EndpointFailure,
-	type RequestInput,
-	type ResponseOutput
-} from "@repaint/dashboard-contracts";
+import { DEADLINE_HEADER, USER_HEADER, type BotRoutes } from "@repaint/dashboard-contracts";
 import { getDashboardEnvironment } from "./Environment";
 import { guildIconUrl } from "./Discord";
 import { confirmDiscordAuthorization, getSessionGuilds, requireSession } from "./Session";
@@ -158,17 +149,39 @@ function hashIdentity(identity: string): string {
 }
 
 /**
+ * A route the bot answers, as its method and path.
+ */
+export type BotRoute = keyof BotRoutes;
+
+/**
+ * A part of a route's request, or nothing when the route takes none.
+ */
+type Fields<T> = T extends Record<string, never> ? unknown : T;
+
+/**
+ * What a route takes: its path's parameters and its input side by side, and the user it's for.
+ */
+export type BotRequest<R extends BotRoute> = Fields<BotRoutes[R]["params"]> &
+	Fields<BotRoutes[R]["input"]> & { actor?: string };
+
+/**
+ * What a route returns.
+ */
+export type BotOutput<R extends BotRoute> = BotRoutes[R]["output"];
+
+/**
  * Calls the bot without retrying, so changes never run twice, and explains a missing answer.
  *
- * @param endpoint The endpoint to call.
- * @param input Its request. `guildId` fills the path and `actor` travels as a header.
+ * @param route The route, such as `"GET /guilds/:guildId/cases"`.
+ * @param request Its request. Path parameters fill the path, `actor` travels as a header, and the
+ * rest is the query of a GET or the body of anything else.
  * @param options The deadline and the message shown when the bot doesn't answer.
  * @returns The bot's response.
  * @throws If the bot rejects the call, or doesn't answer before the deadline.
  */
-export async function callBot<E extends Endpoint>(
-	endpoint: E,
-	input: RequestInput<E>,
+export async function callBot<R extends BotRoute>(
+	route: R,
+	request: BotRequest<R>,
 	options: {
 		/**
 		 * Milliseconds to wait for the answer. Defaults to 10 seconds.
@@ -180,36 +193,41 @@ export async function callBot<E extends Endpoint>(
 		 */
 		unansweredMessage?: string;
 	} = {}
-): Promise<ResponseOutput<E>> {
+): Promise<BotOutput<R>> {
 	const { botApiUrl, botApiToken } = getDashboardEnvironment();
 	const timeout = options.timeout ?? 10_000;
-	const { actor, guildId, ...rest } = input as Record<string, unknown> & {
-		actor?: string;
-		guildId?: string;
-	};
-	const url = new URL(endpoint.path.replace(":guildId", guildId ?? ""), botApiUrl);
+	const [method, pattern] = route.split(" ") as [string, string];
+	const { actor, ...input } = request as Record<string, unknown> & { actor?: string };
+	const path = pattern.replace(/:(\w+)/g, (_, name: string) => {
+		const value = input[name];
+
+		delete input[name];
+		return encodeURIComponent(String(value));
+	});
+	const url = new URL(path, botApiUrl);
 	const headers: Record<string, string> = {
 		authorization: `Bearer ${botApiToken}`,
 		[DEADLINE_HEADER]: String(Date.now() + timeout)
 	};
+	const hasBody = method !== "GET";
 
 	if (actor) headers[USER_HEADER] = actor;
-	if (endpoint.method === "POST") headers["content-type"] = "application/json";
-	else if (Object.keys(rest).length > 0) url.searchParams.set("input", JSON.stringify(rest));
+	if (hasBody) headers["content-type"] = "application/json";
+	else if (Object.keys(input).length > 0) url.searchParams.set("input", JSON.stringify(input));
 
 	let response: Response;
 	let body: unknown;
 
 	try {
 		response = await fetch(url, {
-			method: endpoint.method,
+			method,
 			headers,
-			body: endpoint.method === "POST" ? JSON.stringify(rest) : undefined,
+			body: hasBody ? JSON.stringify(input) : undefined,
 			signal: AbortSignal.timeout(timeout)
 		});
 		body = await response.json().catch(() => null);
 	} catch (error) {
-		console.error(`The bot didn't answer ${endpoint.method} ${endpoint.path}.`, error);
+		console.error(`The bot didn't answer ${route}.`, error);
 		throw new Error(
 			options.unansweredMessage ??
 				"The bot did not respond. Reload before retrying a change."
@@ -218,11 +236,11 @@ export async function callBot<E extends Endpoint>(
 
 	if (!response.ok)
 		throw new Error(
-			(body as EndpointFailure | null)?.message ??
+			(body as { message?: string } | null)?.message ??
 				"The bot could not complete this request."
 		);
 
-	return body as ResponseOutput<E>;
+	return body as BotOutput<R>;
 }
 
 /**
@@ -241,7 +259,7 @@ const MaximumCachedAccess = 5_000;
  */
 const cachedAccess = new Map<
 	string,
-	{ at: number; access: Promise<ResponseOutput<typeof guildAccessEndpoint>> }
+	{ at: number; access: Promise<BotOutput<"GET /guilds/:guildId/access">> }
 >();
 
 /**
@@ -268,16 +286,16 @@ export async function requireCaller(isChange = false) {
  */
 function getGuildAccess(
 	sessionId: string,
-	request: RequestInput<typeof guildAccessEndpoint>
-): Promise<ResponseOutput<typeof guildAccessEndpoint>> {
-	if (request.fresh) return callBot(guildAccessEndpoint, request);
+	request: BotRequest<"GET /guilds/:guildId/access">
+): Promise<BotOutput<"GET /guilds/:guildId/access">> {
+	if (request.fresh) return callBot("GET /guilds/:guildId/access", request);
 
 	const key = `${sessionId}:${request.guildId}:${request.grantsOnly === true}`;
 	const known = cachedAccess.get(key);
 
 	if (known && Date.now() - known.at < AccessLifetime) return known.access;
 
-	const access = callBot(guildAccessEndpoint, request);
+	const access = callBot("GET /guilds/:guildId/access", request);
 
 	// A failed answer isn't kept, so the next read asks again.
 	access.catch(() => cachedAccess.get(key)?.access === access && cachedAccess.delete(key));
@@ -325,7 +343,9 @@ export async function authorize(
 
 	if (!guild) {
 		// A developer needn't be in the server. The bot decides that, here and in the check below.
-		const { isOn } = await callBot(developerModeEndpoint, { actor: session.user.id });
+		const { isOn } = await callBot("POST /account/developer-mode", {
+			actor: session.user.id
+		});
 
 		if (!isOn && force) guild = (await getSessionGuilds(session, true)).find(isRequested);
 		if (!isOn && !guild) throw new Error("You don't have permission to manage this server.");

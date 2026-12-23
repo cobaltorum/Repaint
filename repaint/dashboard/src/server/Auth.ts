@@ -1,12 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import {
-	developerGuildsEndpoint,
-	developerModeEndpoint,
-	guildAccessEndpoint,
-	guildsEndpoint,
-	type DashboardDeveloperMode
-} from "@repaint/dashboard-contracts";
+import type { DashboardDeveloperMode } from "@repaint/dashboard-contracts";
 import { log, getDashboardEnvironment } from "./Environment";
 import {
 	createDiscordAuthorizationURL,
@@ -186,7 +180,10 @@ export const changeDeveloperMode = createServerFn({ method: "POST" })
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("developer-mode", session.id, { maximum: 10, window: 60_000 });
 		await confirmDiscordAuthorization(session);
-		await callBot(developerModeEndpoint, { actor: session.user.id, isOn: data.isOn });
+		await callBot("POST /account/developer-mode", {
+			actor: session.user.id,
+			isOn: data.isOn
+		});
 	});
 
 /**
@@ -218,17 +215,19 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 
 		const actor = session.user.id;
 		// The list still opens without it, so a bot that can't answer only hides the switch.
-		const modeRequest = callBot(developerModeEndpoint, { actor }, { timeout: 2_000 }).catch(
-			(error: unknown) => {
-				log.warn({ err: error }, "Couldn't check developer mode.");
-				return { isDeveloper: false, isOn: false };
-			}
-		);
+		const modeRequest = callBot(
+			"POST /account/developer-mode",
+			{ actor },
+			{ timeout: 2_000 }
+		).catch((error: unknown) => {
+			log.warn({ err: error }, "Couldn't check developer mode.");
+			return { isDeveloper: false, isOn: false };
+		});
 		const installed = new Map<string, { available: boolean; isFromV1: boolean }>();
 
 		for (let offset = 0; offset < guilds.length; offset += 250) {
 			// A bot that can't answer leaves the servers listed as not installed.
-			const reply = await callBot(guildsEndpoint, {
+			const reply = await callBot("POST /guilds", {
 				guildIds: guilds.slice(offset, offset + 250).map(guild => guild.id)
 			}).catch((error: unknown) => {
 				log.warn({ err: error }, "Couldn't list the bot's servers.");
@@ -250,7 +249,7 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 						if (!available) return null;
 
 						const access = await callBot(
-							guildAccessEndpoint,
+							"GET /guilds/:guildId/access",
 							{ guildId: guild.id, actor, grantsOnly: true },
 							{ timeout: 2_000 }
 						).catch((error: unknown) => {
@@ -286,7 +285,7 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 
 		if (developerMode.isOn) {
 			const listed = new Set(servers.map(server => server.id));
-			const guilds = await callBot(developerGuildsEndpoint, { actor }).catch(
+			const guilds = await callBot("GET /account/developer-guilds", { actor }).catch(
 				(error: unknown) => {
 					log.warn(
 						{ err: error },

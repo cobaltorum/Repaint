@@ -7,35 +7,6 @@ import {
 	DashboardMemberQuery,
 	DashboardMemberSearch,
 	DashboardStatisticsDays,
-	ageConfirmationEndpoint,
-	auditExportEndpoint,
-	auditLogEndpoint,
-	deleteEvidenceEndpoint,
-	evidenceEndpoint,
-	banRequestEndpoint,
-	caseEndpoint,
-	caseContentEndpoint,
-	casesEndpoint,
-	confirmAgeEndpoint,
-	deleteCaseMessagesEndpoint,
-	deleteReportedMessageEndpoint,
-	flagEndpoint,
-	liveEndpoint,
-	memberEndpoint,
-	memberSearchEndpoint,
-	moveCaseEndpoint,
-	overviewEndpoint,
-	punishCaseMemberEndpoint,
-	punishReportedMemberEndpoint,
-	removeAccountLinkEndpoint,
-	reportEndpoint,
-	reportContentEndpoint,
-	reviewBanRequestEndpoint,
-	reviewCaseEndpoint,
-	reviewPlanEndpoint,
-	reviewReportEndpoint,
-	statisticsEndpoint,
-	withdrawAgeEndpoint,
 	type DashboardAgeConfirmation,
 	type DashboardAuditExport,
 	type DashboardAuditLog,
@@ -101,7 +72,10 @@ export const loadOverview = createServerFn({ method: "GET" })
 
 		await enforceRateLimit("overview", session.id, { maximum: 30, window: 60_000 });
 
-		return callBot(overviewEndpoint, { guildId: data.guildId, actor: session.user.id });
+		return callBot("GET /guilds/:guildId/overview", {
+			guildId: data.guildId,
+			actor: session.user.id
+		});
 	});
 
 /**
@@ -113,7 +87,7 @@ export const loadCaseContent = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardCaseContent> => {
 		const session = await requireCaller();
 		await enforceRateLimit("case-content", session.id, { maximum: 60, window: 60_000 });
-		return callBot(caseContentEndpoint, {
+		return callBot("GET /guilds/:guildId/cases/:caseId/content", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId
@@ -128,7 +102,7 @@ export const loadReport = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardReportDetail | null> => {
 		const session = await requireCaller();
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
-		return callBot(reportEndpoint, {
+		return callBot("GET /guilds/:guildId/reports/:reportId", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId
@@ -144,7 +118,7 @@ export const loadReportContent = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardReportContent> => {
 		const session = await requireCaller();
 		await enforceRateLimit("case-content", session.id, { maximum: 60, window: 60_000 });
-		return callBot(reportContentEndpoint, {
+		return callBot("GET /guilds/:guildId/reports/:reportId/content", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId
@@ -169,7 +143,7 @@ export const reviewReport = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(reviewReportEndpoint, {
+		return callBot("POST /guilds/:guildId/reports/:reportId/review", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId,
@@ -186,7 +160,7 @@ export const deleteReportedMessage = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(deleteReportedMessageEndpoint, {
+		return callBot("DELETE /guilds/:guildId/reports/:reportId/message", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId,
@@ -209,7 +183,7 @@ export const punishReportedMember = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(punishReportedMemberEndpoint, {
+		return callBot("POST /guilds/:guildId/reports/:reportId/punishment", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId,
@@ -236,7 +210,7 @@ export const reviewBanRequest = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(reviewBanRequestEndpoint, {
+		return callBot("POST /guilds/:guildId/ban-requests/:requestId/review", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			requestId: data.requestId,
@@ -253,7 +227,7 @@ export const loadBanRequest = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardBanRequestDetail | null> => {
 		const session = await requireCaller();
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
-		return callBot(banRequestEndpoint, {
+		return callBot("GET /guilds/:guildId/ban-requests/:requestId", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			requestId: data.requestId
@@ -277,7 +251,7 @@ export const loadReviewPlan = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardReviewPlan> => {
 		const session = await requireCaller();
 		await enforceRateLimit("review-plan", session.id, { maximum: 90, window: 60_000 });
-		return callBot(reviewPlanEndpoint, {
+		return callBot("GET /guilds/:guildId/cases/:caseId/review-plan", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId
@@ -299,7 +273,7 @@ export const reviewCase = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(reviewCaseEndpoint, {
+		return callBot("POST /guilds/:guildId/cases/:caseId/review", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId,
@@ -317,7 +291,7 @@ export const deleteCaseMessages = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(deleteCaseMessagesEndpoint, {
+		return callBot("DELETE /guilds/:guildId/cases/:caseId/messages", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId
@@ -341,7 +315,7 @@ export const flagToFlow = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(flagEndpoint, {
+		return callBot("POST /guilds/:guildId/flags", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			flowId: data.flowId,
@@ -359,7 +333,7 @@ export const moveCase = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(moveCaseEndpoint, {
+		return callBot("POST /guilds/:guildId/cases/:caseId/move", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId,
@@ -376,7 +350,7 @@ export const removeAccountLink = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(removeAccountLinkEndpoint, {
+		return callBot("DELETE /guilds/:guildId/account-links/:linkId", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			linkId: data.linkId
@@ -398,7 +372,7 @@ export const punishCaseMember = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(punishCaseMemberEndpoint, {
+		return callBot("POST /guilds/:guildId/cases/:caseId/punishment", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId,
@@ -415,7 +389,7 @@ export const loadAgeConfirmation = createServerFn({ method: "GET" }).handler(
 	async (): Promise<DashboardAgeConfirmation> => {
 		const session = await requireSession();
 		await enforceRateLimit("age", session.id, { maximum: 30, window: 60_000 });
-		return callBot(ageConfirmationEndpoint, { actor: session.user.id });
+		return callBot("GET /account/age-confirmation", { actor: session.user.id });
 	}
 );
 
@@ -434,7 +408,7 @@ export const confirmAge = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("age-change", session.id, { maximum: 10, window: 60_000 });
-		return callBot(confirmAgeEndpoint, {
+		return callBot("POST /guilds/:guildId/age-confirmation", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			version: data.version
@@ -451,7 +425,7 @@ export const withdrawAge = createServerFn({ method: "POST" })
 		const session = await requireSession();
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("age-change", session.id, { maximum: 10, window: 60_000 });
-		return callBot(withdrawAgeEndpoint, { actor: session.user.id });
+		return callBot("DELETE /account/age-confirmation", { actor: session.user.id });
 	});
 
 /**
@@ -462,7 +436,7 @@ export const loadCases = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardCaseList> => {
 		const session = await requireCaller();
 		await enforceRateLimit("cases", session.id, { maximum: 90, window: 60_000 });
-		return callBot(casesEndpoint, {
+		return callBot("GET /guilds/:guildId/cases", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			query: data.query
@@ -477,7 +451,7 @@ export const loadCase = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardCaseDetail | null> => {
 		const session = await requireCaller();
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
-		return callBot(caseEndpoint, {
+		return callBot("GET /guilds/:guildId/cases/:caseId", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId
@@ -492,7 +466,7 @@ export const loadLive = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardLive> => {
 		const session = await requireCaller();
 		await enforceRateLimit("live", session.id, { maximum: 40, window: 60_000 });
-		return callBot(liveEndpoint, {
+		return callBot("GET /guilds/:guildId/live", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			query: data.query
@@ -515,7 +489,7 @@ export const findMembers = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("member-search", session.id, { maximum: 15, window: 60_000 });
-		return callBot(memberSearchEndpoint, {
+		return callBot("GET /guilds/:guildId/members", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			search: data.search
@@ -530,10 +504,10 @@ export const loadMember = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardMember> => {
 		const session = await requireCaller();
 		await enforceRateLimit("member", session.id, { maximum: 60, window: 60_000 });
-		return callBot(memberEndpoint, {
+		return callBot("GET /guilds/:guildId/members/:memberId", {
 			guildId: data.guildId,
 			actor: session.user.id,
-			query: data.query
+			...data.query
 		});
 	});
 
@@ -545,7 +519,7 @@ export const loadStatistics = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardStatistics> => {
 		const session = await requireCaller();
 		await enforceRateLimit("statistics", session.id, { maximum: 20, window: 60_000 });
-		return callBot(statisticsEndpoint, {
+		return callBot("GET /guilds/:guildId/statistics", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			days: data.days
@@ -566,7 +540,7 @@ export const loadAuditLog = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardAuditLog> => {
 		const session = await requireCaller();
 		await enforceRateLimit("audit-log", session.id, { maximum: 90, window: 60_000 });
-		return callBot(auditLogEndpoint, {
+		return callBot("GET /guilds/:guildId/audit-log", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			filter: data.filter,
@@ -582,7 +556,7 @@ export const exportAuditLog = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardAuditExport> => {
 		const session = await requireCaller();
 		await enforceRateLimit("audit-export", session.id, { maximum: 5, window: 60_000 });
-		return callBot(auditExportEndpoint, {
+		return callBot("GET /guilds/:guildId/audit-log/export", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			filter: data.filter
@@ -603,7 +577,7 @@ export const loadEvidence = createServerFn({ method: "GET" })
 	.handler(async ({ data }): Promise<DashboardEvidenceList> => {
 		const session = await requireCaller();
 		await enforceRateLimit("evidence", session.id, { maximum: 90, window: 60_000 });
-		return callBot(evidenceEndpoint, {
+		return callBot("GET /guilds/:guildId/evidence", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			filter: data.filter,
@@ -626,7 +600,7 @@ export const deleteEvidence = createServerFn({ method: "POST" })
 		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("evidence-delete", session.id, { maximum: 30, window: 60_000 });
-		return callBot(deleteEvidenceEndpoint, {
+		return callBot("DELETE /guilds/:guildId/evidence", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			ids: data.ids

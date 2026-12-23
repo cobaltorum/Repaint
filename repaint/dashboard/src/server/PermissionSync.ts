@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { savedPermissionsEndpoint, unlockServerEndpoint } from "@repaint/dashboard-contracts";
 import { z } from "zod";
 import { authorize, callBot, enforceRateLimit } from "./Bot";
 import {
@@ -41,7 +40,10 @@ export const beginPermissionSync = createServerFn({ method: "POST" })
 		await enforceRateLimit("permission-sync", session.id, SyncRateLimit);
 
 		// Asked for now too, so what would stop the sync shows before Discord asks for anything.
-		await callBot(savedPermissionsEndpoint, { guildId: guild.id, actor: session.user.id });
+		await callBot("GET /guilds/:guildId/saved-permissions", {
+			guildId: guild.id,
+			actor: session.user.id
+		});
 
 		return createDiscordAuthorizationURL(
 			createOAuthState(guild.id),
@@ -59,7 +61,7 @@ export const skipPermissionSync = createServerFn({ method: "POST" })
 
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("permission-sync", session.id, SyncRateLimit);
-		await callBot(unlockServerEndpoint, {
+		await callBot("POST /guilds/:guildId/unlock", {
 			guildId: guild.id,
 			actor: session.user.id,
 			shouldSkipSync: true
@@ -102,7 +104,7 @@ export const completePermissionSync = createServerFn({ method: "POST" })
 					"You authorized a different Discord account than the one you're signed in with. Switch accounts on Discord, then try again."
 				);
 
-			const commands = await callBot(savedPermissionsEndpoint, {
+			const commands = await callBot("GET /guilds/:guildId/saved-permissions", {
 				guildId,
 				actor: user.id
 			});
@@ -146,7 +148,7 @@ async function* syncPermissions(
 		}
 
 		yield { done: total, total, command: null };
-		await callBot(unlockServerEndpoint, request);
+		await callBot("POST /guilds/:guildId/unlock", request);
 		log.info(
 			{ userId: request.actor, guildId: request.guildId },
 			"Synced command permissions from v1."

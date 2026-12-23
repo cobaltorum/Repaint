@@ -27,35 +27,17 @@ import {
 	analyzeCustomCommand,
 	listCustomCommandMessageResponses
 } from "@repaint/config";
-import {
-	configEndpoint,
-	createWebhookEndpoint,
-	guildStateEndpoint,
-	saveConfigEndpoint,
-	nativeAutoModRulesEndpoint,
-	testFlowsEndpoint,
-	deleteErrorsEndpoint,
-	errorLogEndpoint,
-	keyPreviewEndpoint,
-	redeemKeyEndpoint,
-	pluginKeyCreateEndpoint,
-	pluginKeyRevokeEndpoint,
-	pluginKeyRotateEndpoint,
-	pluginsEndpoint,
-	pluginWebhookRemoveEndpoint,
-	pluginWebhookSetEndpoint,
-	type DashboardFlowTest,
-	type NativeAutomodRuleSummary,
-	type DashboardBotErrors,
-	type DashboardKeyPreview,
-	type DashboardRedemption,
-	type DashboardPluginKeyReply,
-	type DashboardPlugins,
-	type DashboardPluginWebhookReply,
-	type DashboardReviewReply,
-	type DashboardPlan,
-	type RequestInput,
-	type ResponseOutput
+import type {
+	DashboardFlowTest,
+	NativeAutomodRuleSummary,
+	DashboardBotErrors,
+	DashboardKeyPreview,
+	DashboardRedemption,
+	DashboardPluginKeyReply,
+	DashboardPlugins,
+	DashboardPluginWebhookReply,
+	DashboardReviewReply,
+	DashboardPlan
 } from "@repaint/dashboard-contracts";
 import {
 	AutomodMessageVariableDefinitions,
@@ -84,7 +66,9 @@ import {
 	enforceRateLimit,
 	forgetGuildAccess,
 	getClientIdentity,
-	requireCaller
+	requireCaller,
+	type BotOutput,
+	type BotRequest
 } from "./Bot";
 import { verifyMutation, requireSession } from "./Session";
 import { parseBoundedJson, redactDelivery, validateReferences } from "./Validation";
@@ -109,8 +93,8 @@ export const loadWorkspace = createServerFn({ method: "GET" })
 		await enforceRateLimit("workspace", session.id, { maximum: 30, window: 60_000 });
 
 		const [state, result] = await Promise.all([
-			callBot(guildStateEndpoint, { guildId: guild.id, actor: session.user.id }),
-			callBot(configEndpoint, { guildId: guild.id, actor: session.user.id })
+			callBot("GET /guilds/:guildId/state", { guildId: guild.id, actor: session.user.id }),
+			callBot("GET /guilds/:guildId/config", { guildId: guild.id, actor: session.user.id })
 		]);
 
 		const publicChannels = new Set(state.publicChannelIds);
@@ -196,7 +180,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 				}))
 			};
 		const config = parsed.data;
-		const snapshot = await callBot(guildStateEndpoint, {
+		const snapshot = await callBot("GET /guilds/:guildId/state", {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -227,7 +211,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 				]
 			};
 		}
-		const current = await callBot(configEndpoint, {
+		const current = await callBot("GET /guilds/:guildId/config", {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -273,7 +257,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 					(ageRestricted ? undefined : created.get(channelId));
 
 				if (!webhook) {
-					webhook = await callBot(createWebhookEndpoint, {
+					webhook = await callBot("POST /guilds/:guildId/webhooks", {
 						guildId: data.guildId,
 						actor: session.user.id,
 						channelId,
@@ -290,7 +274,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 		}
 
 		const saved = await callBot(
-			saveConfigEndpoint,
+			"PUT /guilds/:guildId/config",
 			{ guildId: data.guildId, actor: session.user.id, config, revision: data.revision },
 			{ timeout: 20_000 }
 		);
@@ -312,7 +296,7 @@ export const refreshSnapshot = createServerFn({ method: "POST" })
 		const session = await requireCaller();
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("snapshot-refresh", data.guildId, { maximum: 1, window: 15_000 });
-		return callBot(guildStateEndpoint, {
+		return callBot("GET /guilds/:guildId/state", {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -386,7 +370,7 @@ export const loadNativeAutomodRules = createServerFn({ method: "GET" })
 			window: 60_000
 		});
 
-		return callBot(nativeAutoModRulesEndpoint, {
+		return callBot("GET /guilds/:guildId/automod-rules", {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -410,7 +394,7 @@ export const testFlows = createServerFn({ method: "POST" })
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("flow-test", session.id, { maximum: 20, window: 60_000 });
 
-		return callBot(testFlowsEndpoint, {
+		return callBot("POST /guilds/:guildId/flows/test", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			detection: data.detection
@@ -708,7 +692,7 @@ export const loadErrors = createServerFn({ method: "GET" })
 
 		await enforceRateLimit("bot-errors", session.id, { maximum: 30, window: 60_000 });
 
-		return callBot(errorLogEndpoint, {
+		return callBot("GET /guilds/:guildId/errors", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			cursor: data.cursor
@@ -737,7 +721,7 @@ export const deleteErrors = createServerFn({ method: "POST" })
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("bot-errors-delete", session.id, { maximum: 30, window: 60_000 });
 
-		return callBot(deleteErrorsEndpoint, {
+		return callBot("DELETE /guilds/:guildId/errors", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			ids: data.ids
@@ -769,7 +753,7 @@ export type KeyResult<Value> =
 export const previewKey = createServerFn({ method: "POST" })
 	.validator(KeyRequest)
 	.handler(async ({ data }): Promise<KeyResult<DashboardKeyPreview>> => {
-		const preview = await requestKey(keyPreviewEndpoint, data);
+		const preview = await requestKey("GET /guilds/:guildId/plan-key", data);
 
 		return preview
 			? { status: "ready", value: preview }
@@ -782,7 +766,7 @@ export const previewKey = createServerFn({ method: "POST" })
 export const redeemKey = createServerFn({ method: "POST" })
 	.validator(KeyRequest)
 	.handler(async ({ data }): Promise<KeyResult<DashboardRedemption>> => {
-		const redemption = await requestKey(redeemKeyEndpoint, data);
+		const redemption = await requestKey("POST /guilds/:guildId/plan-key", data);
 
 		return redemption
 			? { status: "ready", value: redemption }
@@ -794,10 +778,9 @@ export const redeemKey = createServerFn({ method: "POST" })
  *
  * @throws When the member can't manage the server or has tried too many keys.
  */
-async function requestKey<C extends typeof keyPreviewEndpoint | typeof redeemKeyEndpoint>(
-	contract: C,
-	data: z.infer<typeof KeyRequest>
-): Promise<ResponseOutput<C>> {
+async function requestKey<
+	R extends "GET /guilds/:guildId/plan-key" | "POST /guilds/:guildId/plan-key"
+>(route: R, data: z.infer<typeof KeyRequest>): Promise<BotOutput<R>> {
 	const { session, guild } = await authorize(data.guildId, true);
 
 	verifyMutation(session, data.csrfToken);
@@ -809,9 +792,9 @@ async function requestKey<C extends typeof keyPreviewEndpoint | typeof redeemKey
 		throw new Error("You need the Manage Server permission to redeem a key here.");
 
 	return callBot(
-		contract,
-		// Both key contracts take the same request.
-		{ guildId: data.guildId, actor: session.user.id, code: data.code } as RequestInput<C>,
+		route,
+		// Both key routes take the same request.
+		{ guildId: data.guildId, actor: session.user.id, code: data.code } as BotRequest<R>,
 		{ unansweredMessage: "Repaint didn't respond. Try again shortly." }
 	);
 }
@@ -844,7 +827,7 @@ export const loadPlugins = createServerFn({ method: "GET" })
 
 		await enforceRateLimit("plugins", session.id, { maximum: 30, window: 60_000 });
 
-		const plugins = await callBot(pluginsEndpoint, {
+		const plugins = await callBot("GET /guilds/:guildId/plugins", {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -865,7 +848,7 @@ export const createPluginKey = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardPluginKeyReply> =>
-		callBot(pluginKeyCreateEndpoint, {
+		callBot("POST /guilds/:guildId/plugins/:appId/keys", {
 			...(await authorizeChange(data)),
 			appId: data.appId,
 			name: data.name,
@@ -885,7 +868,7 @@ export const rotatePluginKey = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardPluginKeyReply> =>
-		callBot(pluginKeyRotateEndpoint, {
+		callBot("POST /guilds/:guildId/plugin-keys/:keyId/rotate", {
 			...(await authorizeChange(data)),
 			keyId: data.keyId,
 			overlapHours: data.overlapHours
@@ -898,7 +881,7 @@ export const rotatePluginKey = createServerFn({ method: "POST" })
 export const revokePluginKey = createServerFn({ method: "POST" })
 	.validator(PluginChange.extend({ keyId: z.string().max(32) }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> =>
-		callBot(pluginKeyRevokeEndpoint, {
+		callBot("DELETE /guilds/:guildId/plugin-keys/:keyId", {
 			...(await authorizeChange(data)),
 			keyId: data.keyId
 		})
@@ -910,7 +893,7 @@ export const revokePluginKey = createServerFn({ method: "POST" })
 export const setPluginWebhook = createServerFn({ method: "POST" })
 	.validator(PluginChange.extend({ appId: z.string().max(40), url: z.string().min(1).max(500) }))
 	.handler(async ({ data }): Promise<DashboardPluginWebhookReply> =>
-		callBot(pluginWebhookSetEndpoint, {
+		callBot("PUT /guilds/:guildId/plugins/:appId/webhook", {
 			...(await authorizeChange(data)),
 			appId: data.appId,
 			url: data.url
@@ -923,7 +906,7 @@ export const setPluginWebhook = createServerFn({ method: "POST" })
 export const removePluginWebhook = createServerFn({ method: "POST" })
 	.validator(PluginChange.extend({ appId: z.string().max(40) }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> =>
-		callBot(pluginWebhookRemoveEndpoint, {
+		callBot("DELETE /guilds/:guildId/plugins/:appId/webhook", {
 			...(await authorizeChange(data)),
 			appId: data.appId
 		})
