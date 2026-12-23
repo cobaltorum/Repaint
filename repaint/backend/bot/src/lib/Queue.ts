@@ -20,16 +20,10 @@ import {
 	DashboardSourceMark,
 	DashboardReportContent,
 	DashboardReportedText,
-	rpcRequestBanRequest,
-	rpcRequestDeleteReportedMessage,
-	rpcRequestPunishReportedMember,
-	rpcRequestReport,
-	rpcRequestReportContent,
-	rpcRequestReviewBanRequest,
-	rpcRequestReviewReport
+	DashboardCasePunishment,
+	DashboardReviewReply
 } from "@repaint/dashboard-contracts";
 import { Kysely, SelectExpression, sql, RawBuilder } from "kysely";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { ResponseRenderResult } from "@repaint/responses";
 import {
 	CaseLookups,
@@ -801,8 +795,8 @@ async function readWithheldMessages(
  */
 export async function getReport(
 	context: DashboardContext,
-	{ reportId }: RequestOutput<typeof rpcRequestReport>
-): Promise<ResponseInput<typeof rpcRequestReport>> {
+	{ reportId }: { reportId: number }
+): Promise<DashboardReportDetail | null> {
 	const { guild, actor, config } = context;
 	const row = await readReportRow(database, guild.id, reportId);
 
@@ -832,8 +826,8 @@ export async function getReport(
  */
 export async function getBanRequest(
 	context: DashboardContext,
-	{ requestId }: RequestOutput<typeof rpcRequestBanRequest>
-): Promise<ResponseInput<typeof rpcRequestBanRequest>> {
+	{ requestId }: { requestId: number }
+): Promise<DashboardBanRequestDetail | null> {
 	const { guild, actor, config } = context;
 	const row = await readBanRequestRow(database, guild.id, requestId);
 
@@ -857,8 +851,8 @@ export async function getBanRequest(
  */
 export async function getReportContent(
 	{ guild, actor }: DashboardContext,
-	{ reportId }: RequestOutput<typeof rpcRequestReportContent>
-): Promise<ResponseInput<typeof rpcRequestReportContent>> {
+	{ reportId }: { reportId: number }
+): Promise<DashboardReportContent> {
 	// Read once, and only once the age confirmation lets anything be read.
 	let viewer: ReturnType<typeof fetchViewer> | null = null;
 
@@ -883,8 +877,8 @@ export async function getReportContent(
  */
 export async function reviewReport(
 	{ guild, actor, config }: DashboardContext,
-	{ reportId, action }: RequestOutput<typeof rpcRequestReviewReport>
-): Promise<ResponseInput<typeof rpcRequestReviewReport>> {
+	{ reportId, action }: { reportId: number; action: "resolve" | "disregard" }
+): Promise<DashboardReviewReply> {
 	const reviewer = await fetchViewer(guild.id, actor);
 
 	return toReply(
@@ -901,8 +895,8 @@ export async function reviewReport(
  */
 export async function deleteReportedMessage(
 	{ guild, actor, config }: DashboardContext,
-	{ reportId, which }: RequestOutput<typeof rpcRequestDeleteReportedMessage>
-): Promise<ResponseInput<typeof rpcRequestDeleteReportedMessage>> {
+	{ reportId, which }: { reportId: number; which: "original" | "reference" }
+): Promise<DashboardReviewReply> {
 	const reviewer = await fetchViewer(guild.id, actor);
 
 	return toReply(
@@ -924,8 +918,18 @@ export async function deleteReportedMessage(
  */
 export async function punishReportedMember(
 	{ guild, actor, config }: DashboardContext,
-	{ reportId, action, reason, duration }: RequestOutput<typeof rpcRequestPunishReportedMember>
-): Promise<ResponseInput<typeof rpcRequestPunishReportedMember>> {
+	{
+		reportId,
+		action,
+		reason,
+		duration
+	}: {
+		reportId: number;
+		action: DashboardCasePunishment;
+		reason: string | null;
+		duration: string | null;
+	}
+): Promise<DashboardReviewReply> {
 	const reviewer = await fetchViewer(guild.id, actor);
 
 	return toReply(
@@ -951,8 +955,16 @@ export async function punishReportedMember(
  */
 export async function reviewBanRequest(
 	{ guild, actor, config }: DashboardContext,
-	{ requestId, action, reason }: RequestOutput<typeof rpcRequestReviewBanRequest>
-): Promise<ResponseInput<typeof rpcRequestReviewBanRequest>> {
+	{
+		requestId,
+		action,
+		reason
+	}: {
+		requestId: number;
+		action: "accept" | "deny" | "disregard";
+		reason: string | null;
+	}
+): Promise<DashboardReviewReply> {
 	const reviewer = await fetchViewer(guild.id, actor);
 
 	return toReply(

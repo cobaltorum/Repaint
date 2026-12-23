@@ -6,12 +6,10 @@ import {
 	DashboardMemberContent,
 	DashboardMemberQuery,
 	DashboardPerson,
-	rpcRequestMember,
-	rpcRequestMemberSearch
+	DashboardMember
 } from "@repaint/dashboard-contracts";
 import { Kysely } from "kysely";
 import { DiscordSnowflake } from "@sapphire/snowflake";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { Member } from "@repaint/discord-core";
 import { FeedRow, readSignalCases, describeLiveSignal } from "@lib/live/Live.js";
 import { readAgeConfirmation, DashboardContext } from "@lib/Dashboard.js";
@@ -267,8 +265,8 @@ interface ShownSections {
  */
 export async function getMember(
 	context: DashboardContext,
-	{ query }: RequestOutput<typeof rpcRequestMember>
-): Promise<ResponseInput<typeof rpcRequestMember>> {
+	{ query }: { query: DashboardMemberQuery }
+): Promise<DashboardMember> {
 	const { guild, actor } = context;
 	const { memberId } = query;
 	const [viewer, counts, confirmedAt, member, lookups] = await Promise.all([
@@ -319,8 +317,8 @@ export async function getMember(
  */
 export async function searchMembers(
 	context: DashboardContext,
-	{ search }: RequestOutput<typeof rpcRequestMemberSearch>
-): Promise<ResponseInput<typeof rpcRequestMemberSearch>> {
+	{ search }: { search: string }
+): Promise<readonly DashboardPerson[]> {
 	const id = /^(?:<@!?)?(\d{17,20})>?$/.exec(search)?.[1];
 
 	if (id) {

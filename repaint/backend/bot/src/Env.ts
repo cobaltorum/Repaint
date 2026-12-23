@@ -41,6 +41,15 @@ export const env = createEnv({
 			.optional(),
 		DASHBOARD_REDIS_URL: z.url().optional(),
 		/**
+		 * The port the dashboard's calls arrive on. Keep it off the public internet.
+		 */
+		DASHBOARD_API_PORT: z.coerce.number().int().min(1).max(65_535).default(3008),
+		/**
+		 * The secret the dashboard sends with every call. Without it, the bot doesn't answer the
+		 * dashboard. It must match the dashboard's BOT_API_TOKEN.
+		 */
+		DASHBOARD_API_TOKEN: z.string().min(32).max(1_024).optional(),
+		/**
 		 * The Redis server the gateway relay publishes Discord events to.
 		 */
 		GATEWAY_REDIS_URL: z.url(),

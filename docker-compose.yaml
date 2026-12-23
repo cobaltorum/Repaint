@@ -97,6 +97,8 @@ services:
                AXIOM_DATASET: ${AXIOM_DATASET:-}
                DEVELOPER_IDS: ${DEVELOPER_IDS:-}
                DASHBOARD_REDIS_URL: ${DASHBOARD_REDIS_URL:-}
+               # Optional: the dashboard's calls arrive on port 3008, inside this network only.
+               DASHBOARD_API_TOKEN: ${DASHBOARD_API_TOKEN:-}
                TRANSCRIPTS_ORIGIN: ${TRANSCRIPTS_ORIGIN:-}
                BOT_ERRORS_LOG_TO_CONSOLE: ${BOT_ERRORS_LOG_TO_CONSOLE:-false}
                AUTOMOD_SOCKET: /run/repaint/automod.sock
@@ -152,8 +154,11 @@ services:
                DASHBOARD_ORIGIN: ${DASHBOARD_ORIGIN:-http://localhost:3002}
                DASHBOARD_ENABLE_HSTS: ${DASHBOARD_ENABLE_HSTS:-false}
                DASHBOARD_SESSION_SECRET: ${DASHBOARD_SESSION_SECRET:-}
-               # The dashboard and the bot exchange requests through the same Redis.
+               # Sessions and rate limits.
                DASHBOARD_REDIS_URL: ${DASHBOARD_REDIS_URL:-}
+               # The bot's API, and the secret it expects.
+               BOT_API_URL: http://repaint-bot:3008
+               BOT_API_TOKEN: ${DASHBOARD_API_TOKEN:-}
           expose:
                - 3002
           init: true

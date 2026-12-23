@@ -7,35 +7,6 @@ import {
 	DashboardMemberQuery,
 	DashboardMemberSearch,
 	DashboardStatisticsDays,
-	rpcRequestAgeConfirmation,
-	rpcRequestAuditExport,
-	rpcRequestAuditLog,
-	rpcRequestDeleteEvidence,
-	rpcRequestEvidence,
-	rpcRequestBanRequest,
-	rpcRequestCase,
-	rpcRequestCaseContent,
-	rpcRequestCases,
-	rpcRequestConfirmAge,
-	rpcRequestDeleteCaseMessages,
-	rpcRequestDeleteReportedMessage,
-	rpcRequestFlag,
-	rpcRequestLive,
-	rpcRequestMember,
-	rpcRequestMemberSearch,
-	rpcRequestMoveCase,
-	rpcRequestOverview,
-	rpcRequestPunishCaseMember,
-	rpcRequestPunishReportedMember,
-	rpcRequestRemoveAccountLink,
-	rpcRequestReport,
-	rpcRequestReportContent,
-	rpcRequestReviewBanRequest,
-	rpcRequestReviewCase,
-	rpcRequestReviewPlan,
-	rpcRequestReviewReport,
-	rpcRequestStatistics,
-	rpcRequestWithdrawAge,
 	type DashboardAgeConfirmation,
 	type DashboardAuditExport,
 	type DashboardAuditLog,
@@ -56,7 +27,7 @@ import {
 	type DashboardStatistics
 } from "@repaint/dashboard-contracts";
 import { z } from "zod";
-import { authorize, callBot, enforceRateLimit } from "./Bot";
+import { authorize, callBot, enforceRateLimit, requireCaller } from "./Bot";
 import { requireSession, verifyMutation } from "./Session";
 
 /**
@@ -97,11 +68,14 @@ export const loadModeration = createServerFn({ method: "GET" })
 export const loadOverview = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId }))
 	.handler(async ({ data }): Promise<DashboardOverview> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 
 		await enforceRateLimit("overview", session.id, { maximum: 30, window: 60_000 });
 
-		return callBot(rpcRequestOverview, { guildId: data.guildId, actor: session.user.id });
+		return callBot("GET /guilds/:guildId/overview", {
+			guildId: data.guildId,
+			actor: session.user.id
+		});
 	});
 
 /**
@@ -111,9 +85,9 @@ export const loadOverview = createServerFn({ method: "GET" })
 export const loadCaseContent = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, caseId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardCaseContent> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("case-content", session.id, { maximum: 60, window: 60_000 });
-		return callBot(rpcRequestCaseContent, {
+		return callBot("GET /guilds/:guildId/cases/:caseId/content", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId
@@ -126,9 +100,9 @@ export const loadCaseContent = createServerFn({ method: "GET" })
 export const loadReport = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, reportId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardReportDetail | null> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
-		return callBot(rpcRequestReport, {
+		return callBot("GET /guilds/:guildId/reports/:reportId", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId
@@ -142,9 +116,9 @@ export const loadReport = createServerFn({ method: "GET" })
 export const loadReportContent = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, reportId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardReportContent> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("case-content", session.id, { maximum: 60, window: 60_000 });
-		return callBot(rpcRequestReportContent, {
+		return callBot("GET /guilds/:guildId/reports/:reportId/content", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId
@@ -166,10 +140,10 @@ const ReportChange = z.object({
 export const reviewReport = createServerFn({ method: "POST" })
 	.validator(ReportChange.extend({ action: z.enum(["resolve", "disregard"]) }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestReviewReport, {
+		return callBot("POST /guilds/:guildId/reports/:reportId/review", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId,
@@ -183,10 +157,10 @@ export const reviewReport = createServerFn({ method: "POST" })
 export const deleteReportedMessage = createServerFn({ method: "POST" })
 	.validator(ReportChange.extend({ which: z.enum(["original", "reference"]) }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestDeleteReportedMessage, {
+		return callBot("DELETE /guilds/:guildId/reports/:reportId/message", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId,
@@ -206,10 +180,10 @@ export const punishReportedMember = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestPunishReportedMember, {
+		return callBot("POST /guilds/:guildId/reports/:reportId/punishment", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			reportId: data.reportId,
@@ -233,10 +207,10 @@ export const reviewBanRequest = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestReviewBanRequest, {
+		return callBot("POST /guilds/:guildId/ban-requests/:requestId/review", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			requestId: data.requestId,
@@ -251,9 +225,9 @@ export const reviewBanRequest = createServerFn({ method: "POST" })
 export const loadBanRequest = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, requestId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardBanRequestDetail | null> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
-		return callBot(rpcRequestBanRequest, {
+		return callBot("GET /guilds/:guildId/ban-requests/:requestId", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			requestId: data.requestId
@@ -275,9 +249,9 @@ const CaseChange = z.object({
 export const loadReviewPlan = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, caseId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardReviewPlan> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("review-plan", session.id, { maximum: 90, window: 60_000 });
-		return callBot(rpcRequestReviewPlan, {
+		return callBot("GET /guilds/:guildId/cases/:caseId/review-plan", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId
@@ -296,10 +270,10 @@ export const reviewCase = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestReviewCase, {
+		return callBot("POST /guilds/:guildId/cases/:caseId/review", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId,
@@ -314,10 +288,10 @@ export const reviewCase = createServerFn({ method: "POST" })
 export const deleteCaseMessages = createServerFn({ method: "POST" })
 	.validator(CaseChange)
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestDeleteCaseMessages, {
+		return callBot("DELETE /guilds/:guildId/cases/:caseId/messages", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId
@@ -338,10 +312,10 @@ export const flagToFlow = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestFlag, {
+		return callBot("POST /guilds/:guildId/flags", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			flowId: data.flowId,
@@ -356,10 +330,10 @@ export const flagToFlow = createServerFn({ method: "POST" })
 export const moveCase = createServerFn({ method: "POST" })
 	.validator(CaseChange.extend({ flowId: z.string().max(32) }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestMoveCase, {
+		return callBot("POST /guilds/:guildId/cases/:caseId/move", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId,
@@ -373,10 +347,10 @@ export const moveCase = createServerFn({ method: "POST" })
 export const removeAccountLink = createServerFn({ method: "POST" })
 	.validator(z.object({ guildId: GuildId, csrfToken: z.string().max(128), linkId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestRemoveAccountLink, {
+		return callBot("DELETE /guilds/:guildId/account-links/:linkId", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			linkId: data.linkId
@@ -395,10 +369,10 @@ export const punishCaseMember = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardReviewReply> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("review", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestPunishCaseMember, {
+		return callBot("POST /guilds/:guildId/cases/:caseId/punishment", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId,
@@ -415,7 +389,7 @@ export const loadAgeConfirmation = createServerFn({ method: "GET" }).handler(
 	async (): Promise<DashboardAgeConfirmation> => {
 		const session = await requireSession();
 		await enforceRateLimit("age", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestAgeConfirmation, { actor: session.user.id });
+		return callBot("GET /account/age-confirmation", { actor: session.user.id });
 	}
 );
 
@@ -431,10 +405,10 @@ export const confirmAge = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardAgeConfirmation> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("age-change", session.id, { maximum: 10, window: 60_000 });
-		return callBot(rpcRequestConfirmAge, {
+		return callBot("POST /guilds/:guildId/age-confirmation", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			version: data.version
@@ -451,7 +425,7 @@ export const withdrawAge = createServerFn({ method: "POST" })
 		const session = await requireSession();
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("age-change", session.id, { maximum: 10, window: 60_000 });
-		return callBot(rpcRequestWithdrawAge, { actor: session.user.id });
+		return callBot("DELETE /account/age-confirmation", { actor: session.user.id });
 	});
 
 /**
@@ -460,9 +434,9 @@ export const withdrawAge = createServerFn({ method: "POST" })
 export const loadCases = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, query: DashboardCaseQuery }))
 	.handler(async ({ data }): Promise<DashboardCaseList> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("cases", session.id, { maximum: 90, window: 60_000 });
-		return callBot(rpcRequestCases, {
+		return callBot("GET /guilds/:guildId/cases", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			query: data.query
@@ -475,9 +449,9 @@ export const loadCases = createServerFn({ method: "GET" })
 export const loadCase = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, caseId: RecordId }))
 	.handler(async ({ data }): Promise<DashboardCaseDetail | null> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("case", session.id, { maximum: 120, window: 60_000 });
-		return callBot(rpcRequestCase, {
+		return callBot("GET /guilds/:guildId/cases/:caseId", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			caseId: data.caseId
@@ -490,9 +464,9 @@ export const loadCase = createServerFn({ method: "GET" })
 export const loadLive = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, query: DashboardLiveQuery }))
 	.handler(async ({ data }): Promise<DashboardLive> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("live", session.id, { maximum: 40, window: 60_000 });
-		return callBot(rpcRequestLive, {
+		return callBot("GET /guilds/:guildId/live", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			query: data.query
@@ -512,10 +486,10 @@ export const findMembers = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<readonly DashboardPerson[]> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("member-search", session.id, { maximum: 15, window: 60_000 });
-		return callBot(rpcRequestMemberSearch, {
+		return callBot("GET /guilds/:guildId/members", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			search: data.search
@@ -528,12 +502,12 @@ export const findMembers = createServerFn({ method: "POST" })
 export const loadMember = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, query: DashboardMemberQuery }))
 	.handler(async ({ data }): Promise<DashboardMember> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("member", session.id, { maximum: 60, window: 60_000 });
-		return callBot(rpcRequestMember, {
+		return callBot("GET /guilds/:guildId/members/:memberId", {
 			guildId: data.guildId,
 			actor: session.user.id,
-			query: data.query
+			...data.query
 		});
 	});
 
@@ -543,9 +517,9 @@ export const loadMember = createServerFn({ method: "GET" })
 export const loadStatistics = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, days: DashboardStatisticsDays }))
 	.handler(async ({ data }): Promise<DashboardStatistics> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("statistics", session.id, { maximum: 20, window: 60_000 });
-		return callBot(rpcRequestStatistics, {
+		return callBot("GET /guilds/:guildId/statistics", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			days: data.days
@@ -564,9 +538,9 @@ export const loadAuditLog = createServerFn({ method: "GET" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardAuditLog> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("audit-log", session.id, { maximum: 90, window: 60_000 });
-		return callBot(rpcRequestAuditLog, {
+		return callBot("GET /guilds/:guildId/audit-log", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			filter: data.filter,
@@ -580,9 +554,9 @@ export const loadAuditLog = createServerFn({ method: "GET" })
 export const exportAuditLog = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId, filter: DashboardAuditFilter }))
 	.handler(async ({ data }): Promise<DashboardAuditExport> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("audit-export", session.id, { maximum: 5, window: 60_000 });
-		return callBot(rpcRequestAuditExport, {
+		return callBot("GET /guilds/:guildId/audit-log/export", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			filter: data.filter
@@ -601,9 +575,9 @@ export const loadEvidence = createServerFn({ method: "GET" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardEvidenceList> => {
-		const { session } = await authorize(data.guildId, false, "moderation");
+		const session = await requireCaller();
 		await enforceRateLimit("evidence", session.id, { maximum: 90, window: 60_000 });
-		return callBot(rpcRequestEvidence, {
+		return callBot("GET /guilds/:guildId/evidence", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			filter: data.filter,
@@ -623,10 +597,10 @@ export const deleteEvidence = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardEvidenceDeletion> => {
-		const { session } = await authorize(data.guildId, true, "moderation");
+		const session = await requireCaller(true);
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("evidence-delete", session.id, { maximum: 30, window: 60_000 });
-		return callBot(rpcRequestDeleteEvidence, {
+		return callBot("DELETE /guilds/:guildId/evidence", {
 			guildId: data.guildId,
 			actor: session.user.id,
 			ids: data.ids

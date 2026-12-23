@@ -46,7 +46,7 @@ export const AOT_SERVICES = {
 	bot: {
 		folder: "repaint/backend/bot",
 		entry: "dist/index.js",
-		handlers: ["dist/commands", "dist/components", "dist/events"],
+		handlers: ["dist/commands", "dist/components", "dist/events", "dist/routes"],
 		transports: ["pino-pretty", "@axiomhq/pino"]
 	}
 } as const satisfies Record<string, AotService>;

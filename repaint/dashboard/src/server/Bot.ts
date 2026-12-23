@@ -1,16 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Redis } from "ioredis";
 import { getCookie, setCookie } from "@tanstack/react-start/server";
-import {
-	RpcError,
-	createRpcClient,
-	type Contract,
-	type RequestInput,
-	type ResponseOutput,
-	type RpcClient
-} from "@repaint/rpc";
-import { RedisTransport } from "@repaint/rpc/redis";
-import { rpcRequestDeveloperMode, rpcRequestGuildAccess } from "@repaint/dashboard-contracts";
+import { DEADLINE_HEADER, USER_HEADER, type BotRoutes } from "@repaint/dashboard-contracts";
 import { getDashboardEnvironment } from "./Environment";
 import { guildIconUrl } from "./Discord";
 import { confirmDiscordAuthorization, getSessionGuilds, requireSession } from "./Session";
@@ -158,44 +149,42 @@ function hashIdentity(identity: string): string {
 }
 
 /**
- * Process-owned client retained across Vite module reloads to avoid duplicate subscriptions.
+ * A route the bot answers, as its method and path.
  */
-const shared = globalThis as typeof globalThis & {
-	/**
-	 * Resolves only after the reply subscription is ready to receive results.
-	 */
-	repaintBotClient?: Promise<RpcClient>;
-};
+export type BotRoute = keyof BotRoutes;
 
 /**
- * Shares a single bot client across requests and development hot reloads.
- * A failed connection is removed so a later request can reconnect.
- *
- * @returns The connected process-wide client.
+ * A part of a route's request, or nothing when the route takes none.
  */
-export function bot(): Promise<RpcClient> {
-	shared.repaintBotClient ??= connect().catch(error => {
-		shared.repaintBotClient = undefined;
-		throw error;
-	});
-	return shared.repaintBotClient;
-}
+type Fields<T> = T extends Record<string, never> ? unknown : T;
 
 /**
- * Calls the bot and explains a missing reply without retrying, so mutations never run twice.
+ * What a route takes: its path's parameters and its input side by side, and the user it's for.
+ */
+export type BotRequest<R extends BotRoute> = Fields<BotRoutes[R]["params"]> &
+	Fields<BotRoutes[R]["input"]> & { actor?: string };
+
+/**
+ * What a route returns.
+ */
+export type BotOutput<R extends BotRoute> = BotRoutes[R]["output"];
+
+/**
+ * Calls the bot without retrying, so changes never run twice, and explains a missing answer.
  *
- * @param contract The call to make.
- * @param input The call's request.
+ * @param route The route, such as `"GET /guilds/:guildId/cases"`.
+ * @param request Its request. Path parameters fill the path, `actor` travels as a header, and the
+ * rest is the query of a GET or the body of anything else.
  * @param options The deadline and the message shown when the bot doesn't answer.
  * @returns The bot's response.
  * @throws If the bot rejects the call, or doesn't answer before the deadline.
  */
-export async function callBot<C extends Contract>(
-	contract: C,
-	input: RequestInput<C>,
+export async function callBot<R extends BotRoute>(
+	route: R,
+	request: BotRequest<R>,
 	options: {
 		/**
-		 * Milliseconds to wait for the reply. Defaults to 10 seconds.
+		 * Milliseconds to wait for the answer. Defaults to 10 seconds.
 		 */
 		timeout?: number;
 
@@ -204,37 +193,129 @@ export async function callBot<C extends Contract>(
 		 */
 		unansweredMessage?: string;
 	} = {}
-): Promise<ResponseOutput<C>> {
+): Promise<BotOutput<R>> {
+	const { botApiUrl, botApiToken } = getDashboardEnvironment();
+	const timeout = options.timeout ?? 10_000;
+	const [method, pattern] = route.split(" ") as [string, string];
+	const { actor, ...input } = request as Record<string, unknown> & { actor?: string };
+	const path = pattern.replace(/:(\w+)/g, (_, name: string) => {
+		const value = input[name];
+
+		delete input[name];
+		return encodeURIComponent(String(value));
+	});
+	const url = new URL(path, botApiUrl);
+	const headers: Record<string, string> = {
+		authorization: `Bearer ${botApiToken}`,
+		[DEADLINE_HEADER]: String(Date.now() + timeout)
+	};
+	const hasBody = method !== "GET";
+
+	if (actor) headers[USER_HEADER] = actor;
+	if (hasBody) headers["content-type"] = "application/json";
+	else if (Object.keys(input).length > 0) url.searchParams.set("input", JSON.stringify(input));
+
+	let response: Response;
+	let body: unknown;
+
 	try {
-		return await (await bot()).send(contract, input, { timeout: options.timeout ?? 10_000 });
+		response = await fetch(url, {
+			method,
+			headers,
+			body: hasBody ? JSON.stringify(input) : undefined,
+			signal: AbortSignal.timeout(timeout)
+		});
+		body = await response.json().catch(() => null);
 	} catch (error) {
-		if (
-			error instanceof RpcError &&
-			(error.code === "TIMEOUT" || error.code === "UNAVAILABLE")
-		)
-			throw new Error(
-				options.unansweredMessage ??
-					"The bot did not respond. Reload before retrying a change."
-			);
-		throw error;
+		console.error(`The bot didn't answer ${route}.`, error);
+		throw new Error(
+			options.unansweredMessage ??
+				"The bot did not respond. Reload before retrying a change."
+		);
 	}
+
+	if (!response.ok)
+		throw new Error(
+			(body as { message?: string } | null)?.message ??
+				"The bot could not complete this request."
+		);
+
+	return body as BotOutput<R>;
 }
 
 /**
- * Opens the reply subscription on a duplicate of the dashboard's command connection.
- *
- * @returns The client after Redis acknowledges its reply subscription.
+ * How long a server's access answer is reused for reads, so opening a page doesn't ask the bot
+ * again for every panel on it. Changes always ask again.
  */
-async function connect(): Promise<RpcClient> {
-	const client = createRpcClient({
-		transport: new RedisTransport({
-			redis: await getRedis(),
-			onError: error => console.error("The dashboard bot subscription failed.", error)
-		}),
-		namespace: getDashboardEnvironment().clientId
-	});
-	await client.connect();
-	return client;
+const AccessLifetime = 30_000;
+
+/**
+ * The most access answers kept, oldest dropped first.
+ */
+const MaximumCachedAccess = 5_000;
+
+/**
+ * Recent access answers for reads, by session and server.
+ */
+const cachedAccess = new Map<
+	string,
+	{ at: number; access: Promise<BotOutput<"GET /guilds/:guildId/access">> }
+>();
+
+/**
+ * Gets the session for a call to a bot endpoint that checks the user's access itself, so the
+ * dashboard doesn't check it a second time. A change first confirms Discord still accepts the
+ * sign-in.
+ *
+ * @param isChange Whether the call changes anything.
+ * @returns The session.
+ */
+export async function requireCaller(isChange = false) {
+	const session = await requireSession();
+
+	if (isChange) await confirmDiscordAuthorization(session);
+
+	return session;
+}
+
+/**
+ * Asks the bot what a user may do in a server, reusing a recent answer for reads.
+ *
+ * @param request The server, the user, and how to check.
+ * @returns The user's access.
+ */
+function getGuildAccess(
+	sessionId: string,
+	request: BotRequest<"GET /guilds/:guildId/access">
+): Promise<BotOutput<"GET /guilds/:guildId/access">> {
+	if (request.fresh) return callBot("GET /guilds/:guildId/access", request);
+
+	const key = `${sessionId}:${request.guildId}:${request.grantsOnly === true}`;
+	const known = cachedAccess.get(key);
+
+	if (known && Date.now() - known.at < AccessLifetime) return known.access;
+
+	const access = callBot("GET /guilds/:guildId/access", request);
+
+	// A failed answer isn't kept, so the next read asks again.
+	access.catch(() => cachedAccess.get(key)?.access === access && cachedAccess.delete(key));
+	cachedAccess.delete(key);
+	cachedAccess.set(key, { at: Date.now(), access });
+
+	if (cachedAccess.size > MaximumCachedAccess)
+		cachedAccess.delete(cachedAccess.keys().next().value!);
+
+	return access;
+}
+
+/**
+ * Forgets the access answers kept for a server, after its dashboard grants change.
+ *
+ * @param guildId The server.
+ */
+export function forgetGuildAccess(guildId: string): void {
+	for (const key of cachedAccess.keys())
+		if (key.split(":")[1] === guildId) cachedAccess.delete(key);
 }
 
 /**
@@ -262,13 +343,15 @@ export async function authorize(
 
 	if (!guild) {
 		// A developer needn't be in the server. The bot decides that, here and in the check below.
-		const { isOn } = await callBot(rpcRequestDeveloperMode, { actor: session.user.id });
+		const { isOn } = await callBot("POST /account/developer-mode", {
+			actor: session.user.id
+		});
 
 		if (!isOn && force) guild = (await getSessionGuilds(session, true)).find(isRequested);
 		if (!isOn && !guild) throw new Error("You don't have permission to manage this server.");
 	}
 
-	const access = await callBot(rpcRequestGuildAccess, {
+	const access = await getGuildAccess(session.id, {
 		guildId,
 		actor: session.user.id,
 		// An old list can't rule out a permission, so a fresh check looks for itself.

@@ -7,9 +7,8 @@ import {
 	Snowflake
 } from "@discordjs/core";
 import { SavedCommand, SavedOverride, commandsToSync } from "@repaint/config";
-import { rpcRequestSavedPermissions, rpcRequestUnlockServer } from "@repaint/dashboard-contracts";
+import { DashboardSavedCommand } from "@repaint/dashboard-contracts";
 import { ClientEvents, Events, Interaction } from "@repaint/discord-core";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { GuildCommandManager } from "@handlers/Registration.js";
@@ -201,10 +200,10 @@ export class MigrationLock {
  */
 export async function getSavedPermissions(
 	context: DashboardContext
-): Promise<ResponseInput<typeof rpcRequestSavedPermissions>> {
+): Promise<DashboardSavedCommand[]> {
 	const { guild } = context;
 	const saved = await savedCommands(context);
-	const commands: ResponseInput<typeof rpcRequestSavedPermissions> = [];
+	const commands: DashboardSavedCommand[] = [];
 
 	for (const command of saved) {
 		const id = GuildCommandManager.commandId(guild.id, command.name);
@@ -235,7 +234,7 @@ export async function getSavedPermissions(
  */
 export async function unlockServer(
 	context: DashboardContext,
-	{ shouldSkipSync }: Pick<RequestOutput<typeof rpcRequestUnlockServer>, "shouldSkipSync">
+	{ shouldSkipSync }: { shouldSkipSync: boolean }
 ): Promise<true> {
 	const { guild, actor } = context;
 

@@ -16,9 +16,9 @@ It's a [TanStack Start](https://tanstack.com/start) app with React, Tailwind and
 
 ## How it talks to the bot
 
-The dashboard never reads or writes guild settings in the database itself. Every load and save is a typed call to the bot over Redis, through [`packages/rpc`](../../packages/rpc/README.md), using the contracts in [`packages/dashboard-contracts`](../../packages/dashboard-contracts/README.md). Each call goes to the bot worker that owns the guild's shard, and the bot checks that the signed-in user is actually allowed before it answers.
+The dashboard never reads or writes guild settings in the database itself. Every load and save is a typed HTTP call to the bot's internal API (`callBot` in `src/server/Bot.ts`), by the route's method and path, such as `"GET /guilds/:guildId/state"`. The types come from the map generated from the bot's route files into [`packages/dashboard-contracts`](../../packages/dashboard-contracts/README.md). The bot sends each call to the worker that owns the guild's shard, and checks that the signed-in user is actually allowed before it answers. The dashboard doesn't check first, so each call is checked once; pages that need the access result itself reuse it for 30 seconds.
 
-So if a page loads nothing, check that the bot is running with the same `DASHBOARD_REDIS_URL` and the same Discord application. The dashboard has no database connection at all.
+So if a page loads nothing, check that `BOT_API_URL` reaches the bot and that `BOT_API_TOKEN` matches its `DASHBOARD_API_TOKEN`. The dashboard has no database connection at all.
 
 ## Running it
 
@@ -30,15 +30,16 @@ bun run --cwd repaint/dashboard dev
 
 It runs on `http://127.0.0.1:3002`. Register `<DASHBOARD_ORIGIN>/callback` as a redirect URL on your Discord application.
 
-| Variable                                     | What it's for                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------ |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth                                                      |
-| `DASHBOARD_ORIGIN`                           | The public URL, such as `https://dashboard.paint.blue`             |
-| `DASHBOARD_REDIS_URL`                        | The Redis shared with the bot, for calls, sessions and rate limits |
-| `DASHBOARD_SESSION_SECRET`                   | Signs the anonymous OAuth rate-limit cookies; at least 32 bytes    |
-| `API_ORIGIN`                                 | Optional, the Plugin API's address shown on the Plugins page       |
-| `DASHBOARD_ENABLE_HSTS`                      | Turn on once it's behind HTTPS for good                            |
-| `LOG_LEVEL`                                  | `info` by default                                                  |
+| Variable                                     | What it's for                                                   |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth                                                   |
+| `DASHBOARD_ORIGIN`                           | The public URL, such as `https://dashboard.paint.blue`          |
+| `DASHBOARD_REDIS_URL`                        | Redis for sessions and rate limits                              |
+| `BOT_API_URL`, `BOT_API_TOKEN`               | The bot's dashboard API and its secret                          |
+| `DASHBOARD_SESSION_SECRET`                   | Signs the anonymous OAuth rate-limit cookies; at least 32 bytes |
+| `API_ORIGIN`                                 | Optional, the Plugin API's address shown on the Plugins page    |
+| `DASHBOARD_ENABLE_HSTS`                      | Turn on once it's behind HTTPS for good                         |
+| `LOG_LEVEL`                                  | `info` by default                                               |
 
 Give the dashboard its own Redis ACL user, and keep Redis off the internet.
 

@@ -1,4 +1,5 @@
 import type { ChannelJSON, RoleJSON } from "@repaint/discord-core";
+import type { DashboardPlan } from "./Plan.js";
 
 /**
  * Minimal native rule metadata required by the dashboard's rule selector.
@@ -80,22 +81,6 @@ export interface GuildState {
 }
 
 /**
- * Identity required before returning protected guild data or performing a mutation.
- */
-export interface GuildRequest {
-	/**
-	 * The guild whose cache or configuration should be accessed.
-	 */
-	guildId: string;
-
-	/**
-	 * Authenticated Discord user ID supplied by the trusted dashboard backend.
-	 * The bot verifies this user's guild membership and configured access.
-	 */
-	actor: string;
-}
-
-/**
  * A configuration document that consumers validate before editing or persisting.
  */
 export interface ConfigDocument {
@@ -109,3 +94,75 @@ export interface ConfigDocument {
 	 */
 	revision: string;
 }
+
+/**
+ * Whether the bot has a guild the user can pick in the server selector.
+ */
+export interface DashboardGuildAvailability {
+	id: string;
+	available: boolean;
+
+	/**
+	 * Whether the guild moved from v1.
+	 */
+	isFromV1: boolean;
+}
+
+/**
+ * What a user may do in a guild's dashboard.
+ */
+export interface DashboardGuildAccess {
+	allowed: boolean;
+	canModerate: boolean;
+	canManageAccess: boolean;
+
+	/**
+	 * The commands whose v1 permissions must be synced before Repaint does anything in the server,
+	 * or null when it isn't locked.
+	 */
+	lockedCommands: string[] | null;
+
+	/**
+	 * The server as Discord names it, when the user's access comes from developer mode, or null.
+	 * They may not be in it, so the dashboard can't name it itself.
+	 */
+	developer: { name: string; icon: string | null } | null;
+}
+
+/**
+ * A guild a developer can open in developer mode.
+ */
+export interface DashboardDeveloperGuild {
+	id: string;
+	name: string;
+	icon: string | null;
+	available: boolean;
+}
+
+/**
+ * A v1 command's saved permissions, for syncing before the server unlocks.
+ */
+export interface DashboardSavedCommand {
+	id: string;
+	name: string;
+	permissions: { id: string; type: number; permission: boolean }[];
+}
+
+/**
+ * A webhook the bot made or reused for a log channel.
+ */
+export interface DashboardWebhook {
+	channel_id: string;
+	url: string;
+}
+
+/**
+ * The guild's config as the settings pages load it, with what they need around it.
+ */
+export type DashboardConfigView = ConfigDocument & {
+	plan: DashboardPlan;
+	hasOpenAI: boolean;
+	hasAccountKey: boolean;
+	readsStatuses: boolean;
+	unreadStatuses?: number;
+};

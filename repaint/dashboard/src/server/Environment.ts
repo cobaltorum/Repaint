@@ -40,6 +40,16 @@ export interface DashboardEnvironment {
 	readonly redisUrl: string;
 
 	/**
+	 * The bot's API for the dashboard, such as `http://repaint-bot:3008`.
+	 */
+	readonly botApiUrl: string;
+
+	/**
+	 * The secret sent with every call to the bot. It must match the bot's DASHBOARD_API_TOKEN.
+	 */
+	readonly botApiToken: string;
+
+	/**
 	 * Whether the application should emit HTTP Strict Transport Security.
 	 */
 	readonly enableHsts: boolean;
@@ -71,6 +81,11 @@ export function getDashboardEnvironment(): DashboardEnvironment {
 	const localDevelopment = isLoopbackHostname(originUrl.hostname);
 	const redisUrl = normalizeRedisUrl(process.env.DASHBOARD_REDIS_URL);
 	const enableHsts = parseBoolean("DASHBOARD_ENABLE_HSTS", false);
+	const botApiUrl = new URL(getRequiredEnvironmentValue("BOT_API_URL")).origin;
+	const botApiToken = getRequiredEnvironmentValue("BOT_API_TOKEN");
+
+	if (Buffer.byteLength(botApiToken) < 32)
+		throw new Error("BOT_API_TOKEN must contain at least 32 bytes.");
 
 	if (!localDevelopment && originUrl.protocol !== "https:") {
 		throw new Error("DASHBOARD_ORIGIN must use HTTPS outside local development.");
@@ -82,7 +97,7 @@ export function getDashboardEnvironment(): DashboardEnvironment {
 
 	if (!redisUrl)
 		throw new Error(
-			"DASHBOARD_REDIS_URL is required for dashboard sessions and bot requests."
+			"DASHBOARD_REDIS_URL is required for dashboard sessions and rate limits."
 		);
 
 	environment = {
@@ -93,6 +108,8 @@ export function getDashboardEnvironment(): DashboardEnvironment {
 		redirectUri: `${origin}/callback`,
 		secureCookies: originUrl.protocol === "https:",
 		redisUrl,
+		botApiUrl,
+		botApiToken,
 		enableHsts,
 		localDevelopment
 	};

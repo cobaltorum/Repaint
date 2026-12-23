@@ -25,13 +25,13 @@ Repaint started as one big bot process. Over time the parts that were slow, stat
                    └────────────────┘
 
   dashboard ──┐                      ┌── api  (public Plugin API)
-              └── Redis RPC ── bot ──┘
+              └── HTTP ── bot ── Redis RPC ──┘
   transcripts ── PostgreSQL (read-only) + R2
   devpanel ── PostgreSQL + Redis   (for the people who run Repaint)
   website        (static content, talks to nothing)
 ```
 
-PostgreSQL holds everything durable: guild configuration, infractions, reports, transcripts and so on. Redis carries the gateway streams and the RPC calls between processes. Cloudflare R2 holds transcript media.
+PostgreSQL holds everything durable: guild configuration, infractions, reports, transcripts and so on. Redis carries the gateway streams, the Plugin API's calls to the bot, and the dashboard's sessions. Cloudflare R2 holds transcript media.
 
 ## The pieces
 
@@ -68,7 +68,7 @@ Every decode runs in a sandboxed child process, since anyone can upload a file. 
 
 ### Dashboard (`repaint/dashboard`)
 
-A TanStack Start app that handles Discord OAuth and every settings page. It has no database connection at all. Instead it calls the bot through `packages/rpc` over Redis, using contracts from `packages/dashboard-contracts`. Calls are routed to whichever bot worker owns the guild's shard, and the bot checks the acting user's access on every call.
+A TanStack Start app that handles Discord OAuth and every settings page. It has no database connection at all. Instead it calls the bot's internal HTTP API. Each route is a file under the bot's `src/routes`, and `bun run routes:generate` writes their types into `packages/dashboard-contracts` for the dashboard. The bot sends each call to the worker that owns the guild's shard (today one process owns them all, see `src/Workers.ts`), and checks the acting user's access on every call.
 
 ### Website (`repaint/website`)
 
@@ -100,7 +100,8 @@ Guild configuration is validated and compiled into a snapshot (`GuildConfig`) wh
 
 ## Trust boundaries
 
-- **Redis is trusted.** Anything that can publish on the RPC channels can claim to act as a user, and anything that can read the gateway streams sees private Discord data. Keep Redis private and give each service its own ACL user. The Plugin API in particular gets a user limited to the plugin channels.
+- **The bot's dashboard API is trusted.** Anything holding `DASHBOARD_API_TOKEN` can claim to act as any user, so keep the port off the internet and the token secret.
+- **Redis is trusted.** Anything that can publish on the plugin RPC channels can claim to act as a user, and anything that can read the gateway streams sees private Discord data. Keep Redis private and give each service its own ACL user. The Plugin API in particular gets a user limited to the plugin channels.
 - **The bot re-checks access.** Even for calls from the dashboard, the bot checks Discord membership and dashboard grants before it returns or changes anything.
 - **Transcript links are the credential.** Anyone with a full link can read that transcript until it expires. The server never sees the key.
 - **Uploaded files are hostile.** The media service decodes them in resource-limited child processes, in a read-only container with no capabilities.

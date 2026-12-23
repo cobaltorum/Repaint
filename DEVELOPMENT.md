@@ -22,13 +22,13 @@ repaint/
 
 packages/
 ├── config/           Guild, user, and instance config schemas and defaults
-├── dashboard-contracts/  Typed calls between the dashboard and the bot
+├── dashboard-contracts/  Types the dashboard and the bot share, and the map of the bot's routes
 ├── database/         Prisma schema and generated Kysely types
 ├── discord-core/     Our own small Discord API and gateway client
 ├── plugins/          Plugin API contracts shared by the API and the bot
 ├── regex/            Memory-bounded native matching (Rust, via Node-API)
 ├── responses/        The editable message templates and their compiler
-├── rpc/              Typed request/response calls over Redis
+├── rpc/              Typed request/response calls over Redis (the Plugin API)
 ├── storage/          Cloudflare R2 storage for transcript media
 ├── transcripts/      Transcript contracts and encryption
 └── utils/            Durations, constants, and regex helpers

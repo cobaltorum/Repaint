@@ -1,5 +1,5 @@
 export * from "./Protocol.js";
-export * from "./Contracts.js";
+export * from "./Headers.js";
 export * from "./DeveloperMode.js";
 export * from "./BotErrors.js";
 export * from "./CustomCommandRuns.js";
@@ -12,3 +12,4 @@ export * from "./Live.js";
 export * from "./Statistics.js";
 export * from "./Members.js";
 export * from "./Plugins.js";
+export * from "./Routes.gen.js";

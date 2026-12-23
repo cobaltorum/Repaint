@@ -31,7 +31,6 @@
 		"@repaint/dashboard-contracts": "workspace:*",
 		"@repaint/regex": "workspace:*",
 		"@repaint/responses": "workspace:*",
-		"@repaint/rpc": "workspace:*",
 		"@tailwindcss/vite": "^4.3.5",
 		"@tanstack/react-router": "1.170.44",
 		"@tanstack/react-start": "1.169.2",

@@ -1,10 +1,10 @@
 import { captureError, flushObservability } from "@lib/Utils.js";
 import { stopJobs } from "./Jobs.js";
+import { stopDashboardApi } from "@lib/DashboardApi.js";
 import {
 	automod,
 	client,
 	database,
-	dashboard,
 	dashboardRedis,
 	gatewayRedis,
 	pluginRedis,
@@ -76,7 +76,7 @@ async function stopRuntime(): Promise<never> {
 	deadline.unref();
 
 	const stages: readonly [string, () => unknown | Promise<unknown>][] = [
-		["dashboard", () => dashboard?.stop()],
+		["dashboard", () => stopDashboardApi()],
 		["dashboard-redis", () => dashboardRedis?.disconnect()],
 		["plugins", () => plugins?.stop()],
 		["plugin-redis", () => pluginRedis?.disconnect()],

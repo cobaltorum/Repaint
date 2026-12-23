@@ -6,13 +6,13 @@ import {
 	LIVE_FEED_PAGE_SIZE,
 	DashboardChannelName,
 	DashboardPluginHealth,
-	rpcRequestLive,
-	rpcRequestOverview
+	DashboardLive,
+	DashboardLiveQuery,
+	DashboardOverview
 } from "@repaint/dashboard-contracts";
 import { DB, SignalSource } from "@repaint/database";
 import { Kysely, sql } from "kysely";
 import { activePluginApps, describePeak } from "@repaint/config";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { captureError } from "@lib/Utils.js";
 import { gatewayRedis, database } from "@root/Runtime.js";
 import { ConfigManager } from "@config/ConfigManager.js";
@@ -552,8 +552,8 @@ const NAMES = new RecentNames();
  */
 export async function getLive(
 	context: DashboardContext,
-	{ query }: RequestOutput<typeof rpcRequestLive>
-): Promise<ResponseInput<typeof rpcRequestLive>> {
+	{ query }: { query: DashboardLiveQuery }
+): Promise<DashboardLive> {
 	const { guild, config } = context;
 	const { detection } = config.data;
 	const numbers = Live.telemetry;
@@ -623,9 +623,7 @@ export async function getLive(
  * @param context The authorized guild, viewer, and configuration.
  * @returns The page, with no content.
  */
-export async function getOverview(
-	context: DashboardContext
-): Promise<ResponseInput<typeof rpcRequestOverview>> {
+export async function getOverview(context: DashboardContext): Promise<DashboardOverview> {
 	const { guild, config } = context;
 	const numbers = Live.telemetry;
 	const keptSince = new Date(Date.now() - config.limit("audit_log_retention_days") * DAY_MS);

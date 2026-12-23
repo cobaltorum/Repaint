@@ -27,14 +27,13 @@ import {
 	DashboardLimit,
 	DashboardPlan,
 	MEDIA_EVIDENCE_WARNING,
-	rpcRequestKeyPreview,
-	rpcRequestRedeemKey,
-	rpcRequestConfig,
-	rpcRequestSaveConfig,
-	rpcRequestCreateWebhook
+	ConfigDocument,
+	DashboardConfigView,
+	DashboardKeyPreview,
+	DashboardRedemption,
+	DashboardWebhook
 } from "@repaint/dashboard-contracts";
 import { BanRequestStatus, MessageReportStatus, UsageKind } from "@repaint/database";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { DashboardError, DashboardContext } from "@lib/Dashboard.js";
 import { isDiscordNotFoundError, parseDiscordWebhookURL, captureError } from "@lib/Utils.js";
 import { client, dashboardRedis, database, log } from "@root/Runtime.js";
@@ -46,7 +45,7 @@ import { StorageUsage } from "@lib/Storage.js";
 import { byModerator, AuditLog } from "@lib/AuditLog.js";
 import { disconnectedApps, pluginChanges, pluginSaveProblem } from "@lib/plugins/Store.js";
 import { env } from "@root/Env.js";
-import { checkDashboardAccess } from "@root/Rpc.js";
+import { checkDashboardAccess } from "@lib/DashboardApi.js";
 import { StatusManager } from "@lib/detection/managers/StatusManager.js";
 import { PluginManager } from "@lib/plugins/Plugins.js";
 import { AlertChannelManager } from "@lib/detection/managers/Discord.js";
@@ -465,8 +464,8 @@ async function countProfiles(guildId: Snowflake): Promise<number> {
  */
 export async function previewKey(
 	context: DashboardContext,
-	request: RequestOutput<typeof rpcRequestKeyPreview>
-): Promise<ResponseInput<typeof rpcRequestKeyPreview>> {
+	request: { code: string }
+): Promise<DashboardKeyPreview | null> {
 	const key = await TierManager.findRedeemableKey(request.code);
 	if (!key) return null;
 
@@ -487,8 +486,8 @@ export async function previewKey(
  */
 export async function redeemKey(
 	context: DashboardContext,
-	request: RequestOutput<typeof rpcRequestRedeemKey>
-): Promise<ResponseInput<typeof rpcRequestRedeemKey>> {
+	request: { code: string }
+): Promise<DashboardRedemption | null> {
 	const grant = await TierManager.redeemKey(request.code, context.guild.id, context.actor);
 	if (!grant) return null;
 
@@ -536,9 +535,7 @@ export function recordMediaAcceptance(
  * @param context The authorized guild and its configuration.
  * @returns The configuration document and plan.
  */
-export async function getConfig(
-	context: DashboardContext
-): Promise<ResponseInput<typeof rpcRequestConfig>> {
+export async function getConfig(context: DashboardContext): Promise<DashboardConfigView> {
 	return {
 		config: context.config.data,
 		revision: createConfigHash(context.config.data),
@@ -565,8 +562,8 @@ export async function getConfig(
  */
 export async function saveConfig(
 	context: DashboardContext,
-	input: RequestOutput<typeof rpcRequestSaveConfig>
-): Promise<ResponseInput<typeof rpcRequestSaveConfig>> {
+	input: { config: unknown; revision: string }
+): Promise<ConfigDocument> {
 	const { guild, actor } = context;
 	// Dashboard calls only arrive when the dashboard's Redis is configured.
 	const redis = dashboardRedis!;
@@ -735,8 +732,8 @@ export async function fetchBotAvatar(): Promise<string | null> {
  */
 export async function createWebhook(
 	context: DashboardContext,
-	input: RequestOutput<typeof rpcRequestCreateWebhook>
-): Promise<ResponseInput<typeof rpcRequestCreateWebhook>> {
+	input: { channelId: string; ageRestricted?: boolean }
+): Promise<DashboardWebhook> {
 	const { guild } = context;
 	// Dashboard calls only arrive when the dashboard's Redis is configured.
 	const redis = dashboardRedis!;
