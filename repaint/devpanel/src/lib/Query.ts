@@ -685,10 +685,12 @@ export function compileEdit(edit: RowEdit): CompiledQuery {
  */
 function write(value: unknown, info: FieldInfo): RawBuilder<unknown> {
 	if (value === null) return sql`NULL`;
-	if (info.kind === "json") return sql`${JSON.stringify(value)}::jsonb`;
+	// The JSON goes as text: a jsonb parameter would make the driver encode it a second time,
+	// saving it as one JSON string.
+	if (info.kind === "json") return sql`${JSON.stringify(value)}::text::jsonb`;
 	// Arrays go as JSON, which needs no driver support for array parameters.
 	if (info.isList)
-		return sql`ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(value)}::jsonb))::${sql.raw(`${CASTS[info.kind] ?? "text"}[]`)}`;
+		return sql`ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(value)}::text::jsonb))::${sql.raw(`${CASTS[info.kind] ?? "text"}[]`)}`;
 
 	return param(value, info);
 }
