@@ -3,14 +3,14 @@ import { PermanentExpirationRegex, parseDuration } from "@repaint/utils";
 import { z } from "zod";
 
 import { DeletionDelaySchema } from "../Actions.js";
-import { maximumTierLimit } from "../Tiers.js";
+import { limitCeiling } from "../Tiers.js";
 import { MaximumExpressionLength } from "./Expressions.js";
 import { CustomCommandMessageSchema } from "./Messages.js";
 
 /**
  * The most custom commands one server can have.
  */
-export const MaximumCustomCommands = maximumTierLimit("custom_commands");
+export const MaximumCustomCommands = limitCeiling("custom_commands");
 
 /**
  * The longest a Wait step can pause, in milliseconds.

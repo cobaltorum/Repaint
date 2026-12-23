@@ -2,8 +2,10 @@ import {
 	MAX_MESSAGE_AGE_DAYS,
 	TIERS,
 	TIER_LIMITS,
+	hasLimitCeiling,
 	isTierId,
-	isTierLimitKey
+	isTierLimitKey,
+	limitCeiling
 } from "@repaint/config/tiers";
 import { MAX_RECORD_ID, nextId } from "@repaint/database";
 import { generateTierKey, hashTierKey, normalizeTierKey } from "@repaint/database/keys";
@@ -640,6 +642,12 @@ export const setLimitOverride = createServerFn({ method: "POST" })
 		if (data.key === "message_age_days" && data.value > MAX_MESSAGE_AGE_DAYS)
 			throw new Error(
 				`Messages can't be cached for more than ${MAX_MESSAGE_AGE_DAYS} days.`
+			);
+
+		// A config can't hold more than the ceiling, so a higher raise would never take effect.
+		if (hasLimitCeiling(data.key) && data.value > limitCeiling(data.key))
+			throw new Error(
+				`${TIER_LIMITS[data.key].label} can't be raised above ${limitCeiling(data.key).toLocaleString("en-US")}.`
 			);
 
 		const now = new Date();

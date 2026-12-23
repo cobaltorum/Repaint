@@ -5,8 +5,10 @@ import {
 	TIERS,
 	TIER_LIMITS,
 	formatBytes,
+	hasLimitCeiling,
 	isTierId,
 	isTierLimitKey,
+	limitCeiling,
 	tierLimit,
 	type TierLimitKey
 } from "@repaint/config/tiers";
@@ -459,7 +461,9 @@ function RaiseLimit({
 		.filter(override => override.isActive && override.key === key)
 		.reduce((highest, override) => Math.max(highest, override.value), planValue);
 	const amount = Number(value) * (isBytes(key) ? 1_024 ** 3 : 1);
-	const isValid = value !== "" && amount > current && Number.isFinite(amount);
+	const ceiling = hasLimitCeiling(key) ? limitCeiling(key) : Infinity;
+	const isValid =
+		value !== "" && amount > current && amount <= ceiling && Number.isFinite(amount);
 
 	async function save(event: FormEvent): Promise<void> {
 		event.preventDefault();
@@ -543,8 +547,11 @@ function RaiseLimit({
 							? `, in ${TIER_LIMITS[key].unit}`
 							: ""}
 					<Hint>
-						It has to be more than the server has now.
-						{isBytes(key) ? " One GB is 1,024 MB." : ""}
+						It has to be more than the server has now
+						{Number.isFinite(ceiling)
+							? `, and at most ${formatLimit(key, ceiling)}`
+							: ""}
+						.{isBytes(key) ? " One GB is 1,024 MB." : ""}
 					</Hint>
 					<Input
 						inputMode="decimal"
