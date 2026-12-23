@@ -1,7 +1,7 @@
 import type { CustomCommandStepType } from "@repaint/config";
 import type { ResponseVariableDefinitions } from "@repaint/responses";
 import { ArrowDown, ArrowUp, Copy, EllipsisVertical, Plus, Trash2 } from "lucide-react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
 	DropdownMenu,
@@ -73,6 +73,8 @@ export function StepList({
 		() => (lastKeys.current = matchKeys(lastKeys.current, steps, () => crypto.randomUUID())),
 		[steps]
 	);
+	// Steps there when the list first showed only fade in; one added later unfolds.
+	const [initial] = useState(() => new Set(keys.map(entry => entry.key)));
 
 	const insert = (index: number, type: CustomCommandStepType) =>
 		context.onEdit({
@@ -108,6 +110,7 @@ export function StepList({
 							path={[...path, index]}
 							isFirst={index === 0}
 							isLast={index === steps.length - 1}
+							isNew={!initial.has(key)}
 							isLeaving={leaving.has(key)}
 							context={context}
 							onChange={next =>
@@ -318,6 +321,7 @@ function StepNode({
 	path,
 	isFirst,
 	isLast,
+	isNew,
 	isLeaving,
 	context,
 	onChange,
@@ -330,6 +334,7 @@ function StepNode({
 	readonly path: CommandPath;
 	readonly isFirst: boolean;
 	readonly isLast: boolean;
+	readonly isNew: boolean;
 	readonly isLeaving: boolean;
 	readonly context: FlowContext;
 	readonly onChange: (step: DraftObject) => void;
@@ -343,13 +348,26 @@ function StepNode({
 	const issue = findIssue(context.issues, path);
 	const branches = listBranches(step);
 	const label = stepLabel(type);
+	const [isFolded, setFolded] = useState(isNew);
+
+	useEffect(() => {
+		if (!isFolded) return;
+
+		// A frame folded first, so the browser has a height to unfold from.
+		const frame = requestAnimationFrame(() => setFolded(false));
+
+		return () => cancelAnimationFrame(frame);
+	}, [isFolded]);
 
 	return (
 		<div
 			inert={isLeaving}
 			className={cn(
-				"grid transition-[grid-template-rows,opacity] duration-200 ease-out-quint animate-in fade-in slide-in-from-left-1",
-				isLeaving ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
+				"grid transition-[grid-template-rows,opacity] duration-200 ease-out-quint",
+				!isNew && "animate-in fade-in slide-in-from-left-1",
+				isLeaving || isFolded
+					? "grid-rows-[0fr] opacity-0"
+					: "grid-rows-[1fr] opacity-100"
 			)}
 			onTransitionEnd={event => {
 				if (

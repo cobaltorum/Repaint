@@ -515,15 +515,19 @@ export function AnimatedList({
 }) {
 	const keys = useListKeys(items);
 	const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+	// Entries there from the start only fade in; one added later unfolds, so what's below slides
+	// down instead of jumping.
+	const [initial] = useState(() => new Set(keys));
 
 	return (
-		<div className={cn("grid", className)}>
+		<div className={cn("flex flex-col", className)}>
 			{items.map((_, index) => {
 				const key = keys[index]!;
 
 				return (
 					<LeavingRow
 						key={key}
+						isNew={!initial.has(key)}
 						isLeaving={leaving.has(key)}
 						onGone={() => {
 							setLeaving(

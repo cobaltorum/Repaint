@@ -132,7 +132,8 @@ export function ItemRow({
 	onMoveUp,
 	onEdit,
 	onRemove,
-	onGone
+	onGone,
+	children
 }: {
 	readonly icon: LucideIcon;
 	readonly title: string;
@@ -151,72 +152,77 @@ export function ItemRow({
 	readonly onEdit: () => void;
 	readonly onRemove: () => void;
 	readonly onGone: () => void;
+	/** What hangs below it, such as a step's branches, folding away with it. */
+	readonly children?: ReactNode;
 }) {
 	return (
 		<LeavingRow isNew={isNew} fadesIn={false} isLeaving={isLeaving} onGone={onGone}>
-			<div className="flex items-center gap-3 rounded-[10px] bg-card py-3 pr-3 pl-5">
-				<Icon
-					aria-hidden="true"
-					className={cn(
-						"size-5 shrink-0 transition-colors",
-						isDimmed ? "text-subtle" : "text-white"
-					)}
-				/>
-				<button
-					type="button"
-					disabled={!canEdit}
-					className="grid min-w-0 flex-1 gap-0.5 rounded-[6px] py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
-					onClick={onEdit}
-				>
-					<span
+			<div className="flex flex-col gap-2">
+				<div className="flex items-center gap-3 rounded-[10px] bg-card py-3 pr-3 pl-5">
+					<Icon
+						aria-hidden="true"
 						className={cn(
-							"truncate text-lg font-semibold tracking-[-0.01em] transition-colors",
-							isDimmed && "text-muted-foreground"
+							"size-5 shrink-0 transition-colors",
+							isDimmed ? "text-subtle" : "text-white"
 						)}
-					>
-						{title}
-					</span>
-					<span className="truncate text-[15px] text-muted-foreground">
-						{summary}
-					</span>
-				</button>
-				{control}
-				{onMoveUp === null ? (
-					<span aria-hidden="true" className="size-9 shrink-0" />
-				) : onMoveUp ? (
+					/>
 					<button
 						type="button"
-						aria-label={`Move ${title} up`}
-						title="Move up"
-						className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
-						onClick={onMoveUp}
-					>
-						<ArrowUp className="size-[18px]" />
-					</button>
-				) : null}
-				{canEdit ? (
-					<button
-						type="button"
-						aria-label={`Edit ${title}`}
-						title="Edit"
-						className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+						disabled={!canEdit}
+						className="grid min-w-0 flex-1 gap-0.5 rounded-[6px] py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
 						onClick={onEdit}
 					>
-						<Pencil className="size-[18px]" />
+						<span
+							className={cn(
+								"truncate text-lg font-semibold tracking-[-0.01em] transition-colors",
+								isDimmed && "text-muted-foreground"
+							)}
+						>
+							{title}
+						</span>
+						<span className="truncate text-[15px] text-muted-foreground">
+							{summary}
+						</span>
 					</button>
-				) : null}
-				{canRemove ? (
-					<button
-						type="button"
-						aria-label={`Remove ${title}`}
-						title="Remove"
-						disabled={isLeaving}
-						className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
-						onClick={onRemove}
-					>
-						<Trash2 className="size-[18px]" />
-					</button>
-				) : null}
+					{control}
+					{onMoveUp === null ? (
+						<span aria-hidden="true" className="size-9 shrink-0" />
+					) : onMoveUp ? (
+						<button
+							type="button"
+							aria-label={`Move ${title} up`}
+							title="Move up"
+							className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+							onClick={onMoveUp}
+						>
+							<ArrowUp className="size-[18px]" />
+						</button>
+					) : null}
+					{canEdit ? (
+						<button
+							type="button"
+							aria-label={`Edit ${title}`}
+							title="Edit"
+							className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+							onClick={onEdit}
+						>
+							<Pencil className="size-[18px]" />
+						</button>
+					) : null}
+					{canRemove ? (
+						<button
+							type="button"
+							aria-label={`Remove ${title}`}
+							title="Remove"
+							disabled={isLeaving}
+							className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+							onClick={onRemove}
+						>
+							<Trash2 className="size-[18px]" />
+						</button>
+					) : null}
+				</div>
+				{children}
 			</div>
 		</LeavingRow>
 	);

@@ -7,11 +7,13 @@ import {
 } from "@repaint/config/expressions";
 import type { ResponseVariableDefinitions } from "@repaint/responses";
 import { Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { EntityPicker } from "@/components/settings/Pickers";
 import { TextChips } from "@/components/settings/Inputs";
 import { Switch } from "@/components/ui/Switch";
 import { useDraft } from "@/lib/Draft";
+import { useRowKeys } from "@/lib/Rows";
+import { LeavingRow } from "@/pages/commands/CustomCommands";
 import {
 	AddButton,
 	CODE_INPUT,
@@ -1308,6 +1310,8 @@ function SwitchFields({ fields }: { readonly fields: FieldContext }) {
 	const { draft, variables, set } = fields;
 	const cases = Array.isArray(draft.cases) ? (draft.cases as DraftObject[]) : [];
 	const valueType = inferType(String(draft.value ?? ""), variables);
+	const rows = useRowKeys(cases.length);
+	const [leaving, setLeaving] = useState<ReadonlySet<number>>(new Set());
 
 	const setCase = (index: number, values: unknown[]): void =>
 		set(
@@ -1334,48 +1338,76 @@ function SwitchFields({ fields }: { readonly fields: FieldContext }) {
 					onChange={next => set("value", next)}
 				/>
 			</StackedSetting>
-			{cases.map((entry, index) => (
-				<StackedSetting key={index} label={`Case ${index + 1}`}>
-					<div className="flex items-start gap-2">
-						<div className="min-w-0 flex-1">
-							<TextChips
-								label={`Case ${index + 1} values`}
-								placeholder="Add a value"
-								maximum={25}
-								check={value =>
-									value.length > 100
-										? "Values can be up to 100 characters."
-										: null
-								}
-								value={
-									Array.isArray(entry.values)
-										? entry.values.map(String)
-										: []
-								}
-								onChange={values => setCase(index, values)}
-							/>
-						</div>
-						<RemoveButton
-							label={`Remove case ${index + 1}`}
-							disabled={cases.length === 1}
-							onClick={() =>
+			{/* Its own column, so cases unfold and fold away with the same gap. */}
+			<div className="flex flex-col gap-3">
+				{cases.map((entry, index) => {
+					const key = rows.keys[index]!;
+
+					return (
+						<LeavingRow
+							key={key}
+							isNew={rows.isNew(key)}
+							isLeaving={leaving.has(key)}
+							onGone={() => {
+								setLeaving(
+									current =>
+										new Set(
+											[...current].filter(entry => entry !== key)
+										)
+								);
+								rows.remove(index);
 								set(
 									"cases",
 									cases.filter((_, position) => position !== index)
-								)
-							}
-						/>
-					</div>
-				</StackedSetting>
-			))}
-			<div className="">
-				<AddButton
-					disabled={cases.length >= 25}
-					onClick={() => set("cases", [...cases, { values: [], steps: [] }])}
-				>
-					<Plus aria-hidden="true" className="size-4" />
-					Add case
-				</AddButton>
+								);
+							}}
+						>
+							<StackedSetting label={`Case ${index + 1}`}>
+								<div className="flex items-start gap-2">
+									<div className="min-w-0 flex-1">
+										<TextChips
+											label={`Case ${index + 1} values`}
+											placeholder="Add a value"
+											maximum={25}
+											check={value =>
+												value.length > 100
+													? "Values can be up to 100 characters."
+													: null
+											}
+											value={
+												Array.isArray(entry.values)
+													? entry.values.map(String)
+													: []
+											}
+											onChange={values => setCase(index, values)}
+										/>
+									</div>
+									<RemoveButton
+										label={`Remove case ${index + 1}`}
+										disabled={cases.length - leaving.size <= 1}
+										onClick={() =>
+											setLeaving(current =>
+												new Set(current).add(key)
+											)
+										}
+									/>
+								</div>
+							</StackedSetting>
+						</LeavingRow>
+					);
+				})}
+				<div>
+					<AddButton
+						disabled={cases.length >= 25}
+						onClick={() => {
+							rows.add();
+							set("cases", [...cases, { values: [], steps: [] }]);
+						}}
+					>
+						<Plus aria-hidden="true" className="size-4" />
+						Add case
+					</AddButton>
+				</div>
 			</div>
 		</>
 	);
