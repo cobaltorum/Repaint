@@ -13,3 +13,4 @@ export * from "./Live.js";
 export * from "./Statistics.js";
 export * from "./Members.js";
 export * from "./Plugins.js";
+export * from "./Routes.gen.js";

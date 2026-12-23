@@ -33,7 +33,8 @@
 		"prisma:validate": "bun run --cwd packages/database prisma:validate",
 		"prisma:generate": "bun run --cwd packages/database prisma:generate",
 		"prisma:migrate": "bun run --cwd packages/database prisma:migrate",
-		"prisma:deploy": "bun run --cwd packages/database prisma:deploy"
+		"prisma:deploy": "bun run --cwd packages/database prisma:deploy",
+		"routes:generate": "bun scripts/Routes.ts"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.4.5",
