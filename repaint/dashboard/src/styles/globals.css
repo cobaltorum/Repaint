@@ -107,6 +107,14 @@
 	* {
 		@apply border-border outline-ring/60;
 	}
+	/* Only a transition class opts into transitions. CSS transitions every property by default, so
+	   a duration meant for an entrance animation would also slide a reused element's padding and
+	   size into place, like the error log's empty state taking over from its placeholder. */
+	*,
+	::before,
+	::after {
+		transition-property: none;
+	}
 	html {
 		background: var(--background);
 		color-scheme: dark;
