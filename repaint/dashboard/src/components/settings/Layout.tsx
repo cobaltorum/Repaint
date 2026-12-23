@@ -227,6 +227,7 @@ export function SaveBar() {
 	return (
 		<div
 			role="status"
+			data-slot="save-bar"
 			aria-hidden={!isDirty}
 			className={cn(
 				"fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex items-center gap-3.5 rounded-2xl bg-popover py-2.5 pr-2.5 pl-5 text-[15.5px] font-semibold shadow-[0_16px_40px_rgb(0_0_0/0.5)] transition-[translate,opacity] duration-300 ease-out-quint max-sm:inset-x-3 max-sm:translate-x-0 max-sm:gap-2 max-sm:pl-4 max-[379px]:pl-2.5",

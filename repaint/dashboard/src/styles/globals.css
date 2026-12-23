@@ -133,6 +133,13 @@
 	}
 }
 
+/* Toasts rise above the save bar while it shows, rather than covering it. */
+body:has([data-slot="save-bar"][aria-hidden="false"])
+	[data-sonner-toaster][data-y-position="bottom"] {
+	--offset-bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4.5rem) !important;
+	--mobile-offset-bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4.5rem) !important;
+}
+
 /* The paint loader: a drop swells at the brush's tip, falls faster and faster, and splashes. */
 @keyframes paint-brush-drop {
 	0% {
