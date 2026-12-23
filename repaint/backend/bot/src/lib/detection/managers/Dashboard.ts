@@ -10,30 +10,31 @@ import {
 import { ResponseRenderResult } from "@repaint/responses";
 import { ButtonInteraction, Member, StringSelectMenuInteraction } from "@repaint/discord-core";
 import {
-	rpcRequestCaseContent,
-	rpcRequestConfirmAge,
+	caseContentEndpoint,
+	confirmAgeEndpoint,
 	DashboardAccountLink,
-	rpcRequestRemoveAccountLink,
-	rpcRequestRemovePatternLinks,
-	rpcRequestTestAltPattern,
+	removeAccountLinkEndpoint,
+	removePatternLinksEndpoint,
+	testAltPatternEndpoint,
 	DashboardCaseList,
 	DashboardPerson,
 	DashboardQueueItem,
-	rpcRequestCase,
-	rpcRequestCases,
-	rpcRequestFlag,
+	caseEndpoint,
+	casesEndpoint,
+	flagEndpoint,
 	DashboardTestCase,
-	rpcRequestTestFlows,
+	testFlowsEndpoint,
 	DASHBOARD_CASE_PUNISHMENTS,
 	DashboardCasePunishment,
 	DashboardPunishmentChoice,
-	rpcRequestDeleteCaseMessages,
-	rpcRequestMoveCase,
-	rpcRequestPunishCaseMember,
-	rpcRequestReviewCase,
-	rpcRequestReviewPlan
+	deleteCaseMessagesEndpoint,
+	moveCaseEndpoint,
+	punishCaseMemberEndpoint,
+	reviewCaseEndpoint,
+	reviewPlanEndpoint,
+	RequestOutput,
+	ResponseInput
 } from "@repaint/dashboard-contracts";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import {
 	findAltPatternProblem,
 	namedAccounts,
@@ -356,8 +357,8 @@ export async function getAgeConfirmation(userId: string): Promise<{ confirmedAt:
  */
 export async function confirmAge(
 	{ actor }: DashboardContext,
-	{ version }: RequestOutput<typeof rpcRequestConfirmAge>
-): Promise<ResponseInput<typeof rpcRequestConfirmAge>> {
+	{ version }: RequestOutput<typeof confirmAgeEndpoint>
+): Promise<ResponseInput<typeof confirmAgeEndpoint>> {
 	const confirmedAt = await recordAgeConfirmation(database, actor, version, new Date());
 
 	if (!confirmedAt)
@@ -389,8 +390,8 @@ export async function withdrawAge(userId: string): Promise<{ confirmedAt: null }
  */
 export async function getCaseContent(
 	context: DashboardContext,
-	{ caseId }: RequestOutput<typeof rpcRequestCaseContent>
-): Promise<ResponseInput<typeof rpcRequestCaseContent>> {
+	{ caseId }: RequestOutput<typeof caseContentEndpoint>
+): Promise<ResponseInput<typeof caseContentEndpoint>> {
 	const answer = await answerCaseContent(
 		database,
 		context.actor,
@@ -499,8 +500,8 @@ export async function readAccountLinks(
  */
 export async function removeAccountLink(
 	{ guild, actor }: DashboardContext,
-	{ linkId }: RequestOutput<typeof rpcRequestRemoveAccountLink>
-): Promise<ResponseInput<typeof rpcRequestRemoveAccountLink>> {
+	{ linkId }: RequestOutput<typeof removeAccountLinkEndpoint>
+): Promise<ResponseInput<typeof removeAccountLinkEndpoint>> {
 	const viewer = await fetchViewer(guild.id, actor);
 	const link = await AltLinkManager.store.find(guild.id, linkId);
 
@@ -529,8 +530,8 @@ export async function removeAccountLink(
  */
 export async function removePatternLinks(
 	{ guild, actor }: DashboardContext,
-	{ patternId }: RequestOutput<typeof rpcRequestRemovePatternLinks>
-): Promise<ResponseInput<typeof rpcRequestRemovePatternLinks>> {
+	{ patternId }: RequestOutput<typeof removePatternLinksEndpoint>
+): Promise<ResponseInput<typeof removePatternLinksEndpoint>> {
 	const count = await AltLinkManager.store.remove(guild.id, { patternId });
 
 	if (count)
@@ -554,8 +555,8 @@ export async function removePatternLinks(
  */
 export async function testAltPattern(
 	{ actor }: DashboardContext,
-	{ pattern, text }: RequestOutput<typeof rpcRequestTestAltPattern>
-): Promise<ResponseInput<typeof rpcRequestTestAltPattern>> {
+	{ pattern, text }: RequestOutput<typeof testAltPatternEndpoint>
+): Promise<ResponseInput<typeof testAltPatternEndpoint>> {
 	const problem = findAltPatternProblem([{ name: "this one", pattern }]);
 
 	if (problem) return { status: "invalid", problem };
@@ -583,8 +584,8 @@ const NAME_TIME_MS = 4_000;
  */
 export async function getCases(
 	context: DashboardContext,
-	{ query }: RequestOutput<typeof rpcRequestCases>
-): Promise<ResponseInput<typeof rpcRequestCases>> {
+	{ query }: RequestOutput<typeof casesEndpoint>
+): Promise<ResponseInput<typeof casesEndpoint>> {
 	const { config } = context;
 	const { page, flows, queue, waiting } = await DetectionManager.browseCases(config, query);
 	const lookups = await createLookups(context);
@@ -634,8 +635,8 @@ export function describeQueueFill(
  */
 export async function getCaseDetail(
 	context: DashboardContext,
-	{ caseId }: RequestOutput<typeof rpcRequestCase>
-): Promise<ResponseInput<typeof rpcRequestCase>> {
+	{ caseId }: RequestOutput<typeof caseEndpoint>
+): Promise<ResponseInput<typeof caseEndpoint>> {
 	const found = await DetectionManager.readCase(context.guild.id, caseId);
 
 	if (!found) return null;
@@ -764,8 +765,8 @@ const REFUSALS = {
  */
 export async function flag(
 	{ guild, actor, config }: DashboardContext,
-	{ flowId, target, reason }: RequestOutput<typeof rpcRequestFlag>
-): Promise<ResponseInput<typeof rpcRequestFlag>> {
+	{ flowId, target, reason }: RequestOutput<typeof flagEndpoint>
+): Promise<ResponseInput<typeof flagEndpoint>> {
 	const viewer = await fetchViewer(guild.id, actor);
 
 	if (!canReviewCases(viewer, config))
@@ -869,8 +870,8 @@ const SHOWN_CASES = 25;
  */
 export async function testFlows(
 	context: DashboardContext,
-	{ detection }: RequestOutput<typeof rpcRequestTestFlows>
-): Promise<ResponseInput<typeof rpcRequestTestFlows>> {
+	{ detection }: RequestOutput<typeof testFlowsEndpoint>
+): Promise<ResponseInput<typeof testFlowsEndpoint>> {
 	const result = await DetectionManager.testFlows(context.config, detection);
 
 	if (result.status === "invalid") return result;
@@ -944,8 +945,8 @@ function describeAction(action: SimulatedAction): string {
  */
 export async function getReviewPlan(
 	context: DashboardContext,
-	{ caseId }: RequestOutput<typeof rpcRequestReviewPlan>
-): Promise<ResponseInput<typeof rpcRequestReviewPlan>> {
+	{ caseId }: RequestOutput<typeof reviewPlanEndpoint>
+): Promise<ResponseInput<typeof reviewPlanEndpoint>> {
 	const { guild, actor, config } = context;
 	const viewer = await fetchViewer(guild.id, actor);
 
@@ -1000,8 +1001,8 @@ export async function getReviewPlan(
  */
 export async function moveCase(
 	context: DashboardContext,
-	{ caseId, flowId }: RequestOutput<typeof rpcRequestMoveCase>
-): Promise<ResponseInput<typeof rpcRequestMoveCase>> {
+	{ caseId, flowId }: RequestOutput<typeof moveCaseEndpoint>
+): Promise<ResponseInput<typeof moveCaseEndpoint>> {
 	const { guild, actor, config } = context;
 	const viewer = await fetchViewer(guild.id, actor);
 
@@ -1073,8 +1074,8 @@ function moveTargets(
  */
 export async function reviewCase(
 	context: DashboardContext,
-	{ caseId, verdict, expected }: RequestOutput<typeof rpcRequestReviewCase>
-): Promise<ResponseInput<typeof rpcRequestReviewCase>> {
+	{ caseId, verdict, expected }: RequestOutput<typeof reviewCaseEndpoint>
+): Promise<ResponseInput<typeof reviewCaseEndpoint>> {
 	const { guild, actor } = context;
 	const viewer = await fetchViewer(guild.id, actor);
 	const { review } = DetectionManager.delivery;
@@ -1107,8 +1108,8 @@ export async function reviewCase(
  */
 export async function deleteCaseMessages(
 	{ guild, actor }: DashboardContext,
-	{ caseId }: RequestOutput<typeof rpcRequestDeleteCaseMessages>
-): Promise<ResponseInput<typeof rpcRequestDeleteCaseMessages>> {
+	{ caseId }: RequestOutput<typeof deleteCaseMessagesEndpoint>
+): Promise<ResponseInput<typeof deleteCaseMessagesEndpoint>> {
 	const viewer = await fetchViewer(guild.id, actor);
 	const outcome = await DetectionManager.delivery.review.deleteMessages(
 		guild.id,
@@ -1129,8 +1130,8 @@ export async function deleteCaseMessages(
  */
 export async function punishCaseMemberFromDashboard(
 	{ guild, actor, config }: DashboardContext,
-	{ caseId, action, reason, duration }: RequestOutput<typeof rpcRequestPunishCaseMember>
-): Promise<ResponseInput<typeof rpcRequestPunishCaseMember>> {
+	{ caseId, action, reason, duration }: RequestOutput<typeof punishCaseMemberEndpoint>
+): Promise<ResponseInput<typeof punishCaseMemberEndpoint>> {
 	const outcome = await punishCaseMember({
 		guildId: guild.id,
 		caseId,

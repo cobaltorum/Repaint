@@ -10,10 +10,11 @@ import {
 	DashboardModerationStatistics,
 	DashboardStatisticsDay,
 	DashboardPerson,
-	rpcRequestStatistics
+	statisticsEndpoint,
+	RequestOutput,
+	ResponseInput
 } from "@repaint/dashboard-contracts";
 import { Kysely, RawBuilder, sql } from "kysely";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { REVIEW_BAND_COLUMNS } from "@lib/detection/Totals.js";
 import { DashboardContext } from "@lib/Dashboard.js";
 import { database } from "@root/Runtime.js";
@@ -458,8 +459,8 @@ function medianMs(made: string): RawBuilder<number | null> {
  */
 export async function getStatistics(
 	context: DashboardContext,
-	{ days }: RequestOutput<typeof rpcRequestStatistics>
-): Promise<ResponseInput<typeof rpcRequestStatistics>> {
+	{ days }: RequestOutput<typeof statisticsEndpoint>
+): Promise<ResponseInput<typeof statisticsEndpoint>> {
 	const { guild, config, access } = context;
 	const period = periodOf(new Date(), days);
 	const [flows, kinds, reports, banRequests, moderation, lookups] = await Promise.all([

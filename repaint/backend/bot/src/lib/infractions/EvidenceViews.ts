@@ -1,11 +1,12 @@
 import {
 	DashboardEvidence,
-	rpcRequestDeleteEvidence,
-	rpcRequestEvidence
+	deleteEvidenceEndpoint,
+	evidenceEndpoint,
+	RequestOutput,
+	ResponseInput
 } from "@repaint/dashboard-contracts";
 import { InfractionEvidence } from "@repaint/database";
 import { Member } from "@repaint/discord-core";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { client, database } from "@root/Runtime.js";
 import { CaseLookups } from "@lib/detection/CaseBrowser.js";
 import { createLookups } from "@lib/detection/managers/Dashboard.js";
@@ -83,8 +84,8 @@ export async function readInfractionEvidence(
  */
 export async function getEvidence(
 	context: DashboardContext,
-	{ filter, page }: RequestOutput<typeof rpcRequestEvidence>
-): Promise<ResponseInput<typeof rpcRequestEvidence>> {
+	{ filter, page }: RequestOutput<typeof evidenceEndpoint>
+): Promise<ResponseInput<typeof evidenceEndpoint>> {
 	const guildId = context.guild.id;
 	const query = database
 		.selectFrom("InfractionEvidence as evidence")
@@ -151,8 +152,8 @@ export async function getEvidence(
  */
 export async function deleteEvidence(
 	context: DashboardContext,
-	{ ids }: RequestOutput<typeof rpcRequestDeleteEvidence>
-): Promise<ResponseInput<typeof rpcRequestDeleteEvidence>> {
+	{ ids }: RequestOutput<typeof deleteEvidenceEndpoint>
+): Promise<ResponseInput<typeof deleteEvidenceEndpoint>> {
 	const executor = await fetchMember(context.guild.id, context.actor, true);
 
 	if (!EvidenceManager.canManage(executor, context.config))

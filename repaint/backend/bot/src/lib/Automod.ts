@@ -9,9 +9,9 @@ import {
 import { parseDuration } from "@repaint/utils";
 import {
 	NativeAutomodRuleSummary,
-	rpcRequestNativeAutoModRules
+	nativeAutoModRulesEndpoint,
+	ResponseInput
 } from "@repaint/dashboard-contracts";
-import { ResponseInput } from "@repaint/rpc";
 import { captureError, isDiscordNotFoundError, parseDiscordWebhookURL } from "@lib/Utils.js";
 import {
 	AutomodResult,
@@ -849,7 +849,7 @@ const CACHE = new Map<string, { expiresAt: number; value: Promise<NativeAutomodR
  */
 export function getNativeAutoModRules({
 	guild
-}: DashboardContext): Promise<ResponseInput<typeof rpcRequestNativeAutoModRules>> {
+}: DashboardContext): Promise<ResponseInput<typeof nativeAutoModRulesEndpoint>> {
 	const cached = CACHE.get(guild.id);
 	if (cached && cached.expiresAt > Date.now()) return cached.value;
 

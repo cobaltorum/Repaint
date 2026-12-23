@@ -1,7 +1,9 @@
 import { Snowflake } from "@discordjs/core";
 import {
 	DashboardCustomCommandRun,
-	rpcRequestCustomCommandRuns
+	customCommandRunsEndpoint,
+	RequestOutput,
+	ResponseInput
 } from "@repaint/dashboard-contracts";
 import {
 	CustomCommandRunStatus,
@@ -10,7 +12,6 @@ import {
 	nextId
 } from "@repaint/database";
 import { parseDuration } from "@repaint/utils";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { captureError, isDiscordNotFoundError } from "@lib/Utils.js";
 import { database, gatewayRedis, client } from "@root/Runtime.js";
 import { ChannelReplier } from "./Replies.js";
@@ -333,7 +334,7 @@ async function clearExpiredPrompts(): Promise<void> {
  */
 export function getCustomCommandRuns(
 	context: DashboardContext,
-	request: RequestOutput<typeof rpcRequestCustomCommandRuns>
-): Promise<ResponseInput<typeof rpcRequestCustomCommandRuns>> {
+	request: RequestOutput<typeof customCommandRunsEndpoint>
+): Promise<ResponseInput<typeof customCommandRunsEndpoint>> {
 	return listRuns(context.guild.id, request.commandName);
 }

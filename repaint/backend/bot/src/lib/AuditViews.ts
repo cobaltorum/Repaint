@@ -6,10 +6,11 @@ import {
 	DashboardAuditEntry,
 	DashboardAuditExport,
 	MAX_EXPORTED_AUDIT_ENTRIES,
-	rpcRequestAuditExport,
-	rpcRequestAuditLog
+	auditExportEndpoint,
+	auditLogEndpoint,
+	RequestOutput,
+	ResponseInput
 } from "@repaint/dashboard-contracts";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { isAuditAction, isAuditReference, listAuditEntries } from "@lib/AuditLog.js";
 import { CaseLookups } from "@lib/detection/CaseBrowser.js";
 import { DashboardContext } from "@lib/Dashboard.js";
@@ -184,8 +185,8 @@ const DAY_MS = 86_400_000;
  */
 export async function getAuditLog(
 	context: DashboardContext,
-	{ filter, page }: RequestOutput<typeof rpcRequestAuditLog>
-): Promise<ResponseInput<typeof rpcRequestAuditLog>> {
+	{ filter, page }: RequestOutput<typeof auditLogEndpoint>
+): Promise<ResponseInput<typeof auditLogEndpoint>> {
 	const retentionDays = context.config.limit("audit_log_retention_days");
 	const [found, lookups] = await Promise.all([
 		listAuditEntries(database, context.guild.id, filter, cutoffOf(retentionDays), {
@@ -215,8 +216,8 @@ export async function getAuditLog(
  */
 export async function exportAuditLog(
 	{ guild, actor, config }: DashboardContext,
-	{ filter }: RequestOutput<typeof rpcRequestAuditExport>
-): Promise<ResponseInput<typeof rpcRequestAuditExport>> {
+	{ filter }: RequestOutput<typeof auditExportEndpoint>
+): Promise<ResponseInput<typeof auditExportEndpoint>> {
 	const cutoff = cutoffOf(config.limit("audit_log_retention_days"));
 	const [found, viewer] = await Promise.all([
 		listAuditEntries(database, guild.id, filter, cutoff, {

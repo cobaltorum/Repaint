@@ -30,7 +30,6 @@
 		"format": "prettier --write src"
 	},
 	"dependencies": {
-		"@repaint/rpc": "workspace:*",
 		"@repaint/discord-core": "workspace:*",
 		"zod": "^4.6.7"
 	}

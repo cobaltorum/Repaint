@@ -96,21 +96,6 @@ export const dashboardRedis = env.DASHBOARD_REDIS_URL
 	: null;
 
 /**
- * Answers the dashboard's calls for the guilds on this process's shards, or null when the
- * dashboard isn't configured. Handlers are registered in `src/rpc/index.ts`.
- */
-export const dashboard = dashboardRedis
-	? createMicroservice({
-			transport: new RedisTransport({ redis: dashboardRedis }),
-			namespace: getApplicationIdFromToken(env.BOT_TOKEN),
-			service: "dashboard",
-			partitions: { count: env.SHARD_COUNT, owned: shardIds },
-			onError: error =>
-				log.error({ err: error, component: "dashboard" }, "A dashboard call failed.")
-		})
-	: null;
-
-/**
  * The Redis the Plugin API's calls arrive on, or null when the API isn't configured. It's apart
  * from the dashboard's, so the public service can't make the dashboard's trusted calls.
  */

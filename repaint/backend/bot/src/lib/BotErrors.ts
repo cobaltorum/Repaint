@@ -3,13 +3,14 @@ import { DiscordAPIError, HTTPError } from "@discordjs/rest";
 import { sql } from "kysely";
 import { NewBotError } from "@repaint/database";
 import {
-	rpcRequestDeleteErrors,
-	rpcRequestErrorLog,
-	DashboardBotErrors
+	deleteErrorsEndpoint,
+	errorLogEndpoint,
+	DashboardBotErrors,
+	RequestOutput,
+	ResponseInput
 } from "@repaint/dashboard-contracts";
 import { TIERS, tierLimit } from "@repaint/config";
 import { z, ZodError } from "zod";
-import { RequestOutput, ResponseInput } from "@repaint/rpc";
 import { database, log } from "@root/Runtime.js";
 import { env } from "@root/Env.js";
 import { captureError } from "@lib/Utils.js";
@@ -663,8 +664,8 @@ export class BotErrorManager {
  */
 export async function getErrorLog(
 	context: DashboardContext,
-	request: RequestOutput<typeof rpcRequestErrorLog>
-): Promise<ResponseInput<typeof rpcRequestErrorLog>> {
+	request: RequestOutput<typeof errorLogEndpoint>
+): Promise<ResponseInput<typeof errorLogEndpoint>> {
 	try {
 		return await BotErrorManager.list({
 			guildId: context.guild.id,
@@ -687,7 +688,7 @@ export async function getErrorLog(
  */
 export async function deleteErrors(
 	context: DashboardContext,
-	request: RequestOutput<typeof rpcRequestDeleteErrors>
-): Promise<ResponseInput<typeof rpcRequestDeleteErrors>> {
+	request: RequestOutput<typeof deleteErrorsEndpoint>
+): Promise<ResponseInput<typeof deleteErrorsEndpoint>> {
 	return { deleted: await BotErrorManager.delete(context.guild.id, request.ids) };
 }

@@ -1,16 +1,18 @@
 import { DashboardAccess, DashboardConfig } from "@repaint/config";
-import { RpcError, RequestOutput, ResponseInput } from "@repaint/rpc";
+import { RpcError } from "@repaint/rpc";
+import {
+	RequestOutput,
+	ResponseInput,
+	AGE_CONFIRMATION_WORDING,
+	guildsEndpoint,
+	guildAccessEndpoint,
+	guildStateEndpoint
+} from "@repaint/dashboard-contracts";
 import { PermissionFlagsBits } from "@discordjs/core";
 import { Guild, Member, Role } from "@repaint/discord-core";
 import { ResponseRenderResult } from "@repaint/responses";
 import { z } from "zod";
 import { DB } from "@repaint/database";
-import {
-	AGE_CONFIRMATION_WORDING,
-	rpcRequestGuilds,
-	rpcRequestGuildAccess,
-	rpcRequestGuildState
-} from "@repaint/dashboard-contracts";
 import { Kysely } from "kysely";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { gatewayRedis, client } from "@root/Runtime.js";
@@ -307,8 +309,8 @@ export async function withdrawAgeConfirmation(database: Kysely<DB>, userId: stri
  * @returns The guilds this worker has, whether each is available, and whether it moved from v1.
  */
 export function getGuilds(
-	request: RequestOutput<typeof rpcRequestGuilds>
-): ResponseInput<typeof rpcRequestGuilds> {
+	request: RequestOutput<typeof guildsEndpoint>
+): ResponseInput<typeof guildsEndpoint> {
 	return request.guildIds.flatMap(id => {
 		const retained = client.state.guilds.peek(id);
 		return retained
@@ -326,7 +328,7 @@ export function getGuilds(
  */
 export function getGuildAccess(
 	context: DashboardContext
-): ResponseInput<typeof rpcRequestGuildAccess> {
+): ResponseInput<typeof guildAccessEndpoint> {
 	const { access, config, guild } = context;
 
 	return {
@@ -345,7 +347,7 @@ export function getGuildAccess(
  */
 function findChannelAccess(
 	guildId: string
-): Pick<ResponseInput<typeof rpcRequestGuildState>, "publicChannelIds" | "manageableChannelIds"> {
+): Pick<ResponseInput<typeof guildStateEndpoint>, "publicChannelIds" | "manageableChannelIds"> {
 	const everyone = client.state.roles.get(guildId);
 	const repaint = client.state.members.get(`${guildId}:${client.user.id}`);
 	const channels = client.state
@@ -376,7 +378,7 @@ function findChannelAccess(
  */
 export function getGuildState({
 	guild
-}: DashboardContext): ResponseInput<typeof rpcRequestGuildState> {
+}: DashboardContext): ResponseInput<typeof guildStateEndpoint> {
 	return {
 		guild: {
 			id: guild.id,

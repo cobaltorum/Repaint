@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
-	rpcRequestDeveloperGuilds,
-	rpcRequestDeveloperMode,
-	rpcRequestGuildAccess,
-	rpcRequestGuilds,
+	developerGuildsEndpoint,
+	developerModeEndpoint,
+	guildAccessEndpoint,
+	guildsEndpoint,
 	type DashboardDeveloperMode
 } from "@repaint/dashboard-contracts";
 import { log, getDashboardEnvironment } from "./Environment";
@@ -30,7 +30,7 @@ import {
 	writeReturnPath,
 	getSessionGuilds
 } from "./Session";
-import { enforceRateLimit, getClientIdentity, bot, callBot } from "./Bot";
+import { enforceRateLimit, getClientIdentity, callBot } from "./Bot";
 import type { Server, SignedIn } from "@/lib/Types";
 
 const OAuthRateLimit = { maximum: 10, window: 10 * 60_000 } as const;
@@ -186,7 +186,7 @@ export const changeDeveloperMode = createServerFn({ method: "POST" })
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("developer-mode", session.id, { maximum: 10, window: 60_000 });
 		await confirmDiscordAuthorization(session);
-		await callBot(rpcRequestDeveloperMode, { actor: session.user.id, isOn: data.isOn });
+		await callBot(developerModeEndpoint, { actor: session.user.id, isOn: data.isOn });
 	});
 
 /**
@@ -216,24 +216,26 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 		});
 		if (!guilds) return null;
 
-		const connection = await bot();
 		const actor = session.user.id;
 		// The list still opens without it, so a bot that can't answer only hides the switch.
-		const modeRequest = connection
-			.send(rpcRequestDeveloperMode, { actor }, { timeout: 2_000 })
-			.catch((error: unknown) => {
+		const modeRequest = callBot(developerModeEndpoint, { actor }, { timeout: 2_000 }).catch(
+			(error: unknown) => {
 				log.warn({ err: error }, "Couldn't check developer mode.");
 				return { isDeveloper: false, isOn: false };
-			});
+			}
+		);
 		const installed = new Map<string, { available: boolean; isFromV1: boolean }>();
 
 		for (let offset = 0; offset < guilds.length; offset += 250) {
-			const replies = await connection.broadcast(rpcRequestGuilds, {
+			// A bot that can't answer leaves the servers listed as not installed.
+			const reply = await callBot(guildsEndpoint, {
 				guildIds: guilds.slice(offset, offset + 250).map(guild => guild.id)
+			}).catch((error: unknown) => {
+				log.warn({ err: error }, "Couldn't list the bot's servers.");
+				return [];
 			});
 
-			for (const reply of replies)
-				for (const guild of reply) installed.set(guild.id, guild);
+			for (const guild of reply) installed.set(guild.id, guild);
 		}
 
 		const servers: Server[] = [];
@@ -247,23 +249,17 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 					if (!guild.manageable) {
 						if (!available) return null;
 
-						const access = await connection
-							.send(
-								rpcRequestGuildAccess,
-								{
-									guildId: guild.id,
-									actor,
-									grantsOnly: true
-								},
-								{ timeout: 2_000 }
-							)
-							.catch((error: unknown) => {
-								log.warn(
-									{ err: error, guildId: guild.id },
-									"Couldn't check access."
-								);
-								return null;
-							});
+						const access = await callBot(
+							guildAccessEndpoint,
+							{ guildId: guild.id, actor, grantsOnly: true },
+							{ timeout: 2_000 }
+						).catch((error: unknown) => {
+							log.warn(
+								{ err: error, guildId: guild.id },
+								"Couldn't check access."
+							);
+							return null;
+						});
 
 						// Developer mode opens it below, apart from the user's own servers.
 						if (!access?.canModerate) return null;
@@ -290,9 +286,17 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 
 		if (developerMode.isOn) {
 			const listed = new Set(servers.map(server => server.id));
-			const replies = await connection.broadcast(rpcRequestDeveloperGuilds, { actor });
+			const guilds = await callBot(developerGuildsEndpoint, { actor }).catch(
+				(error: unknown) => {
+					log.warn(
+						{ err: error },
+						"Couldn't list the bot's servers for developer mode."
+					);
+					return [];
+				}
+			);
 
-			for (const { id, name, icon, available } of replies.flat())
+			for (const { id, name, icon, available } of guilds)
 				if (!listed.has(id))
 					servers.push({
 						id,

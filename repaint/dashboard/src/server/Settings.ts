@@ -28,22 +28,22 @@ import {
 	listCustomCommandMessageResponses
 } from "@repaint/config";
 import {
-	rpcRequestConfig,
-	rpcRequestCreateWebhook,
-	rpcRequestGuildState,
-	rpcRequestSaveConfig,
-	rpcRequestNativeAutoModRules,
-	rpcRequestTestFlows,
-	rpcRequestDeleteErrors,
-	rpcRequestErrorLog,
-	rpcRequestKeyPreview,
-	rpcRequestRedeemKey,
-	rpcRequestPluginKeyCreate,
-	rpcRequestPluginKeyRevoke,
-	rpcRequestPluginKeyRotate,
-	rpcRequestPlugins,
-	rpcRequestPluginWebhookRemove,
-	rpcRequestPluginWebhookSet,
+	configEndpoint,
+	createWebhookEndpoint,
+	guildStateEndpoint,
+	saveConfigEndpoint,
+	nativeAutoModRulesEndpoint,
+	testFlowsEndpoint,
+	deleteErrorsEndpoint,
+	errorLogEndpoint,
+	keyPreviewEndpoint,
+	redeemKeyEndpoint,
+	pluginKeyCreateEndpoint,
+	pluginKeyRevokeEndpoint,
+	pluginKeyRotateEndpoint,
+	pluginsEndpoint,
+	pluginWebhookRemoveEndpoint,
+	pluginWebhookSetEndpoint,
 	type DashboardFlowTest,
 	type NativeAutomodRuleSummary,
 	type DashboardBotErrors,
@@ -53,7 +53,9 @@ import {
 	type DashboardPlugins,
 	type DashboardPluginWebhookReply,
 	type DashboardReviewReply,
-	type DashboardPlan
+	type DashboardPlan,
+	type RequestInput,
+	type ResponseOutput
 } from "@repaint/dashboard-contracts";
 import {
 	AutomodMessageVariableDefinitions,
@@ -75,7 +77,6 @@ import {
 	type ResponseKey
 } from "@repaint/responses";
 import { z } from "zod";
-import type { RequestInput, ResponseOutput } from "@repaint/rpc";
 import type { Workspace } from "@/lib/Types";
 import {
 	authorize,
@@ -108,8 +109,8 @@ export const loadWorkspace = createServerFn({ method: "GET" })
 		await enforceRateLimit("workspace", session.id, { maximum: 30, window: 60_000 });
 
 		const [state, result] = await Promise.all([
-			callBot(rpcRequestGuildState, { guildId: guild.id, actor: session.user.id }),
-			callBot(rpcRequestConfig, { guildId: guild.id, actor: session.user.id })
+			callBot(guildStateEndpoint, { guildId: guild.id, actor: session.user.id }),
+			callBot(configEndpoint, { guildId: guild.id, actor: session.user.id })
 		]);
 
 		const publicChannels = new Set(state.publicChannelIds);
@@ -195,7 +196,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 				}))
 			};
 		const config = parsed.data;
-		const snapshot = await callBot(rpcRequestGuildState, {
+		const snapshot = await callBot(guildStateEndpoint, {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -226,7 +227,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 				]
 			};
 		}
-		const current = await callBot(rpcRequestConfig, {
+		const current = await callBot(configEndpoint, {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -272,7 +273,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 					(ageRestricted ? undefined : created.get(channelId));
 
 				if (!webhook) {
-					webhook = await callBot(rpcRequestCreateWebhook, {
+					webhook = await callBot(createWebhookEndpoint, {
 						guildId: data.guildId,
 						actor: session.user.id,
 						channelId,
@@ -289,7 +290,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 		}
 
 		const saved = await callBot(
-			rpcRequestSaveConfig,
+			saveConfigEndpoint,
 			{ guildId: data.guildId, actor: session.user.id, config, revision: data.revision },
 			{ timeout: 20_000 }
 		);
@@ -311,7 +312,7 @@ export const refreshSnapshot = createServerFn({ method: "POST" })
 		const session = await requireCaller();
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("snapshot-refresh", data.guildId, { maximum: 1, window: 15_000 });
-		return callBot(rpcRequestGuildState, {
+		return callBot(guildStateEndpoint, {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -385,7 +386,7 @@ export const loadNativeAutomodRules = createServerFn({ method: "GET" })
 			window: 60_000
 		});
 
-		return callBot(rpcRequestNativeAutoModRules, {
+		return callBot(nativeAutoModRulesEndpoint, {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -409,7 +410,7 @@ export const testFlows = createServerFn({ method: "POST" })
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("flow-test", session.id, { maximum: 20, window: 60_000 });
 
-		return callBot(rpcRequestTestFlows, {
+		return callBot(testFlowsEndpoint, {
 			guildId: data.guildId,
 			actor: session.user.id,
 			detection: data.detection
@@ -707,7 +708,7 @@ export const loadErrors = createServerFn({ method: "GET" })
 
 		await enforceRateLimit("bot-errors", session.id, { maximum: 30, window: 60_000 });
 
-		return callBot(rpcRequestErrorLog, {
+		return callBot(errorLogEndpoint, {
 			guildId: data.guildId,
 			actor: session.user.id,
 			cursor: data.cursor
@@ -736,7 +737,7 @@ export const deleteErrors = createServerFn({ method: "POST" })
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("bot-errors-delete", session.id, { maximum: 30, window: 60_000 });
 
-		return callBot(rpcRequestDeleteErrors, {
+		return callBot(deleteErrorsEndpoint, {
 			guildId: data.guildId,
 			actor: session.user.id,
 			ids: data.ids
@@ -768,7 +769,7 @@ export type KeyResult<Value> =
 export const previewKey = createServerFn({ method: "POST" })
 	.validator(KeyRequest)
 	.handler(async ({ data }): Promise<KeyResult<DashboardKeyPreview>> => {
-		const preview = await requestKey(rpcRequestKeyPreview, data);
+		const preview = await requestKey(keyPreviewEndpoint, data);
 
 		return preview
 			? { status: "ready", value: preview }
@@ -781,7 +782,7 @@ export const previewKey = createServerFn({ method: "POST" })
 export const redeemKey = createServerFn({ method: "POST" })
 	.validator(KeyRequest)
 	.handler(async ({ data }): Promise<KeyResult<DashboardRedemption>> => {
-		const redemption = await requestKey(rpcRequestRedeemKey, data);
+		const redemption = await requestKey(redeemKeyEndpoint, data);
 
 		return redemption
 			? { status: "ready", value: redemption }
@@ -793,7 +794,7 @@ export const redeemKey = createServerFn({ method: "POST" })
  *
  * @throws When the member can't manage the server or has tried too many keys.
  */
-async function requestKey<C extends typeof rpcRequestKeyPreview | typeof rpcRequestRedeemKey>(
+async function requestKey<C extends typeof keyPreviewEndpoint | typeof redeemKeyEndpoint>(
 	contract: C,
 	data: z.infer<typeof KeyRequest>
 ): Promise<ResponseOutput<C>> {
@@ -843,7 +844,7 @@ export const loadPlugins = createServerFn({ method: "GET" })
 
 		await enforceRateLimit("plugins", session.id, { maximum: 30, window: 60_000 });
 
-		const plugins = await callBot(rpcRequestPlugins, {
+		const plugins = await callBot(pluginsEndpoint, {
 			guildId: data.guildId,
 			actor: session.user.id
 		});
@@ -864,7 +865,7 @@ export const createPluginKey = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardPluginKeyReply> =>
-		callBot(rpcRequestPluginKeyCreate, {
+		callBot(pluginKeyCreateEndpoint, {
 			...(await authorizeChange(data)),
 			appId: data.appId,
 			name: data.name,
@@ -884,7 +885,7 @@ export const rotatePluginKey = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardPluginKeyReply> =>
-		callBot(rpcRequestPluginKeyRotate, {
+		callBot(pluginKeyRotateEndpoint, {
 			...(await authorizeChange(data)),
 			keyId: data.keyId,
 			overlapHours: data.overlapHours
@@ -897,7 +898,7 @@ export const rotatePluginKey = createServerFn({ method: "POST" })
 export const revokePluginKey = createServerFn({ method: "POST" })
 	.validator(PluginChange.extend({ keyId: z.string().max(32) }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> =>
-		callBot(rpcRequestPluginKeyRevoke, {
+		callBot(pluginKeyRevokeEndpoint, {
 			...(await authorizeChange(data)),
 			keyId: data.keyId
 		})
@@ -909,7 +910,7 @@ export const revokePluginKey = createServerFn({ method: "POST" })
 export const setPluginWebhook = createServerFn({ method: "POST" })
 	.validator(PluginChange.extend({ appId: z.string().max(40), url: z.string().min(1).max(500) }))
 	.handler(async ({ data }): Promise<DashboardPluginWebhookReply> =>
-		callBot(rpcRequestPluginWebhookSet, {
+		callBot(pluginWebhookSetEndpoint, {
 			...(await authorizeChange(data)),
 			appId: data.appId,
 			url: data.url
@@ -922,7 +923,7 @@ export const setPluginWebhook = createServerFn({ method: "POST" })
 export const removePluginWebhook = createServerFn({ method: "POST" })
 	.validator(PluginChange.extend({ appId: z.string().max(40) }))
 	.handler(async ({ data }): Promise<DashboardReviewReply> =>
-		callBot(rpcRequestPluginWebhookRemove, {
+		callBot(pluginWebhookRemoveEndpoint, {
 			...(await authorizeChange(data)),
 			appId: data.appId
 		})

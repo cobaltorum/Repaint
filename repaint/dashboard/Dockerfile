@@ -63,7 +63,6 @@ FROM dependencies AS build
 COPY tsconfig.json tsup.config.ts ./
 COPY packages/config ./packages/config
 COPY packages/dashboard-contracts ./packages/dashboard-contracts
-COPY packages/rpc ./packages/rpc
 COPY packages/database ./packages/database
 COPY packages/regex ./packages/regex
 COPY packages/responses ./packages/responses
@@ -78,7 +77,6 @@ RUN bun run --cwd packages/database compile
 RUN bun run --cwd packages/utils compile
 RUN bun run --cwd packages/responses compile
 RUN bun run --cwd packages/config compile
-RUN bun run --cwd packages/rpc compile
 RUN bun run --cwd packages/dashboard-contracts compile
 
 WORKDIR /app/repaint/dashboard
@@ -98,7 +96,6 @@ COPY --from=build --chown=node:node /app/repaint/dashboard/package.json ./packag
 COPY --from=build --chown=node:node /app/repaint/dashboard/dist ./dist
 COPY --from=build --chown=node:node /app/packages/config/dist /app/packages/config/dist
 COPY --from=build --chown=node:node /app/packages/dashboard-contracts/dist /app/packages/dashboard-contracts/dist
-COPY --from=build --chown=node:node /app/packages/rpc/dist /app/packages/rpc/dist
 COPY --from=build --chown=node:node /app/packages/database/dist /app/packages/database/dist
 COPY --from=build --chown=node:node /app/packages/regex /app/packages/regex
 COPY --from=build --chown=node:node /app/packages/responses/dist /app/packages/responses/dist
