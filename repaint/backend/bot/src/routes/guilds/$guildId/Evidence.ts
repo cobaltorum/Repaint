@@ -1,6 +1,6 @@
 import { DashboardEvidenceFilter } from "@repaint/dashboard-contracts";
 import { z } from "zod";
-import { createRoute, RecordId } from "@root/DashboardApi.js";
+import { createRoute, RecordId } from "@lib/DashboardApi.js";
 import { getEvidence, deleteEvidence } from "@lib/infractions/EvidenceViews.js";
 
 /**

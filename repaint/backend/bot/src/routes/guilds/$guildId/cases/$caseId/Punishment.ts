@@ -1,6 +1,6 @@
 import { DASHBOARD_CASE_PUNISHMENTS } from "@repaint/dashboard-contracts";
 import { z } from "zod";
-import { createRoute, RecordIdParam } from "@root/DashboardApi.js";
+import { createRoute, RecordIdParam } from "@lib/DashboardApi.js";
 import { punishCaseMemberFromDashboard } from "@lib/detection/managers/Dashboard.js";
 
 /**

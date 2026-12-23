@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createRoute, Snowflake } from "@root/DashboardApi.js";
+import { createRoute, Snowflake } from "@lib/DashboardApi.js";
 import { createWebhook } from "@lib/Settings.js";
 
 /**

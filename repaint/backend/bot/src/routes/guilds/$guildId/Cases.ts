@@ -1,6 +1,6 @@
 import { DashboardCaseQuery } from "@repaint/dashboard-contracts";
 import { z } from "zod";
-import { createRoute } from "@root/DashboardApi.js";
+import { createRoute } from "@lib/DashboardApi.js";
 import { getCases } from "@lib/detection/managers/Dashboard.js";
 
 /**

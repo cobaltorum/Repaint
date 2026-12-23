@@ -1,6 +1,6 @@
 import { DashboardMemberQuery } from "@repaint/dashboard-contracts";
 import { z } from "zod";
-import { createRoute, Snowflake } from "@root/DashboardApi.js";
+import { createRoute, Snowflake } from "@lib/DashboardApi.js";
 import { getMember } from "@lib/Members.js";
 
 /**

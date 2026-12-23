@@ -303,7 +303,9 @@ export function registerRoute(method: RouteMethod, path: string, route: Route): 
  *
  * @param directory The routes folder.
  */
-export async function loadRoutes(directory = new URL("./routes/", import.meta.url)): Promise<void> {
+export async function loadRoutes(
+	directory = new URL("../routes/", import.meta.url)
+): Promise<void> {
 	for (const parts of discover(directory)) {
 		const file = new URL(parts.map(part => encodeURIComponent(part)).join("/"), directory);
 		// bun-ignore TS100064 every route file is an entry point of the executable

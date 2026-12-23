@@ -1,6 +1,6 @@
 import { DashboardLiveQuery } from "@repaint/dashboard-contracts";
 import { z } from "zod";
-import { createRoute } from "@root/DashboardApi.js";
+import { createRoute } from "@lib/DashboardApi.js";
 import { getLive } from "@lib/live/Live.js";
 
 /**

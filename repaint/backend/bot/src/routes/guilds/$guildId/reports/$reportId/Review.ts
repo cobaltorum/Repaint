@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createRoute, RecordIdParam } from "@root/DashboardApi.js";
+import { createRoute, RecordIdParam } from "@lib/DashboardApi.js";
 import { reviewReport } from "@lib/Queue.js";
 
 /**

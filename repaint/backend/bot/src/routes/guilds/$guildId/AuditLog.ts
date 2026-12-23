@@ -1,6 +1,6 @@
 import { DashboardAuditFilter } from "@repaint/dashboard-contracts";
 import { z } from "zod";
-import { createRoute } from "@root/DashboardApi.js";
+import { createRoute } from "@lib/DashboardApi.js";
 import { getAuditLog } from "@lib/AuditViews.js";
 
 /**

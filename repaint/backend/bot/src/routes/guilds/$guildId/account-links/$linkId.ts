@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createRoute, RecordIdParam } from "@root/DashboardApi.js";
+import { createRoute, RecordIdParam } from "@lib/DashboardApi.js";
 import { removeAccountLink } from "@lib/detection/managers/Dashboard.js";
 
 /**

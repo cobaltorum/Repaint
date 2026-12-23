@@ -17,7 +17,7 @@ beforeAll(async () => {
 	testRuntime.client = new TestDiscord().client;
 
 	// Loaded after the environment is set, since the module reads it when it loads.
-	const api = await import("@root/DashboardApi.js");
+	const api = await import("@lib/DashboardApi.js");
 
 	await api.loadRoutes();
 	base = `http://127.0.0.1:${await api.startDashboardApi()}`;
@@ -109,7 +109,7 @@ describe("the dashboard API", () => {
 
 describe("route files", () => {
 	it("turn their place under src/routes into a URL path", async () => {
-		const { routePath } = await import("@root/DashboardApi.js");
+		const { routePath } = await import("@lib/DashboardApi.js");
 
 		expect(routePath(["Guilds.ts"])).toBe("/guilds");
 		expect(routePath(["guilds", "$guildId", "SavedPermissions.js"])).toBe(
@@ -121,7 +121,7 @@ describe("route files", () => {
 	});
 
 	it("match literal segments before parameters", async () => {
-		const { createRoute, matchRoute, registerRoute } = await import("@root/DashboardApi.js");
+		const { createRoute, matchRoute, registerRoute } = await import("@lib/DashboardApi.js");
 		const { z } = await import("zod");
 		const byId = createRoute({
 			access: "account",
@@ -139,7 +139,7 @@ describe("route files", () => {
 	});
 
 	it("refuse params that don't match the path", async () => {
-		const { createRoute, registerRoute } = await import("@root/DashboardApi.js");
+		const { createRoute, registerRoute } = await import("@lib/DashboardApi.js");
 		const route = createRoute({ access: "account", handler: () => null });
 
 		expect(() => registerRoute("GET", "/things/:thingId", route)).toThrow(/params schema/);

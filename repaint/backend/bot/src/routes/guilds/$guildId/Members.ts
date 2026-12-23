@@ -1,6 +1,6 @@
 import { DashboardMemberSearch } from "@repaint/dashboard-contracts";
 import { z } from "zod";
-import { createRoute } from "@root/DashboardApi.js";
+import { createRoute } from "@lib/DashboardApi.js";
 import { searchMembers } from "@lib/Members.js";
 
 /**

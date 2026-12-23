@@ -45,7 +45,7 @@ import { StorageUsage } from "@lib/Storage.js";
 import { byModerator, AuditLog } from "@lib/AuditLog.js";
 import { disconnectedApps, pluginChanges, pluginSaveProblem } from "@lib/plugins/Store.js";
 import { env } from "@root/Env.js";
-import { checkDashboardAccess } from "@root/DashboardApi.js";
+import { checkDashboardAccess } from "@lib/DashboardApi.js";
 import { StatusManager } from "@lib/detection/managers/StatusManager.js";
 import { PluginManager } from "@lib/plugins/Plugins.js";
 import { AlertChannelManager } from "@lib/detection/managers/Discord.js";

@@ -1,4 +1,4 @@
-import { createRoute } from "@root/DashboardApi.js";
+import { createRoute } from "@lib/DashboardApi.js";
 import { getDeveloperGuilds } from "@lib/DeveloperMode.js";
 
 /**

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createRoute } from "@root/DashboardApi.js";
+import { createRoute } from "@lib/DashboardApi.js";
 import { testFlows } from "@lib/detection/managers/Dashboard.js";
 
 /**

@@ -46,7 +46,7 @@ Every variable is described in [`.env.example`](.env.example). The required ones
 | `Runtime.ts`                                              | Shared clients: Discord, database, Redis, logger, registry                        |
 | `Env.ts`                                                  | Environment parsing                                                               |
 | `Lifecycle.ts`, `Jobs.ts`                                 | Shutdown handling and scheduled database jobs                                     |
-| `DashboardApi.ts`, `Workers.ts`, `routes/`                | The dashboard's HTTP API, which worker answers each guild, and one file per route |
+| `lib/DashboardApi.ts`, `Workers.ts`, `routes/`            | The dashboard's HTTP API, which worker answers each guild, and one file per route |
 | `commands/`, `components/`, `events/`                     | One handler per file                                                              |
 | `lib/handlers/`                                           | The handler framework: loading, argument parsing, dispatch                        |
 | `lib/config/`                                             | Guild config snapshots (`GuildConfig`) and their compiled parts                   |

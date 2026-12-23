@@ -1,6 +1,6 @@
 import { captureError, flushObservability } from "@lib/Utils.js";
 import { stopJobs } from "./Jobs.js";
-import { stopDashboardApi } from "./DashboardApi.js";
+import { stopDashboardApi } from "@lib/DashboardApi.js";
 import {
 	automod,
 	client,

@@ -5,7 +5,7 @@ import { initLogger, log } from "@root/Runtime.js";
 import { env } from "./Env.js";
 import { registerProcessHandlers, shutdown } from "./Lifecycle.js";
 import { automod, client, plugins, postgresConnection, database, r2 } from "./Runtime.js";
-import { loadRoutes } from "./DashboardApi.js";
+import { loadRoutes } from "@lib/DashboardApi.js";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { MessageManager } from "@lib/Messages.js";
 import { MigrationLock } from "@lib/MigrationLock.js";
