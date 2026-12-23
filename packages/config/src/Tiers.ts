@@ -383,6 +383,32 @@ export function maximumTierLimit(key: TierLimitKey): number {
 }
 
 /**
+ * How many times the highest plan's value a developer may raise a limit the config schema checks.
+ */
+const LIMIT_CEILING_FACTOR = 10;
+
+/**
+ * Checks whether the config schema bounds a limit, which caps how far it can be raised.
+ *
+ * @param key The limit.
+ * @returns Whether it has a ceiling.
+ */
+export function hasLimitCeiling(key: TierLimitKey): boolean {
+	return TIER_LIMITS[key].kind === "config" || key === "highlight_patterns";
+}
+
+/**
+ * Gets the most a limit the config schema checks may be raised to, on any server. It keeps configs
+ * a bounded size; each server's own limit is checked when its config is saved.
+ *
+ * @param key The limit.
+ * @returns The ceiling.
+ */
+export function limitCeiling(key: TierLimitKey): number {
+	return maximumTierLimit(key) * LIMIT_CEILING_FACTOR;
+}
+
+/**
  * Gets the lowest tier whose limit is higher than a value.
  *
  * @param key The limit.

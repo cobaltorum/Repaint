@@ -1,6 +1,6 @@
 import { DetectionActionType, SignalSource } from "@repaint/database";
 
-import { maximumTierLimit } from "../Tiers.js";
+import { limitCeiling } from "../Tiers.js";
 import { RISK_KIND_PREFIX, riskKind } from "./RiskKinds.js";
 import type { RiskCheck } from "./RiskSettings.js";
 import { flowListensTo } from "./Scoring.js";
@@ -85,7 +85,7 @@ export function setRiskCheck<Config extends DetectionConfig>(
 
 	if (!enabled || hasRunningRiskFlow(config, flowLimit)) return next;
 	if (config.flows.some(flow => flow.id === RISK_FLOW_ID)) return next;
-	if (config.flows.length >= Math.min(flowLimit, maximumTierLimit("detection_flows")))
+	if (config.flows.length >= Math.min(flowLimit, limitCeiling("detection_flows")))
 		return null;
 
 	return { ...next, flows: [...config.flows, createRiskFlow()] };

@@ -12,15 +12,15 @@ import {
 } from "../Actions.js";
 import { DisguiseSwitches } from "../Disguises.js";
 import { DictionaryReferencesSchema } from "../dictionaries/Dictionaries.js";
-import { maximumTierLimit } from "../Tiers.js";
+import { limitCeiling } from "../Tiers.js";
 
 const SnowflakeSchema = z.string().regex(/^\d{17,20}$/);
 
 /** The largest number of rules retained by one guild configuration. */
-const MaximumRuleCount = maximumTierLimit("automod_rules");
+const MaximumRuleCount = limitCeiling("automod_rules");
 
 /** The largest number of name rules retained by one guild configuration. */
-const MaximumNameRuleCount = maximumTierLimit("automod_name_rules");
+const MaximumNameRuleCount = limitCeiling("automod_name_rules");
 
 /** The largest number of triggers retained by one guild configuration. */
 const MaximumTriggerCount = 100;
@@ -828,7 +828,7 @@ export const AutomodConfigSchema = z
 		 */
 		messages: z
 			.array(AutomodMessageSchema)
-			.max(maximumTierLimit("automod_messages"))
+			.max(limitCeiling("automod_messages"))
 			.default([]),
 
 		/**

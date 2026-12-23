@@ -23,7 +23,7 @@ import { ReportBlockSchema } from "./ReportBlocks.js";
 import { DictionariesSchema, DictionaryReferencesSchema } from "./dictionaries/Dictionaries.js";
 import { migrateConfigDictionaries } from "./dictionaries/Migration.js";
 import { migrateFlowLevels } from "./detection/Migration.js";
-import { maximumTierLimit } from "./Tiers.js";
+import { limitCeiling } from "./Tiers.js";
 import { AutomodConfigSchema } from "./automod/Schema.js";
 import { DashboardConfigSchema } from "./Dashboard.js";
 import { BuiltInCommandDefinitions, commandMenu } from "./Commands.js";
@@ -769,7 +769,7 @@ export const CustomCommandTableSchema = z
 					value: z.string().min(1, "Enter a value.").max(4_000)
 				})
 			)
-			.max(maximumTierLimit("custom_command_table_entries"))
+			.max(limitCeiling("custom_command_table_entries"))
 			.default([])
 	})
 	.superRefine((table, context) => {
@@ -930,7 +930,7 @@ export const CommandConfigSchema = z.preprocess(
 			/** Key and value tables that custom commands look up and suggest from. */
 			tables: z
 				.array(CustomCommandTableSchema)
-				.max(maximumTierLimit("custom_command_tables"))
+				.max(limitCeiling("custom_command_tables"))
 				.default([]),
 
 			/** Command-specific behavior keyed by canonical command name. */
@@ -1044,7 +1044,7 @@ export const HighlightConfigSchema = z.object({
 		.number()
 		.int()
 		.positive()
-		.max(maximumTierLimit("highlight_patterns"))
+		.max(limitCeiling("highlight_patterns"))
 		.default(15),
 
 	/** The minimum delay between notifications triggered by the same message author. */

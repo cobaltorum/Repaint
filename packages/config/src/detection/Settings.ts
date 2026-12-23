@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { DictionaryReferencesSchema } from "../dictionaries/Dictionaries.js";
 import { LogWebhookSchema } from "../Logging.js";
-import { maximumTierLimit } from "../Tiers.js";
+import { limitCeiling } from "../Tiers.js";
 import type { DetectionActionConfigSchema } from "./Actions.js";
 import { AccountContentSchema } from "./AccountSettings.js";
 import { AltPatternListSchema } from "./AltPatterns.js";
@@ -254,7 +254,7 @@ export const ContentAnalysisSchema = z.object({
 	/** The server's own checks. Signals past the tier's limit stay saved but paused. */
 	custom_signals: z
 		.array(CustomSignalSchema)
-		.max(maximumTierLimit("custom_signals"))
+		.max(limitCeiling("custom_signals"))
 		.refine(
 			signals => new Set(signals.map(signal => signal.id)).size === signals.length,
 			"Give every custom signal its own ID."
@@ -371,7 +371,7 @@ const PluginSettingsSchema = z.object({
 	/** The apps. Those past the tier's limit stay saved but paused. */
 	apps: z
 		.array(PluginAppSettingsSchema)
-		.max(maximumTierLimit("plugin_apps"))
+		.max(limitCeiling("plugin_apps"))
 		.refine(
 			apps => new Set(apps.map(app => app.id)).size === apps.length,
 			"Connect each app once."
@@ -619,7 +619,7 @@ export const DetectionConfigSchema = z.object({
 	/** The server's flows. Flows past the tier's limit stay saved but paused. */
 	flows: z
 		.array(DetectionFlowSchema)
-		.max(maximumTierLimit("detection_flows"))
+		.max(limitCeiling("detection_flows"))
 		.refine(
 			flows => new Set(flows.map(flow => flow.id)).size === flows.length,
 			"Give every flow its own ID."

@@ -1,6 +1,6 @@
 import { DetectionActionType, SignalSource } from "@repaint/database";
 
-import { maximumTierLimit } from "../Tiers.js";
+import { limitCeiling } from "../Tiers.js";
 import {
 	CUSTOM_SIGNAL_KIND_PREFIX,
 	DetectionFlowSchema,
@@ -90,7 +90,7 @@ export function setContentScanning<Config extends DetectionConfig>(
 
 	if (!enabled || hasRunningContentFlow(config, flowLimit)) return next;
 	if (config.flows.some(flow => flow.id === CONTENT_FLOW_ID)) return next;
-	if (config.flows.length >= Math.min(flowLimit, maximumTierLimit("detection_flows")))
+	if (config.flows.length >= Math.min(flowLimit, limitCeiling("detection_flows")))
 		return null;
 
 	return { ...next, flows: [...config.flows, createContentFlow()] };
