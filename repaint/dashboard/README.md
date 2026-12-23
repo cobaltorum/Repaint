@@ -16,7 +16,7 @@ It's a [TanStack Start](https://tanstack.com/start) app with React, Tailwind and
 
 ## How it talks to the bot
 
-The dashboard never reads or writes guild settings in the database itself. Every load and save is a typed HTTP call to the bot's internal API (`callBot` in `src/server/Bot.ts`), using the endpoints in [`packages/dashboard-contracts`](../../packages/dashboard-contracts/README.md). The bot sends each call to the worker that owns the guild's shard, and checks that the signed-in user is actually allowed before it answers. The dashboard doesn't check first, so each call is checked once; pages that need the access result itself reuse it for 30 seconds.
+The dashboard never reads or writes guild settings in the database itself. Every load and save is a typed HTTP call to the bot's internal API (`callBot` in `src/server/Bot.ts`), by the route's method and path, such as `"GET /guilds/:guildId/state"`. The types come from the map generated from the bot's route files into [`packages/dashboard-contracts`](../../packages/dashboard-contracts/README.md). The bot sends each call to the worker that owns the guild's shard, and checks that the signed-in user is actually allowed before it answers. The dashboard doesn't check first, so each call is checked once; pages that need the access result itself reuse it for 30 seconds.
 
 So if a page loads nothing, check that `BOT_API_URL` reaches the bot and that `BOT_API_TOKEN` matches its `DASHBOARD_API_TOKEN`. The dashboard has no database connection at all.
 

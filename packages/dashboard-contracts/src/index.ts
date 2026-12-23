@@ -1,6 +1,5 @@
 export * from "./Protocol.js";
-export * from "./Endpoint.js";
-export * from "./Contracts.js";
+export * from "./Headers.js";
 export * from "./DeveloperMode.js";
 export * from "./BotErrors.js";
 export * from "./CustomCommandRuns.js";

@@ -68,7 +68,7 @@ Every decode runs in a sandboxed child process, since anyone can upload a file. 
 
 ### Dashboard (`repaint/dashboard`)
 
-A TanStack Start app that handles Discord OAuth and every settings page. It has no database connection at all. Instead it calls the bot's internal HTTP API, using the endpoints defined in `packages/dashboard-contracts`. The bot sends each call to the worker that owns the guild's shard (today one process owns them all, see `src/Workers.ts`), and checks the acting user's access on every call.
+A TanStack Start app that handles Discord OAuth and every settings page. It has no database connection at all. Instead it calls the bot's internal HTTP API. Each route is a file under the bot's `src/routes`, and `bun run routes:generate` writes their types into `packages/dashboard-contracts` for the dashboard. The bot sends each call to the worker that owns the guild's shard (today one process owns them all, see `src/Workers.ts`), and checks the acting user's access on every call.
 
 ### Website (`repaint/website`)
 

@@ -40,18 +40,18 @@ Every variable is described in [`.env.example`](.env.example). The required ones
 
 ## Finding your way around `src/`
 
-| Path                                                      | What's there                                                    |
-| --------------------------------------------------------- | --------------------------------------------------------------- |
-| `index.ts`                                                | Startup. Importing it starts the bot, so don't import it.       |
-| `Runtime.ts`                                              | Shared clients: Discord, database, Redis, logger, registry      |
-| `Env.ts`                                                  | Environment parsing                                             |
-| `Lifecycle.ts`, `Jobs.ts`                                 | Shutdown handling and scheduled database jobs                   |
-| `DashboardApi.ts`, `Workers.ts`                           | The dashboard's HTTP API, and which worker answers each guild   |
-| `commands/`, `components/`, `events/`                     | One handler per file                                            |
-| `lib/handlers/`                                           | The handler framework: loading, argument parsing, dispatch      |
-| `lib/config/`                                             | Guild config snapshots (`GuildConfig`) and their compiled parts |
-| `lib/*.ts`                                                | One file per feature                                            |
-| `lib/infractions/`, `lib/reports/`, `lib/detection/`, ... | Features too big for a single file                              |
+| Path                                                      | What's there                                                                      |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `index.ts`                                                | Startup. Importing it starts the bot, so don't import it.                         |
+| `Runtime.ts`                                              | Shared clients: Discord, database, Redis, logger, registry                        |
+| `Env.ts`                                                  | Environment parsing                                                               |
+| `Lifecycle.ts`, `Jobs.ts`                                 | Shutdown handling and scheduled database jobs                                     |
+| `DashboardApi.ts`, `Workers.ts`, `routes/`                | The dashboard's HTTP API, which worker answers each guild, and one file per route |
+| `commands/`, `components/`, `events/`                     | One handler per file                                                              |
+| `lib/handlers/`                                           | The handler framework: loading, argument parsing, dispatch                        |
+| `lib/config/`                                             | Guild config snapshots (`GuildConfig`) and their compiled parts                   |
+| `lib/*.ts`                                                | One file per feature                                                              |
+| `lib/infractions/`, `lib/reports/`, `lib/detection/`, ... | Features too big for a single file                                                |
 
 To follow a feature, start at its command or event handler, then open its file in `lib/`. Handlers get a `GuildConfig` snapshot, and they should use it for permission checks and for `config.render(...)` instead of reloading anything.
 

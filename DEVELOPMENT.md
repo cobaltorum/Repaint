@@ -22,7 +22,7 @@ repaint/
 
 packages/
 ├── config/           Guild, user, and instance config schemas and defaults
-├── dashboard-contracts/  Typed calls between the dashboard and the bot
+├── dashboard-contracts/  Types the dashboard and the bot share, and the map of the bot's routes
 ├── database/         Prisma schema and generated Kysely types
 ├── discord-core/     Our own small Discord API and gateway client
 ├── plugins/          Plugin API contracts shared by the API and the bot

@@ -2,7 +2,7 @@
 	"name": "@repaint/dashboard-contracts",
 	"private": true,
 	"license": "AGPL-3.0-only",
-	"description": "Typed calls between Repaint's dashboard and the bot.",
+	"description": "The types Repaint's dashboard and bot share, and the map of the bot's routes.",
 	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/packages/dashboard-contracts#readme",
 	"bugs": {
 		"url": "https://github.com/cobaltorum/Repaint/issues"

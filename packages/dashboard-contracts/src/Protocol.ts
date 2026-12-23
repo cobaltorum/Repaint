@@ -81,22 +81,6 @@ export interface GuildState {
 }
 
 /**
- * Identity required before returning protected guild data or performing a mutation.
- */
-export interface GuildRequest {
-	/**
-	 * The guild whose cache or configuration should be accessed.
-	 */
-	guildId: string;
-
-	/**
-	 * Authenticated Discord user ID supplied by the trusted dashboard backend.
-	 * The bot verifies this user's guild membership and configured access.
-	 */
-	actor: string;
-}
-
-/**
  * A configuration document that consumers validate before editing or persisting.
  */
 export interface ConfigDocument {
