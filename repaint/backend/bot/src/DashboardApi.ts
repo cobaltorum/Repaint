@@ -473,7 +473,8 @@ async function checkGuildAccess(data: DashboardAccessRequest): Promise<Dashboard
 	let roles = client.state.getGuildRoles(guild.id);
 	const required = [guild.id, ...member.roles];
 
-	if (data.fresh || required.some(id => !roles.some(role => role.id === id)))
+	// Role permissions follow gateway events, so a fresh check asks Discord only for the member.
+	if (required.some(id => !roles.some(role => role.id === id)))
 		roles = [...(await client.fetchGuildRoles(guild.id)).values()];
 
 	let permissions = 0n;
