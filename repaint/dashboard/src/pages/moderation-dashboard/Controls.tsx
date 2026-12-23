@@ -2,6 +2,7 @@ import { LoaderCircle } from "lucide-react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 import {
 	Dialog,
 	DialogContent,
@@ -282,10 +283,19 @@ export function ListRow({
  */
 export function Empty({ children }: { readonly children: ReactNode }) {
 	return (
-		<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+		<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
 			{children}
 		</p>
 	);
+}
+
+/**
+ * Rows standing in for a list until its first read comes back.
+ */
+export function ListSkeleton() {
+	return [0, 1, 2, 3].map(row => (
+		<Skeleton key={row} className="h-[68px] rounded-[10px] bg-card" />
+	));
 }
 
 /**

@@ -22,7 +22,7 @@ import {
 } from "@/lib/ModerationDashboard";
 import { exportAuditLog, loadAuditLog } from "@/server/ModerationDashboard";
 import { NOTHING_OPEN } from "./OpenRecord";
-import { Section, Select, Fold, IdFilter } from "./Controls";
+import { Empty, ListSkeleton, Section, Select, Fold, IdFilter } from "./Controls";
 
 /** Properties for the audit log page. */
 interface AuditLogPageProps {
@@ -246,12 +246,13 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 				className="grid gap-2 transition-opacity duration-200 aria-busy:opacity-60"
 				aria-busy={loading}
 			>
+				{!log && !error ? <ListSkeleton /> : null}
 				{log && !log.entries.length && !loading && !error ? (
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<Empty>
 						{isFiltered
 							? "No entries match these filters."
 							: `Nothing was recorded in the last ${log.retentionDays} days.`}
-					</p>
+					</Empty>
 				) : null}
 				{log?.entries.map((entry, index) => (
 					<div
