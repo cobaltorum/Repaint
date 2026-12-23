@@ -10,26 +10,26 @@
 	</p>
 </div>
 
-Every call the dashboard makes to the bot, written once and shared by both sides. It also holds the guild-state types those calls return and the Error Log types.
+Every endpoint the dashboard calls on the bot, written once and shared by both sides. It also holds the guild-state types those calls return and the Error Log types.
 
-## Adding a call
+## Adding an endpoint
 
-1. Add an [`@repaint/rpc`](../rpc/README.md) contract to `src/Contracts.ts`, named `rpcRequest<Call>` (e.g. `rpcRequestGuildState`).
+1. Define it with `defineEndpoint` in `src/Contracts.ts`, named `<call>Endpoint` (e.g. `guildStateEndpoint`). Use GET for reads and POST for changes, and put guild endpoints under `/guilds/:guildId/`.
 2. Write the handler as a function in the bot feature file it belongs to, under `repaint/backend/bot/src/lib`.
-3. Register it in the bot's `src/Rpc.ts`.
+3. Register it in the bot's `src/DashboardApi.ts`, saying what access it needs.
 
-The request and response types flow to both sides from the contract:
+The request and response types flow to both sides from the endpoint:
 
 ```ts
-const state = await client.send(rpcRequestGuildState, { guildId, actor });
+const state = await callBot(guildStateEndpoint, { guildId, actor });
 ```
 
 ## Rules of the road
 
-- Guild calls are routed to the bot worker that owns the guild's shard. `rpcRequestGuilds` goes to every worker, so call it with `client.broadcast`.
-- The namespace is the Discord application ID, so two bots sharing a Redis don't hear each other.
-- The bot checks the `actor`'s access before returning anything protected.
-- Mutations (`saveConfig`, `createWebhook`, `redeemKey`) run at most once, even mid-deploy when two workers briefly share a shard. Nothing retries a mutation after a timeout, because it may have gone through. Check the saved state before retrying.
+- `guildId` fills the path and picks the bot worker that owns the guild's shard. `actor` travels in the `x-repaint-user` header. A GET sends the rest as JSON in `?input=`, a POST as its body.
+- The bot validates every request and response against the endpoint's schemas.
+- The bot checks the `actor`'s access before returning anything protected, so the dashboard doesn't check before calling.
+- Nothing retries a change after a timeout, because it may have gone through. Check the saved state before retrying.
 
 ## Checks
 

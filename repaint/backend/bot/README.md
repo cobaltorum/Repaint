@@ -32,7 +32,7 @@ Every variable is described in [`.env.example`](.env.example). The required ones
 
 | Set this                                | And you get                                                    |
 | --------------------------------------- | -------------------------------------------------------------- |
-| `DASHBOARD_REDIS_URL`                   | The [dashboard](../../dashboard/README.md) can talk to the bot |
+| `DASHBOARD_API_TOKEN`                   | The [dashboard](../../dashboard/README.md) can talk to the bot |
 | `TRANSCRIPTS_ORIGIN`                    | Purges produce encrypted transcripts                           |
 | `R2_*`                                  | Transcripts keep their attachments                             |
 | `PLUGIN_REDIS_URL`, `PLUGIN_SECRET_KEY` | The [Plugin API](../../api/README.md) works                    |
@@ -46,7 +46,7 @@ Every variable is described in [`.env.example`](.env.example). The required ones
 | `Runtime.ts`                                              | Shared clients: Discord, database, Redis, logger, registry      |
 | `Env.ts`                                                  | Environment parsing                                             |
 | `Lifecycle.ts`, `Jobs.ts`                                 | Shutdown handling and scheduled database jobs                   |
-| `Rpc.ts`                                                  | Routes dashboard calls to their handlers                        |
+| `DashboardApi.ts`, `Workers.ts`                           | The dashboard's HTTP API, and which worker answers each guild   |
 | `commands/`, `components/`, `events/`                     | One handler per file                                            |
 | `lib/handlers/`                                           | The handler framework: loading, argument parsing, dispatch      |
 | `lib/config/`                                             | Guild config snapshots (`GuildConfig`) and their compiled parts |

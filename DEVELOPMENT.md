@@ -28,7 +28,7 @@ packages/
 ├── plugins/          Plugin API contracts shared by the API and the bot
 ├── regex/            Memory-bounded native matching (Rust, via Node-API)
 ├── responses/        The editable message templates and their compiler
-├── rpc/              Typed request/response calls over Redis
+├── rpc/              Typed request/response calls over Redis (the Plugin API)
 ├── storage/          Cloudflare R2 storage for transcript media
 ├── transcripts/      Transcript contracts and encryption
 └── utils/            Durations, constants, and regex helpers
