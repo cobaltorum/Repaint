@@ -77,7 +77,14 @@ import {
 import { z } from "zod";
 import type { RequestInput, ResponseOutput } from "@repaint/rpc";
 import type { Workspace } from "@/lib/Types";
-import { authorize, callBot, enforceRateLimit, getClientIdentity } from "./Bot";
+import {
+	authorize,
+	callBot,
+	enforceRateLimit,
+	forgetGuildAccess,
+	getClientIdentity,
+	requireCaller
+} from "./Bot";
 import { verifyMutation, requireSession } from "./Session";
 import { parseBoundedJson, redactDelivery, validateReferences } from "./Validation";
 
@@ -286,6 +293,8 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 			{ guildId: data.guildId, actor: session.user.id, config, revision: data.revision },
 			{ timeout: 20_000 }
 		);
+		// The save may have changed who has access, so later reads ask the bot again.
+		forgetGuildAccess(data.guildId);
 		return {
 			status: "saved" as const,
 			json: JSON.stringify(redactDelivery(GuildConfigSchema.parse(saved.config))),
@@ -299,7 +308,7 @@ export const saveWorkspace = createServerFn({ method: "POST" })
 export const refreshSnapshot = createServerFn({ method: "POST" })
 	.validator(z.object({ guildId: GuildId, csrfToken: z.string().max(128) }))
 	.handler(async ({ data }) => {
-		const { session } = await authorize(data.guildId, true);
+		const session = await requireCaller();
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("snapshot-refresh", data.guildId, { maximum: 1, window: 15_000 });
 		return callBot(rpcRequestGuildState, {
@@ -369,7 +378,7 @@ export const loadAutomodMessageVariables = createServerFn({ method: "GET" }).han
 export const loadNativeAutomodRules = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: z.string().regex(/^\d{17,20}$/) }))
 	.handler(async ({ data }): Promise<NativeAutomodRuleSummary[]> => {
-		const { session } = await authorize(data.guildId);
+		const session = await requireCaller();
 
 		await enforceRateLimit("native-automod-rules", session.id, {
 			maximum: 20,
@@ -395,7 +404,7 @@ export const testFlows = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardFlowTest> => {
-		const { session } = await authorize(data.guildId, true);
+		const session = await requireCaller();
 
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("flow-test", session.id, { maximum: 20, window: 60_000 });
@@ -694,7 +703,7 @@ export const loadErrors = createServerFn({ method: "GET" })
 		})
 	)
 	.handler(async ({ data }): Promise<DashboardBotErrors> => {
-		const { session } = await authorize(data.guildId, true);
+		const session = await requireCaller();
 
 		await enforceRateLimit("bot-errors", session.id, { maximum: 30, window: 60_000 });
 
@@ -722,7 +731,7 @@ export const deleteErrors = createServerFn({ method: "POST" })
 		})
 	)
 	.handler(async ({ data }) => {
-		const { session } = await authorize(data.guildId, true);
+		const session = await requireCaller(true);
 
 		verifyMutation(session, data.csrfToken);
 		await enforceRateLimit("bot-errors-delete", session.id, { maximum: 30, window: 60_000 });
@@ -830,7 +839,7 @@ async function authorizeChange(data: z.output<typeof PluginChange>) {
 export const loadPlugins = createServerFn({ method: "GET" })
 	.validator(z.object({ guildId: GuildId }))
 	.handler(async ({ data }): Promise<DashboardPlugins & { apiOrigin: string | null }> => {
-		const { session } = await authorize(data.guildId);
+		const session = await requireCaller();
 
 		await enforceRateLimit("plugins", session.id, { maximum: 30, window: 60_000 });
 

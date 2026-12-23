@@ -238,6 +238,81 @@ async function connect(): Promise<RpcClient> {
 }
 
 /**
+ * How long a server's access answer is reused for reads, so opening a page doesn't ask the bot
+ * again for every panel on it. Changes always ask again.
+ */
+const AccessLifetime = 30_000;
+
+/**
+ * The most access answers kept, oldest dropped first.
+ */
+const MaximumCachedAccess = 5_000;
+
+/**
+ * Recent access answers for reads, by session and server.
+ */
+const cachedAccess = new Map<
+	string,
+	{ at: number; access: Promise<ResponseOutput<typeof rpcRequestGuildAccess>> }
+>();
+
+/**
+ * Gets the session for a call to a bot endpoint that checks the user's access itself, so the
+ * dashboard doesn't check it a second time. A change first confirms Discord still accepts the
+ * sign-in.
+ *
+ * @param isChange Whether the call changes anything.
+ * @returns The session.
+ */
+export async function requireCaller(isChange = false) {
+	const session = await requireSession();
+
+	if (isChange) await confirmDiscordAuthorization(session);
+
+	return session;
+}
+
+/**
+ * Asks the bot what a user may do in a server, reusing a recent answer for reads.
+ *
+ * @param request The server, the user, and how to check.
+ * @returns The user's access.
+ */
+function getGuildAccess(
+	sessionId: string,
+	request: RequestInput<typeof rpcRequestGuildAccess>
+): Promise<ResponseOutput<typeof rpcRequestGuildAccess>> {
+	if (request.fresh) return callBot(rpcRequestGuildAccess, request);
+
+	const key = `${sessionId}:${request.guildId}:${request.grantsOnly === true}`;
+	const known = cachedAccess.get(key);
+
+	if (known && Date.now() - known.at < AccessLifetime) return known.access;
+
+	const access = callBot(rpcRequestGuildAccess, request);
+
+	// A failed answer isn't kept, so the next read asks again.
+	access.catch(() => cachedAccess.get(key)?.access === access && cachedAccess.delete(key));
+	cachedAccess.delete(key);
+	cachedAccess.set(key, { at: Date.now(), access });
+
+	if (cachedAccess.size > MaximumCachedAccess)
+		cachedAccess.delete(cachedAccess.keys().next().value!);
+
+	return access;
+}
+
+/**
+ * Forgets the access answers kept for a server, after its dashboard grants change.
+ *
+ * @param guildId The server.
+ */
+export function forgetGuildAccess(guildId: string): void {
+	for (const key of cachedAccess.keys())
+		if (key.split(":")[1] === guildId) cachedAccess.delete(key);
+}
+
+/**
  * Checks that the signed-in user may open a server, at the level asked.
  *
  * @param guildId The server.
@@ -268,7 +343,7 @@ export async function authorize(
 		if (!isOn && !guild) throw new Error("You don't have permission to manage this server.");
 	}
 
-	const access = await callBot(rpcRequestGuildAccess, {
+	const access = await getGuildAccess(session.id, {
 		guildId,
 		actor: session.user.id,
 		// An old list can't rule out a permission, so a fresh check looks for itself.
