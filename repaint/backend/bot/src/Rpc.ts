@@ -240,7 +240,7 @@ export function registerRpcHandlers(service: Microservice): void {
 		fresh: () => true
 	});
 	guild(rpcRequestOverview, getOverview, moderation);
-	guild(rpcRequestConfirmAge, confirmAge, moderation);
+	guild(rpcRequestConfirmAge, confirmAge, { level: "moderation", fresh: () => true });
 	// Opening the moderation dashboard doesn't make anyone a reviewer: each call checks that too.
 	guild(rpcRequestReviewPlan, getReviewPlan, moderation);
 	guild(rpcRequestReviewCase, reviewCase, { level: "moderation", fresh: () => true });
@@ -285,7 +285,7 @@ export function registerRpcHandlers(service: Microservice): void {
 	guild(rpcRequestTestAltPattern, testAltPattern, settings);
 	guild(rpcRequestCreateWebhook, createWebhook, { level: "settings", fresh: () => true });
 	guild(rpcRequestErrorLog, getErrorLog, settings);
-	guild(rpcRequestDeleteErrors, deleteErrors, settings);
+	guild(rpcRequestDeleteErrors, deleteErrors, { level: "settings", fresh: () => true });
 	guild(rpcRequestNativeAutoModRules, getNativeAutoModRules, settings);
 	guild(rpcRequestCustomCommandRuns, getCustomCommandRuns, settings);
 	guild(rpcRequestKeyPreview, previewKey, settings);
@@ -312,7 +312,8 @@ async function authorize<Request extends GuildRequest>(
 	if (!guild) throw new DashboardError("The bot isn't in this server.");
 	if (guild.unavailable) throw new DashboardError("This server is temporarily unavailable.");
 
-	const config = await ConfigManager.getGuildConfig(guild.id, true);
+	// Every config write sends config_updated, which reloads the cached copy.
+	const config = await ConfigManager.getGuildConfig(guild.id);
 	const result = await checkDashboardAccess({
 		guild,
 		userId: request.actor,
