@@ -78,7 +78,7 @@ export function AdaptiveSlowmode() {
 				label="Channel groups"
 				note={`Up to ${MAXIMUM_GROUPS} groups and ${MAXIMUM_CHANNELS} channels in all. A channel can be in one group.`}
 			>
-				<Reveal isOpen={!groups.length} gap={8}>
+				<Reveal isOpen={groups.length === (leaving === null ? 0 : 1)} gap={8}>
 					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No channels are watched yet. Add a group to pick channels and how busy
 						they can get.

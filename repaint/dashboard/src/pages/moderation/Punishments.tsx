@@ -667,7 +667,7 @@ function Escalation({ change }: { readonly change: Change }) {
 			help="When a member triggers a rule, Repaint gives the punishment by itself. If several rules are reached at once, only the strongest is used."
 		>
 			<div className="flex flex-col gap-2">
-				<Reveal isOpen={!thresholds.length} gap={8}>
+				<Reveal isOpen={thresholds.length === (leaving === null ? 0 : 1)} gap={8}>
 					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No rules yet. Add one to punish members who keep collecting
 						infractions, such as a mute after three warnings in a week.
@@ -1207,7 +1207,7 @@ function StepList({
 
 	return (
 		<div className="flex flex-col gap-2">
-			<Reveal isOpen={!steps.length} gap={8}>
+			<Reveal isOpen={steps.length === (leaving === null ? 0 : 1)} gap={8}>
 				<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 					Nothing else happens after a {action.toLowerCase()}.
 				</p>

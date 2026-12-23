@@ -175,7 +175,7 @@ export function RuleList({ kind }: { readonly kind: RuleKind }) {
 
 	return (
 		<>
-			<Reveal isOpen={!rules.length} gap={8}>
+			<Reveal isOpen={rules.length === (leaving === null ? 0 : 1)} gap={8}>
 				<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 					{kind === "message"
 						? "No message rules yet. Add one to check messages for words, links, spam and more."
@@ -705,7 +705,7 @@ function TriggerList({
 
 	return (
 		<div className="flex flex-col gap-2">
-			<Reveal isOpen={!triggers.length} gap={8}>
+			<Reveal isOpen={triggers.length === (leaving === null ? 0 : 1)} gap={8}>
 				<p className="rounded-[8px] bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
 					Nothing yet. Add what the rule should look for.
 				</p>

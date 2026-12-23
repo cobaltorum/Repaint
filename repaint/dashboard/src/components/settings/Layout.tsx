@@ -170,7 +170,7 @@ export function SettingSection({
 					{help ? <HelpTip label={label}>{help}</HelpTip> : null}
 				</h2>
 			) : null}
-			<div className="grid grid-cols-[minmax(0,1fr)] gap-2">{children}</div>
+			<div className="flex flex-col gap-2">{children}</div>
 			{note ? <p className="mt-2 ml-1 text-sm text-subtle">{note}</p> : null}
 		</section>
 	);

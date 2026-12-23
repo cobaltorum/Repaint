@@ -112,7 +112,7 @@ export function Dictionaries() {
 			</SubpageHeader>
 
 			<SettingSection label="Your dictionaries">
-				<Reveal isOpen={!dictionaries.length} gap={8}>
+				<Reveal isOpen={dictionaries.length === (leaving === null ? 0 : 1)} gap={8}>
 					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No dictionaries yet. Make one to give rules and join protection a list
 						to check against.

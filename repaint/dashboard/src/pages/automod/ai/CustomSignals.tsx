@@ -63,7 +63,7 @@ export function CustomSignals() {
 				label="Your signals"
 				note={`Your plan runs up to ${limit} custom signals. They need content scanning on.`}
 			>
-				<Reveal isOpen={!signals.length} gap={8}>
+				<Reveal isOpen={signals.length === (leaving === null ? 0 : 1)} gap={8}>
 					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No custom signals yet.
 					</p>

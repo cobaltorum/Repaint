@@ -236,7 +236,7 @@ export function ActionList({
 
 	return (
 		<div className="flex flex-col gap-2">
-			<Reveal isOpen={!actions.length} gap={8}>
+			<Reveal isOpen={actions.length === (leaving === null ? 0 : 1)} gap={8}>
 				<p className="rounded-[8px] bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
 					No actions yet. Add at least one.
 				</p>
@@ -1017,7 +1017,7 @@ export function MessagesSection() {
 				`Rules send these when they act. Your plan keeps up to ${limit} working.`
 			}
 		>
-			<Reveal isOpen={!messages.length} gap={8}>
+			<Reveal isOpen={messages.length === (leaving === null ? 0 : 1)} gap={8}>
 				<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 					No messages yet. Write one here, or while adding an action that sends one.
 				</p>
