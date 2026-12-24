@@ -497,6 +497,21 @@ export const findMembers = createServerFn({ method: "POST" })
 	});
 
 /**
+ * Names the people a page was sent without names for.
+ */
+export const loadNames = createServerFn({ method: "GET" })
+	.validator(z.object({ guildId: GuildId, userIds: z.array(GuildId).min(1).max(100) }))
+	.handler(async ({ data }): Promise<readonly DashboardPerson[]> => {
+		const session = await requireCaller();
+		await enforceRateLimit("names", session.id, { maximum: 60, window: 60_000 });
+		return callBot("GET /guilds/:guildId/names", {
+			guildId: data.guildId,
+			actor: session.user.id,
+			userIds: data.userIds
+		});
+	});
+
+/**
  * Reads a member's page and one of its sections for one of the server's moderators.
  */
 export const loadMember = createServerFn({ method: "GET" })

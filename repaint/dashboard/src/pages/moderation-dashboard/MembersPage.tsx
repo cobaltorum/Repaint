@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatChannel, formatPerson, formatTime } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import type { MemberSearch } from "@/lib/ModerationDashboard";
 import { findMembers, loadMember } from "@/server/ModerationDashboard";
 import { Empty, Section, Segmented, Fold } from "./Controls";
@@ -84,7 +85,8 @@ export function MembersPage({ guildId, search }: MembersPageProps) {
 	const navigate = useNavigate({ from: "/moderation/$guildId/members" });
 	const section = search.section ?? "cases";
 	const page = search.page ?? 1;
-	const [member, setMember] = useState<DashboardMember | null>(null);
+	const [loaded, setMember] = useState<DashboardMember | null>(null);
+	const member = useNames(guildId, loaded);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [reloads, setReloads] = useState(0);

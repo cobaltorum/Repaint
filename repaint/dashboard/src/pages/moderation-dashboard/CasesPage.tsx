@@ -33,6 +33,7 @@ import {
 	type CaseSearch,
 	type CaseView
 } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import { NOTHING_OPEN, OPEN_KEYS, OpenRecordDialogs, openRecord } from "./OpenRecord";
 
 /** The moderation dashboard's route, whose loader holds the sign-in's token for changes. */
@@ -113,7 +114,8 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 	const navigate = useNavigate({ from: "/moderation/$guildId/$view" });
 	const query = useMemo(() => buildCaseQuery(view, search), [view, search]);
 	const queryKey = JSON.stringify(query);
-	const [list, setList] = useState<DashboardCaseList | null>(null);
+	const [loaded, setList] = useState<DashboardCaseList | null>(null);
+	const list = useNames(guildId, loaded);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [reloads, setReloads] = useState(0);

@@ -11,6 +11,7 @@ import type {
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/Utils";
 import { formatPerson, formatTime, type EvidenceSearch } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import { deleteEvidence, loadEvidence } from "@/server/ModerationDashboard";
 import { Empty, Fold, IdFilter, ListSkeleton, RecordIdFilter, Section } from "./Controls";
 
@@ -53,7 +54,8 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 	);
 	const page = search.page ?? 1;
 	const requestKey = JSON.stringify([filter, page]);
-	const [list, setList] = useState<DashboardEvidenceList | null>(null);
+	const [loaded, setList] = useState<DashboardEvidenceList | null>(null);
+	const list = useNames(guildId, loaded);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);

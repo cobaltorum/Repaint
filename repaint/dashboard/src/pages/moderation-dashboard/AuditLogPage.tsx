@@ -20,6 +20,7 @@ import {
 	type AuditSearch,
 	formatTime
 } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import { exportAuditLog, loadAuditLog } from "@/server/ModerationDashboard";
 import { NOTHING_OPEN } from "./OpenRecord";
 import { Empty, ListSkeleton, Section, Select, Fold, IdFilter } from "./Controls";
@@ -44,7 +45,8 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 	const filter = useMemo(() => buildAuditFilter(search), [search]);
 	const page = search.page ?? 1;
 	const requestKey = JSON.stringify([filter, page]);
-	const [log, setLog] = useState<DashboardAuditLog | null>(null);
+	const [loaded, setLog] = useState<DashboardAuditLog | null>(null);
+	const log = useNames(guildId, loaded);
 	const [loading, setLoading] = useState(true);
 	const [exporting, setExporting] = useState(false);
 	const [error, setError] = useState<string | null>(null);

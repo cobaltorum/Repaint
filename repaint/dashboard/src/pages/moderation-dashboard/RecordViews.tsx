@@ -12,6 +12,7 @@ import type {
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatChannel, formatPerson, formatTime } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import { loadBanRequest, loadReport } from "@/server/ModerationDashboard";
 import { BusyLabel, Modal, Fold } from "./Controls";
 import { DialogLoading } from "./CaseView";
@@ -59,12 +60,14 @@ type LoadState<Detail> =
 /**
  * Reads a record when its dialog opens.
  *
+ * @param guildId The server.
  * @param read Reads it.
  * @param key What it is, so another record reads again.
  * @param reads How often it was asked to read again, after a change.
  * @returns How reading it went.
  */
 function useRecord<Detail>(
+	guildId: string,
 	read: () => Promise<Detail | null>,
 	key: string,
 	reads: number
@@ -92,7 +95,7 @@ function useRecord<Detail>(
 		};
 	}, [key, reads]);
 
-	return state;
+	return useNames(guildId, state);
 }
 
 /** Properties for a record's dialog. */
@@ -118,6 +121,7 @@ export function ReportDialog({ guildId, id, onChanged, onClose }: RecordDialogPr
 	const read = useServerFn(loadReport);
 	const [reads, setReads] = useState(0);
 	const state = useRecord(
+		guildId,
 		() => read({ data: { guildId, reportId: id } }),
 		`${guildId}:${id}`,
 		reads
@@ -145,6 +149,7 @@ export function BanRequestDialog({ guildId, id, onChanged, onClose }: RecordDial
 	const read = useServerFn(loadBanRequest);
 	const [reads, setReads] = useState(0);
 	const state = useRecord(
+		guildId,
 		() => read({ data: { guildId, requestId: id } }),
 		`${guildId}:${id}`,
 		reads
