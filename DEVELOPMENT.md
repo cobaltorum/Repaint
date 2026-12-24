@@ -11,7 +11,6 @@ repaint/
 ├── backend/
 │   ├── bot/              The Discord bot: commands, events, moderation workflows
 │   └── gateway/          Holds the Discord gateway connection and streams events to the bot
-├── automod-engine/       Rust service that inspects messages against automod rules
 ├── message-ingestion/    Rust service that stores the messages the bot sees
 ├── media-ingestion/      Rust service that buffers attachments and reads media for AI automod
 ├── dashboard/            The web dashboard (dashboard.paint.blue)
@@ -21,6 +20,7 @@ repaint/
 └── api/                  The public Plugin API that third-party apps call
 
 packages/
+├── automod-rs/       Matches messages against automod rules (Rust, via Node-API)
 ├── config/           Guild, user, and instance config schemas and defaults
 ├── dashboard-contracts/  Types the dashboard and the bot share, and the map of the bot's routes
 ├── database/         Prisma schema and generated Kysely types
@@ -43,7 +43,7 @@ You'll need:
 - [Bun](https://bun.sh) (the version pinned in [package.json](package.json), 1.5 or newer) for installing, running scripts, and building the gateway and bot into executables
 - Node.js, which runs the other TypeScript apps
 - PostgreSQL and Redis
-- A Rust toolchain plus your platform's native linker, for the Rust services and `packages/regex`
+- A Rust toolchain plus your platform's native linker, for the Rust services, `packages/regex` and `packages/automod-rs`
 
 Install and set up your config files:
 
@@ -67,7 +67,7 @@ bun run compile
 
 Then start things in this order, each in its own terminal:
 
-1. The [automod engine](repaint/automod-engine/README.md) and the [message store](repaint/message-ingestion/README.md), using `cargo run --release` from their folders
+1. The [message store](repaint/message-ingestion/README.md), using `cargo run --release` from its folder
 2. The gateway: `node --enable-source-maps repaint/backend/gateway/dist/index.js`
 3. The bot: `node --enable-source-maps repaint/backend/bot/dist/index.js`
 

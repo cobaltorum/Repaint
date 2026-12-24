@@ -17,12 +17,8 @@ Repaint started as one big bot process. Over time the parts that were slow, stat
 ┌──────────────────┐ ┌─────────────┐  ┌──────────────────┐
 │ message-ingestion│ │ backend/bot │  │ media-ingestion  │
 │   SQLite/shard   │ │             │  │   R2 uploads     │
-└────────▲─────────┘ └──┬───┬───┬──┘  └────────▲─────────┘
-         └── socket ────┘   │   └──── socket ───┘
-                            │ socket
-                   ┌────────▼───────┐
-                   │ automod-engine │
-                   └────────────────┘
+└────────▲─────────┘ └──┬───────┬──┘  └────────▲─────────┘
+         └── socket ────┘       └──── socket ───┘
 
   dashboard ──┐                      ┌── api  (public Plugin API)
               └── HTTP ── bot ── Redis RPC ──┘
@@ -47,9 +43,7 @@ This is where Repaint's behaviour lives: commands, components, event handlers, i
 
 The bot hands specialised work off to the services below over sockets: Unix sockets, named pipes on Windows, or TCP with a shared `SERVICE_TOKEN` when the services run on separate machines, as they do on Railway. All three use the same framing: a 4-byte length, a 1-byte opcode, a 4-byte request ID, then a MessagePack payload. The bot checks each service's protocol version when it connects, so deploy them together when a protocol changes.
 
-### Automod engine (`repaint/automod-engine`)
-
-A Rust service that compiles each guild's automod rules into matchers once, then inspects messages against them. Each guild sticks to one worker thread, so spam windows and cooldowns stay ordered without locks. Regex work is metered by operation count, so a nasty pattern can't stall a worker. The bot won't start without it.
+Automod runs inside the bot, in [`packages/automod-rs`](packages/automod-rs/README.md): Rust compiled into the bot's executable. It compiles each guild's rules into matchers once, then inspects messages on threads of its own, one for each core, so the event loop never waits on a rule. Each guild sticks to one thread, so spam windows and cooldowns stay ordered. Regex work is metered by operation count, so a nasty pattern can't stall a thread.
 
 ### Message store (`repaint/message-ingestion`)
 
@@ -108,4 +102,4 @@ Guild configuration is validated and compiled into a snapshot (`GuildConfig`) wh
 
 ## Why so many languages?
 
-TypeScript is where the product logic lives, because it changes often and shares types with the dashboard. Rust is used where throughput and memory predictability matter: matching every message against every rule, writing every message to disk, and poking at untrusted media. `packages/regex` bridges the two, so the bot and the automod engine use exactly the same matcher.
+TypeScript is where the product logic lives, because it changes often and shares types with the dashboard. Rust is used where throughput and memory predictability matter: matching every message against every rule, writing every message to disk, and poking at untrusted media. `packages/regex` bridges the two, so the bot and `packages/automod-rs` use exactly the same matcher.

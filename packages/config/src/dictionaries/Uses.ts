@@ -3,7 +3,7 @@ import type { DictionaryType, DictionaryUse } from "./Dictionaries.js";
 
 /**
  * Where each kind of trigger keeps its dictionary references, what they must hold, and the key the
- * AutoMod service reads their filled-in entries from.
+ * automod engine reads their filled-in entries from.
  */
 export const TRIGGER_DICTIONARY_FIELDS = {
 	Words: { references: "word_dictionaries", type: "Words", entries: "words" },
