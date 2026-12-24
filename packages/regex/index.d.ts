@@ -123,7 +123,7 @@ export declare class LiteralMatcher {
 export declare function validatePattern(pattern: string, options?: PatternMatcherOptions): number;
 
 /**
- * Validates automod's expanded-program and NFA-memory limits using the service's compiler.
+ * Validates automod's expanded-program and NFA-memory limits using the automod engine's compiler.
  *
  * @returns The capture-free NFA memory required by the expression.
  */

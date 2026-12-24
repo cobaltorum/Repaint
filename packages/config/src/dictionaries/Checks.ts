@@ -131,7 +131,7 @@ function findReferenceIssues(config: RawGuildConfig): DictionaryIssue[] {
 
 /**
  * Checks the lists AutoMod's rules and name rules use against AutoMod's limits. A list used
- * twice counts twice, since the AutoMod service holds it twice.
+ * twice counts twice, since the automod engine holds it twice.
  *
  * @param config The config.
  * @returns The problems.

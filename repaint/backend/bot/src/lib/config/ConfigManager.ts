@@ -29,7 +29,7 @@ import { sql } from "kysely";
 import { fromZodError } from "zod-validation-error";
 import { encode } from "@msgpack/msgpack";
 import { env } from "@root/Env.js";
-import { client, log, automod, database, gatewayRedis } from "@root/Runtime.js";
+import { client, log, database, gatewayRedis } from "@root/Runtime.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { readYamlFile } from "@lib/Utils.js";
 import { GuildCommandManager } from "@handlers/Registration.js";
@@ -207,17 +207,7 @@ export class ConfigManager {
 		this._guildGenerations.set(id, (this._guildGenerations.get(id) ?? 0) + 1);
 		this._guildLoads.delete(id);
 
-		const invalidated = this.guilds.delete(id);
-		if (!invalidated) return false;
-
-		void automod.deleteGuild(id).catch(error => {
-			log.warn(
-				{ component: "automod", err: error, guildId: id },
-				"Could not remove an invalidated automod configuration."
-			);
-		});
-
-		return true;
+		return this.guilds.delete(id);
 	}
 
 	/**
@@ -274,10 +264,7 @@ export class ConfigManager {
 	 * @param force Whether to force a reload of the configuration from the database, bypassing the cache.
 	 * @returns The guild configuration object.
 	 */
-	public static async getGuildConfig(
-		id: Snowflake,
-		force = false
-	): Promise<GuildConfig> {
+	public static async getGuildConfig(id: Snowflake, force = false): Promise<GuildConfig> {
 		if (!force) {
 			const existing = this.guilds.get(id);
 			const isTierCurrent =
@@ -340,7 +327,7 @@ export class ConfigManager {
 				operation: "Load the saved guild configuration."
 			});
 
-   log.error({ err: result.error, msg: "Failed to load the saved configuration.", id });
+			log.error({ err: result.error, msg: "Failed to load the saved configuration.", id });
 
 			// Its commands stay registered, because it didn't choose the defaults.
 			const config = new GuildConfig(id, DefaultGuildConfig, tier);
@@ -393,7 +380,10 @@ export class ConfigManager {
 	 * @param config The guild's configuration.
 	 */
 	private static _publishMediaSettings(config: GuildConfig): void {
-		const settings = encode([config.data.transcripts.enabled, config.limit("media_file_bytes")]);
+		const settings = encode([
+			config.data.transcripts.enabled,
+			config.limit("media_file_bytes")
+		]);
 
 		void gatewayRedis
 			.set(`${env.GATEWAY_NAMESPACE}:media:guild:${config.id}`, Buffer.from(settings))

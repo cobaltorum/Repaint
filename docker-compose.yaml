@@ -16,26 +16,6 @@
 name: repaint
 
 services:
-     repaint-automod:
-          image: ${REPAINT_IMAGE_PREFIX:-}repaint-automod:${REPAINT_IMAGE_TAG:-local}
-          build:
-               context: .
-               dockerfile: repaint/automod-engine/Dockerfile
-          environment:
-               AUTOMOD_SOCKET: /run/repaint/automod.sock
-               AUTOMOD_WORKERS: ${AUTOMOD_WORKERS:-}
-               AUTOMOD_QUEUE_CAPACITY: ${AUTOMOD_QUEUE_CAPACITY:-}
-               AUTOMOD_GUILD_QUEUE_CAPACITY: ${AUTOMOD_GUILD_QUEUE_CAPACITY:-}
-          volumes:
-               - automod_socket:/run/repaint
-          healthcheck:
-               test: ["CMD-SHELL", "test -S /run/repaint/automod.sock"]
-               interval: 2s
-               timeout: 1s
-               retries: 10
-          init: true
-          restart: unless-stopped
-
      # Stores the messages the bot sees, read straight from the gateway streams, and answers the
      # bot's lookups over a socket.
      repaint-messages:
@@ -101,8 +81,6 @@ services:
                DASHBOARD_API_TOKEN: ${DASHBOARD_API_TOKEN:-}
                TRANSCRIPTS_ORIGIN: ${TRANSCRIPTS_ORIGIN:-}
                BOT_ERRORS_LOG_TO_CONSOLE: ${BOT_ERRORS_LOG_TO_CONSOLE:-false}
-               AUTOMOD_SOCKET: /run/repaint/automod.sock
-               AUTOMOD_REQUEST_TIMEOUT_MS: ${AUTOMOD_REQUEST_TIMEOUT_MS:-1000}
                MESSAGES_SOCKET: /run/repaint-messages/messages.sock
                MESSAGES_REQUEST_TIMEOUT_MS: ${MESSAGES_REQUEST_TIMEOUT_MS:-5000}
                # Reached only when the media profile runs; without it media goes unchecked.
@@ -125,12 +103,9 @@ services:
           volumes:
                # Locally ./repaint.config.yml; on Dokploy a File Mount, e.g. ../files/repaint.config.yml.
                - ${REPAINT_CONFIG_FILE:-./repaint.config.yml}:/app/repaint.config.yml:ro
-               - automod_socket:/run/repaint
                - messages_socket:/run/repaint-messages
                - media_socket:/run/repaint-media
           depends_on:
-               repaint-automod:
-                    condition: service_healthy
                repaint-messages:
                     condition: service_healthy
                # The bot retries its first gateway login while the relay identifies its shards.
@@ -296,7 +271,6 @@ services:
           restart: unless-stopped
 
 volumes:
-     automod_socket:
      messages_socket:
      media_socket:
      repaint_messages:

@@ -7,7 +7,7 @@ import {
 } from "./Uses.js";
 
 /**
- * A trigger with its dictionaries' entries filled in, the way the AutoMod service and the name
+ * A trigger with its dictionaries' entries filled in, the way the automod engine and the name
  * matcher read it: a Words trigger's `words`, a Regex trigger's `patterns`, and a Links trigger's
  * `domains`.
  */
@@ -35,7 +35,7 @@ export type FilledRule<Rule extends { readonly triggers: readonly unknown[] }> =
 
 /**
  * Fills each rule's dictionaries in, so editing a list changes every rule that uses it. A trigger
- * whose lists hold nothing can never match, which the AutoMod service has no way to say, so it's
+ * whose lists hold nothing can never match, which the automod engine has no way to say, so it's
  * left out: a rule needing all its triggers goes with it, and so does a rule with none left. A
  * list of allowed links with any dictionary missing is left out too, since a shorter one would
  * block more.

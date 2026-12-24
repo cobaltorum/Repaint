@@ -53,11 +53,11 @@ const explanations: Record<string, readonly [string, string, string]> = {
 	automod_capacity: [
 		"Automod inspection was overloaded or expired",
 		"This message could not be inspected before its deadline, or its guild reached the queue limit. This was not a clean no-match result.",
-		"Review expensive rules and traffic bursts. If this affects multiple servers, increase inspection workers within the host's CPU capacity and monitor queue usage."
+		"Review expensive rules and traffic bursts. If this affects multiple servers, the host may need more CPU capacity."
 	],
 	automod_configuration: [
 		"Automod configuration could not be loaded",
-		"The saved configuration was rejected by the automod service. Inspection could not start for this configuration.",
+		"The saved configuration was rejected by the automod engine. Inspection could not start for this configuration.",
 		"Open automod settings and save the configuration again to see validation details. Reduce expanded regex repetitions and check the current program-size limits."
 	],
 	"50013": [

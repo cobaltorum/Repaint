@@ -269,7 +269,7 @@ export function validateRegex(pattern: string, options: CompileRegexOptions = {}
 }
 
 /**
- * Validates an automod expression against the service's bounded execution policy.
+ * Validates an automod expression against the automod engine's bounded execution policy.
  *
  * @param pattern The expression to validate.
  * @param options Whether matching ignores letter casing.

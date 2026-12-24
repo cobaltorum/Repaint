@@ -45,7 +45,7 @@ export default class Process extends Command {
 		const arrayBuffers = formatMegabytes(memoryUsage.arrayBuffers);
 
 		const automodOnly = args.hasFlag("automod", "a");
-		const automodStats = await automod.stats().catch(() => null);
+		const automodStats = automod.stats();
 
 		const embed = new EmbedBuilder()
 			.setAuthor({
@@ -84,34 +84,23 @@ export default class Process extends Command {
 			.setFooter({ text: `Client ID: ${client.user.id}` })
 			.setTimestamp();
 
-		if (automodStats) {
-			const queuedOperations = automodStats.queueLengths.reduce(
-				(total, length) => total + length,
-				0
-			);
-
-			const queueCapacity = automodStats.queueCapacity * automodStats.workerCount;
-
-			automodEmbed.setFields([
-				{
-					name: "Traffic",
-					value: `${automodStats.inspectedMessages.toLocaleString()} ${inflect(automodStats.inspectedMessages, "Message")} Inspected\n${automodStats.matchedRules.toLocaleString()} ${inflect(automodStats.matchedRules, "Match", "Matches")}\n${automodStats.failedInspections.toLocaleString()} Failed ${inflect(automodStats.failedInspections, "Inspection")}`,
-					inline: true
-				},
-				{
-					name: "Service",
-					value: `${automodStats.workerCount.toLocaleString()} ${inflect(automodStats.workerCount, "Worker")}\n${automodStats.loadedGuilds.toLocaleString()} ${inflect(automodStats.loadedGuilds, "Guild")}`,
-					inline: true
-				},
-				{
-					name: "Queue",
-					value: `${queuedOperations.toLocaleString()} / ${queueCapacity.toLocaleString()} Queued\n${automodStats.rejectedOperations.toLocaleString()} Rejected ${inflect(automodStats.rejectedOperations, "Operation")}`,
-					inline: true
-				}
-			]);
-		} else {
-			automodEmbed.setDescription("The automod service is unavailable.");
-		}
+		automodEmbed.setFields([
+			{
+				name: "Traffic",
+				value: `${automodStats.inspectedMessages.toLocaleString()} ${inflect(automodStats.inspectedMessages, "Message")} Inspected\n${automodStats.matchedRules.toLocaleString()} ${inflect(automodStats.matchedRules, "Match", "Matches")}\n${automodStats.failedInspections.toLocaleString()} Failed ${inflect(automodStats.failedInspections, "Inspection")}`,
+				inline: true
+			},
+			{
+				name: "Engine",
+				value: `${automodStats.threadCount.toLocaleString()} ${inflect(automodStats.threadCount, "Thread")}\n${automodStats.loadedGuilds.toLocaleString()} ${inflect(automodStats.loadedGuilds, "Guild")}`,
+				inline: true
+			},
+			{
+				name: "Queue",
+				value: `${automodStats.queued.toLocaleString()} / ${automodStats.queueCapacity.toLocaleString()} Queued\n${automodStats.rejectedInspections.toLocaleString()} Rejected ${inflect(automodStats.rejectedInspections, "Inspection")}`,
+				inline: true
+			}
+		]);
 
 		return {
 			status: "ready",

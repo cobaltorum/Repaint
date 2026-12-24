@@ -10,7 +10,7 @@
 	</p>
 </div>
 
-Repaint's native text matching, written in Rust. The bot uses it through Node-API, and the [automod engine](../../repaint/automod-engine/README.md) links it directly as a Rust crate. That way both match text in exactly the same way.
+Repaint's native text matching, written in Rust. The bot uses it through Node-API, and the [automod engine](../automod-rs/README.md) links it directly as a Rust crate. That way both match text in exactly the same way.
 
 ```ts
 import { PatternMatcher } from "@repaint/regex";

@@ -21,7 +21,6 @@ const REGISTRY = "ghcr.io/cobaltorum";
 export const IMAGES = {
 	repaint: "repaint/backend/bot/Dockerfile",
 	"repaint-gateway": "repaint/backend/gateway/Dockerfile",
-	"repaint-automod": "repaint/automod-engine/Dockerfile",
 	"repaint-messages": "repaint/message-ingestion/Dockerfile",
 	"repaint-media": "repaint/media-ingestion/Dockerfile",
 	"repaint-dashboard": "repaint/dashboard/Dockerfile",

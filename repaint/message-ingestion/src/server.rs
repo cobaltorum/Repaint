@@ -1,6 +1,6 @@
 //! The bot's socket: framing, request decoding, and the handlers that run them.
 //!
-//! Frames use the automod service's layout: a 4-byte big-endian length, then a 1-byte opcode, a
+//! Each frame is a 4-byte big-endian length, then a 1-byte opcode, a
 //! 4-byte request ID, and a MessagePack payload. Replies use the request's opcode plus 128.
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};

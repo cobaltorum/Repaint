@@ -19,7 +19,7 @@ COPY packages/dashboard-contracts/package.json ./packages/dashboard-contracts/pa
 COPY packages/plugins/package.json ./packages/plugins/package.json
 COPY repaint/api/package.json ./repaint/api/package.json
 COPY repaint/dashboard/package.json ./repaint/dashboard/package.json
-COPY repaint/automod-engine/package.json ./repaint/automod-engine/package.json
+COPY packages/automod-rs/package.json ./packages/automod-rs/package.json
 COPY repaint/message-ingestion/package.json ./repaint/message-ingestion/package.json
 COPY packages/rpc/package.json ./packages/rpc/package.json
 COPY repaint/backend/gateway/package.json ./repaint/backend/gateway/package.json

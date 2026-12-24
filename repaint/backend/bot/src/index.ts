@@ -4,7 +4,7 @@ import { captureError, initSentry } from "@lib/Utils.js";
 import { initLogger, log } from "@root/Runtime.js";
 import { env } from "./Env.js";
 import { registerProcessHandlers, shutdown } from "./Lifecycle.js";
-import { automod, client, plugins, postgresConnection, database, r2 } from "./Runtime.js";
+import { client, plugins, postgresConnection, database, r2 } from "./Runtime.js";
 import { loadRoutes } from "@lib/DashboardApi.js";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { MessageManager } from "@lib/Messages.js";
@@ -34,9 +34,6 @@ async function main(): Promise<void> {
 	initSentry(env);
 	initLogger(env);
 	registerProcessHandlers();
-
-	// Attempt to connect to the automod service.
-	await automod.connect();
 
 	// Load global config.
 	await ConfigManager.loadGlobalConfig();

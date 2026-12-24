@@ -62,7 +62,7 @@ impl WorkBudget {
     }
 }
 
-/// Validates the same admission policy used by the service, without retaining a matcher.
+/// Validates the same admission policy used by the automod engine, without retaining a matcher.
 pub fn validate_pattern(pattern: &str, case_insensitive: bool) -> Result<usize, String> {
     if pattern.is_empty() || pattern.encode_utf16().count() > 260 {
         return Err("Automod expressions must contain between 1 and 260 characters.".to_owned());

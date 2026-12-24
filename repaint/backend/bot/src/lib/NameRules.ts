@@ -86,7 +86,7 @@ export function matchesPatternThroughDisguises(
 }
 
 /**
- * Compiles a trigger once per configuration, matching names the way the automod service
+ * Compiles a trigger once per configuration, matching names the way the automod engine
  * matches messages.
  *
  * @param trigger The trigger to compile.
@@ -239,7 +239,7 @@ function toDisguiseOptions(settings: DisguiseSettings): DisguiseOptions {
 }
 
 /**
- * Prepares text for comparison the way the automod service does.
+ * Prepares text for comparison the way the automod engine does.
  *
  * @param value The text.
  * @param caseSensitive Whether letter casing is kept.

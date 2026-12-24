@@ -15,6 +15,13 @@
 				"vitest": "^4.1.12"
 			}
 		},
+		"packages/automod-rs": {
+			"name": "@repaint/automod-rs",
+			"devDependencies": {
+				"@types/node": "26.6.5",
+				"typescript": "6"
+			}
+		},
 		"packages/config": {
 			"name": "@repaint/config",
 			"dependencies": {
@@ -142,9 +149,6 @@
 				"typescript": "6"
 			}
 		},
-		"repaint/automod-engine": {
-			"name": "@repaint/automod-engine"
-		},
 		"repaint/backend/bot": {
 			"name": "@repaint/repaint",
 			"dependencies": {
@@ -154,6 +158,7 @@
 				"@discordjs/core": "^2.6.0",
 				"@discordjs/rest": "^2.6.3",
 				"@msgpack/msgpack": "^3.1.2",
+				"@repaint/automod-rs": "workspace:*",
 				"@repaint/config": "workspace:*",
 				"@repaint/dashboard-contracts": "workspace:*",
 				"@repaint/database": "workspace:*",
@@ -3335,7 +3340,7 @@
 
 		"@repaint/api": ["@repaint/api@workspace:repaint/api"],
 
-		"@repaint/automod-engine": ["@repaint/automod-engine@workspace:repaint/automod-engine"],
+		"@repaint/automod-rs": ["@repaint/automod-rs@workspace:packages/automod-rs"],
 
 		"@repaint/config": ["@repaint/config@workspace:packages/config"],
 
@@ -9463,6 +9468,13 @@
 				"optionalPeers": ["@types/react", "@types/react-dom"]
 			},
 			"sha512-lS1odchhFTeZv3xwHH31YPObmJn8gOg7Lq12inrr0+BH/l3Tsq32VfjqH1oh80ARM3mlkfMic15n0kg4sD1poQ=="
+		],
+
+		"@repaint/automod-rs/@types/node": [
+			"@types/node@26.6.5",
+			"",
+			{ "dependencies": { "undici-types": "~8.9.0" } },
+			"sha512-uMzsv9stDdofIZBx4UGh4Z9ZgXnGC9seRDscilBcTHAeOFk67MZg/k9bWVfO+bk4qZmG+l52hRnLwUiH2LnJTg=="
 		],
 
 		"@repaint/dashboard/@types/node": [
