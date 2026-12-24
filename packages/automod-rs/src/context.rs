@@ -1,14 +1,14 @@
 use ahash::AHashSet;
+use napi_derive::napi;
 use repaint_regex::{
     automod::{WorkBudget, WorkLimit},
     disguises::{Disguises, Reading, readings},
 };
-use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 use url::Url;
 
 /// Compact Discord message data required by every supported automod trigger.
-#[derive(Deserialize, Serialize)]
+#[napi(object)]
 pub struct AutomodMessageInput {
     /// Message content supplied by Discord.
     pub content: String,
@@ -56,7 +56,6 @@ pub struct AutomodMessageInput {
     pub timestamp: f64,
 
     /// Edits inspect current content without inserting another event into spam windows.
-    #[serde(default)]
     pub is_edit: bool,
 }
 

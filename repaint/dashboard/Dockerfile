@@ -39,7 +39,7 @@ COPY repaint/dashboard/package.json ./repaint/dashboard/package.json
 COPY repaint/transcripts/package.json ./repaint/transcripts/package.json
 COPY repaint/website/package.json ./repaint/website/package.json
 COPY repaint/devpanel/package.json ./repaint/devpanel/package.json
-COPY repaint/automod-engine/package.json ./repaint/automod-engine/package.json
+COPY packages/automod-rs/package.json ./packages/automod-rs/package.json
 COPY repaint/message-ingestion/package.json ./repaint/message-ingestion/package.json
 COPY packages/rpc/package.json ./packages/rpc/package.json
 COPY repaint/backend/gateway/package.json ./repaint/backend/gateway/package.json

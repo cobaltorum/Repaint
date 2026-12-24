@@ -34,6 +34,7 @@
 		"@sapphire/snowflake": "^3.5.5",
 		"@sentry/node-core": "^10.78.0",
 		"@t3-oss/env-core": "^0.13.11",
+		"@repaint/automod-rs": "workspace:*",
 		"@repaint/config": "workspace:*",
 		"@repaint/dashboard-contracts": "workspace:*",
 		"@repaint/database": "workspace:*",

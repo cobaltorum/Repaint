@@ -1,10 +1,11 @@
-//! Compiled automod matcher shared by the service and its tests.
+//! Compiles a guild's automod rules once and inspects messages against them.
 
 #![warn(missing_docs)]
 
 mod config;
 mod context;
 mod matcher;
+mod native;
 mod state;
 
 use ahash::{AHashMap, AHashSet};
@@ -15,11 +16,11 @@ use config::{
 pub use context::AutomodMessageInput;
 use context::{MessageContext, ViewKey};
 use matcher::{RegexGroup, RegexGroupKey, WordGroup, WordGroupKey};
+use napi_derive::napi;
 use repaint_regex::{
     automod::{WorkBudget, WorkLimit},
     disguises::{Disguises, read_entry},
 };
-use serde::Serialize;
 use state::{Cooldowns, SlidingWindow};
 use unicode_normalization::UnicodeNormalization;
 
@@ -38,7 +39,7 @@ pub const MAXIMUM_MESSAGE_READING_BYTES: usize = 2_000_000;
 pub type EngineResult<T> = Result<T, String>;
 
 /// One configured rule matched by native inspection.
-#[derive(Serialize)]
+#[napi(object)]
 pub struct AutomodNativeMatch {
     /// Rule position in the original validated guild configuration.
     pub rule_index: u32,
@@ -51,7 +52,8 @@ pub struct AutomodNativeMatch {
 }
 
 /// Confirmed rule matches and rules whose matching encountered the shared work limit.
-#[derive(Serialize, Default)]
+#[napi(object)]
+#[derive(Default)]
 pub struct AutomodInspection {
     /// Rules whose conditions were conclusively satisfied.
     pub matches: Vec<AutomodNativeMatch>,
@@ -182,7 +184,7 @@ impl AutomodEngine {
     /// Compiles one validated JSON automod configuration.
     ///
     /// Disabled configurations create an empty engine. Invalid matcher programs return a concise
-    /// compilation error to the IPC client.
+    /// compilation error.
     pub fn new(config: String) -> EngineResult<Self> {
         let config = serde_json::from_str::<AutomodConfig>(&config)
             .map_err(|error| format!("The automod configuration is invalid: {error}"))?;
@@ -1222,7 +1224,7 @@ mod tests {
 
     #[test]
     fn inspects_the_longest_message_through_every_disguise() {
-        // The service accepts 8,001 UTF-16 units. Groups with different options each scan every
+        // The package accepts 8,001 UTF-16 units. Groups with different options each scan every
         // reading, so several are compiled together.
         let rules = [
             &EVERY_DISGUISE[..],
@@ -1277,7 +1279,7 @@ mod tests {
         .unwrap()
     }
 
-    /// As long a message as the service accepts, of characters up to three bytes.
+    /// As long a message as the package accepts, of characters up to three bytes.
     fn padded(filler: &str, ending: &str) -> String {
         let room = 8_000 - ending.encode_utf16().count();
         let mut units = 0;

@@ -1,8 +1,8 @@
 {
 	"rust-analyzer.linkedProjects": [
-		"repaint/automod-engine/Cargo.toml",
 		"repaint/message-ingestion/Cargo.toml",
 		"repaint/media-ingestion/Cargo.toml",
+		"packages/automod-rs/Cargo.toml",
 		"packages/regex/Cargo.toml"
 	],
 	"[rust]": {
