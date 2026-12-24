@@ -24,7 +24,7 @@ import {
 	writeReturnPath,
 	getSessionGuilds
 } from "./Session";
-import { enforceRateLimit, getClientIdentity, callBot } from "./Bot";
+import { enforceRateLimit, forgetSessionAccess, getClientIdentity, callBot } from "./Bot";
 import type { Server, SignedIn } from "@/lib/Types";
 
 const OAuthRateLimit = { maximum: 10, window: 10 * 60_000 } as const;
@@ -184,6 +184,7 @@ export const changeDeveloperMode = createServerFn({ method: "POST" })
 			actor: session.user.id,
 			isOn: data.isOn
 		});
+		forgetSessionAccess(session.id);
 	});
 
 /**

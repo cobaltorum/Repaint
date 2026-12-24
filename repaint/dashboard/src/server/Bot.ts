@@ -319,6 +319,16 @@ export function forgetGuildAccess(guildId: string): void {
 }
 
 /**
+ * Forgets the access answers kept for a session, after its developer mode changes.
+ *
+ * @param sessionId The session.
+ */
+export function forgetSessionAccess(sessionId: string): void {
+	for (const key of cachedAccess.keys())
+		if (key.split(":")[0] === sessionId) cachedAccess.delete(key);
+}
+
+/**
  * Checks that the signed-in user may open a server, at the level asked.
  *
  * @param guildId The server.
