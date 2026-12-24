@@ -77,13 +77,6 @@ const SERVICES: readonly Service[] = [
 		kind: { type: "rust", binary: "repaint-media" }
 	},
 	{
-		name: "automod",
-		color: "\x1b[35m",
-		folder: "repaint/automod-engine",
-		isDefault: true,
-		kind: { type: "rust", binary: "repaint-automod" }
-	},
-	{
 		// The bot reads repaint.config.yml from where it runs.
 		name: "bot",
 		color: "\x1b[32m",
