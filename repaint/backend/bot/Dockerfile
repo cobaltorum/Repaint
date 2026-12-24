@@ -2,20 +2,25 @@ ARG BUN_VERSION=1.5.0
 ARG NODE_VERSION=26-bookworm-slim
 ARG RUST_VERSION=1.94.1-slim-bookworm
 
-FROM rust:${RUST_VERSION} AS regex-build
+# The native packages: regex, and automod, which links regex as a crate.
+FROM rust:${RUST_VERSION} AS native-build
 WORKDIR /build
 
-COPY packages/regex/Cargo.toml packages/regex/Cargo.lock packages/regex/build.rs ./
-COPY packages/regex/src ./src
+COPY packages/regex/Cargo.toml packages/regex/Cargo.lock packages/regex/build.rs ./regex/
+COPY packages/regex/src ./regex/src
+COPY packages/automod-rs/Cargo.toml packages/automod-rs/Cargo.lock packages/automod-rs/build.rs ./automod-rs/
+COPY packages/automod-rs/src ./automod-rs/src
 
-RUN cargo build --release --locked
+RUN cargo build --release --locked --manifest-path regex/Cargo.toml
+RUN cargo build --release --locked --manifest-path automod-rs/Cargo.toml
 RUN architecture="$(dpkg --print-architecture)"; \
 	case "$architecture" in \
 		amd64) target="linux-x64-gnu" ;; \
 		arm64) target="linux-arm64-gnu" ;; \
 		*) echo "Unsupported architecture: $architecture" >&2; exit 1 ;; \
 	esac; \
-	cp target/release/librepaint_regex.so "repaint_regex.${target}.node"
+	cp regex/target/release/librepaint_regex.so "regex/repaint_regex.${target}.node"; \
+	cp automod-rs/target/release/librepaint_automod.so "automod-rs/repaint_automod.${target}.node"
 
 FROM oven/bun:${BUN_VERSION} AS bun
 
@@ -34,7 +39,7 @@ COPY packages/dashboard-contracts/package.json ./packages/dashboard-contracts/pa
 COPY packages/plugins/package.json ./packages/plugins/package.json
 COPY repaint/api/package.json ./repaint/api/package.json
 COPY repaint/dashboard/package.json ./repaint/dashboard/package.json
-COPY repaint/automod-engine/package.json ./repaint/automod-engine/package.json
+COPY packages/automod-rs/package.json ./packages/automod-rs/package.json
 COPY repaint/message-ingestion/package.json ./repaint/message-ingestion/package.json
 COPY packages/rpc/package.json ./packages/rpc/package.json
 COPY repaint/backend/gateway/package.json ./repaint/backend/gateway/package.json
@@ -67,6 +72,7 @@ COPY packages/rpc ./packages/rpc
 COPY packages/database ./packages/database
 COPY packages/transcripts ./packages/transcripts
 COPY packages/regex ./packages/regex
+COPY packages/automod-rs ./packages/automod-rs
 COPY packages/responses ./packages/responses
 COPY packages/utils ./packages/utils
 COPY packages/storage ./packages/storage
@@ -75,7 +81,8 @@ COPY packages/discord-core ./packages/discord-core
 COPY repaint/backend/bot ./repaint/backend/bot
 COPY scripts/Aot.ts ./scripts/Aot.ts
 
-COPY --from=regex-build /build/*.node ./packages/regex/
+COPY --from=native-build /build/regex/*.node ./packages/regex/
+COPY --from=native-build /build/automod-rs/*.node ./packages/automod-rs/
 
 RUN bun run --cwd packages/discord-core compile
 RUN bun run --cwd packages/database compile
@@ -90,7 +97,7 @@ RUN bun run --cwd packages/dashboard-contracts compile
 RUN bun run --cwd repaint/backend/bot compile
 RUN bun scripts/Aot.ts bot
 
-# The bot is one executable built by Bun's AOT compiler, with the native regex inside it. Node stays
+# The bot is one executable built by Bun's AOT compiler, with the native packages inside it. Node stays
 # only for the Prisma CLI, which applies migrations and exits before the bot starts.
 FROM node:${NODE_VERSION} AS runtime
 WORKDIR /app

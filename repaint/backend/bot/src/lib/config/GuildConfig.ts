@@ -539,7 +539,7 @@ export class GuildConfig {
 		this.limits = tier.limits;
 		this.permissions = new Collection();
 		this.data = deepFreeze(structuredClone(data));
-		this.automod = new GuildAutomod(id, this.data.automod, this.data.dictionaries, {
+		this.automod = new GuildAutomod(this.data.automod, this.data.dictionaries, {
 			rules: this.limit("automod_rules"),
 			nameRules: this.limit("automod_name_rules")
 		});

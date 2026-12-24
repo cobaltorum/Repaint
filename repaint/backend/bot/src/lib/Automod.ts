@@ -1,3 +1,4 @@
+import { AutomodError } from "@repaint/automod-rs";
 import { AutomodNameRule, NativeAutomodRule } from "@repaint/config";
 import { AutoModerationActionExecution, GuildMessage, Member, User } from "@repaint/discord-core";
 import { AuditActorType, InfractionAction } from "@repaint/database";
@@ -9,22 +10,37 @@ import {
 import { parseDuration } from "@repaint/utils";
 import { NativeAutomodRuleSummary } from "@repaint/dashboard-contracts";
 import { captureError, isDiscordNotFoundError, parseDiscordWebhookURL } from "@lib/Utils.js";
-import {
-	AutomodResult,
-	AutomodRuleMatch,
-	ConfiguredAutomodAction,
-	AutomodClientError
-} from "@lib/AutomodClient.js";
 import { sendActionMessage, applyRoleAction, replaceName } from "@lib/Actions.js";
 import { log, client } from "@root/Runtime.js";
 import { AuditLog } from "@lib/AuditLog.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { AutomaticInfractions } from "@lib/infractions/Automatic.js";
+import { AutomodRuleMatch, ConfiguredAutomodAction } from "@config/GuildAutomod.js";
 import { GuildConfig } from "@config/GuildConfig.js";
 import Nickname from "@root/commands/Nickname.js";
 import { MessageDeletions } from "@lib/MessageDeletions.js";
 import { DeepReadonly } from "@config/ConfigManager.js";
 import { DashboardContext } from "@lib/Dashboard.js";
+
+/**
+ * The outcome of processing one message through automod.
+ */
+export interface AutomodResult {
+	/**
+	 * Every rule that executed.
+	 */
+	readonly matches: readonly AutomodRuleMatch[];
+
+	/**
+	 * Whether an action deleted the source message.
+	 */
+	readonly deleted: boolean;
+
+	/**
+	 * Whether the message must not continue into passive or command processing.
+	 */
+	readonly blocked: boolean;
+}
 
 export class AutomodManager {
 	/**
@@ -33,9 +49,9 @@ export class AutomodManager {
 	private static readonly _nativeCooldowns = new Map<string, number>();
 
 	/**
-	 * The earliest time at which another service failure should be logged.
+	 * The earliest time at which another engine failure should be logged.
 	 */
-	private static _nextServiceFailureLog = 0;
+	private static _nextFailureLog = 0;
 
 	/**
 	 * Throttles operational safety reports independently for each guild.
@@ -67,19 +83,22 @@ export class AutomodManager {
 				this._recordSafetyFailure({ message, ruleId, code: "automod_work_limit" });
 			}
 		} catch (error) {
-			if (error instanceof AutomodClientError && (error.code === 1 || error.code === 3)) {
+			if (error instanceof AutomodError && error.code !== "failed") {
 				this._recordSafetyFailure({
 					message,
-					code: error.code === 1 ? "automod_configuration" : "automod_capacity"
+					code:
+						error.code === "invalid"
+							? "automod_configuration"
+							: "automod_capacity"
 				});
 				return { matches: [], deleted: false, blocked: false };
 			}
 
-			if (Date.now() >= this._nextServiceFailureLog) {
-				this._nextServiceFailureLog = Date.now() + 30_000;
+			if (Date.now() >= this._nextFailureLog) {
+				this._nextFailureLog = Date.now() + 30_000;
 				log.error(
 					{ component: "automod", err: error },
-					"The automod service is unavailable. Messages will fail open."
+					"Automod could not inspect a message, so it was let through."
 				);
 			}
 

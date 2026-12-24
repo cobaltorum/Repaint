@@ -1,5 +1,6 @@
 import { Collection } from "@discordjs/collection";
 import { AuditLogEvent } from "@discordjs/core";
+import { Automod } from "@repaint/automod-rs";
 import { DB } from "@repaint/database";
 import { createMicroservice } from "@repaint/rpc";
 import { PLUGIN_SERVICE, pluginNamespace } from "@repaint/plugins";
@@ -14,7 +15,6 @@ import postgres from "postgres";
 import pino, { Logger } from "pino";
 import { env, Env } from "./Env.js";
 import { getApplicationIdFromToken } from "@lib/Utils.js";
-import { AutomodClient } from "@lib/AutomodClient.js";
 import { Command } from "@handlers/Commands.js";
 
 /**
@@ -65,9 +65,9 @@ export const database = new Kysely<DB>({
 });
 
 /**
- * The process-wide connection to the machine-local automoderation service.
+ * The process-wide automod engine.
  */
-export const automod = new AutomodClient();
+export const automod = new Automod();
 
 /**
  * The R2 bucket that saved transcript media lives in, or null when R2 isn't configured.

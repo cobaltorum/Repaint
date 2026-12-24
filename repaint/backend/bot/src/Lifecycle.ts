@@ -1,15 +1,7 @@
 import { captureError, flushObservability } from "@lib/Utils.js";
 import { stopJobs } from "./Jobs.js";
 import { stopDashboardApi } from "@lib/DashboardApi.js";
-import {
-	automod,
-	client,
-	database,
-	dashboardRedis,
-	gatewayRedis,
-	pluginRedis,
-	plugins
-} from "./Runtime.js";
+import { client, database, dashboardRedis, gatewayRedis, pluginRedis, plugins } from "./Runtime.js";
 import { AuditLog } from "@lib/AuditLog.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 import { Live } from "@lib/live/Live.js";
@@ -88,7 +80,6 @@ async function stopRuntime(): Promise<never> {
 		["custom-statuses", () => StatusManager.stop()],
 		["content-scans", () => ContentAnalysisManager.stop()],
 		["message-store", () => MessageManager.close()],
-		["automoderation", () => automod.close()],
 		["bot-errors", () => BotErrorManager.flush()],
 		["audit-log", () => AuditLog.flush()],
 		["database", () => database.destroy()]

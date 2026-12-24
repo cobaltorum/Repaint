@@ -82,8 +82,6 @@ export const env = createEnv({
 		 * When set, the file is ignored.
 		 */
 		REPAINT_CONFIG: z.string().nonempty().optional(),
-		AUTOMOD_SOCKET: z.string().nonempty().optional(),
-		AUTOMOD_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(10).default(1_000),
 		/**
 		 * The message store service's socket. Defaults to /run/repaint/messages.sock, or the
 		 * repaint-messages named pipe on Windows.
@@ -98,7 +96,6 @@ export const env = createEnv({
 		 * The services' TCP addresses, as host:port, for hosts where the bot can't share a socket
 		 * file with them, such as Railway. Each one set wins over its socket and needs SERVICE_TOKEN.
 		 */
-		AUTOMOD_TCP: z.string().nonempty().optional(),
 		MESSAGES_TCP: z.string().nonempty().optional(),
 		MEDIA_TCP: z.string().nonempty().optional(),
 		/**

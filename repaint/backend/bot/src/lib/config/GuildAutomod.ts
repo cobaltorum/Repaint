@@ -1,7 +1,9 @@
-import { createHash } from "node:crypto";
 import { PermissionFlagsBits } from "@discordjs/core";
+import { AutomodError, AutomodRules } from "@repaint/automod-rs";
 import {
+	AutomodAction,
 	AutomodConfig,
+	AutomodNameAction,
 	AutomodRule,
 	AutomodNameRule,
 	FilledRule,
@@ -9,7 +11,6 @@ import {
 	fillRuleDictionaries
 } from "@repaint/config";
 import { GuildMessage } from "@repaint/discord-core";
-import { AutomodInspectionResult, AutomodClientError } from "@lib/AutomodClient.js";
 import { automod } from "@root/Runtime.js";
 
 /**
@@ -21,10 +22,80 @@ type DeepReadonly<Value> = Value extends readonly (infer Item)[]
 		? { readonly [Key in keyof Value]: DeepReadonly<Value[Key]> }
 		: Value;
 
+/**
+ * An automod action as held by an immutable guild configuration snapshot.
+ */
+export type ConfiguredAutomodAction = DeepReadonly<AutomodAction | AutomodNameAction>;
+
+/**
+ * One trigger that matched a guild message.
+ */
+export interface AutomodTriggerMatch {
+	/**
+	 * The configured trigger type.
+	 */
+	readonly type: string;
+
+	/**
+	 * A short description of what matched.
+	 */
+	readonly value: string;
+}
+
+/**
+ * One automod rule that matched a guild message.
+ */
+export interface AutomodRuleMatch {
+	/**
+	 * The stable rule identifier.
+	 */
+	readonly ruleId: string;
+
+	/**
+	 * The dashboard-facing rule name.
+	 */
+	readonly ruleName: string;
+
+	/**
+	 * The original message.
+	 */
+	readonly message: GuildMessage;
+
+	/**
+	 * The triggers that matched.
+	 */
+	readonly triggers: readonly AutomodTriggerMatch[];
+
+	/**
+	 * The ordered actions configured for the rule.
+	 */
+	readonly actions: readonly ConfiguredAutomodAction[];
+
+	/**
+	 * Whether later rules should be skipped after this match.
+	 */
+	readonly stopProcessing: boolean;
+}
+
+/**
+ * Confirmed matches and rules that encountered a bounded inspection failure.
+ */
+export interface AutomodInspectionResult {
+	/**
+	 * Rules whose conditions were conclusively satisfied.
+	 */
+	readonly matches: readonly AutomodRuleMatch[];
+
+	/**
+	 * Stable rule identifiers with at least one incomplete trigger evaluation.
+	 */
+	readonly limitedRuleIds: readonly string[];
+}
+
 export default class GuildAutomod {
 	/**
-	 * The rules the service runs, with their dictionaries filled in, in the order the service
-	 * reports matches by.
+	 * The rules the engine runs, with their dictionaries filled in, in the order it reports
+	 * matches by.
 	 */
 	private readonly _rules: readonly FilledRule<DeepReadonly<AutomodRule>>[];
 
@@ -34,19 +105,9 @@ export default class GuildAutomod {
 	public readonly nameRules: readonly FilledRule<DeepReadonly<AutomodNameRule>>[];
 
 	/**
-	 * The guild whose configuration is compiled by the service.
-	 */
-	private readonly _guildId: string;
-
-	/**
-	 * The serialized configuration sent only when the service needs it.
+	 * The serialized configuration the engine compiles.
 	 */
 	private readonly _config: string;
-
-	/**
-	 * The stable revision used to detect stale service state.
-	 */
-	private readonly _revision: string;
 
 	/**
 	 * Whether this configuration enables automod inspection with at least one enabled rule.
@@ -54,32 +115,24 @@ export default class GuildAutomod {
 	private readonly _enabled: boolean;
 
 	/**
-	 * The current configuration registration, when one is in progress or complete.
+	 * The compiled rules, from the first message that needs them.
 	 */
-	private _registration: Promise<void> | null = null;
+	private _compiled: Promise<AutomodRules> | null = null;
 
 	/**
-	 * The native memory last reported by the service.
-	 */
-	private _nativeMemoryUsage = 0;
-
-	/**
-	 * Constructs and compiles a guild automod configuration.
+	 * Prepares a guild automod configuration.
 	 *
-	 * @param guildId The Discord guild ID.
 	 * @param config The validated automod configuration.
 	 * @param dictionaries The guild's dictionaries, which rules take their lists from.
 	 * @param limits How many rules and name rules the guild's tier runs. Rules past them are
 	 * paused.
 	 */
 	public constructor(
-		guildId: string,
 		config: DeepReadonly<AutomodConfig>,
 		dictionaries: readonly ReadableDictionary[],
 		limits: { readonly rules: number; readonly nameRules: number }
 	) {
-		this._guildId = guildId;
-		// Filling drops rules that can never match, so the service is only sent ones that can.
+		// Filling drops rules that can never match, so the engine is only given ones that can.
 		this._rules = fillRuleDictionaries(
 			GuildAutomod.activeRules(config.rules, limits.rules),
 			dictionaries
@@ -88,15 +141,11 @@ export default class GuildAutomod {
 			GuildAutomod.activeRules(config.name_rules, limits.nameRules),
 			dictionaries
 		);
-		// The service only runs enabled rules, so without any there's nothing to ask it.
+		// The engine only runs enabled rules, so without any there's nothing to ask it.
 		this._enabled = config.enabled && this._rules.some(rule => rule.enabled);
 		this._config = JSON.stringify({ enabled: config.enabled, rules: this._rules });
-		this._revision = createHash("sha256").update(this._config).digest("base64url");
 	}
 
-	/**
-	 * The approximate native matcher memory retained by the engine.
-	 */
 	/**
 	 * Picks the rules a tier runs: the highest-priority ones up to the limit, in their original
 	 * order. The rest stay saved but paused, so a downgrade never deletes them.
@@ -122,12 +171,8 @@ export default class GuildAutomod {
 		return rules.filter((_, index) => kept.has(index));
 	}
 
-	public get nativeMemoryUsage(): number {
-		return this._nativeMemoryUsage;
-	}
-
 	/**
-	 * Inspects a message through the machine-local automod service.
+	 * Inspects a message with the compiled rules.
 	 *
 	 * @param message The new guild message to inspect.
 	 * @param isEdit Whether stateful spam triggers must be skipped.
@@ -136,11 +181,10 @@ export default class GuildAutomod {
 	public async inspect(message: GuildMessage, isEdit = false): Promise<AutomodInspectionResult> {
 		if (!this._enabled) return { matches: [], limitedRuleIds: [] };
 
-		await this._register();
-
+		const compiled = await this._compile();
 		const channel = message.channel;
 		const parentChannelId =
-			channel && "parentId" in channel ? (channel.parentId ?? null) : null;
+			channel && "parentId" in channel ? (channel.parentId ?? undefined) : undefined;
 
 		// A forward belongs to its sender, but its visible content is stored in snapshots.
 		// Keep one inspection so forwarding never increments spam windows more than once.
@@ -173,31 +217,34 @@ export default class GuildAutomod {
 			});
 		}
 
-		const input = {
-			content: message.content,
-			authorId: message.author.id,
-			guildId: message.guildId,
-			channelId: message.channelId,
-			parentChannelId,
-			roleIds: message.member?.roles ?? [],
-			administrator:
-				message.member?.permissions.has(PermissionFlagsBits.Administrator) ?? false,
-			authorBot: message.author.bot,
-			webhook: message.webhookId !== null,
-			mentionCount: message.mentions.length,
-			roleMentionCount: message.mentionRoleIds.length,
-			mentionEveryone: message.mentionEveryone,
-			attachmentCount: message.attachments.length,
-			embedCount: message.embeds.length,
-			timestamp: Date.now(),
-			isEdit
-		};
-		const inspection = await automod.inspect({
-			guildId: this._guildId,
-			revision: this._revision,
-			config: this._config,
-			message: input
-		});
+		const inspection = await compiled
+			.inspect({
+				content: message.content,
+				authorId: message.author.id,
+				guildId: message.guildId,
+				channelId: message.channelId,
+				parentChannelId,
+				roleIds: message.member?.roles ?? [],
+				administrator:
+					message.member?.permissions.has(PermissionFlagsBits.Administrator) ??
+					false,
+				authorBot: message.author.bot,
+				webhook: message.webhookId !== null,
+				mentionCount: message.mentions.length,
+				roleMentionCount: message.mentionRoleIds.length,
+				mentionEveryone: message.mentionEveryone,
+				attachmentCount: message.attachments.length,
+				embedCount: message.embeds.length,
+				timestamp: Date.now(),
+				isEdit
+			})
+			.catch(error => {
+				// The engine lost these rules, so the next message compiles them again.
+				if (error instanceof AutomodError && error.code === "failed")
+					this._compiled = null;
+
+				throw error;
+			});
 
 		const matches = inspection.matches.map(match => {
 			const rule = this._rules[match.ruleIndex]!;
@@ -222,24 +269,18 @@ export default class GuildAutomod {
 	}
 
 	/**
-	 * Ensures the service holds this exact guild configuration revision.
+	 * Compiles the rules, once for every message that waits on them.
 	 */
-	private async _register(): Promise<void> {
-		if (this._registration) return this._registration;
+	private _compile(): Promise<AutomodRules> {
+		this._compiled ??= automod.compile(this._config).catch(error => {
+			// Rules that can't be compiled never will be. After anything else, the next message
+			// tries again.
+			if (!(error instanceof AutomodError && error.code === "invalid"))
+				this._compiled = null;
 
-		this._registration = automod
-			.upsertGuild(this._guildId, this._revision, this._config)
-			.then(memoryUsage => {
-				this._nativeMemoryUsage = memoryUsage;
-			})
-			.catch(error => {
-				if (!(error instanceof AutomodClientError && error.code === 1)) {
-					this._registration = null;
-				}
+			throw error;
+		});
 
-				throw error;
-			});
-
-		return this._registration;
+		return this._compiled;
 	}
 }

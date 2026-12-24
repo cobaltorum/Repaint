@@ -16,7 +16,7 @@ It doesn't connect to Discord's gateway directly. The [gateway](../gateway/READM
 
 ## Running it
 
-The bot needs PostgreSQL, Redis, a running [gateway](../gateway/README.md), the [automod engine](../../automod-engine/README.md) and the [message store](../../message-ingestion/README.md). It won't start until it can reach the last two.
+The bot needs PostgreSQL, Redis, a running [gateway](../gateway/README.md) and the [message store](../../message-ingestion/README.md). It won't start until it can reach the last two.
 
 ```sh
 cp repaint/backend/bot/.env.example repaint/backend/bot/.env   # then fill it in
