@@ -1,4 +1,5 @@
 import type { LockPermission } from "@repaint/config";
+import { spell } from "@/components/settings/Inputs";
 
 /**
  * The units duration text can use, as the bot reads them, in milliseconds.
@@ -144,31 +145,20 @@ export type InfractionActionName = (typeof INFRACTION_ACTIONS)[number][0];
 export const PUNISHMENTS = ["Warn", "Mute", "Kick", "Ban"] as const;
 
 /**
- * An escalation rule as a sentence, such as "3 warnings within 7d: mute for 1h".
+ * What an escalation rule counts, such as "3 warnings within 7 days".
  */
 export function describeThreshold(threshold: {
 	readonly action: string;
 	readonly type: string;
 	readonly count: number;
 	readonly time_window?: number;
-	readonly punishment_action: string;
-	readonly punishment_duration?: string | null;
 }): string {
 	const noun =
 		INFRACTION_ACTIONS.find(([name]) => name === threshold.action)?.[2] ?? "infraction";
 	const counted = `${threshold.count} ${threshold.type === "Automatic" ? "automatic " : ""}${noun}${threshold.count === 1 ? "" : "s"}`;
-	const within = threshold.time_window ? ` within ${msToDuration(threshold.time_window)}` : "";
-	const duration =
-		threshold.punishment_action === "Kick"
-			? ""
-			: !threshold.punishment_duration ||
-				  durationToMs(threshold.punishment_duration) === null
-				? threshold.punishment_action === "Warn"
-					? ""
-					: " permanently"
-				: ` for ${msToDuration(durationToMs(threshold.punishment_duration)!)}`;
+	const within = threshold.time_window ? ` within ${spell(threshold.time_window)}` : "";
 
-	return `${counted}${within}: ${threshold.punishment_action.toLowerCase()}${duration}`;
+	return `${counted}${within}`;
 }
 
 /**

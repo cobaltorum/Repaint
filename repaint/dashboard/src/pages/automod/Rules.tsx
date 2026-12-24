@@ -15,7 +15,7 @@ import {
 	UserRound,
 	type LucideIcon
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
 import { CountInput, DelayInput, spell } from "@/components/settings/Inputs";
 import { EntityPicker } from "@/components/settings/Pickers";
@@ -36,7 +36,7 @@ import { Select } from "@/pages/commands/editor/Fields";
 import { Labeled } from "@/pages/moderation/Shared";
 import { ActionList, findActionProblem, type Action } from "./Actions";
 import { DICTIONARY_TYPES, DictionaryDialog } from "./Dictionaries";
-import { DisguiseRows, EditorDialog, ItemRow, Row, useDictionaries } from "./Shared";
+import { DisguiseRows, EditorDialog, ItemRow, Row, useDictionaries, DialogPart } from "./Shared";
 
 /**
  * Which list a rule belongs to: rules that check messages, or rules that check names.
@@ -637,31 +637,6 @@ function RuleDialog({
 				</div>
 			</DialogPart>
 		</EditorDialog>
-	);
-}
-
-/**
- * A titled part of a rule's dialog.
- */
-function DialogPart({
-	title,
-	aside,
-	children
-}: {
-	readonly title: string;
-	readonly aside?: ReactNode;
-	readonly children: ReactNode;
-}) {
-	return (
-		<section className="mt-3 grid gap-2.5">
-			<div className="flex min-h-10 items-center justify-between gap-4">
-				<h3 className="ml-1 text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
-					{title}
-				</h3>
-				{aside}
-			</div>
-			{children}
-		</section>
 	);
 }
 
