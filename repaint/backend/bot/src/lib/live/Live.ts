@@ -1,5 +1,4 @@
 import {
-	DashboardPerson,
 	DashboardCaseStatus,
 	DashboardLiveChannel,
 	DashboardLiveSignal,
@@ -135,79 +134,6 @@ export class Live {
 		Live._isStopped = true;
 		Live._timer = null;
 		await Live._telemetry.flush();
-	}
-}
-
-/**
- * How long a name is held, in milliseconds.
- */
-export const NAME_HELD_MS = 60_000;
-
-/**
- * The most names held at once.
- */
-export const MAX_HELD_NAMES = 5_000;
-
-/**
- * Names members for the pages the dashboard asks for every few seconds. Discord keeps no record of
- * someone who left, so naming them takes asking it each time, and a moderator's feed is often full
- * of people who were just removed. A name is held briefly, apart for each server, and only in
- * memory.
- */
-export class RecentNames {
-	/**
-	 * Each held name, by server and member, the oldest first.
-	 */
-	private readonly _held = new Map<
-		string,
-		{ until: number; person: Promise<DashboardPerson> }
-	>();
-
-	/**
-	 * Reads the clock.
-	 */
-	private readonly _now: () => number;
-
-	/**
-	 * @param now Reads the clock.
-	 */
-	public constructor(now: () => number = Date.now) {
-		this._now = now;
-	}
-
-	/**
-	 * Gets a member's names as last read in a server, reading them where they aren't held.
-	 *
-	 * @param guildId The server.
-	 * @param userId The member.
-	 * @param read Reads them.
-	 * @returns Their names.
-	 */
-	public read(
-		guildId: string,
-		userId: string,
-		read: () => Promise<DashboardPerson>
-	): Promise<DashboardPerson> {
-		const key = `${guildId}:${userId}`;
-		const now = this._now();
-		const held = this._held.get(key);
-
-		if (held && held.until > now) return held.person;
-
-		const person = read();
-
-		this._held.delete(key);
-		this._held.set(key, { until: now + NAME_HELD_MS, person });
-
-		const oldest = this._held.keys().next();
-
-		if (this._held.size > MAX_HELD_NAMES && !oldest.done) this._held.delete(oldest.value);
-
-		person.catch(() => {
-			if (this._held.get(key)?.person === person) this._held.delete(key);
-		});
-
-		return person;
 	}
 }
 
@@ -539,11 +465,6 @@ const OVERVIEW_ACTIONS = 10;
 const DAY_MS = 86_400_000;
 
 /**
- * Both pages are asked for every few seconds, so who they name is held for a while.
- */
-const NAMES = new RecentNames();
-
-/**
  * Reads what the Live page shows, and has the server's seconds written while it's looked at.
  *
  * @param context The authorized guild, viewer, and configuration.
@@ -570,7 +491,7 @@ export async function getLive(
 		readLiveFeed(database, guild.id, query, reach),
 		readChannelSignals(database, guild.id, new Date()),
 		ContentAnalysisManager.status(config),
-		createPolledLookups(context)
+		createLookups(context)
 	]);
 	const board = rankChannels(numbers.channels(guild.id), signals, detection.live);
 	const shares = new Map(
@@ -631,7 +552,7 @@ export async function getOverview(context: DashboardContext): Promise<DashboardO
 		DetectionManager.browseCases(config, { view: "queue", sort: "score", page: 1 }),
 		listAutomaticEntries(database, guild.id, keptSince, OVERVIEW_ACTIONS),
 		ContentAnalysisManager.status(config),
-		createPolledLookups(context),
+		createLookups(context),
 		readPluginHealth(context)
 	]);
 	const [waiting, actions] = await Promise.all([
@@ -698,19 +619,4 @@ async function readPluginHealth({
  */
 function channelWords(channel: DashboardChannelName): string | null {
 	return channel.name === null ? null : `#${channel.name}`;
-}
-
-/**
- * Names what a reply mentions, as this viewer may be told it, holding members' names a while.
- *
- * @param context The authorized guild and viewer.
- * @returns The lookups.
- */
-async function createPolledLookups(context: DashboardContext): Promise<CaseLookups> {
-	const lookups = await createLookups(context);
-
-	return {
-		...lookups,
-		person: userId => NAMES.read(context.guild.id, userId, () => lookups.person(userId))
-	};
 }

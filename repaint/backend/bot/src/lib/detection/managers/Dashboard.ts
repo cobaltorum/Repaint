@@ -12,7 +12,6 @@ import { ButtonInteraction, Member, StringSelectMenuInteraction } from "@repaint
 import {
 	DashboardAccountLink,
 	DashboardCaseList,
-	DashboardPerson,
 	DashboardQueueItem,
 	DashboardTestCase,
 	DASHBOARD_CASE_PUNISHMENTS,
@@ -83,6 +82,7 @@ import {
 	withinTime
 } from "@lib/detection/CaseBrowser.js";
 import { canReadChannel, visibleChannelName } from "@lib/Permissions.js";
+import { readPerson } from "@lib/People.js";
 import { byModerator, AuditLog } from "@lib/AuditLog.js";
 import { otherAccount } from "@lib/detection/AltLinks.js";
 import { isBanned, AltLinkManager } from "@lib/detection/managers/AltLinkManager.js";
@@ -563,10 +563,16 @@ export async function testAltPattern(
 }
 
 /**
- * How long one reply spends asking Discord for names, in milliseconds. A member who left takes two
- * requests to name, and a list can hold many, so names still unknown by then show as IDs.
+ * How long a page waits for names Discord has to be asked for, in milliseconds. A member who left
+ * takes two requests to name, and a list can hold many, so the dashboard asks for the rest once it
+ * shows the page.
  */
-const NAME_TIME_MS = 4_000;
+const PAGE_NAME_TIME_MS = 250;
+
+/**
+ * How long a reply waits for names when nothing asks for the rest later, in milliseconds.
+ */
+export const FULL_NAME_TIME_MS = 4_000;
 
 /**
  * Lists a page of the Queue or of every case for the moderation dashboard.
@@ -673,13 +679,13 @@ export async function describeEntry(
  * can see it in Discord, as they are now.
  *
  * @param context The authorized guild and viewer.
+ * @param nameTimeMs How long the reply waits for names altogether, from the first one on.
  * @returns The lookups.
  */
-export async function createLookups({
-	guild,
-	actor,
-	config
-}: DashboardContext): Promise<CaseLookups> {
+export async function createLookups(
+	{ guild, actor, config }: DashboardContext,
+	nameTimeMs = PAGE_NAME_TIME_MS
+): Promise<CaseLookups> {
 	const viewer: Member = await client
 		.fetchGuildMember(guild.id, actor)
 		.catch((error: unknown) => {
@@ -687,17 +693,20 @@ export async function createLookups({
 			throw error;
 		});
 
-	const namesUntil = Date.now() + NAME_TIME_MS;
+	let namesUntil: number | null = null;
 
 	return rememberLookups({
 		kindLabel: kind => DetectionManager.kindName(config, kind),
 		pluginLines: signals => readPluginLines(database, guild.id, signals),
-		person: userId =>
-			withinTime(readPerson(guild.id, userId), namesUntil - Date.now(), {
+		person: userId => {
+			namesUntil ??= Date.now() + nameTimeMs;
+
+			return withinTime(readPerson(guild.id, userId), namesUntil - Date.now(), {
 				id: userId,
 				name: null,
 				username: null
-			}),
+			});
+		},
 		channel: async channelId => ({
 			id: channelId,
 			name: visibleChannelName(guild.id, channelId, viewer)
@@ -707,34 +716,6 @@ export async function createLookups({
 			viewer.permissions.has(PermissionFlagsBits.BanMembers) ||
 			viewer.permissions.has(PermissionFlagsBits.Administrator)
 	});
-}
-
-/**
- * Gets a member's names, or a former member's. A name Discord can't give is left out.
- *
- * @param guildId The server.
- * @param userId The user.
- * @returns Their names.
- */
-async function readPerson(guildId: string, userId: string): Promise<DashboardPerson> {
-	try {
-		const member = await client.fetchGuildMember(guildId, userId).catch((error: unknown) => {
-			if (isDiscordNotFoundError(error)) return null;
-			throw error;
-		});
-
-		if (member)
-			return { id: userId, name: member.displayName, username: member.user.username };
-
-		const user = await client.fetchUser(userId);
-
-		return { id: userId, name: user.displayName, username: user.username };
-	} catch (error) {
-		if (!isDiscordNotFoundError(error))
-			captureError(error, "Could not name a member in a case.", { guild_id: guildId });
-
-		return { id: userId, name: null, username: null };
-	}
 }
 
 /**
@@ -869,7 +850,7 @@ export async function testFlows(
 
 	if (result.status === "invalid") return result;
 
-	const lookups = await createLookups(context);
+	const lookups = await createLookups(context, FULL_NAME_TIME_MS);
 	const { cases, ignored, routed, refused } = result.simulation;
 	const shown = [...cases].sort((first, second) => second.peakScore - first.peakScore);
 
