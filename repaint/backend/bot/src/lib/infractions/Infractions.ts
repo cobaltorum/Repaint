@@ -328,7 +328,7 @@ export interface AutomaticInfractionData {
 	readonly config: GuildConfig;
 
 	/**
-	 * The threshold identity used to prevent repeated escalations.
+	 * The ID of the threshold that gave it, which stops it from reaching thresholds itself.
 	 */
 	readonly thresholdKey?: string | null;
 
@@ -352,6 +352,12 @@ export interface AutomaticInfractionData {
 	 * omitted follows the guild setting.
 	 */
 	readonly notifyTarget?: boolean | null;
+
+	/**
+	 * Whether the actions after this punishment, from the punishments settings, run. Omitted, they
+	 * run unless an automod rule gave it.
+	 */
+	readonly runActions?: boolean;
 }
 
 /**
