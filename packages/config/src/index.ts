@@ -16,6 +16,7 @@ export * from "./ReportBlocks.js";
 export * from "./detection/index.js";
 
 export * from "./InfractionActions.js";
+export * from "./Thresholds.js";
 
 export * from "./Logging.js";
 export * from "./Revision.js";

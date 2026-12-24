@@ -350,128 +350,149 @@ export const AutomodMessageSchema = z.object({
 const InfractionReasonSchema = z.string().trim().min(1).max(1_024);
 
 /**
+ * Builds the action that issues any combination of infractions in the order warn, mute, kick, ban.
+ *
+ * @param entry Fields added to each infraction, such as threshold-only overrides.
+ * @returns The action schema.
+ */
+export function createInfractionsActionSchema<Entry extends z.ZodRawShape>(entry: Entry) {
+	return z
+		.object({
+			/**
+			 * Creates one infraction per enabled entry.
+			 */
+			type: z.literal("CreateInfractions"),
+
+			/**
+			 * A warning, or null to skip it.
+			 */
+			warn: z
+				.object({
+					/**
+					 * The reason stored with the infraction.
+					 */
+					reason: InfractionReasonSchema,
+
+					/**
+					 * The warning expiration duration, or null for no expiration.
+					 */
+					duration: PositiveDurationSchema.nullable().default(null),
+
+					/**
+					 * Whether to message the member about it, or null to follow the server's punishment
+					 * notification setting.
+					 */
+					notify_target: z.boolean().nullable().default(null),
+
+					...entry
+				})
+				.nullable()
+				.default(null),
+
+			/**
+			 * A mute that times the member out, or null to skip it.
+			 */
+			mute: z
+				.object({
+					/**
+					 * The reason stored with the infraction.
+					 */
+					reason: InfractionReasonSchema,
+
+					/**
+					 * The timeout duration from one minute through 28 days.
+					 */
+					duration: MuteDurationSchema,
+
+					/**
+					 * Whether to message the member about it, or null to follow the server's punishment
+					 * notification setting.
+					 */
+					notify_target: z.boolean().nullable().default(null),
+
+					...entry
+				})
+				.nullable()
+				.default(null),
+
+			/**
+			 * A kick that removes the member, or null to skip it.
+			 */
+			kick: z
+				.object({
+					/**
+					 * The reason stored with the infraction.
+					 */
+					reason: InfractionReasonSchema,
+
+					/**
+					 * Whether to message the member about it, or null to follow the server's punishment
+					 * notification setting.
+					 */
+					notify_target: z.boolean().nullable().default(null),
+
+					...entry
+				})
+				.nullable()
+				.default(null),
+
+			/**
+			 * A ban, or null to skip it.
+			 */
+			ban: z
+				.object({
+					/**
+					 * The reason stored with the infraction.
+					 */
+					reason: InfractionReasonSchema,
+
+					/**
+					 * The temporary-ban duration, or null for a permanent ban.
+					 */
+					duration: PositiveDurationSchema.nullable().default(null),
+
+					/**
+					 * The number of seconds of message history Discord should remove.
+					 */
+					delete_message_seconds: z.number().int().min(0).max(604_800).default(0),
+
+					/**
+					 * Whether to message the member about it, or null to follow the server's punishment
+					 * notification setting.
+					 */
+					notify_target: z.boolean().nullable().default(null),
+
+					...entry
+				})
+				.nullable()
+				.default(null)
+		})
+		.superRefine((action, context) => {
+			const hasInfraction = [action.warn, action.mute, action.kick, action.ban].some(
+				entry => entry !== null
+			);
+
+			if (!hasInfraction) {
+				context.addIssue({
+					code: "custom",
+					message: "Enable at least one infraction."
+				});
+			}
+
+			if (action.kick && action.ban) {
+				context.addIssue({
+					code: "custom",
+					message: "Kick and Ban cannot both be enabled.",
+					path: ["ban"]
+				});
+			}
+		});
+}
+
+/**
  * Issues any combination of infractions in the order warn, mute, kick, ban.
  */
-const CreateInfractionsActionSchema = z
-	.object({
-		/**
-		 * Creates one infraction per enabled entry.
-		 */
-		type: z.literal("CreateInfractions"),
-
-		/**
-		 * A warning, or null to skip it.
-		 */
-		warn: z
-			.object({
-				/**
-				 * The reason stored with the infraction.
-				 */
-				reason: InfractionReasonSchema,
-
-				/**
-				 * The warning expiration duration, or null for no expiration.
-				 */
-				duration: PositiveDurationSchema.nullable().default(null),
-
-				/**
-				 * Whether to message the member about it, or null to follow the server's punishment
-				 * notification setting.
-				 */
-				notify_target: z.boolean().nullable().default(null)
-			})
-			.nullable()
-			.default(null),
-
-		/**
-		 * A mute that times the member out, or null to skip it.
-		 */
-		mute: z
-			.object({
-				/**
-				 * The reason stored with the infraction.
-				 */
-				reason: InfractionReasonSchema,
-
-				/**
-				 * The timeout duration from one minute through 28 days.
-				 */
-				duration: MuteDurationSchema,
-
-				/**
-				 * Whether to message the member about it, or null to follow the server's punishment
-				 * notification setting.
-				 */
-				notify_target: z.boolean().nullable().default(null)
-			})
-			.nullable()
-			.default(null),
-
-		/**
-		 * A kick that removes the member, or null to skip it.
-		 */
-		kick: z
-			.object({
-				/**
-				 * The reason stored with the infraction.
-				 */
-				reason: InfractionReasonSchema,
-
-				/**
-				 * Whether to message the member about it, or null to follow the server's punishment
-				 * notification setting.
-				 */
-				notify_target: z.boolean().nullable().default(null)
-			})
-			.nullable()
-			.default(null),
-
-		/**
-		 * A ban, or null to skip it.
-		 */
-		ban: z
-			.object({
-				/**
-				 * The reason stored with the infraction.
-				 */
-				reason: InfractionReasonSchema,
-
-				/**
-				 * The temporary-ban duration, or null for a permanent ban.
-				 */
-				duration: PositiveDurationSchema.nullable().default(null),
-
-				/**
-				 * The number of seconds of message history Discord should remove.
-				 */
-				delete_message_seconds: z.number().int().min(0).max(604_800).default(0),
-
-				/**
-				 * Whether to message the member about it, or null to follow the server's punishment
-				 * notification setting.
-				 */
-				notify_target: z.boolean().nullable().default(null)
-			})
-			.nullable()
-			.default(null)
-	})
-	.superRefine((action, context) => {
-		const hasInfraction = [action.warn, action.mute, action.kick, action.ban].some(
-			entry => entry !== null
-		);
-
-		if (!hasInfraction) {
-			context.addIssue({ code: "custom", message: "Enable at least one infraction." });
-		}
-
-		if (action.kick && action.ban) {
-			context.addIssue({
-				code: "custom",
-				message: "Kick and Ban cannot both be enabled.",
-				path: ["ban"]
-			});
-		}
-	});
+const CreateInfractionsActionSchema = createInfractionsActionSchema({});
 
 /**
  * Sends a configured automod message through the alert webhook.
@@ -826,10 +847,7 @@ export const AutomodConfigSchema = z
 		/**
 		 * Reusable messages referenced by CreateMessage and Alert actions.
 		 */
-		messages: z
-			.array(AutomodMessageSchema)
-			.max(limitCeiling("automod_messages"))
-			.default([]),
+		messages: z.array(AutomodMessageSchema).max(limitCeiling("automod_messages")).default([]),
 
 		/**
 		 * The guild's named automod rules.
