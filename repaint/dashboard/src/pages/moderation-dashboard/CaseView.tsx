@@ -18,6 +18,7 @@ import {
 	formatSubject,
 	formatTime
 } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import {
 	loadCase,
 	loadCaseContent,
@@ -78,7 +79,8 @@ interface CaseDialogProps {
 export function CaseDialog({ guildId, caseId, onMember, onChanged, onClose }: CaseDialogProps) {
 	const load = useServerFn(loadCase);
 	const readPlan = useServerFn(loadReviewPlan);
-	const [detail, setDetail] = useState<DashboardCaseDetail | null>(null);
+	const [loaded, setDetail] = useState<DashboardCaseDetail | null>(null);
+	const detail = useNames(guildId, loaded);
 	const [plan, setPlan] = useState<DashboardReviewPlan | null>(null);
 	const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
 	const [error, setError] = useState<string | null>(null);
@@ -605,7 +607,9 @@ function SignalLine({
 				<small key={line}>{line}</small>
 			))}
 			{signal.hasCheckedImages ? (
-				<small>Its images passed the image check. The alert in Discord links to them.</small>
+				<small>
+					Its images passed the image check. The alert in Discord links to them.
+				</small>
 			) : null}
 			{signal.profile ? <small>{signal.profile}</small> : null}
 			{signal.readFor ? <small>{signal.readFor}</small> : null}

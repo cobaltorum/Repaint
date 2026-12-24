@@ -188,6 +188,11 @@ export interface BotRoutes {
 		input: { search: string };
 		output: readonly DashboardPerson[];
 	};
+	"GET /guilds/:guildId/names": {
+		params: { guildId: string };
+		input: { userIds: string[] };
+		output: readonly DashboardPerson[];
+	};
 	"GET /guilds/:guildId/overview": {
 		params: { guildId: string };
 		input: Record<string, never>;

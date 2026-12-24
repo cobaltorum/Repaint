@@ -23,6 +23,7 @@ import {
 	describePipeline,
 	usePolled
 } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import { cn } from "@/lib/Utils";
 import { openRecord } from "./OpenRecord";
 import { loadOverview } from "@/server/ModerationDashboard";
@@ -46,7 +47,7 @@ export function OverviewPage({ guildId }: { readonly guildId: string }) {
 		guildId,
 		"The Overview couldn't be loaded."
 	);
-	const overview = polled.value;
+	const overview = useNames(guildId, polled.value);
 
 	return (
 		<>

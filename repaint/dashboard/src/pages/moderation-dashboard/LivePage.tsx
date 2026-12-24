@@ -26,6 +26,7 @@ import {
 	usePolled,
 	type LiveSearch
 } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { loadLive } from "@/server/ModerationDashboard";
@@ -294,11 +295,11 @@ export function LivePage({ guildId, search }: LivePageProps) {
 		JSON.stringify([guildId, search.source, search.channel, page]),
 		"Could not load Live."
 	);
-	const live = polled.value;
+	const live = useNames(guildId, polled.value);
 
 	useEffect(() => {
-		if (live) history.take(live);
-	}, [live]);
+		if (polled.value) history.take(polled.value);
+	}, [polled.value]);
 
 	/**
 	 * Changes the address's search, going back to the feed's first page unless told not to.

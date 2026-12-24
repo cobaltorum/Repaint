@@ -16,6 +16,7 @@ import {
 } from "@repaint/dashboard-contracts";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { AUTOMATIC_MODERATION, formatPerson, tabulateModeration } from "@/lib/ModerationDashboard";
+import { useNames } from "@/lib/Names";
 import { loadStatistics } from "@/server/ModerationDashboard";
 import { Empty, Section, Select, Fold } from "./Controls";
 
@@ -51,7 +52,8 @@ interface FigureRow {
 export function StatisticsPage({ guildId, days }: StatisticsPageProps) {
 	const load = useServerFn(loadStatistics);
 	const navigate = useNavigate({ from: "/moderation/$guildId/statistics" });
-	const [statistics, setStatistics] = useState<DashboardStatistics | null>(null);
+	const [loaded, setStatistics] = useState<DashboardStatistics | null>(null);
+	const statistics = useNames(guildId, loaded);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const request = useRef(0);

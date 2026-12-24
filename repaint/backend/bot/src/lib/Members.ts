@@ -18,7 +18,12 @@ import { surfaceName } from "@lib/detection/Cases.js";
 import { CaseLookups, describeSummary } from "@lib/detection/CaseBrowser.js";
 import { isDiscordNotFoundError, captureError } from "@lib/Utils.js";
 import { client, database } from "@root/Runtime.js";
-import { readAccountLinks, fetchViewer, createLookups } from "./detection/managers/Dashboard.js";
+import {
+	readAccountLinks,
+	fetchViewer,
+	createLookups,
+	FULL_NAME_TIME_MS
+} from "./detection/managers/Dashboard.js";
 import { readInfractionEvidence } from "@lib/infractions/EvidenceViews.js";
 
 /**
@@ -322,7 +327,7 @@ export async function searchMembers(
 	const id = /^(?:<@!?)?(\d{17,20})>?$/.exec(search)?.[1];
 
 	if (id) {
-		const person = await (await createLookups(context)).person(id);
+		const person = await (await createLookups(context, FULL_NAME_TIME_MS)).person(id);
 
 		// Nobody Discord knows nothing of is offered.
 		return person.username === null ? [] : [person];
