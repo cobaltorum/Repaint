@@ -449,6 +449,18 @@ model QuickPurge {
   @@id([user_id, guild_id, reaction])
 }
 
+// When a threshold ran its actions for a member, so one that doesn't repeat waits out its window.
+model ThresholdRun {
+  id           Int      @id @default(autoincrement())
+  guild_id     String
+  target_id    String
+  // The threshold's ID in the server's settings.
+  threshold_id String
+  created_at   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([guild_id, target_id, threshold_id, created_at(sort: Desc)])
+}
+
 model Infraction {
   id           Int
   audit_log_id String?   @unique
@@ -462,7 +474,7 @@ model Infraction {
   flag   InfractionFlag?
   reason String?
 
-  // The configuration identity of the threshold that created this infraction.
+  // The ID of the threshold that created this infraction.
   threshold_key   String?
   // What that threshold counted, so removing one of those can undo this punishment.
   threshold_basis Json?

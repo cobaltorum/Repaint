@@ -1094,6 +1094,41 @@ export const Catalog = {
 			}
 		}
 	},
+	ThresholdRun: {
+		key: ["id"],
+		columns: {
+			id: {
+				kind: "int",
+				isList: false,
+				isNullable: false,
+				hasDefault: true
+			},
+			guild_id: {
+				kind: "text",
+				isList: false,
+				isNullable: false,
+				hasDefault: false
+			},
+			target_id: {
+				kind: "text",
+				isList: false,
+				isNullable: false,
+				hasDefault: false
+			},
+			threshold_id: {
+				kind: "text",
+				isList: false,
+				isNullable: false,
+				hasDefault: false
+			},
+			created_at: {
+				kind: "timestamp",
+				isList: false,
+				isNullable: false,
+				hasDefault: true
+			}
+		}
+	},
 	Infraction: {
 		key: ["guild_id", "id"],
 		columns: {
