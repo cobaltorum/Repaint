@@ -853,8 +853,6 @@ function RuleDialog({
 			error={error}
 			summary={`${describeThreshold(draft)}${draft.actions.length ? `: ${summarizeActions(draft.actions).toLowerCase()}` : ""}`}
 			saveLabel={rule ? "Apply" : "Add rule"}
-			// A tall dialog scaling up looks slow, so it moves less and settles sooner.
-			className="duration-[200ms] ease-out-quint data-[state=closed]:duration-[150ms] data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98]"
 			onSave={save}
 			onKeyDown={undoKeys(history)}
 		>

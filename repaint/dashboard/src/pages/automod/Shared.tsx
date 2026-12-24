@@ -257,7 +257,6 @@ export function EditorDialog({
 	summary,
 	saveLabel,
 	size = "md",
-	className,
 	onSave,
 	onKeyDown,
 	children
@@ -272,8 +271,6 @@ export function EditorDialog({
 	readonly summary?: ReactNode;
 	readonly saveLabel: string;
 	readonly size?: "md" | "lg";
-	/** Classes for the dialog itself, such as a quicker animation. */
-	readonly className?: string;
 	readonly onSave: () => void;
 	readonly onKeyDown?: (event: KeyboardEvent) => void;
 	readonly children: ReactNode;
@@ -283,8 +280,7 @@ export function EditorDialog({
 			<DialogContent
 				className={cn(
 					"max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)]",
-					size === "lg" ? "sm:max-w-3xl" : "sm:max-w-2xl",
-					className
+					size === "lg" ? "sm:max-w-3xl" : "sm:max-w-2xl"
 				)}
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={onKeyDown}
