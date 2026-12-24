@@ -194,7 +194,7 @@ describe.skipIf(!TEST_DATABASE_URL)("infraction records", () => {
 				await store(),
 				config
 			);
-			expect(reached?.threshold.punishment_action).toBe(InfractionAction.Mute);
+			expect(reached?.threshold.actions[0]).toMatchObject({ mute: { duration: "1h" } });
 			expect(reached?.counted).toHaveLength(3);
 		});
 
@@ -248,7 +248,7 @@ describe.skipIf(!TEST_DATABASE_URL)("infraction records", () => {
 				config
 			);
 
-			expect(reached?.threshold.punishment_action).toBe(InfractionAction.Ban);
+			expect(reached?.threshold.actions[0]).toMatchObject({ ban: { duration: null } });
 		});
 
 		describe("applied by punishing", () => {

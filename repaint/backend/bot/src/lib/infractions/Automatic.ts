@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { InfractionAction, InfractionFlag, AuditActorType, Infraction } from "@repaint/database";
 import { z } from "zod";
 import {
@@ -7,17 +6,17 @@ import {
 	createInfractionVariables,
 	createTargetMemberVariables
 } from "@repaint/responses";
-import { InfractionThreshold } from "@repaint/config";
-import { PermanentExpirationRegex, parseDuration, timeoutUntil } from "@repaint/utils";
+import { parseDuration, timeoutUntil } from "@repaint/utils";
 import { Member, User } from "@repaint/discord-core";
 import ms from "ms";
 import { infractionEvent, AuditLog } from "@lib/AuditLog.js";
 import { captureError } from "@lib/Utils.js";
+import { sendActionMessage, applyRoleAction } from "@lib/Actions.js";
+import { BotErrorManager } from "@lib/BotErrors.js";
 import {
 	AutomaticInfractionResponses,
 	formatAuditLogReason,
 	isImmune,
-	PluralInfractionAction,
 	AutomaticInfractionData,
 	AutomaticInfractionExecutionData,
 	InfractionThresholdProcessingData,
@@ -128,11 +127,16 @@ export function countedFlags(type: ThresholdBasis["type"]): readonly (Infraction
  */
 interface ReachedThreshold {
 	/** The threshold. */
-	readonly threshold: InfractionThreshold;
+	readonly threshold: ConfiguredThreshold;
 
 	/** The infractions it counted, newest first. */
 	readonly counted: readonly { readonly id: number; readonly created_at: Date }[];
 }
+
+/**
+ * A threshold as the guild's config holds it.
+ */
+type ConfiguredThreshold = GuildConfig["data"]["infractions"]["thresholds"][number];
 
 export class AutomaticInfractions {
 	/**
@@ -244,7 +248,7 @@ export class AutomaticInfractions {
 				await InfractionActions.logInfraction(responses.log, config, variables);
 			});
 
-			if (!data.automod)
+			if (data.runActions ?? !data.automod)
 				void InfractionActions.runCustomActions({
 					infraction,
 					target,
@@ -378,7 +382,7 @@ export class AutomaticInfractions {
 
 		const history = await query.execute();
 		const newestTimestamp = infraction.created_at.getTime();
-		let selected: InfractionThreshold | null = null;
+		let selected: ConfiguredThreshold | null = null;
 
 		for (const threshold of thresholds) {
 			const oldestRequiredInfraction = history[threshold.count - 1];
@@ -435,84 +439,210 @@ export class AutomaticInfractions {
 
 		const { threshold } = reached;
 
-		// Someone who left can still be reached by a threshold that bans, but not by one that
-		// needs a member.
-		const isMember = "guildId" in target;
-		if (!isMember && threshold.punishment_action !== InfractionAction.Ban) return;
-
 		try {
-			await AutomaticInfractions._applyThresholdPunishment({
-				target,
-				threshold,
-				basis: describeBasis(threshold, infraction.action, reached.counted),
-				config,
-				automod: data.automod
-			});
+			await database
+				.insertInto("ThresholdRun")
+				.values({
+					guild_id: infraction.guild_id,
+					target_id: infraction.target_id,
+					threshold_id: threshold.id
+				})
+				.execute();
 		} catch (error) {
-			captureError(error, "Could not apply an infraction threshold punishment.", {
+			captureError(error, "Could not record an infraction threshold run.", {
 				guildId: infraction.guild_id,
 				targetId: target.id
 			});
+			return;
 		}
-	}
 
-	/**
-	 * Applies one automatic threshold punishment.
-	 *
-	 * @param data The threshold and original infraction source.
-	 */
-	private static async _applyThresholdPunishment(data: {
-		target: Member | User;
-		threshold: InfractionThreshold;
-		basis: ThresholdBasis;
-		config: GuildConfig;
-		automod?: boolean;
-	}): Promise<void> {
-		const { target, threshold, config } = data;
-
-		const expiresAt = AutomaticInfractions._resolveThresholdExpiration(threshold);
-		const reason = AutomaticInfractions._createThresholdReason(threshold);
-
-		await AutomaticInfractions.issueAutomaticInfraction({
+		await AutomaticInfractions._runThresholdActions({
 			target,
-			action: threshold.punishment_action,
-			reason,
-			expiresAt,
+			threshold,
+			infraction,
+			basis: describeBasis(threshold, infraction.action, reached.counted),
 			config,
-			actor: { type: AuditActorType.Threshold },
-			automod: data.automod,
-			thresholdKey: AutomaticInfractions._createThresholdKey(threshold),
-			thresholdBasis: data.basis
+			automod: data.automod
 		});
 	}
 
 	/**
-	 * Resolves the expiration date for an automatic punishment.
+	 * Runs a reached threshold's actions in order. A failed action is reported and doesn't stop the
+	 * ones after it. Someone who left can still be banned and posted about, but nothing else.
 	 *
-	 * @param threshold The threshold being applied.
-	 * @returns The punishment expiration, or null for a permanent punishment.
+	 * @param data The threshold, the infraction that reached it, and what it counted.
 	 */
-	private static _resolveThresholdExpiration(threshold: InfractionThreshold): Date | null {
-		if (threshold.punishment_action === InfractionAction.Kick) return null;
+	private static async _runThresholdActions(data: {
+		target: Member | User;
+		threshold: ConfiguredThreshold;
+		infraction: Infraction;
+		basis: ThresholdBasis;
+		config: GuildConfig;
+		automod?: boolean;
+	}): Promise<void> {
+		const { threshold, infraction, config } = data;
+		let target = data.target;
+		let variables: Record<string, unknown> | null = null;
 
-		const duration = threshold.punishment_duration;
-		if (duration == null || PermanentExpirationRegex.test(duration)) return null;
+		for (const [index, action] of threshold.actions.entries()) {
+			const member = "guildId" in target ? target : null;
 
-		return new Date(Date.now() + parseDuration(duration)!);
+			try {
+				switch (action.type) {
+					case "CreateInfractions":
+						await AutomaticInfractions._issueThresholdInfractions({
+							...data,
+							target,
+							action
+						});
+
+						// A kick or ban leaves no member for later actions.
+						if (member && (action.kick || action.ban)) target = member.user;
+						break;
+					case "AddRoles":
+					case "RemoveRoles":
+					case "SetRoles":
+						if (!member) break;
+
+						// Later actions build on the updated roles, since each update replaces the whole list.
+						target = await applyRoleAction({
+							guildId: config.id,
+							member,
+							type: action.type,
+							roles: action.roles,
+							reason: "Infraction threshold reached."
+						});
+						break;
+					case "CreateMessage":
+					case "DirectMessage": {
+						if (action.type === "DirectMessage" && !member) break;
+
+						variables ??= {
+							...createExecutorMemberVariables(
+								await client.fetchGuildMember(config.id, client.user.id)
+							),
+							...createTargetMemberVariables(data.target),
+							...createInfractionVariables(infraction),
+							threshold_count: threshold.count,
+							threshold_window: threshold.time_window
+								? ms(threshold.time_window, { long: true })
+								: null,
+							threshold_action: threshold.action,
+							threshold_type: threshold.type
+						};
+
+						const response = config.renderInfractionActionMessage({
+							key: `threshold:${threshold.id}:${index}`,
+							variables
+						});
+
+						if (response?.status === "invalid")
+							BotErrorManager.record({
+								code: "invalid_response",
+								guildId: config.id,
+								targetId: target.id,
+								operation: "Render an infraction threshold message."
+							});
+
+						if (response?.status !== "ready") break;
+
+						if (action.type === "DirectMessage") {
+							// oxlint-disable-next-line no-empty-function
+							await client
+								.createDMMessage(target.id, response.body)
+								.catch(() => {});
+							break;
+						}
+
+						await sendActionMessage({
+							guildId: config.id,
+							body: response.body,
+							channelId: action.channel_id,
+							referenceId: action.reference_id,
+							deleteAfterMs: action.delete_after_ms,
+							variables
+						});
+						break;
+					}
+				}
+			} catch (error) {
+				captureError(error, "Could not run an infraction threshold action.", {
+					guildId: config.id,
+					targetId: target.id,
+					action: action.type
+				});
+			}
+		}
 	}
 
 	/**
-	 * Creates the reason stored for an automatic punishment.
+	 * Issues each infraction a threshold's Create Infractions action enables, in the order warn,
+	 * mute, kick, ban. Someone who left can only be banned.
 	 *
-	 * @param threshold The threshold that was reached.
-	 * @returns The automatic punishment reason.
+	 * @param data The action, its target, and the threshold it belongs to.
 	 */
-	private static _createThresholdReason(threshold: InfractionThreshold): string {
-		const window = threshold.time_window
-			? ` within ${ms(threshold.time_window, { long: true })}`
-			: "";
+	private static async _issueThresholdInfractions(data: {
+		target: Member | User;
+		threshold: ConfiguredThreshold;
+		action: Extract<ConfiguredThreshold["actions"][number], { type: "CreateInfractions" }>;
+		basis: ThresholdBasis;
+		config: GuildConfig;
+		automod?: boolean;
+	}): Promise<void> {
+		const { target, action } = data;
+		const isMember = "guildId" in target;
 
-		return `Reaching or exceeding ${threshold.count} ${threshold.type.toLowerCase()} ${PluralInfractionAction[threshold.action].toLowerCase()}${window}.`;
+		const infractions = [
+			action.warn && {
+				action: InfractionAction.Warn,
+				entry: action.warn,
+				expiresAt: toExpiration(action.warn.duration)
+			},
+			action.mute && {
+				action: InfractionAction.Mute,
+				entry: action.mute,
+				expiresAt: toExpiration(action.mute.duration)
+			},
+			action.kick && {
+				action: InfractionAction.Kick,
+				entry: action.kick,
+				expiresAt: null
+			},
+			action.ban && {
+				action: InfractionAction.Ban,
+				entry: action.ban,
+				expiresAt: toExpiration(action.ban.duration),
+				deleteMessageSeconds: action.ban.delete_message_seconds
+			}
+		];
+
+		for (const infraction of infractions) {
+			if (!infraction) continue;
+			if (!isMember && infraction.action !== InfractionAction.Ban) continue;
+
+			try {
+				await AutomaticInfractions.issueAutomaticInfraction({
+					target,
+					action: infraction.action,
+					reason: infraction.entry.reason,
+					expiresAt: infraction.expiresAt,
+					deleteMessageSeconds: infraction.deleteMessageSeconds,
+					notifyTarget: infraction.entry.notify_target,
+					runActions: infraction.entry.run_actions,
+					config: data.config,
+					actor: { type: AuditActorType.Threshold },
+					automod: data.automod,
+					thresholdKey: data.threshold.id,
+					thresholdBasis: data.basis
+				});
+			} catch (error) {
+				captureError(error, "Could not issue an infraction threshold punishment.", {
+					guildId: data.config.id,
+					targetId: target.id,
+					action: infraction.action
+				});
+			}
+		}
 	}
 
 	/**
@@ -525,8 +655,8 @@ export class AutomaticInfractions {
 	 * @returns Whether the candidate should replace the selected threshold.
 	 */
 	private static _isStrongerThreshold(
-		candidate: InfractionThreshold,
-		selected: InfractionThreshold
+		candidate: ConfiguredThreshold,
+		selected: ConfiguredThreshold
 	): boolean {
 		if (candidate.count !== selected.count) return candidate.count > selected.count;
 
@@ -538,18 +668,18 @@ export class AutomaticInfractions {
 	 *
 	 * @param infraction The infraction that currently qualifies for the threshold.
 	 * @param threshold The selected threshold.
-	 * @returns Whether the threshold has already created an automatic infraction.
+	 * @returns Whether the threshold has already run for the member.
 	 */
 	private static async _wasThresholdRecentlyApplied(
 		infraction: Infraction,
-		threshold: InfractionThreshold
+		threshold: ConfiguredThreshold
 	): Promise<boolean> {
 		let query = database
-			.selectFrom("Infraction")
+			.selectFrom("ThresholdRun")
 			.select("id")
 			.where("guild_id", "=", infraction.guild_id)
 			.where("target_id", "=", infraction.target_id)
-			.where("threshold_key", "=", AutomaticInfractions._createThresholdKey(threshold))
+			.where("threshold_id", "=", threshold.id)
 			.where("created_at", "<=", infraction.created_at);
 
 		if (threshold.time_window !== undefined)
@@ -561,25 +691,15 @@ export class AutomaticInfractions {
 
 		return (await query.executeTakeFirst()) !== undefined;
 	}
+}
 
-	/**
-	 * Creates the stable identity stored on punishments issued by a threshold.
-	 *
-	 * @param threshold The threshold to identify.
-	 * @returns A SHA-256 digest of the threshold's behavior-defining values.
-	 */
-	private static _createThresholdKey(threshold: InfractionThreshold): string {
-		return createHash("sha256")
-			.update(
-				JSON.stringify([
-					threshold.action,
-					threshold.type,
-					threshold.count,
-					threshold.time_window ?? null,
-					threshold.punishment_action,
-					threshold.punishment_duration ?? null
-				])
-			)
-			.digest("hex");
-	}
+/**
+ * Converts a configured duration to an expiration date.
+ *
+ * @param duration The configured duration, or null for no expiration.
+ * @returns The expiration date, or null when the infraction does not expire.
+ */
+function toExpiration(duration: string | null): Date | null {
+	const durationMs = duration === null ? null : parseDuration(duration);
+	return durationMs === null ? null : new Date(Date.now() + durationMs);
 }

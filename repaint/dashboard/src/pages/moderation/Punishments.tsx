@@ -8,14 +8,14 @@ import { MEDIA_EVIDENCE_WARNING } from "@repaint/dashboard-contracts";
 import type { ResponseVariableDefinitions } from "@repaint/responses";
 import { useServerFn } from "@tanstack/react-start";
 import {
-	ArrowDown,
 	MessageSquare,
 	Pencil,
 	Plus,
 	Trash2,
 	UserMinus,
 	UserPlus,
-	Users
+	Users,
+	TrendingUp
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -62,6 +62,8 @@ import {
 	StackedSetting
 } from "@/pages/commands/editor/Fields";
 import { MessageField } from "@/pages/commands/editor/Messages";
+import { ActionList, summarizeActions } from "@/pages/automod/Actions";
+import { DialogPart, EditorDialog, Row } from "@/pages/automod/Shared";
 import { loadInfractionStepVariables } from "@/server/Settings";
 import {
 	Modal,
@@ -664,7 +666,7 @@ function Escalation({ change }: { readonly change: Change }) {
 	return (
 		<SettingSection
 			label="Escalation"
-			help="When a member triggers a rule, Repaint gives the punishment by itself. If several rules are reached at once, only the strongest is used."
+			help="When a member reaches a rule, Repaint runs its actions by itself. If several rules are reached at once, only the strongest is used."
 		>
 			<div className="flex flex-col gap-2">
 				<Reveal isOpen={thresholds.length === (leaving === null ? 0 : 1)} gap={8}>
@@ -700,11 +702,9 @@ function Escalation({ change }: { readonly change: Change }) {
 										{describeThreshold(threshold)}
 									</span>
 									<span className="text-[15px] text-muted-foreground">
-										{threshold.type === "Automatic"
-											? "Counts infractions Repaint gave by itself"
-											: "Counts infractions moderators gave"}
+										{summarizeActions(threshold.actions)}
 										{threshold.repeat_punishment
-											? ", and punishes again for each one after"
+											? ", again for each one after"
 											: ""}
 									</span>
 								</button>
@@ -763,12 +763,25 @@ function Escalation({ change }: { readonly change: Change }) {
 
 /** A new rule's starting point: a mute after three warnings in a week. */
 const NEW_RULE: InfractionThreshold = {
+	id: "",
 	action: "Warn",
 	type: "Manual",
 	count: 3,
 	time_window: 7 * DAY,
-	punishment_action: "Mute",
-	punishment_duration: "1h",
+	actions: [
+		{
+			type: "CreateInfractions",
+			warn: null,
+			mute: {
+				reason: "Reached an escalation rule.",
+				duration: "1h",
+				notify_target: null,
+				run_actions: true
+			},
+			kick: null,
+			ban: null
+		}
+	],
 	repeat_punishment: false
 };
 
@@ -800,7 +813,7 @@ function RuleDialog({
 	if (open !== wasOpen) {
 		setWasOpen(open);
 		if (open) {
-			history.reset(structuredClone(rule ?? NEW_RULE));
+			history.reset(structuredClone(rule ?? { ...NEW_RULE, id: crypto.randomUUID() }));
 			setError("");
 		}
 	}
@@ -824,208 +837,116 @@ function RuleDialog({
 			return setError(
 				"Another rule already counts the same infractions in the same window. Change the count, the window, or who gave them."
 			);
-		if (draft.punishment_action === "Mute" && !toMs(draft.punishment_duration))
-			return setError("Choose how long the mute lasts.");
+		if (!draft.actions.length) return setError("Add at least one action.");
 
 		onSave(draft);
 		onOpenChange(false);
 	};
-	const punishment = draft.punishment_action;
-	const lasts = punishment !== "Kick";
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-2xl"
-				onOpenAutoFocus={event => event.preventDefault()}
-				onKeyDown={undoKeys(history)}
-			>
-				<DialogHeader className="gap-1 px-6 pt-6 pb-5">
-					<DialogTitle className="text-2xl font-bold tracking-tight">
-						{rule ? "Edit rule" : "Add a rule"}
-					</DialogTitle>
-					<DialogDescription className="text-[15.5px]">
-						Repaint punishes members by itself once they collect too many
-						infractions.
-					</DialogDescription>
-				</DialogHeader>
-
-				<div className="grid min-h-0 content-start overflow-y-auto px-6 pb-6">
-					<RulePart title="When a member collects">
-						<Sentence>
-							<CountInput
-								label="How many"
-								value={draft.count}
-								maximum={100}
-								onChange={value => set(next => void (next.count = value))}
-							/>
-							<Select
-								label="Which infractions it counts"
-								value={draft.action}
-								options={PUNISHMENTS.map(name => ({
-									value: name,
-									label: PLURALS[name]!.toLowerCase()
-								}))}
-								className="w-36 min-w-0"
-								onChange={value =>
-									set(
-										next =>
-											void (next.action =
-												value as InfractionThreshold["action"])
-									)
-								}
-							/>
-							<Word>from</Word>
-							<Select
-								label="Who gave them"
-								value={draft.type}
-								options={[
-									{ value: "Manual", label: "moderators" },
-									{ value: "Automatic", label: "Repaint" }
-								]}
-								className="w-48 min-w-0"
-								onChange={value =>
-									set(
-										next =>
-											void (next.type =
-												value as InfractionThreshold["type"])
-									)
-								}
-							/>
-						</Sentence>
-						<Sentence>
-							<Word>counted over</Word>
-							<DelayInput
-								label="Counted over"
-								offLabel="all time"
-								maximum={365 * DAY}
-								value={draft.time_window ?? null}
-								onChange={delay =>
-									set(next => {
-										if (delay === null) delete next.time_window;
-										else next.time_window = delay;
-									})
-								}
-							/>
-						</Sentence>
-					</RulePart>
-
-					<ArrowDown
-						aria-hidden="true"
-						className="mx-auto my-2 size-5 text-subtle"
-					/>
-
-					<RulePart title="Repaint will">
-						<Sentence>
-							<Select
-								label="Punishment"
-								value={punishment}
-								options={PUNISHMENTS.map(name => ({
-									value: name,
-									label: name.toLowerCase()
-								}))}
-								className="w-32 min-w-0"
-								onChange={value =>
-									set(next => {
-										const action =
-											value as InfractionThreshold["punishment_action"];
-
-										next.punishment_action = action;
-										if (action === "Kick")
-											next.punishment_duration = null;
-										// A mute always lasts a while, so one that had none gets an hour.
-										else if (
-											action === "Mute" &&
-											!toMs(next.punishment_duration)
-										)
-											next.punishment_duration = "1h";
-									})
-								}
-							/>
-							<Word>them</Word>
-						</Sentence>
-						{/* Kicks don't last, so this folds away for them. */}
-						<Reveal isOpen={lasts} gap={12}>
-							<Sentence>
-								<Word>lasting</Word>
-								<DelayInput
-									label="Punishment lasts"
-									offLabel={
-										punishment === "Mute"
-											? undefined
-											: punishment === "Warn"
-												? "until removed"
-												: "forever"
-									}
-									minimum={punishment === "Mute" ? 60_000 : 1_000}
-									maximum={punishment === "Mute" ? 28 * DAY : LONGEST}
-									value={toMs(draft.punishment_duration)}
-									onChange={delay =>
-										set(
-											next =>
-												void (next.punishment_duration =
-													delay === null
-														? null
-														: msToDuration(delay))
-										)
-									}
-								/>
-							</Sentence>
-						</Reveal>
-					</RulePart>
-
-					<label className="mt-4 flex cursor-pointer items-center gap-4 rounded-[10px] px-1">
-						<span className="grid flex-1 gap-0.5">
-							<span className="text-[16px] font-semibold">
-								Punish again for each one after
-							</span>
-							<span className="text-[15px] text-muted-foreground">
-								Off, it's given once, until older infractions stop counting.
-							</span>
-						</span>
-						<Switch
-							checked={draft.repeat_punishment}
-							aria-label="Punish again for each one after"
-							onCheckedChange={checked =>
-								set(next => void (next.repeat_punishment = checked))
+		<EditorDialog
+			open={open}
+			onOpenChange={onOpenChange}
+			icon={TrendingUp}
+			title={rule ? "Edit rule" : "Add a rule"}
+			description="Repaint acts by itself once a member collects too many infractions."
+			error={error}
+			summary={`${describeThreshold(draft)}${draft.actions.length ? `: ${summarizeActions(draft.actions).toLowerCase()}` : ""}`}
+			saveLabel={rule ? "Apply" : "Add rule"}
+			// A tall dialog scaling up looks slow, so it moves less and settles sooner.
+			className="duration-[200ms] ease-out-quint data-[state=closed]:duration-[150ms] data-[state=closed]:zoom-out-[0.98] data-[state=open]:zoom-in-[0.98]"
+			onSave={save}
+			onKeyDown={undoKeys(history)}
+		>
+			<DialogPart title="When a member collects">
+				<div className="grid gap-3 rounded-[8px] bg-card p-4">
+					<Sentence>
+						<CountInput
+							label="How many"
+							value={draft.count}
+							maximum={100}
+							onChange={value => set(next => void (next.count = value))}
+						/>
+						<Select
+							label="Which infractions it counts"
+							value={draft.action}
+							options={PUNISHMENTS.map(name => ({
+								value: name,
+								label: PLURALS[name]!.toLowerCase()
+							}))}
+							className="w-36 min-w-0"
+							onChange={value =>
+								set(
+									next =>
+										void (next.action =
+											value as InfractionThreshold["action"])
+								)
 							}
 						/>
-					</label>
+						<Word>from</Word>
+						<Select
+							label="Who gave them"
+							value={draft.type}
+							options={[
+								{ value: "Manual", label: "moderators" },
+								{ value: "Automatic", label: "Repaint" }
+							]}
+							className="w-48 min-w-0"
+							onChange={value =>
+								set(
+									next =>
+										void (next.type =
+											value as InfractionThreshold["type"])
+								)
+							}
+						/>
+					</Sentence>
+					<Sentence>
+						<Word>counted over</Word>
+						<DelayInput
+							label="Counted over"
+							offLabel="all time"
+							maximum={365 * DAY}
+							value={draft.time_window ?? null}
+							onChange={delay =>
+								set(next => {
+									if (delay === null) delete next.time_window;
+									else next.time_window = delay;
+								})
+							}
+						/>
+					</Sentence>
+					<div className="border-t border-white/[0.06] pt-3.5">
+						<Row
+							title="Run again for each one after"
+							description="Off, it runs once, until older infractions stop counting."
+						>
+							<Switch
+								checked={draft.repeat_punishment}
+								aria-label="Run again for each one after"
+								onCheckedChange={checked =>
+									set(next => void (next.repeat_punishment = checked))
+								}
+							/>
+						</Row>
+					</div>
 				</div>
+			</DialogPart>
 
-				<div className="flex items-center gap-4 border-t border-white/[0.06] px-6 py-4">
-					<p
-						role={error ? "alert" : undefined}
-						className={cn(
-							"min-w-0 flex-1 text-[15px] first-letter:uppercase",
-							error ? "text-destructive" : "text-muted-foreground"
-						)}
-					>
-						{error || describeThreshold(draft)}
-					</p>
-					<DialogClose asChild>
-						<Button variant="secondary" className="rounded-[6px]">
-							Cancel
-						</Button>
-					</DialogClose>
-					<Button className="rounded-[6px]" onClick={save}>
-						{rule ? "Apply" : "Add rule"}
-					</Button>
-				</div>
-			</DialogContent>
-		</Dialog>
-	);
-}
-
-/**
- * Half of a rule, read as a sentence: what it counts, or what it does.
- */
-function RulePart({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-	return (
-		<section className="flex flex-col gap-3 rounded-[10px] bg-card px-5 py-4">
-			<h3 className="text-[15px] font-semibold text-muted-foreground">{title}</h3>
-			{children}
-		</section>
+			<DialogPart title="Then Repaint will">
+				<ActionList
+					kind="threshold"
+					actions={draft.actions}
+					onChange={actions =>
+						set(
+							next =>
+								void (next.actions =
+									actions as InfractionThreshold["actions"])
+						)
+					}
+				/>
+			</DialogPart>
+		</EditorDialog>
 	);
 }
 

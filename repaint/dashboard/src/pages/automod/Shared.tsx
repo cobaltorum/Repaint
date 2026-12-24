@@ -209,18 +209,34 @@ export function ItemRow({
 							<Pencil className="size-[18px]" />
 						</button>
 					) : null}
-					{canRemove ? (
-						<button
-							type="button"
-							aria-label={`Remove ${title}`}
-							title="Remove"
-							disabled={isLeaving}
-							className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
-							onClick={onRemove}
+					{/* Its space opens before it pops in, and it pops out before its space closes. */}
+					<span
+						inert={!canRemove}
+						className={cn(
+							"shrink-0 overflow-hidden transition-[width,margin] duration-200 ease-out-quint",
+							canRemove ? "w-9" : "-ml-3 w-0 delay-100"
+						)}
+					>
+						<span
+							className={cn(
+								"block transition-[opacity,scale] ease-out-quint",
+								canRemove
+									? "scale-100 opacity-100 delay-150 duration-200"
+									: "scale-75 opacity-0 duration-100"
+							)}
 						>
-							<Trash2 className="size-[18px]" />
-						</button>
-					) : null}
+							<button
+								type="button"
+								aria-label={`Remove ${title}`}
+								title="Remove"
+								disabled={isLeaving}
+								className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+								onClick={onRemove}
+							>
+								<Trash2 className="size-[18px]" />
+							</button>
+						</span>
+					</span>
 				</div>
 				{children}
 			</div>
@@ -238,8 +254,10 @@ export function EditorDialog({
 	title,
 	description,
 	error,
+	summary,
 	saveLabel,
 	size = "md",
+	className,
 	onSave,
 	onKeyDown,
 	children
@@ -250,8 +268,12 @@ export function EditorDialog({
 	readonly title: string;
 	readonly description: ReactNode;
 	readonly error: string;
+	/** What it does, shown by the buttons while there's no problem. */
+	readonly summary?: ReactNode;
 	readonly saveLabel: string;
 	readonly size?: "md" | "lg";
+	/** Classes for the dialog itself, such as a quicker animation. */
+	readonly className?: string;
 	readonly onSave: () => void;
 	readonly onKeyDown?: (event: KeyboardEvent) => void;
 	readonly children: ReactNode;
@@ -261,7 +283,8 @@ export function EditorDialog({
 			<DialogContent
 				className={cn(
 					"max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)]",
-					size === "lg" ? "sm:max-w-3xl" : "sm:max-w-2xl"
+					size === "lg" ? "sm:max-w-3xl" : "sm:max-w-2xl",
+					className
 				)}
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={onKeyDown}
@@ -283,9 +306,12 @@ export function EditorDialog({
 				<div className="flex items-center gap-4 border-t border-white/[0.06] px-6 py-4">
 					<p
 						role={error ? "alert" : undefined}
-						className="min-w-0 flex-1 text-[15px] text-destructive"
+						className={cn(
+							"min-w-0 flex-1 text-[15px] first-letter:uppercase",
+							error ? "text-destructive" : "text-muted-foreground"
+						)}
 					>
-						{error}
+						{error || summary}
 					</p>
 					<DialogClose asChild>
 						<Button variant="secondary" className="rounded-[6px]">
@@ -298,5 +324,30 @@ export function EditorDialog({
 				</div>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+/**
+ * One part of an editor dialog, under its heading, such as a rule's "When" or "Then".
+ */
+export function DialogPart({
+	title,
+	aside,
+	children
+}: {
+	readonly title: string;
+	readonly aside?: ReactNode;
+	readonly children: ReactNode;
+}) {
+	return (
+		<section className="mt-3 grid gap-2.5">
+			<div className="flex min-h-10 items-center justify-between gap-4">
+				<h3 className="ml-1 text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+					{title}
+				</h3>
+				{aside}
+			</div>
+			{children}
+		</section>
 	);
 }

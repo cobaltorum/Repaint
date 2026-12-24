@@ -97,14 +97,8 @@ export function getSettingRequirements(config: RawGuildConfig): SettingRequireme
 			]);
 	}
 
-	infractions.thresholds.forEach((threshold, index) =>
-		add(
-			`threshold:${index}`,
-			"an infraction threshold",
-			threshold,
-			findPunishmentNeeds(threshold.punishment_action)
-		)
-	);
+	for (const threshold of infractions.thresholds)
+		add(`threshold:${threshold.id}`, "an infraction threshold", threshold.actions);
 
 	for (const [punishment, actions] of Object.entries(infractions.actions))
 		add(

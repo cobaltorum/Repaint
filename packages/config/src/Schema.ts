@@ -1,5 +1,6 @@
 import { LoggingConfigSchema, migrateLogChannels } from "./Logging.js";
 import { InfractionActionsConfigSchema } from "./InfractionActions.js";
+import { InfractionThresholdSchema, migrateThresholds } from "./Thresholds.js";
 import { InfractionAction } from "@repaint/database";
 import {
 	RESPONSE_DEFINITIONS,
@@ -227,20 +228,6 @@ export const GlobalConfigSchema = z.object({
 
 export type GlobalConfig = z.infer<typeof GlobalConfigSchema>;
 
-/** Infraction actions that can be applied automatically by a threshold. */
-const AutomaticPunishmentActionSchema = z.enum([
-	InfractionAction.Warn,
-	InfractionAction.Mute,
-	InfractionAction.Kick,
-	InfractionAction.Ban
-]);
-
-/** The source of infractions counted by a threshold. */
-export const InfractionThresholdTypeSchema = z.enum(["Manual", "Automatic"]);
-
-/** The source of infractions counted by a threshold. */
-export type InfractionThresholdType = z.infer<typeof InfractionThresholdTypeSchema>;
-
 /** A valid permanent or positive duration string. */
 const ExpirationDurationSchema = z
 	.string()
@@ -259,57 +246,6 @@ const MuteDurationSchema = ExpirationDurationSchema.refine(value => {
 
 	return duration !== null && duration >= MinimumMuteDuration && duration <= MaximumMuteDuration;
 }, "Mute durations must be between 1 minute and 28 days.");
-
-/** The schema for one automatic infraction threshold. */
-export const InfractionThresholdSchema = z
-	.object({
-		/** The type of infractions to apply the threshold to. */
-		action: AutomaticPunishmentActionSchema,
-
-		/** Whether the threshold counts moderator-issued or bot-issued infractions. */
-		type: InfractionThresholdTypeSchema.default("Manual"),
-
-		/** The number of infractions required to trigger the threshold. */
-		count: z.number().int().positive(),
-
-		/** The time window in milliseconds in which the infractions must occur. */
-		time_window: z.number().int().positive().optional(),
-
-		/** The action to take when the threshold is reached. */
-		punishment_action: AutomaticPunishmentActionSchema,
-
-		/** The duration of the punishment, if applicable. */
-		punishment_duration: ExpirationDurationSchema.nullable().optional(),
-
-		/** Whether subsequent qualifying infractions should repeat the punishment. */
-		repeat_punishment: z.boolean().default(false)
-	})
-	.superRefine((threshold, context) => {
-		const duration = threshold.punishment_duration;
-
-		if (threshold.punishment_action === InfractionAction.Kick && duration != null) {
-			context.addIssue({
-				code: "custom",
-				message: "Kick punishments cannot have a duration.",
-				path: ["punishment_duration"]
-			});
-		}
-
-		if (threshold.punishment_action !== InfractionAction.Mute) return;
-
-		const result = MuteDurationSchema.safeParse(duration);
-
-		if (!result.success) {
-			context.addIssue({
-				code: "custom",
-				message: "Mute punishments require a duration between 1 minute and 28 days.",
-				path: ["punishment_duration"]
-			});
-		}
-	});
-
-/** An automatic infraction threshold. */
-export type InfractionThreshold = z.infer<typeof InfractionThresholdSchema>;
 
 /**
  * User notifications available for infraction-management actions.
@@ -480,9 +416,19 @@ export const InfractionConfigSchema = z
 	})
 	.superRefine((infractions, context) => {
 		const identities = new Set<string>();
+		const ids = new Set<string>();
 
 		for (let index = 0; index < infractions.thresholds.length; index += 1) {
 			const threshold = infractions.thresholds[index]!;
+
+			if (ids.has(threshold.id))
+				context.addIssue({
+					code: "custom",
+					message: "Another threshold has the same ID.",
+					path: ["thresholds", index, "id"]
+				});
+
+			ids.add(threshold.id);
 			const identity = JSON.stringify([
 				threshold.action,
 				threshold.type,
@@ -1040,12 +986,7 @@ export const HighlightConfigSchema = z.object({
 	enabled: z.boolean().default(false),
 
 	/** The maximum number of patterns one member may configure. */
-	max_patterns: z
-		.number()
-		.int()
-		.positive()
-		.max(limitCeiling("highlight_patterns"))
-		.default(15),
+	max_patterns: z.number().int().positive().max(limitCeiling("highlight_patterns")).default(15),
 
 	/** The minimum delay between notifications triggered by the same message author. */
 	notification_cooldown_ms: DeletionDelaySchema.default(15_000)
@@ -1650,11 +1591,15 @@ const GuildConfigObjectSchema = z.object({
 
 /**
  * A server's configuration. Lists that older settings held inline are moved into dictionaries,
- * older flow levels' actions into steps, and older log channels into lists, as it's read, so every
+ * older flow levels' actions into steps, older log channels into lists, and older thresholds'
+ * punishments into actions, as it's read, so every
  * place that reads a stored config gets the current shape.
  */
 export const GuildConfigSchema = z.preprocess(
-	config => migrateLogChannels(migrateFlowLevels(migrateConfigDictionaries(config))),
+	config =>
+		migrateThresholds(
+			migrateLogChannels(migrateFlowLevels(migrateConfigDictionaries(config)))
+		),
 	GuildConfigObjectSchema
 );
 

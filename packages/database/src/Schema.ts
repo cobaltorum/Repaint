@@ -1349,6 +1349,16 @@ export type ServerMigrationTable = {
 export type ServerMigration = Selectable<ServerMigrationTable>;
 export type NewServerMigration = Insertable<ServerMigrationTable>;
 export type ServerMigrationUpdate = Updateable<ServerMigrationTable>;
+export type ThresholdRunTable = {
+	id: Generated<number>;
+	guild_id: string;
+	target_id: string;
+	threshold_id: string;
+	created_at: Generated<Date>;
+};
+export type ThresholdRun = Selectable<ThresholdRunTable>;
+export type NewThresholdRun = Insertable<ThresholdRunTable>;
+export type ThresholdRunUpdate = Updateable<ThresholdRunTable>;
 export type TierGrantTable = {
 	id: number;
 	guild_id: string;
@@ -1548,6 +1558,7 @@ export type DB = {
 	QuickPurge: QuickPurgeTable;
 	ReviewReminder: ReviewReminderTable;
 	ServerMigration: ServerMigrationTable;
+	ThresholdRun: ThresholdRunTable;
 	TierGrant: TierGrantTable;
 	TierKey: TierKeyTable;
 	Transcript: TranscriptTable;

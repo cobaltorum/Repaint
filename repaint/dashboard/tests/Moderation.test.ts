@@ -28,26 +28,13 @@ test("lockdown lists every permission a lock can take, once", () => {
 	expect([...listed].sort()).toEqual([...LOCK_PERMISSIONS].sort());
 });
 
-test("escalation rules read as sentences", () => {
+test("escalation rules say what they count", () => {
 	expect(
-		describeThreshold({
-			action: "Warn",
-			type: "Manual",
-			count: 3,
-			time_window: 604_800_000,
-			punishment_action: "Mute",
-			punishment_duration: "1h"
-		})
-	).toBe("3 warnings within 7d: mute for 1h");
-	expect(
-		describeThreshold({
-			action: "Mute",
-			type: "Automatic",
-			count: 1,
-			punishment_action: "Ban",
-			punishment_duration: null
-		})
-	).toBe("1 automatic mute: ban permanently");
+		describeThreshold({ action: "Warn", type: "Manual", count: 3, time_window: 604_800_000 })
+	).toBe("3 warnings within 7 days");
+	expect(describeThreshold({ action: "Mute", type: "Automatic", count: 1 })).toBe(
+		"1 automatic mute"
+	);
 });
 
 test("readMessageId reads IDs and message links, and nothing else", () => {

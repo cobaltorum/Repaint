@@ -14,7 +14,8 @@ import {
 	ServerLimits,
 	resolveLimits,
 	commandMenu,
-	isCommandEnabled
+	isCommandEnabled,
+	ThresholdMessageVariableDefinitions
 } from "@repaint/config";
 import {
 	AutomodMessageRenderVariables,
@@ -74,7 +75,7 @@ export class GuildResponses {
 	private readonly _compiledAutomodMessages: ReadonlyMap<string, CompiledResponse>;
 
 	/**
-	 * Compiled messages indexed by punishment type and action position.
+	 * Compiled messages indexed by punishment type, or by threshold, and action position.
 	 */
 	private readonly _compiledInfractionMessages = new Map<string, CompiledResponse>();
 
@@ -125,6 +126,21 @@ export class GuildResponses {
 				);
 			}
 		}
+
+		for (const threshold of data.infractions.thresholds)
+			for (const [index, action] of threshold.actions.entries()) {
+				if (action.type !== "CreateMessage" && action.type !== "DirectMessage")
+					continue;
+
+				this._compiledInfractionMessages.set(
+					`threshold:${threshold.id}:${index}`,
+					compileResponse(
+						"normal",
+						ThresholdMessageVariableDefinitions,
+						action.template
+					)
+				);
+			}
 	}
 
 	/**

@@ -1,5 +1,10 @@
 import { useServerFn } from "@tanstack/react-start";
-import type { AutomodAction, AutomodMessage, AutomodNameAction } from "@repaint/config";
+import type {
+	AutomodAction,
+	AutomodMessage,
+	AutomodNameAction,
+	ThresholdAction
+} from "@repaint/config";
 import type { ResponseVariableDefinitions } from "@repaint/responses";
 import {
 	BellRing,
@@ -35,13 +40,14 @@ import { Select } from "@/pages/commands/editor/Fields";
 import { MessageField } from "@/pages/commands/editor/Messages";
 import { channelVariables } from "@/pages/moderation/Punishments";
 import { Labeled } from "@/pages/moderation/Shared";
-import { loadAutomodMessageVariables } from "@/server/Settings";
+import { loadAutomodMessageVariables, loadThresholdMessageVariables } from "@/server/Settings";
 import { EditorDialog, ItemRow, Row } from "./Shared";
 
 /**
- * Any action a rule can take: a message rule's, a name rule's, or a Discord rule's follow-up.
+ * Any action a rule can take: a message rule's, a name rule's, a Discord rule's follow-up, or an
+ * escalation rule's.
  */
-export type Action = AutomodAction | AutomodNameAction;
+export type Action = AutomodAction | AutomodNameAction | ThresholdAction;
 
 type ActionType = Action["type"];
 
@@ -50,7 +56,7 @@ type Infractions = Extract<Action, { type: "CreateInfractions" }>;
 /**
  * Which list the actions belong to, since each allows different ones.
  */
-export type ActionKind = "message" | "name" | "native";
+export type ActionKind = "message" | "name" | "native" | "threshold";
 
 /**
  * Every action, what it's called, and which lists allow it.
@@ -67,13 +73,13 @@ const ACTION_TYPES: readonly {
 		type: "CreateInfractions",
 		label: "Punish them",
 		icon: Gavel,
-		kinds: ["message", "name", "native"]
+		kinds: ["message", "name", "native", "threshold"]
 	},
 	{
 		type: "CreateMessage",
 		label: "Create a message",
 		icon: MessageSquare,
-		kinds: ["message", "native"]
+		kinds: ["message", "native", "threshold"]
 	},
 	{
 		type: "Alert",
@@ -85,25 +91,25 @@ const ACTION_TYPES: readonly {
 		type: "DirectMessage",
 		label: "DM the member",
 		icon: Mail,
-		kinds: ["message", "name", "native"]
+		kinds: ["message", "name", "native", "threshold"]
 	},
 	{
 		type: "AddRoles",
 		label: "Give roles",
 		icon: UserPlus,
-		kinds: ["message", "name", "native"]
+		kinds: ["message", "name", "native", "threshold"]
 	},
 	{
 		type: "RemoveRoles",
 		label: "Take roles",
 		icon: UserMinus,
-		kinds: ["message", "name", "native"]
+		kinds: ["message", "name", "native", "threshold"]
 	},
 	{
 		type: "SetRoles",
 		label: "Replace their roles",
 		icon: Users,
-		kinds: ["message", "name", "native"]
+		kinds: ["message", "name", "native", "threshold"]
 	}
 ];
 
@@ -127,9 +133,44 @@ type PunishmentKey = (typeof PUNISHMENTS)[number]["key"];
 const MUTE_RANGE = { minimum: 60_000, maximum: 28 * 86_400_000 };
 
 /**
+ * The message an escalation rule's new message starts with.
+ */
+const THRESHOLD_TEMPLATE = {
+	content: "${target_mention} (`${target_id}`) reached ${threshold_count} ${threshold_action} infractions.",
+	allowed_mentions: { parse: [] }
+};
+
+/**
  * A new action of a type, ready to set up.
  */
-function newAction(type: ActionType): Action {
+function newAction(type: ActionType, kind: ActionKind): Action {
+	if (kind === "threshold")
+		switch (type) {
+			case "CreateMessage":
+				return {
+					type,
+					template: structuredClone(THRESHOLD_TEMPLATE),
+					channel_id: "",
+					reference_id: null,
+					delete_after_ms: null
+				};
+			case "DirectMessage":
+				return { type, template: structuredClone(THRESHOLD_TEMPLATE) };
+			case "CreateInfractions":
+				return {
+					type,
+					warn: null,
+					mute: {
+						reason: "Reached an escalation rule.",
+						duration: "1h",
+						notify_target: null,
+						run_actions: true
+					},
+					kick: null,
+					ban: null
+				};
+		}
+
 	switch (type) {
 		case "Delete":
 		case "Rename":
@@ -144,7 +185,7 @@ function newAction(type: ActionType): Action {
 			};
 		case "Alert":
 		case "DirectMessage":
-			return { type, message_id: "" };
+			return { type, message_id: "" } as Action;
 		case "CreateInfractions":
 			return {
 				type,
@@ -206,12 +247,16 @@ export function ActionList({
 						? "the same channel"
 						: "another channel";
 
-				return `Posts "${action.message_id}" in ${place}`;
+				return "template" in action
+					? `Posts a message in ${place}`
+					: `Posts "${action.message_id}" in ${place}`;
 			}
 			case "Alert":
 				return `Posts "${action.message_id}" in the Auto Moderation alerts log`;
 			case "DirectMessage":
-				return `Sends them "${action.message_id}"`;
+				return "template" in action
+					? "Sends them a message"
+					: `Sends them "${action.message_id}"`;
 			case "CreateInfractions":
 				return describeInfractions(action);
 			case "SetRoles":
@@ -225,12 +270,12 @@ export function ActionList({
 	const add = (type: ActionType) => {
 		if (PLAIN.has(type)) {
 			rows.add();
-			onChange([...actions, newAction(type)]);
+			onChange([...actions, newAction(type, kind)]);
 
 			return;
 		}
 
-		setEditing(newAction(type));
+		setEditing(newAction(type, kind));
 		setOpen(true);
 	};
 
@@ -271,6 +316,8 @@ export function ActionList({
 							setEditing(index);
 							setOpen(true);
 						}}
+						// A rule that does nothing makes no sense, so its last action stays.
+						canRemove={kind !== "threshold" || actions.length > 1}
 						onRemove={() => setLeaving(key)}
 						onGone={() => {
 							setLeaving(null);
@@ -323,6 +370,31 @@ export function ActionList({
 			/>
 		</div>
 	);
+}
+
+/**
+ * A rule's actions in a line, such as "Mutes for 1 hour, gives roles, posts a message".
+ */
+export function summarizeActions(actions: readonly Action[]): string {
+	const verbs: Partial<Record<ActionType, string>> = {
+		Delete: "deletes the message",
+		Rename: "renames them",
+		CreateMessage: "posts a message",
+		Alert: "alerts moderators",
+		DirectMessage: "DMs them",
+		AddRoles: "gives roles",
+		RemoveRoles: "takes roles",
+		SetRoles: "replaces their roles"
+	};
+	const text = actions
+		.map(action =>
+			action.type === "CreateInfractions"
+				? describeInfractions(action).toLowerCase()
+				: (verbs[action.type] ?? "")
+		)
+		.join(", ");
+
+	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
@@ -414,7 +486,12 @@ function ActionDialog({
 			onSave={save}
 			onKeyDown={undoKeys(history)}
 		>
-			{shown.type === "CreateMessage" ? (
+			{"template" in shown ? (
+				<TemplateMessageFields
+					action={shown}
+					onChange={edit => set(next => edit(next as typeof shown))}
+				/>
+			) : shown.type === "CreateMessage" ? (
 				<div className="grid gap-5 rounded-[8px] bg-card p-4">
 					<MessagePicker
 						value={shown.message_id}
@@ -495,6 +572,7 @@ function ActionDialog({
 			) : shown.type === "CreateInfractions" ? (
 				<InfractionsEditor
 					value={shown}
+					hasRunActions={kind === "threshold"}
 					onChange={edit => set(next => edit(next as Infractions))}
 				/>
 			) : shown.type === "AddRoles" ||
@@ -527,11 +605,13 @@ function describeActionType(type: ActionType, kind: ActionKind): string {
 
 	switch (type) {
 		case "CreateMessage":
-			return "Repaint posts one of your messages.";
+			return kind === "threshold"
+				? "Repaint posts a message."
+				: "Repaint posts one of your messages.";
 		case "Alert":
 			return "Repaint posts one of your messages in the Auto Moderation alerts log, set up under Logging.";
 		case "DirectMessage":
-			return `Repaint sends ${who} one of your messages. Members who don't accept DMs won't get it.`;
+			return `Repaint sends ${who} ${kind === "threshold" ? "a message" : "one of your messages"}. Members who don't accept DMs won't get it.`;
 		case "CreateInfractions":
 			return `Each punishment is recorded on ${who} like one from a moderator.`;
 		case "AddRoles":
@@ -576,9 +656,12 @@ export function findActionProblem(action: Action): string {
  */
 function InfractionsEditor({
 	value,
+	hasRunActions,
 	onChange
 }: {
 	readonly value: Infractions;
+	/** Whether each punishment can turn off the actions that follow it, as escalation rules can. */
+	readonly hasRunActions: boolean;
 	readonly onChange: (edit: (next: Infractions) => void) => void;
 }) {
 	const { draft } = useDraft();
@@ -586,21 +669,21 @@ function InfractionsEditor({
 		(draft.infractions.notify_target_on as readonly string[]).includes(label);
 	const turnOn = (key: PunishmentKey) =>
 		onChange(next => {
-			const reason = "Broke an Auto Moderation rule.";
+			const reason = hasRunActions
+				? "Reached an escalation rule."
+				: "Broke an Auto Moderation rule.";
+			const shared = hasRunActions
+				? { reason, notify_target: null, run_actions: true }
+				: { reason, notify_target: null };
 
-			if (key === "warn") next.warn = { reason, duration: null, notify_target: null };
-			if (key === "mute") next.mute = { reason, duration: "1h", notify_target: null };
+			if (key === "warn") next.warn = { ...shared, duration: null };
+			if (key === "mute") next.mute = { ...shared, duration: "1h" };
 			if (key === "kick") {
-				next.kick = { reason, notify_target: null };
+				next.kick = shared;
 				next.ban = null;
 			}
 			if (key === "ban") {
-				next.ban = {
-					reason,
-					duration: null,
-					delete_message_seconds: 0,
-					notify_target: null
-				};
+				next.ban = { ...shared, duration: null, delete_message_seconds: 0 };
 				next.kick = null;
 			}
 		});
@@ -767,6 +850,26 @@ function InfractionsEditor({
 											}
 										/>
 									</Row>
+									{"run_actions" in entry ? (
+										<Row
+											title={`Run the ${label} actions`}
+											description={`The actions set up for every ${noun.toLowerCase()} under Extra steps.`}
+										>
+											<Switch
+												checked={entry.run_actions}
+												aria-label={`Run the ${label} actions`}
+												onCheckedChange={checked =>
+													onChange(next => {
+														const target = next[key] as {
+															run_actions: boolean;
+														};
+
+														target.run_actions = checked;
+													})
+												}
+											/>
+										</Row>
+									) : null}
 								</div>
 							) : null}
 						</Reveal>
@@ -775,6 +878,97 @@ function InfractionsEditor({
 			})}
 		</div>
 	);
+}
+
+/**
+ * A message written in the action itself, as escalation rules' are, and where it's posted.
+ */
+function TemplateMessageFields({
+	action,
+	onChange
+}: {
+	readonly action: Extract<Action, { template: unknown }>;
+	readonly onChange: (edit: (next: Extract<Action, { template: unknown }>) => void) => void;
+}) {
+	const { workspace } = useDraft();
+	const variables = useThresholdVariables();
+
+	return (
+		<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			{action.type === "CreateMessage" ? (
+				<Row title="Channel">
+					<ChannelSelect
+						label="Channel to post in"
+						value={action.channel_id}
+						channels={workspace.channels}
+						emptyLabel="Choose a channel"
+						variables={channelVariables(variables)}
+						allowsId
+						className="w-64"
+						onChange={channelId =>
+							onChange(
+								next =>
+									void ((next as typeof action).channel_id = channelId)
+							)
+						}
+					/>
+				</Row>
+			) : null}
+			<MessageField
+				label="Message"
+				value={action.template}
+				variables={variables ?? {}}
+				onChange={template =>
+					onChange(next => void (next.template = template as typeof action.template))
+				}
+			/>
+			{action.type === "CreateMessage" ? (
+				<Row title="Delete it after" description="Up to a minute.">
+					<DelayInput
+						label="Delete the message after"
+						offLabel="Don't delete"
+						maximum={60_000}
+						value={action.delete_after_ms}
+						onChange={delay =>
+							onChange(
+								next =>
+									void ((next as typeof action).delete_after_ms = delay)
+							)
+						}
+					/>
+				</Row>
+			) : null}
+		</div>
+	);
+}
+
+let thresholdVariablesRequest: Promise<ResponseVariableDefinitions> | null = null;
+
+/**
+ * The variables an escalation rule's message can use, loaded once for the whole page.
+ */
+function useThresholdVariables(): ResponseVariableDefinitions | null {
+	const load = useServerFn(loadThresholdMessageVariables);
+	const [variables, setVariables] = useState<ResponseVariableDefinitions | null>(null);
+
+	useEffect(() => {
+		let isCurrent = true;
+
+		thresholdVariablesRequest ??= load().catch(error => {
+			thresholdVariablesRequest = null;
+			throw error;
+		});
+		void thresholdVariablesRequest.then(
+			next => isCurrent && setVariables(next),
+			() => undefined
+		);
+
+		return () => {
+			isCurrent = false;
+		};
+	}, [load]);
+
+	return variables;
 }
 
 /**

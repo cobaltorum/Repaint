@@ -9,6 +9,7 @@ import {
 	checkTierLimits,
 	findDictionaryIssues,
 	getWebhookDestinations,
+	ThresholdMessageVariableDefinitions,
 	webhooksOf,
 	type LogWebhook,
 	isTierId,
@@ -316,6 +317,17 @@ export const loadInfractionStepVariables = createServerFn({ method: "GET" }).han
 			...TargetMemberVariableDefinitions,
 			...InfractionVariableDefinitions
 		};
+	}
+);
+
+/**
+ * The variables an escalation rule's messages can use.
+ */
+export const loadThresholdMessageVariables = createServerFn({ method: "GET" }).handler(
+	async (): Promise<ResponseVariableDefinitions> => {
+		await requireSession();
+
+		return ThresholdMessageVariableDefinitions;
 	}
 );
 
