@@ -32,6 +32,10 @@ use crate::{
 /// The size of one emoji in a sheet.
 pub const EMOJI_TILE: u32 = 128;
 
+/// The shortest edge a scanned frame may have. Jev refuses pictures with an edge of 256 or less, and
+/// takes them at 300.
+const MIN_EDGE: u32 = 300;
+
 /// The grey emojis and prints are flattened onto, so transparent ones neither vanish on white nor
 /// on black.
 pub const GREY: [u8; 3] = [128, 128, 128];
@@ -250,6 +254,37 @@ pub fn flatten(picture: &DynamicImage, background: [u8; 3]) -> RgbImage {
             blend(blue, background[2]),
         ])
     })
+}
+
+/// Centres a frame on grey when it's too small for Jev to accept. One that can't be read back is
+/// left as it is.
+fn pad_small(frame: Vec<u8>) -> Vec<u8> {
+    let Ok((width, height)) =
+        ImageReader::with_format(Cursor::new(&frame), image::ImageFormat::Jpeg).into_dimensions()
+    else {
+        return frame;
+    };
+
+    if width >= MIN_EDGE && height >= MIN_EDGE {
+        return frame;
+    }
+
+    let Ok(picture) = image::load_from_memory_with_format(&frame, image::ImageFormat::Jpeg) else {
+        return frame;
+    };
+    let mut canvas =
+        RgbImage::from_pixel(width.max(MIN_EDGE), height.max(MIN_EDGE), image::Rgb(GREY));
+    let left = (canvas.width() - width) / 2;
+    let top = (canvas.height() - height) / 2;
+
+    image::imageops::overlay(
+        &mut canvas,
+        &picture.to_rgb8(),
+        i64::from(left),
+        i64::from(top),
+    );
+
+    encode_jpeg(&canvas, FRAME_QUALITY).unwrap_or(frame)
 }
 
 /// Encodes a picture as a JPEG.
@@ -572,6 +607,7 @@ pub async fn prepare(items: Vec<Item>, limits: Limits, deps: &FrameDeps) -> Prep
         prepared.unchecked += (tiles.len() - used) as u32;
     }
 
+    prepared.frames = prepared.frames.into_iter().map(pad_small).collect();
     prepared
 }
 
