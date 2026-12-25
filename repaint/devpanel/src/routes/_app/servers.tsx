@@ -152,7 +152,7 @@ function ServerDetails({
 
 	return (
 		<div className="grid gap-5">
-			<header className="flex flex-wrap items-end gap-x-8 gap-y-4 rounded-[14px] bg-card px-5 py-5 sm:px-6">
+			<header className="flex flex-wrap items-end gap-x-8 gap-y-4 rounded-lg bg-card px-5 py-5 sm:px-6">
 				<div className="min-w-0">
 					<p className="text-[15px] text-subtle">On the plan</p>
 					<p className="text-4xl font-bold tracking-tight">{server.tier}</p>
@@ -278,7 +278,7 @@ function Fact({
 	readonly children: ReactNode;
 }): ReactNode {
 	return (
-		<div className="rounded-[10px] bg-background/60 px-3.5 py-2">
+		<div className="rounded-lg bg-background/60 px-3.5 py-2">
 			<dt className="text-[13.5px] text-subtle">{label}</dt>
 			<dd className="text-[15.5px] font-semibold break-all">{children}</dd>
 		</div>
@@ -293,7 +293,7 @@ function Fact({
  */
 function Empty({ children }: { readonly children: ReactNode }): ReactNode {
 	return (
-		<p className="rounded-[10px] bg-background/60 px-4 py-6 text-center text-[15px] text-muted-foreground">
+		<p className="rounded-lg bg-background/60 px-4 py-6 text-center text-[15px] text-muted-foreground">
 			{children}
 		</p>
 	);
@@ -370,7 +370,7 @@ function LimitTable({
 								</>
 							);
 							const look =
-								"flex min-h-11 w-full items-center gap-3 rounded-[8px] px-3 text-left text-[15.5px] transition-colors duration-150";
+								"flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-[15.5px] transition-colors duration-150";
 
 							return onSelect ? (
 								<button
@@ -515,7 +515,7 @@ function RaiseLimit({
 					>
 						<SelectTrigger
 							id="limit"
-							className="w-full rounded-[10px] bg-background text-base data-[size=default]:h-11"
+							className="w-full rounded-lg bg-background text-base data-[size=default]:h-11"
 						>
 							<SelectValue />
 						</SelectTrigger>
@@ -631,7 +631,7 @@ function OverrideRow({
 	const label = key ? TIER_LIMITS[key].label : override.key;
 
 	return (
-		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] bg-background/60 px-4 py-3">
+		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-background/60 px-4 py-3">
 			<div className="min-w-0 flex-1">
 				<p className="font-semibold">
 					{label}: {key ? formatLimit(key, override.value) : override.value}{" "}
@@ -736,7 +736,7 @@ function SetTier({
 							<label
 								key={entry.id}
 								className={cn(
-									"flex h-11 cursor-pointer items-center justify-center rounded-[10px] font-semibold transition-colors",
+									"flex h-11 cursor-pointer items-center justify-center rounded-lg font-semibold transition-colors",
 									tier === entry.id
 										? "bg-primary text-white"
 										: "bg-secondary hover:bg-control-hover"
@@ -816,7 +816,7 @@ function GrantRow({
 	const status = grant.isActive ? "Active" : grant.revokedAt ? "Revoked" : "Expired";
 
 	return (
-		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] bg-background/60 px-4 py-3">
+		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-background/60 px-4 py-3">
 			<div className="min-w-0 flex-1">
 				<p className="font-semibold">
 					{grant.tier}{" "}

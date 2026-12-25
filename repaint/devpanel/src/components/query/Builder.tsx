@@ -131,7 +131,9 @@ export function Builder({
 								})
 							}
 						>
-							<span className="flex items-center px-2.5">{fieldLabel(field)}</span>
+							<span className="flex items-center px-2.5">
+								{fieldLabel(field)}
+							</span>
 						</Chip>
 					))
 				) : (
@@ -276,7 +278,7 @@ function Chip({
 	readonly onRemove: () => void;
 }): ReactNode {
 	return (
-		<span className="flex h-9 animate-in items-stretch overflow-hidden rounded-[9px] bg-secondary text-[15px] font-medium duration-150 fade-in zoom-in-95">
+		<span className="flex h-9 animate-in items-stretch overflow-hidden rounded-lg bg-secondary text-[15px] font-medium duration-150 fade-in zoom-in-95">
 			{children}
 			<button
 				type="button"
@@ -644,7 +646,7 @@ function ConditionChip({
 							<button
 								type="button"
 								onClick={() => setDraft(null)}
-								className="flex h-9 min-w-0 items-center gap-2 rounded-[9px] bg-secondary px-3 text-[15px] font-medium hover:bg-control-hover"
+								className="flex h-9 min-w-0 items-center gap-2 rounded-lg bg-secondary px-3 text-[15px] font-medium hover:bg-control-hover"
 							>
 								<span className="truncate">{fieldLabel(draft)}</span>
 								<ChevronDown className="size-4 shrink-0 text-subtle" />
@@ -676,7 +678,7 @@ function ConditionChip({
 										})
 									}
 									className={cn(
-										"h-8 rounded-[8px] px-3 text-[14.5px] font-medium transition-colors",
+										"h-8 rounded-md px-3 text-[14.5px] font-medium transition-colors",
 										draft.op === op
 											? "bg-primary text-white"
 											: "bg-secondary text-muted-foreground hover:bg-control-hover hover:text-foreground"
@@ -857,7 +859,7 @@ function ValueInput({
 								onChange([...next]);
 							}}
 							className={cn(
-								"flex h-8 items-center gap-1.5 rounded-[8px] px-3 text-[14.5px] font-medium transition-colors",
+								"flex h-8 items-center gap-1.5 rounded-md px-3 text-[14.5px] font-medium transition-colors",
 								isPicked
 									? "bg-lilac/20 text-mist ring-1 ring-lilac/50"
 									: "bg-secondary text-muted-foreground hover:bg-control-hover hover:text-foreground"

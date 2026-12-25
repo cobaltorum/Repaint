@@ -99,7 +99,7 @@ function Figure({
 	);
 
 	return to ? (
-		<Link to={to} className="rounded-[14px]">
+		<Link to={to} className="rounded-lg">
 			{body}
 		</Link>
 	) : (

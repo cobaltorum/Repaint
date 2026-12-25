@@ -5,45 +5,46 @@
 @import "@fontsource-variable/figtree";
 
 /*
- * Repaint's one theme, shared with the dashboard: semi-dark grey-blue grounds from #212831, a step darker, with the logo's
- * blurple, deep blurple, lilac and mist as accents. Components use shadcn's tokens; the extra
- * Repaint tokens below cover what shadcn has no name for. See .claude/design/repaint/DESIGN.md.
+ * Repaint's blueprint, on calmer paper than the website's: greyer grounds, softer lines and no grid
+ * behind anything that's read, since people work here for hours. The logo's blurple is the paint, only
+ * on what's active or can be pressed. The dashboard, dev panel and transcripts share these colours.
+ * Keep them in step.
  */
 :root {
-	--radius: 0.625rem;
+	--radius: 0.3125rem;
 
-	--background: #1b2027;
-	--foreground: #eef2f7;
-	--card: #232a33;
-	--card-foreground: #eef2f7;
-	--popover: #252c36;
-	--popover-foreground: #eef2f7;
+	--background: #1b1d2a;
+	--foreground: #e4e6f0;
+	--card: #222536;
+	--card-foreground: #e4e6f0;
+	--popover: #282b3f;
+	--popover-foreground: #e4e6f0;
 	--primary: #5865f2;
 	--primary-foreground: #ffffff;
-	--secondary: #2d3743;
-	--secondary-foreground: #eef2f7;
-	--muted: #2d3743;
-	--muted-foreground: #bcc5d2;
-	--accent: #2d3743;
-	--accent-foreground: #eef2f7;
-	--destructive: #f2777a;
-	--border: rgb(220 228 240 / 0.08);
-	--input: #2d3743;
+	--secondary: #2f3349;
+	--secondary-foreground: #e4e6f0;
+	--muted: #2f3349;
+	--muted-foreground: #b7bbce;
+	--accent: #2f3349;
+	--accent-foreground: #e4e6f0;
+	--destructive: #f58a8d;
+	--border: #31354b;
+	--input: #2f3349;
 	--ring: #a5adf8;
 
-	--sidebar: #181d23;
-	--sidebar-foreground: #bcc5d2;
+	--sidebar: #171924;
+	--sidebar-foreground: #b7bbce;
 	--sidebar-primary: #5865f2;
 	--sidebar-primary-foreground: #ffffff;
-	--sidebar-accent: rgb(220 228 240 / 0.07);
+	--sidebar-accent: #282b3f;
 	--sidebar-accent-foreground: #ffffff;
 	--sidebar-border: transparent;
 	--sidebar-ring: #a5adf8;
 
-	--topbar: #15191e;
-	--subtle: #8b97a7;
-	--control-hover: #36414f;
-	--card-hover: #272f3a;
+	--topbar: #141620;
+	--subtle: #9fa4bd;
+	--control-hover: #3a3f59;
+	--card-hover: #282c40;
 	--blurple-hover: #6a76f5;
 	--deep: #4752c4;
 	--lilac: #a5adf8;
@@ -51,9 +52,13 @@
 	--success: #5fd39a;
 	--warning: #f5c264;
 
-	/* The paint poured along the top of the login and server list, and its darker rim. */
-	--paint: #00ffea;
-	--paint-shadow: #00a99b;
+	/* Ink: outlines, brighter than the rules between things, and the graph paper. */
+	--line: #686e94;
+	--grid: #212433;
+
+	/* The paint itself, and its darker rim. */
+	--paint: #5865f2;
+	--paint-shadow: #4752c4;
 }
 
 @theme inline {
@@ -94,12 +99,15 @@
 	--color-mist: var(--mist);
 	--color-success: var(--success);
 	--color-warning: var(--warning);
+	--color-line: var(--line);
 	--color-paint: var(--paint);
 	--color-paint-shadow: var(--paint-shadow);
 	--radius-sm: calc(var(--radius) * 0.6);
 	--radius-md: calc(var(--radius) * 0.8);
 	--radius-lg: var(--radius);
 	--radius-xl: calc(var(--radius) * 1.4);
+	/* Anything that floats is outlined in ink, over a shade of the paper. */
+	--shadow-sheet: 0 0 0 1.5px var(--line), 0 18px 44px rgb(8 9 16 / 0.5);
 	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -116,6 +124,56 @@
 	}
 	:focus-visible {
 		@apply outline-2 outline-offset-2 outline-ring;
+	}
+}
+
+/* A box is outlined, not raised. Anything with a shadow of its own keeps that instead. */
+@layer components {
+	.bg-card:not(.border) {
+		box-shadow: inset 0 0 0 1px var(--border);
+	}
+	/* So are fields and pickers, a little fainter than what floats. */
+	:is(input, textarea, button[role="combobox"], button[aria-haspopup]).bg-secondary {
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent);
+	}
+	/* A rolled stroke of paint behind the current page's name. */
+	.dabbed {
+		position: relative;
+		isolation: isolate;
+	}
+	.dabbed::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%23383e6b' d='M7 4C40 0 120 3 210 1.5S370 1 391 4C397 5 396 9 392 10L398 12C402 14 399 18 394 18L397 24C400 27 398 31 394 32L399 37C402 40 398 44 393 43L396 49C397 54 392 57 386 57C300 60 200 56 120 58.5S30 60 8 56C2 55 1 49 5 47L2 41C-1 38 1 33 5 33L1 26C-1 22 2 18 6 18L3 12C1 8 3 5 7 4Z'/%3E%3C/svg%3E")
+			0 0 / 100% 100% no-repeat;
+		animation: roll-across 320ms cubic-bezier(0.65, 0, 0.2, 1) backwards;
+	}
+	/* Graph paper, for screens with nothing to read, such as signing in. */
+	.drafting {
+		background-image:
+			linear-gradient(var(--grid) 1px, transparent 1px),
+			linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+		background-size: 28px 28px;
+	}
+	/* Hatched shade under a page's one big box, like the paint in the logo. */
+	.shaded {
+		position: relative;
+		isolation: isolate;
+	}
+	.shaded::after {
+		content: "";
+		position: absolute;
+		inset: 10px -11px -11px 10px;
+		z-index: -1;
+		background: repeating-linear-gradient(135deg, var(--line) 0 1.3px, transparent 1.3px 5px);
+	}
+}
+
+@keyframes roll-across {
+	from {
+		clip-path: inset(0 100% 0 0);
 	}
 }
 

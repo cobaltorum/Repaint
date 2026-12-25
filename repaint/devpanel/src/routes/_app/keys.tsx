@@ -155,7 +155,7 @@ function CreateKey({ csrfToken }: { readonly csrfToken: string }): ReactNode {
 							<label
 								key={entry.id}
 								className={cn(
-									"flex h-11 cursor-pointer items-center justify-center rounded-[10px] font-semibold transition-colors",
+									"flex h-11 cursor-pointer items-center justify-center rounded-lg font-semibold transition-colors",
 									tier === entry.id
 										? "bg-primary text-white"
 										: "bg-secondary hover:bg-control-hover"
@@ -223,7 +223,7 @@ function CreateKey({ csrfToken }: { readonly csrfToken: string }): ReactNode {
 				{made ? (
 					<div
 						key={made}
-						className="grid animate-in gap-2 rounded-[10px] bg-background/60 p-3 duration-300 ease-out-quint fade-in slide-in-from-top-2"
+						className="grid animate-in gap-2 rounded-lg bg-background/60 p-3 duration-300 ease-out-quint fade-in slide-in-from-top-2"
 					>
 						<p className="text-[15px] text-muted-foreground">
 							Copy it now. Only its hash is kept, so it can't be shown again.
@@ -275,7 +275,7 @@ function KeyRow({
 	const status = entry.isRedeemable ? "Redeemable" : entry.revokedAt ? "Revoked" : "Used up";
 
 	return (
-		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] bg-background/60 px-4 py-3">
+		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-background/60 px-4 py-3">
 			<div className="min-w-0 flex-1">
 				<p className="font-semibold">
 					{entry.tier}

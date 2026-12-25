@@ -180,7 +180,7 @@ export function ReviewEdits({
 		<Dialog open={isOpen} onOpenChange={next => !isBusy && onOpenChange(next)}>
 			<DialogContent
 				showCloseButton={false}
-				className="flex max-h-[min(760px,90dvh)] flex-col gap-0 overflow-hidden rounded-[14px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-3xl"
+				className="flex max-h-[min(760px,90dvh)] flex-col gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-3xl"
 			>
 				<DialogHeader className="gap-1.5 px-6 pt-6 pb-4">
 					<DialogTitle className="text-2xl font-bold tracking-tight">
@@ -198,7 +198,7 @@ export function ReviewEdits({
 						<RowBlock key={JSON.stringify(row.edit.key)} row={row} />
 					))}
 					{isSqlShown ? (
-						<pre className="max-h-[260px] animate-in overflow-auto rounded-[10px] bg-card px-4 py-3 font-mono text-[13px] leading-relaxed break-all whitespace-pre-wrap text-muted-foreground duration-150 fade-in slide-in-from-top-1">
+						<pre className="max-h-[260px] animate-in overflow-auto rounded-lg bg-card px-4 py-3 font-mono text-[13px] leading-relaxed break-all whitespace-pre-wrap text-muted-foreground duration-150 fade-in slide-in-from-top-1">
 							{localProblems.length
 								? ""
 								: edits
@@ -253,7 +253,7 @@ export function ReviewEdits({
  */
 function RowBlock({ row }: { readonly row: RowChange }): ReactNode {
 	return (
-		<section className="overflow-hidden rounded-[12px] bg-card">
+		<section className="overflow-hidden rounded-lg bg-card">
 			<header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-border px-4 py-2.5">
 				{Object.entries(row.edit.key).map(([column, value]) => (
 					<span key={column} className="text-[14px]">
@@ -328,7 +328,7 @@ function ChangeLine({
 				<span
 					title={before}
 					className={cn(
-						"max-w-full truncate rounded-[6px] px-1.5 py-0.5",
+						"max-w-full truncate rounded-md px-1.5 py-0.5",
 						difference.before === undefined
 							? "text-subtle italic"
 							: "bg-destructive/10 text-destructive/85 line-through decoration-destructive/50"
@@ -340,7 +340,7 @@ function ChangeLine({
 				<span
 					title={after}
 					className={cn(
-						"max-w-full truncate rounded-[6px] px-1.5 py-0.5",
+						"max-w-full truncate rounded-md px-1.5 py-0.5",
 						difference.after === undefined
 							? "text-subtle italic"
 							: "bg-success/10 text-success"

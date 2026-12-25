@@ -13,7 +13,7 @@ export const Route = createRootRoute({
 				name: "viewport",
 				content: "width=device-width, initial-scale=1, viewport-fit=cover"
 			},
-			{ name: "theme-color", content: "#15191e" },
+			{ name: "theme-color", content: "#141620" },
 			{ name: "robots", content: "noindex, nofollow" },
 			{ title: "Repaint dev panel" }
 		],

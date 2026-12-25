@@ -164,7 +164,7 @@ function SqlConsole(): ReactNode {
 			<section
 				aria-label="Query"
 				onKeyDown={onKeyDown}
-				className="flex h-[calc(100dvh-11.5rem)] min-h-[600px] flex-col overflow-hidden rounded-[14px] bg-card shadow-[0_0_0_1px_rgb(255_255_255/0.03)]"
+				className="flex h-[calc(100dvh-11.5rem)] min-h-[600px] flex-col overflow-hidden rounded-lg bg-card shadow-[0_0_0_1px_rgb(255_255_255/0.03)]"
 			>
 				<div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5 sm:px-4">
 					<Segmented
@@ -264,7 +264,7 @@ function SqlConsole(): ReactNode {
 							</p>
 						) : null}
 						{isSqlShown && compiled ? (
-							<pre className="mx-4 mb-4 max-h-40 animate-in overflow-auto rounded-[10px] bg-background px-4 py-3 font-mono text-[13.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground duration-150 fade-in slide-in-from-top-1 sm:mx-5">
+							<pre className="mx-4 mb-4 max-h-40 animate-in overflow-auto rounded-lg bg-background px-4 py-3 font-mono text-[13.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground duration-150 fade-in slide-in-from-top-1 sm:mx-5">
 								{compiled}
 							</pre>
 						) : null}
@@ -539,7 +539,7 @@ function EditBar({
 		<div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
 			<div
 				role="status"
-				className="pointer-events-auto flex animate-in items-center gap-3 rounded-[12px] bg-popover py-2 pr-2 pl-4 shadow-[0_0_0_1px_rgb(255_255_255/0.07),0_16px_40px_rgb(0_0_0/0.55)] duration-200 fade-in slide-in-from-bottom-3"
+				className="pointer-events-auto flex animate-in items-center gap-3 rounded-lg bg-popover py-2 pr-2 pl-4 shadow-sheet duration-200 fade-in slide-in-from-bottom-3"
 			>
 				<span className="text-[15px] font-semibold">
 					{changes} {changes === 1 ? "change" : "changes"} in {staged.size}{" "}
