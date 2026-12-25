@@ -40,7 +40,7 @@ export function ScoreDemo() {
 			: `No case. The score is ${THRESHOLD - score} short of ${THRESHOLD}, so Repaint keeps waiting.`;
 
 	return (
-		<div className="my-8 overflow-hidden rounded-[14px] border bg-card">
+		<div className="my-8 overflow-hidden rounded-lg border bg-card">
 			<div className="divide-y">
 				{SIGNALS.map(signal => (
 					<label

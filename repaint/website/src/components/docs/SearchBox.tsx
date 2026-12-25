@@ -62,7 +62,7 @@ export function DocsSearch({ children }: { readonly children: ReactNode }) {
 					<Dialog.Overlay className="docs-overlay fixed inset-0 z-50 bg-black/60" />
 					<Dialog.Content
 						aria-describedby={undefined}
-						className="docs-search fixed top-[max(12px,10vh)] left-1/2 z-50 flex max-h-[min(640px,80vh)] w-[calc(100vw-24px)] max-w-[680px] flex-col overflow-hidden rounded-[16px] border bg-popover shadow-[0_24px_80px_rgb(0_0_0/0.55)]"
+						className="docs-search fixed top-[max(12px,10vh)] left-1/2 z-50 flex max-h-[min(640px,80vh)] w-[calc(100vw-24px)] max-w-[680px] flex-col overflow-hidden rounded-lg border bg-popover shadow-sheet"
 					>
 						<Dialog.Title className="sr-only">Search the docs</Dialog.Title>
 						<SearchPanel onDone={() => setOpen(false)} />
@@ -92,14 +92,14 @@ export function SearchButton({
 			onPointerEnter={() => void loadIndex()}
 			onFocus={() => void loadIndex()}
 			className={cn(
-				"shrink-0 flex w-full cursor-pointer items-center gap-3 rounded-[10px] bg-input text-left text-subtle transition-colors duration-150 hover:bg-control-hover",
+				"shrink-0 flex w-full cursor-pointer items-center gap-3 rounded-lg bg-input text-left text-subtle transition-colors duration-150 hover:bg-control-hover",
 				isLarge ? "h-14 px-5 text-[18px]" : "h-11 px-3.5 text-[16px]",
 				className
 			)}
 		>
 			<Search aria-hidden="true" className={isLarge ? "size-6" : "size-5"} />
 			<span className="flex-1">Search the docs</span>
-			<kbd className="rounded-[6px] bg-background/60 px-2 py-0.5 font-sans text-[13.5px] font-semibold text-muted-foreground max-sm:hidden">
+			<kbd className="rounded-md bg-background/60 px-2 py-0.5 font-sans text-[13.5px] font-semibold text-muted-foreground max-sm:hidden">
 				Ctrl K
 			</kbd>
 		</button>
@@ -192,7 +192,7 @@ function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 					placeholder="Try “mute length” or “raid”"
 					className="h-16 min-w-0 flex-1 bg-transparent text-[19px] text-foreground outline-none placeholder:text-subtle"
 				/>
-				<Dialog.Close className="cursor-pointer rounded-[8px] px-2.5 py-1.5 text-[15px] font-semibold text-subtle transition-colors hover:bg-secondary hover:text-foreground">
+				<Dialog.Close className="cursor-pointer rounded-md px-2.5 py-1.5 text-[15px] font-semibold text-subtle transition-colors hover:bg-secondary hover:text-foreground">
 					Close
 				</Dialog.Close>
 			</div>
@@ -228,7 +228,7 @@ function SearchPanel({ onDone }: { readonly onDone: () => void }) {
 						onPointerMove={() => setActive(index)}
 						onClick={() => open(result)}
 						className={cn(
-							"cursor-pointer scroll-my-2 rounded-[10px] px-4 py-3",
+							"cursor-pointer scroll-my-2 rounded-lg px-4 py-3",
 							index === active && "bg-secondary"
 						)}
 					>

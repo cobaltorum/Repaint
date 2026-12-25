@@ -75,7 +75,7 @@ function CodeBlock({ children, className, style: _style, ...props }: ComponentPr
 				ref={block}
 				tabIndex={0}
 				className={cn(
-					"overflow-x-auto rounded-[12px] border bg-topbar p-5 pr-14 font-mono text-[14.5px] leading-[1.65]",
+					"overflow-x-auto rounded-lg border bg-topbar p-5 pr-14 font-mono text-[14.5px] leading-[1.65]",
 					// Commands and templates wrap on a phone, where the button would cover their end.
 					!className?.includes("shiki") &&
 						"max-sm:break-words max-sm:whitespace-pre-wrap",
@@ -89,7 +89,7 @@ function CodeBlock({ children, className, style: _style, ...props }: ComponentPr
 				type="button"
 				onClick={() => void copy().catch(() => setCopied(false))}
 				aria-label={isCopied ? "Copied" : "Copy code"}
-				className="absolute top-2.5 right-2.5 grid size-10 cursor-pointer place-items-center rounded-[9px] bg-secondary text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+				className="absolute top-2.5 right-2.5 grid size-10 cursor-pointer place-items-center rounded-lg bg-secondary text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
 			>
 				{isCopied ? (
 					<Check aria-hidden="true" className="size-[18px] text-success" />
@@ -106,7 +106,7 @@ function CodeBlock({ children, className, style: _style, ...props }: ComponentPr
  */
 export function Table({ children }: { readonly children?: ReactNode }) {
 	return (
-		<div className="docs-table my-6 overflow-x-auto rounded-[12px] border">
+		<div className="docs-table my-6 overflow-x-auto rounded-lg border">
 			<table>{children}</table>
 		</div>
 	);
@@ -129,7 +129,7 @@ function aside(kind: keyof typeof ASIDES) {
 		return (
 			<aside
 				aria-label={kind}
-				className="my-7 flex gap-3.5 rounded-[12px] bg-card px-5 py-4 text-[16.5px] leading-[1.65]"
+				className="my-7 flex gap-3.5 rounded-lg bg-card px-5 py-4 text-[16.5px] leading-[1.65]"
 			>
 				<Icon aria-hidden="true" className={cn("mt-1 size-5 shrink-0", color)} />
 				<div className="min-w-0">{children}</div>
@@ -143,7 +143,7 @@ function aside(kind: keyof typeof ASIDES) {
  */
 function Where({ path }: { readonly path: string }) {
 	return (
-		<span className="rounded-[8px] bg-secondary box-decoration-clone px-2.5 py-1 text-[0.94em] font-semibold text-foreground">
+		<span className="rounded-md bg-secondary box-decoration-clone px-2.5 py-1 text-[0.94em] font-semibold text-foreground">
 			{path.split(" › ").map((part, index) => (
 				<Fragment key={part}>
 					{index > 0 && (
