@@ -1,6 +1,8 @@
 import { DetectionActionType, SignalSource } from "@repaint/database";
 
 import { limitCeiling } from "../Tiers.js";
+import { IMAGE_BACKUP_KINDS } from "./ContentKinds.js";
+import { flowListensTo } from "./Scoring.js";
 import {
 	CUSTOM_SIGNAL_KIND_PREFIX,
 	DetectionFlowSchema,
@@ -90,8 +92,72 @@ export function setContentScanning<Config extends DetectionConfig>(
 
 	if (!enabled || hasRunningContentFlow(config, flowLimit)) return next;
 	if (config.flows.some(flow => flow.id === CONTENT_FLOW_ID)) return next;
-	if (config.flows.length >= Math.min(flowLimit, limitCeiling("detection_flows")))
-		return null;
+	if (config.flows.length >= Math.min(flowLimit, limitCeiling("detection_flows"))) return null;
 
 	return { ...next, flows: [...config.flows, createContentFlow()] };
+}
+
+/**
+ * Checks whether a flow receives everything the backup image check reports.
+ *
+ * @param flow The flow.
+ * @returns Whether it does.
+ */
+export function receivesImageBackup(flow: Pick<DetectionFlow, "listens">): boolean {
+	return IMAGE_BACKUP_KINDS.every(kind => flowListensTo(flow, kind));
+}
+
+/**
+ * Sends what the backup image check reports to one flow, and no longer to any that listed it by
+ * name. A flow that takes all content still receives it.
+ *
+ * @param config The server's detection settings.
+ * @param flowId The flow.
+ * @returns The new settings.
+ */
+export function sendImageBackupTo<Config extends DetectionConfig>(
+	config: Config,
+	flowId: string
+): Config {
+	const backup = IMAGE_BACKUP_KINDS.map(kind => kind.kind);
+
+	return {
+		...config,
+		flows: config.flows.map(flow => {
+			const kinds = flow.listens.kinds.filter(kind => !backup.includes(kind));
+			const isNamed =
+				flow.id === flowId && !flow.listens.sources.includes(SignalSource.Content);
+
+			return {
+				...flow,
+				listens: { ...flow.listens, kinds: isNamed ? [...kinds, ...backup] : kinds }
+			};
+		})
+	};
+}
+
+/**
+ * Turns the backup image check on or off. Turning it on sends what it reports to the first running
+ * flow that receives content, unless a running flow receives it already.
+ *
+ * @param config The server's detection settings.
+ * @param enabled Whether it runs.
+ * @param flowLimit The tier's flow limit.
+ * @returns The new settings.
+ */
+export function setImageBackup<Config extends DetectionConfig>(
+	config: Config,
+	enabled: boolean,
+	flowLimit: number
+): Config {
+	const next = {
+		...config,
+		content_analysis: { ...config.content_analysis, image_backup: enabled }
+	};
+	const running = config.flows.slice(0, flowLimit).filter(flow => flow.enabled);
+	const flow = running.find(receivesContent);
+
+	return !enabled || !flow || running.some(receivesImageBackup)
+		? next
+		: sendImageBackupTo(next, flow.id);
 }

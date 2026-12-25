@@ -156,9 +156,79 @@ export const FILTER_BYPASS_KIND: SignalKindDefinition = {
 };
 
 /**
+ * What OpenAI's moderation sees in an image Jev couldn't check. A server's settings turn it on.
+ */
+export const IMAGE_BACKUP_KIND: SignalKindDefinition = {
+	kind: "repaint.content.image_backup",
+	source: SignalSource.Content,
+	label: "Backup image check",
+	subjects: [DetectionSubjectType.Message],
+	weight: 100,
+	minConfidence: 0,
+	expiresAfterMs: 86_400_000,
+	evidence: z.object({
+		/** OpenAI's category, such as `sexual`. */
+		category: z.string().max(64),
+
+		/** Its score, from 0 to 1. */
+		score: z.number().min(0).max(1),
+
+		/** Why the content isn't kept, when it isn't. */
+		withheld: WithheldReasonSchema.optional(),
+
+		/** The screen of the message's images. */
+		images: ImageScreenSchema.optional(),
+
+		/** The files that screen covered, when it cleared them. */
+		media: CoveredMediaSchema.optional(),
+
+		/** What made sampling likelier to pick the message. */
+		read_for: PickReasonsSchema.optional()
+	}),
+	content: SignalTextContentSchema
+};
+
+/**
+ * An image neither Jev nor OpenAI could check. It holds nothing about the image, and comes with
+ * {@link IMAGE_BACKUP_KIND}.
+ */
+export const IMAGE_UNCHECKED_KIND: SignalKindDefinition = {
+	kind: "repaint.content.image_unchecked",
+	source: SignalSource.Content,
+	label: "Image that couldn't be checked",
+	subjects: [DetectionSubjectType.Message],
+	weight: 100,
+	minConfidence: 0,
+	expiresAfterMs: 86_400_000,
+	evidence: z.object({
+		/** Why the content isn't kept, when it isn't. */
+		withheld: WithheldReasonSchema.optional(),
+
+		/** The screen of the message's images. */
+		images: ImageScreenSchema.optional(),
+
+		/** The files that screen covered, when it cleared them. */
+		media: CoveredMediaSchema.optional(),
+
+		/** What made sampling likelier to pick the message. */
+		read_for: PickReasonsSchema.optional()
+	}),
+	content: SignalTextContentSchema
+};
+
+/**
+ * What the backup image check reports, under its own switch in a server's settings.
+ */
+export const IMAGE_BACKUP_KINDS: readonly SignalKindDefinition[] = [
+	IMAGE_BACKUP_KIND,
+	IMAGE_UNCHECKED_KIND
+];
+
+/**
  * Content Analysis's own kinds, which every server accepts beside its custom signals.
  */
 export const BUILT_IN_CONTENT_KINDS: readonly SignalKindDefinition[] = [
 	MODERATION_FALLBACK_KIND,
-	FILTER_BYPASS_KIND
+	FILTER_BYPASS_KIND,
+	...IMAGE_BACKUP_KINDS
 ];

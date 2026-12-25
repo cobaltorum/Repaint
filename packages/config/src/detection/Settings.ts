@@ -195,6 +195,12 @@ export const ContentAnalysisSchema = z.object({
 	reuse_results: z.boolean().default(false),
 
 	/**
+	 * Whether OpenAI checks images Jev can't, with a lower cutoff than its usual stand-in, and
+	 * whether those neither could check are flagged for a moderator.
+	 */
+	image_backup: z.boolean().default(false),
+
+	/**
 	 * How readily text reaches Jev while a server is behind and OpenAI checks it first: lenient
 	 * sends more, strict less.
 	 */

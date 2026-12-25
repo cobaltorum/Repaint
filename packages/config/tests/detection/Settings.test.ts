@@ -42,6 +42,7 @@ describe("flow settings", () => {
 			content_analysis: {
 				enabled: false,
 				reuse_results: false,
+				image_backup: false,
 				gate_sensitivity: "medium",
 				priority_threshold: 2,
 				priority_half_life_days: 7,

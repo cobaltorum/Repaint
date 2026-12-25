@@ -6,6 +6,7 @@ import {
 	AccountSurfacesSchema,
 	CoveredMediaSchema,
 	FILTER_BYPASS_KIND,
+	IMAGE_BACKUP_KINDS,
 	ImageScreenSchema,
 	PickReasonsSchema,
 	SignalTextContentSchema,
@@ -203,8 +204,8 @@ export function serverSignalKinds(
 
 			const definition = builtIn.get(kind);
 
-			// Filter bypass, report signals, and each risk check have their own switches in the
-			// server's settings.
+			// Filter bypass, the backup image check, report signals, and each risk check have their
+			// own switches in the server's settings.
 			const check = riskCheckOf(kind);
 
 			if (definition && check)
@@ -218,6 +219,9 @@ export function serverSignalKinds(
 					...definition,
 					enabled: config.content_analysis.filter_bypass.enabled
 				};
+
+			if (definition && IMAGE_BACKUP_KINDS.some(backup => backup.kind === kind))
+				return { ...definition, enabled: config.content_analysis.image_backup };
 
 			if (definition && kind === MESSAGE_REPORT_KIND.kind)
 				return { ...definition, enabled: config.report_signals === true };
