@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Mail } from "@/components/Mail";
 import { getSiteLinks, type SiteLinks } from "@/lib/Site";
+import figtree from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url";
 import styles from "@/styles/globals.css?url";
 
 export const Route = createRootRoute({
@@ -24,6 +25,14 @@ export const Route = createRootRoute({
 		],
 		links: [
 			{ rel: "icon", href: "/branding/repaint.png" },
+			// Without this, the browser only finds the font once the stylesheet has loaded.
+			{
+				rel: "preload",
+				as: "font",
+				type: "font/woff2",
+				href: figtree,
+				crossOrigin: "anonymous"
+			},
 			{ rel: "stylesheet", href: styles }
 		]
 	}),

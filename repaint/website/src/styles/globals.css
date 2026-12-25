@@ -5,6 +5,30 @@
 @import "@fontsource-variable/noto-sans";
 
 /*
+ * Arial with Figtree's proportions, shown until Figtree loads so the swap barely moves the text.
+ * The sizes come from measuring the home page's text in both.
+ */
+@font-face {
+	font-family: "Figtree Fallback";
+	font-weight: 300 500;
+	src: local("Arial"), local("ArialMT");
+	size-adjust: 100%;
+	ascent-override: 95%;
+	descent-override: 25%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Figtree Fallback";
+	font-weight: 600 900;
+	src: local("Arial Bold"), local("Arial-BoldMT");
+	size-adjust: 96%;
+	ascent-override: 99%;
+	descent-override: 26%;
+	line-gap-override: 0%;
+}
+
+/*
  * The dashboard's theme, copied from repaint/dashboard/src/styles/globals.css so the site and the
  * app look like one product. Keep the two in step when the palette changes.
  */
@@ -56,7 +80,7 @@
 }
 
 @theme inline {
-	--font-sans: "Figtree Variable", system-ui, sans-serif;
+	--font-sans: "Figtree Variable", "Figtree Fallback", system-ui, sans-serif;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
