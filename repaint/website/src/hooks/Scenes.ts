@@ -1,21 +1,14 @@
 import { useEffect } from "react";
 
 /**
- * Plays what's below the first screen once it's reached: a `.fade` as it comes into view, a `.scene`
- * once a good part of it has. What's already on screen plays as the page loads, and without scripts
+ * Plays each `.scene` below the first screen once a good part of it is reached. What's already on screen plays as the page loads, and without scripts
  * everything does, so nothing stays hidden.
  */
 export function useScenes(): void {
 	useEffect(() => {
 		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-		const stopFades = playOnScroll(".fade", 0.06);
-		const stopScenes = playOnScroll(".scene", 0.3);
-
-		return () => {
-			stopFades();
-			stopScenes();
-		};
+		return playOnScroll(".scene", 0.3);
 	}, []);
 }
 
@@ -49,7 +42,6 @@ function playOnScroll(selector: string, bottom: number): () => void {
 
 	return () => {
 		observer.disconnect();
-		// The footer outlives the page, so it mustn't stay hidden on the next one.
 		for (const element of waiting) element.removeAttribute("data-scene");
 	};
 }

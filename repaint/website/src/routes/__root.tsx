@@ -7,8 +7,8 @@ import {
 	useLocation
 } from "@tanstack/react-router";
 
-import { Menu, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Bar, Brand } from "@/components/Bar";
 import { Button } from "@/components/ui/Button";
 import { Mail } from "@/components/Mail";
 import { getSiteLinks, type SiteLinks } from "@/lib/Site";
@@ -39,10 +39,7 @@ export const Route = createRootRoute({
 	component: Root,
 	notFoundComponent: () => (
 		<main className="mx-auto flex min-h-[60vh] max-w-[480px] flex-col items-center justify-center px-6 py-24 text-center">
-			<img src="/branding/repaint.png" alt="" className="size-16" />
-			<h1 className="mt-6 text-[30px] font-bold tracking-[-0.025em]">
-				There's no page here
-			</h1>
+			<h1 className="text-[30px] font-bold tracking-[-0.025em]">There's no page here</h1>
 			<p className="mt-3 text-[18px] text-muted-foreground">
 				It may have moved, or the link is wrong.
 			</p>
@@ -54,10 +51,14 @@ export const Route = createRootRoute({
 });
 
 /**
- * Every page: the top bar, the page, and the footer.
+ * Every page: its logo, the page, the footer, and the bar along the bottom.
  */
 function Root() {
 	const links = Route.useLoaderData();
+	const { pathname } = useLocation();
+	// The home page draws its own logo, and adds to the bar. The docs put the logo with their guides.
+	const isHome = pathname === "/";
+	const isDocs = /^\/docs(\/|$)/.test(pathname);
 
 	return (
 		<html lang="en">
@@ -67,142 +68,36 @@ function Root() {
 			<body>
 				<a
 					href="#main"
-					className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[10px] focus:bg-primary focus:px-4 focus:py-2"
+					className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2"
 				>
 					Skip to content
 				</a>
-				<TopBar links={links} />
+				{!isHome && !isDocs && (
+					<header className="mx-auto max-w-[1200px] px-6 pt-6">
+						<Brand />
+					</header>
+				)}
 				<div id="main">
 					<Outlet />
 				</div>
-				<Footer links={links} />
+				{!isHome && <Footer links={links} />}
+				{!isHome && (
+					<Bar>
+						<a href={links.dashboard} className="ml-auto">
+							Open Dashboard
+						</a>
+						{links.invite && (
+							<a href={links.invite}>
+								<span className="dabbed px-4 py-1 font-semibold">
+									Invite
+								</span>
+							</a>
+						)}
+					</Bar>
+				)}
 				<Scripts />
 			</body>
 		</html>
-	);
-}
-
-/**
- * The bar along the top, built like the dashboard's: the bucket and name, the page links as pills,
- * and the way in.
- */
-function TopBar({ links }: { readonly links: SiteLinks }) {
-	const pill =
-		"rounded-xl px-3.5 py-2 text-[15.5px] font-semibold text-muted-foreground transition-colors duration-150 hover:bg-card hover:text-foreground";
-	const [isMenuOpen, setMenuOpen] = useState(false);
-	const location = useLocation();
-
-	// Any navigation, including a tap on one of the menu's own links, closes it.
-	useEffect(() => setMenuOpen(false), [location.href]);
-
-	useEffect(() => {
-		if (!isMenuOpen) return;
-
-		const close = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setMenuOpen(false);
-		};
-
-		window.addEventListener("keydown", close);
-		return () => window.removeEventListener("keydown", close);
-	}, [isMenuOpen]);
-
-	return (
-		<header className="sticky top-0 z-40 bg-topbar">
-			<div className="mx-auto flex max-w-[1320px] items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6">
-				<Link
-					to="/"
-					aria-label="Repaint home"
-					className="mr-3 flex items-center gap-2.5 text-[22px] font-bold tracking-tight"
-				>
-					<img src="/branding/repaint.png" alt="" width={34} height={34} />
-					<span className="max-[359px]:hidden">Repaint</span>
-				</Link>
-				<nav className="hidden items-center gap-1 md:flex">
-					<Link to="/" hash="features" className={pill}>
-						Features
-					</Link>
-					<Link to="/" hash="plans" className={pill}>
-						Plans
-					</Link>
-					<Link
-						to="/docs"
-						activeProps={{ className: "text-foreground" }}
-						className={pill}
-					>
-						Docs
-					</Link>
-					<Link to="/privacy" className={`${pill} max-lg:hidden`}>
-						Privacy
-					</Link>
-					<Link to="/terms" className={`${pill} max-lg:hidden`}>
-						Terms
-					</Link>
-				</nav>
-				<div className="ml-auto flex items-center gap-2">
-					<span className="hidden sm:block">
-						<Button asChild variant="secondary">
-							<a href={links.dashboard}>Open dashboard</a>
-						</Button>
-					</span>
-					{links.invite && (
-						<span className="block">
-							<Button asChild>
-								<a href={links.invite}>Add to Discord</a>
-							</Button>
-						</span>
-					)}
-					<span className="block md:hidden">
-						<Button
-							variant="ghost"
-							size="icon"
-							className="size-11 [&_svg:not([class*='size-'])]:size-6"
-							aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-							aria-expanded={isMenuOpen}
-							aria-controls="site-menu"
-							onClick={() => setMenuOpen(open => !open)}
-						>
-							{isMenuOpen ? <X /> : <Menu />}
-						</Button>
-					</span>
-				</div>
-			</div>
-			<div
-				id="site-menu"
-				data-open={isMenuOpen}
-				inert={!isMenuOpen}
-				className="site-menu grid md:hidden"
-			>
-				<nav aria-label="Pages" className="overflow-hidden">
-					<div className="mx-auto flex max-w-[1320px] flex-col gap-1 px-4 pt-1 pb-4">
-						{[
-							{ to: "/", hash: "features", label: "Features" },
-							{ to: "/", hash: "plans", label: "Plans" },
-							{ to: "/docs", label: "Docs" },
-							{ to: "/privacy", label: "Privacy" },
-							{ to: "/terms", label: "Terms" }
-						].map(item => (
-							<Link
-								key={item.label}
-								to={item.to}
-								hash={item.hash}
-								onClick={() => setMenuOpen(false)}
-								className="rounded-xl px-3.5 py-3 text-[17px] font-semibold text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
-							>
-								{item.label}
-							</Link>
-						))}
-						<Button
-							asChild
-							variant="secondary"
-							size="lg"
-							className="mt-2 sm:hidden"
-						>
-							<a href={links.dashboard}>Open dashboard</a>
-						</Button>
-					</div>
-				</nav>
-			</div>
-		</header>
 	);
 }
 
@@ -211,11 +106,11 @@ function TopBar({ links }: { readonly links: SiteLinks }) {
  */
 function Footer({ links }: { readonly links: SiteLinks }) {
 	return (
-		<footer className="mt-12 bg-topbar">
-			<div className="fade mx-auto grid max-w-[1320px] gap-10 px-6 py-14 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
+		<footer className="mt-12 mb-(--bar) border-t-[1.5px] border-line bg-topbar">
+			<div className="mx-auto grid max-w-[1320px] gap-10 px-6 py-14 sm:grid-cols-[1.4fr_1fr_1fr_1fr]">
 				<div>
 					<div className="flex items-center gap-2.5">
-						<img src="/branding/repaint.png" alt="" width={28} height={28} />
+						<img src="/branding/drawn.svg" alt="" width={28} height={28} />
 						<span className="text-[19px] font-bold tracking-tight">Repaint</span>
 					</div>
 					<p className="mt-3 max-w-[300px] text-[14.5px] leading-[1.6] text-subtle">

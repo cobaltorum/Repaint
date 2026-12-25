@@ -24,12 +24,12 @@ It runs on `http://127.0.0.1:3005`.
 
 | Variable            | What it's for                                                            |
 | ------------------- | ------------------------------------------------------------------------ |
-| `DISCORD_CLIENT_ID` | The bot's application ID. Without it, the "Add to Discord" buttons hide  |
+| `DISCORD_CLIENT_ID` | The bot's application ID. Without it, the bar's "Invite" link hides      |
 | `WEBSITE_ORIGIN`    | The site's own URL, for canonical and embed links (`https://paint.blue`) |
-| `DASHBOARD_ORIGIN`  | Where "Open dashboard" goes (`https://dashboard.paint.blue`)             |
+| `DASHBOARD_ORIGIN`  | Where "Open Dashboard" goes (`https://dashboard.paint.blue`)             |
 | `API_ORIGIN`        | The Plugin API's address in the code sample (`https://api.paint.blue`)   |
 
-"Add to Discord" links to Discord's install page with only the client ID, so it uses the install settings (scopes and permissions) from the Developer Portal.
+"Invite" links to Discord's install page with only the client ID, so it uses the install settings (scopes and permissions) from the Developer Portal.
 
 ## Looks
 
