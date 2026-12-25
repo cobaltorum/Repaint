@@ -46,8 +46,10 @@ import {
 	strictestImageVerdict,
 	gapReasonFor,
 	messageGap,
+	signalFromBackup,
 	signalFromBypass,
 	signalFromModeration,
+	signalFromUnchecked,
 	signalsFromScores
 } from "@lib/detection/content/Signals.js";
 import { ModerationOutcome, ScanTarget } from "@lib/detection/Types.js";
@@ -141,6 +143,12 @@ export interface ScanJob extends QueueEntry {
 	/** Whether its scan has started, after which nothing more joins it. */
 	started?: boolean;
 
+	/** Whether OpenAI checks its images should it wait too long for Jev. */
+	readonly backsUpImages?: boolean;
+
+	/** Whether it waited too long for Jev, so only OpenAI checks its images. */
+	isLate?: boolean;
+
 	/** Whether it scans media Discord added after the message's own scan had started. */
 	readonly isFollowUp?: boolean;
 
@@ -214,6 +222,9 @@ export interface ScanServer {
 
 	/** Whether media posted without text may reuse the answer an identical post got. */
 	readonly reusesResults: boolean;
+
+	/** Whether OpenAI checks images Jev can't, as the backup image check. */
+	readonly backsUpImages: boolean;
 
 	/** How readily text reaches Jev while the server sheds load. */
 	readonly gateSensitivity: GateSensitivity;
@@ -330,6 +341,14 @@ export interface ScannerDependencies {
 		 */
 		answered(): void;
 	};
+
+	/**
+	 * Checks whether a server may be told of one more image nothing could check, and counts it.
+	 *
+	 * @param guildId The server.
+	 * @returns Whether it may.
+	 */
+	mayFlagUnchecked(guildId: string): boolean;
 
 	/**
 	 * Remembers a profile's pictures as withheld, so they're never sent again.
@@ -478,6 +497,9 @@ interface MediaState {
 
 	/** Why some of the media isn't checked, or null when all of it is. */
 	missed: DetectionGapReason | null;
+
+	/** Whether the media service couldn't answer, so nothing is known of the media. */
+	isUnread?: boolean;
 }
 
 /**
@@ -590,10 +612,27 @@ export async function scanMessage(
 
 	const isHeldFromJev = gated || (hasText && (await screensRescan(job, moderate, dependencies)));
 
+	const backsUp = server.backsUpImages && media.reads && !target.account;
+
+	// Its turn with Jev is gone, and there's no image left for OpenAI to check.
+	if (job.isLate && !backsUp)
+		return { status: "skipped", reason: DetectionGapReason.OverBudget };
+
 	const canSendImages = media.reads && dependencies.images.allowed();
 	// Text OpenAI's screen withholds isn't sent to Jev at all, images or not, since Jev would
 	// read it with them. OpenAI's answer stands in.
-	const asksJev = !isHeldFromJev && (hasText || canSendImages);
+	const wantsJev = !job.isLate && !isHeldFromJev && (hasText || canSendImages);
+	// A month's tokens are checked before its day's scans, so a spent month doesn't use them.
+	const hasTokens =
+		!wantsJev ||
+		job.spent ||
+		(await dependencies.hasMonthlyTokens(job.guildId, server.tokensPerMonth));
+
+	// OpenAI costs no tokens, so it can still check images.
+	if (!hasTokens && !backsUp)
+		return { status: "skipped", reason: DetectionGapReason.OverBudget };
+
+	const asksJev = wantsJev && hasTokens;
 
 	// Images Jev can't be sent don't use the limit on Repaint's Jev account.
 	if (asksJev) {
@@ -606,10 +645,6 @@ export async function scanMessage(
 	// ends up checking it. Without that, images Jev can't see would have no limit. It's taken
 	// before anything is downloaded, and given back when an earlier answer is reused.
 	if (!job.spent) {
-		// A month's tokens are checked before its day's scans, so a spent month doesn't use them.
-		if (asksJev && !(await dependencies.hasMonthlyTokens(job.guildId, server.tokensPerMonth)))
-			return { status: "skipped", reason: DetectionGapReason.OverBudget };
-
 		const day = await dependencies.takeDailyScan(
 			job.guildId,
 			server.scansPerDay,
@@ -660,12 +695,24 @@ export async function scanMessage(
 		{ result, isHeldFromJev },
 		unseenFrames,
 		moderate,
-		screenFrames,
+		// The backup check has its own answer for the images.
+		backsUp ? async () => [] : screenFrames,
 		dependencies
 	);
+	const backup = backsUp
+		? await backUpImages(job, media, unseenFrames, moderate, screenFrames, dependencies)
+		: [];
+	const isOverBudget = hasText && (job.isLate || !hasTokens);
 	const findings: Findings = {
-		signals: [...found.signals, ...fallback.signals],
-		gaps: [...found.gaps, ...fallback.gaps, ...(isHeldFromJev ? heldGaps(job, checks) : [])]
+		signals: [...found.signals, ...fallback.signals, ...backup],
+		gaps: [
+			...found.gaps,
+			...fallback.gaps,
+			...(isHeldFromJev ? unaskedGaps(job, checks, DetectionGapReason.Unsupported) : []),
+			...(isOverBudget && !isHeldFromJev
+				? unaskedGaps(job, checks, DetectionGapReason.OverBudget)
+				: [])
+		]
 	};
 
 	if (!findings.signals.length) {
@@ -848,6 +895,7 @@ async function readFrames(
 
 	if (!prepared.ok) {
 		media.missed = prepared.reason;
+		media.isUnread = true;
 		return;
 	}
 
@@ -1100,15 +1148,14 @@ async function screensRescan(
 }
 
 /**
- * Says what Jev wasn't asked about a message whose text the gate's screen withheld from it.
+ * Says what Jev wasn't asked about a message whose text wasn't sent to it.
  *
  * @param job The message.
  * @param checks What Jev would have been asked.
+ * @param reason Why it wasn't asked.
  * @returns The gaps.
  */
-function heldGaps(job: ScanJob, checks: ScanChecks): GapInput[] {
-	const reason = DetectionGapReason.Unsupported;
-
+function unaskedGaps(job: ScanJob, checks: ScanChecks, reason: DetectionGapReason): GapInput[] {
 	return [
 		...(checks.signals.length ? [messageGap(job.target, CUSTOM_SIGNALS_INPUT, reason)] : []),
 		...(checks.bypass.check ? [messageGap(job.target, FILTER_BYPASS_INPUT, reason)] : [])
@@ -1174,6 +1221,46 @@ async function standIn(
 	});
 
 	return { signals: signal ? [signal] : [], gaps };
+}
+
+/**
+ * Has OpenAI check the images Jev didn't see. Where OpenAI couldn't either, or the media service
+ * couldn't read them, that itself is flagged, up to a number an hour.
+ *
+ * @param job The message.
+ * @param media What the scan did with the media.
+ * @param unseenFrames The frames Jev wasn't shown.
+ * @param moderate Gives OpenAI's answer about the text.
+ * @param screenFrames Gives OpenAI's answer about each frame.
+ * @param dependencies What the scanner works with.
+ * @returns The signal to submit, if any.
+ */
+async function backUpImages(
+	job: ScanJob,
+	media: MediaState,
+	unseenFrames: readonly Buffer[],
+	moderate: () => Promise<ModerationOutcome | undefined>,
+	screenFrames: () => Promise<(ModerationOutcome | undefined)[]>,
+	dependencies: ScannerDependencies
+): Promise<SignalInput[]> {
+	const { target } = job;
+	const outcomes = unseenFrames.length ? await screenFrames() : [];
+	const frames = outcomes.filter(outcome => outcome !== undefined);
+	const found = signalFromBackup({ target, frames, withheld: null });
+	const isUnchecked = media.isUnread === true || outcomes.some(outcome => outcome?.ok !== true);
+
+	if (!found && !(isUnchecked && dependencies.mayFlagUnchecked(job.guildId))) return [];
+
+	// The text is kept with the signal, so it's screened first.
+	const withheld = target.text ? withheldReason(await moderate()) : null;
+
+	if (withheld) job.screening.withheld = withheld;
+
+	const signal = found
+		? signalFromBackup({ target, frames, withheld })
+		: signalFromUnchecked(target, withheld);
+
+	return signal ? [signal] : [];
 }
 
 /**

@@ -467,6 +467,7 @@ export class LateEmbeds {
 				spent: false,
 				spentOn: undefined,
 				started: false,
+				isLate: false,
 				isFollowUp: true,
 				enqueuedAt: now
 			}

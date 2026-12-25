@@ -3,6 +3,8 @@ import {
 	CustomSignal,
 	FILTER_BYPASS_KIND,
 	GapInput,
+	IMAGE_BACKUP_KIND,
+	IMAGE_UNCHECKED_KIND,
 	MAX_SIGNAL_CONTENT_LENGTH,
 	MODERATION_FALLBACK_KIND,
 	SignalInput,
@@ -145,6 +147,13 @@ export function screenMessage(data: {
  * The OpenAI score that produces a signal while Jev is unavailable.
  */
 export const FALLBACK_SCORE = 0.8;
+
+/**
+ * The OpenAI score at which an image Jev couldn't check is flagged, for the categories the backup
+ * image check is for. The rest need {@link FALLBACK_SCORE}. A photo in wet, see-through underwear
+ * scored 0.6, and an explicit one 0.96.
+ */
+const BACKUP_SCORES: Readonly<Record<string, number>> = { sexual: 0.5, "violence/graphic": 0.5 };
 
 /**
  * The input a gap names when flagged content couldn't be screened.
@@ -308,6 +317,64 @@ export function signalFromModeration(data: {
 		confidence: top.score,
 		fallback: true,
 		evidence: { ...top, ...(withheld ? { withheld } : {}) }
+	};
+}
+
+/**
+ * Makes a signal from OpenAI's check of images Jev couldn't. Like any fallback result, it doesn't
+ * act alone with the default safety settings.
+ *
+ * @param data The message, what OpenAI said about each frame, and why the text is withheld, if it
+ * is.
+ * @returns The signal for the highest category that reaches its cutoff, or null.
+ */
+export function signalFromBackup(data: {
+	readonly target: ScanTarget;
+	readonly frames: readonly ModerationOutcome[];
+	readonly withheld: WithheldReason | null;
+}): SignalInput | null {
+	const { target, frames, withheld } = data;
+	const [top] = frames
+		.flatMap(frame =>
+			frame.ok
+				? Object.entries(frame.scores)
+						// A category that wasn't judged on the image says nothing about it.
+						.filter(([category]) =>
+							frame.appliedInputTypes[category]?.includes("image")
+						)
+						.map(([category, score]) => ({ category, score }))
+				: []
+		)
+		.filter(({ category, score }) => score >= (BACKUP_SCORES[category] ?? FALLBACK_SCORE))
+		.sort((first, second) => second.score - first.score);
+
+	if (!top) return null;
+
+	return {
+		...messageSignal(target, IMAGE_BACKUP_KIND.kind, withheld),
+		confidence: top.score,
+		fallback: true,
+		evidence: { ...top, ...(withheld ? { withheld } : {}) }
+	};
+}
+
+/**
+ * Makes a signal for a message whose images neither Jev nor OpenAI could check. It has no
+ * confidence, so it doesn't justify an automatic action.
+ *
+ * @param target The message.
+ * @param withheld Why the text is withheld, or null when it isn't.
+ * @returns The signal.
+ */
+export function signalFromUnchecked(
+	target: ScanTarget,
+	withheld: WithheldReason | null
+): SignalInput {
+	return {
+		...messageSignal(target, IMAGE_UNCHECKED_KIND.kind, withheld),
+		confidence: 0,
+		fallback: true,
+		evidence: withheld ? { withheld } : {}
 	};
 }
 

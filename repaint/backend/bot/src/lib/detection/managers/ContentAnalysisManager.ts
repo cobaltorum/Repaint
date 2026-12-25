@@ -230,6 +230,12 @@ const TICK_MS = 1_000;
 const REPORT_EVERY_MS = 10 * 60_000;
 
 /**
+ * The most images nothing could check that a server is told of in an hour, so an outage doesn't
+ * fill its queue.
+ */
+const UNCHECKED_PER_HOUR = 10;
+
+/**
  * What exists only while AI Auto Moderation can scan.
  */
 interface Scanning {
@@ -338,7 +344,13 @@ export class ContentAnalysisManager {
 	);
 
 	/**
-	 * Turns images off for a while after Jev refuses them.
+	 * How many images nothing could check each server was told of this hour. In this process's
+	 * memory, so a restart starts the hour over.
+	 */
+	private static readonly _unchecked = new Map<string, { until: number; count: number }>();
+
+	/**
+	 * Turns images off for a while after Jev keeps refusing them.
 	 */
 	private static readonly _imageBreaker = new ImageBreaker();
 
@@ -645,6 +657,7 @@ export class ContentAnalysisManager {
 					? null
 					: (reference?.messageId ?? null),
 			media,
+			backsUpImages: detection.content_analysis.image_backup && policy === "ready",
 			scope,
 			conditionValues: await this._conditionValues(config, message),
 			screening: { withheld: null },
@@ -737,6 +750,7 @@ export class ContentAnalysisManager {
 							},
 							answered: () => this._imageBreaker.answered()
 						},
+						mayFlagUnchecked: guildId => this._mayFlagUnchecked(guildId),
 						prepareMedia: items => this._readMedia(items),
 						bypass: async scanned =>
 							this._bypass(
@@ -899,6 +913,7 @@ export class ContentAnalysisManager {
 					bypass: filter_bypass.enabled ? filter_bypass : null,
 					media: await this._mediaPolicy(config),
 					reusesResults: detection.content_analysis.reuse_results,
+					backsUpImages: detection.content_analysis.image_backup,
 					gateSensitivity: detection.content_analysis.gate_sensitivity,
 					// A profile is in no channel, so only its member's roles can leave it out.
 					leavesOut: job =>
@@ -1219,6 +1234,32 @@ export class ContentAnalysisManager {
 
 			return false;
 		}
+	}
+
+	/**
+	 * Checks whether a server may be told of one more image nothing could check, and counts it.
+	 *
+	 * @param guildId The server.
+	 * @returns Whether it may.
+	 */
+	private static _mayFlagUnchecked(guildId: string): boolean {
+		const now = Date.now();
+		let hour = this._unchecked.get(guildId);
+
+		if (!hour || now >= hour.until) {
+			// Hours that ended are dropped here, so the map holds only servers told lately.
+			for (const [id, { until }] of this._unchecked)
+				if (now >= until) this._unchecked.delete(id);
+
+			hour = { until: now + 60 * 60_000, count: 0 };
+			this._unchecked.set(guildId, hour);
+		}
+
+		if (hour.count >= UNCHECKED_PER_HOUR) return false;
+
+		hour.count += 1;
+
+		return true;
 	}
 
 	/**
@@ -1953,6 +1994,7 @@ export class ContentAnalysisManager {
 					spent: false,
 					spentOn: undefined,
 					started: false,
+					isLate: false,
 					isRouted: true,
 					isRescan: true,
 					mayBeRescanned: false,

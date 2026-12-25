@@ -588,6 +588,17 @@ export const GAP_BATCH_SIZE = 100;
 export const GAP_DELAY_MS = 5_000;
 
 /**
+ * The most messages whose images wait for OpenAI after waiting too long for Jev, across all
+ * servers.
+ */
+const LATE_CAPACITY = 500;
+
+/**
+ * The most of those checked at once. Jev's own pauses don't hold them back.
+ */
+const LATE_CONCURRENCY = 4;
+
+/**
  * How long an idle server's queue is kept, in milliseconds.
  */
 const IDLE_MS = 30 * 60_000;
@@ -755,6 +766,16 @@ export class ScanScheduler {
 	private readonly _active = new Set<Promise<void>>();
 
 	/**
+	 * Messages that waited too long for Jev, whose images OpenAI still checks, the oldest first.
+	 */
+	private readonly _late: { readonly state: GuildQueue; readonly job: ScanJob }[] = [];
+
+	/**
+	 * The late checks in progress, kept apart so they don't take the scans' slots.
+	 */
+	private readonly _lateActive = new Set<Promise<void>>();
+
+	/**
 	 * The gap writes in progress.
 	 */
 	private readonly _writes = new Set<Promise<void>>();
@@ -845,8 +866,8 @@ export class ScanScheduler {
 	 * @returns A promise that resolves once nothing is in progress.
 	 */
 	public async settled(): Promise<void> {
-		while (this._active.size || this._writes.size)
-			await Promise.all([...this._active, ...this._writes]);
+		while (this._active.size || this._lateActive.size || this._writes.size)
+			await Promise.all([...this._active, ...this._lateActive, ...this._writes]);
 	}
 
 	/**
@@ -912,10 +933,13 @@ export class ScanScheduler {
 					this._skip(state, job, DetectionGapReason.Unavailable);
 		}
 
+		for (const { state, job } of this._late.splice(0))
+			this._skip(state, job, DetectionGapReason.Unavailable);
+
 		let timer: ReturnType<typeof setTimeout> | undefined;
 
 		await Promise.race([
-			Promise.all(this._active),
+			Promise.all([...this._active, ...this._lateActive]),
 			new Promise(resolve => (timer = setTimeout(resolve, STOP_WAIT_MS)))
 		]);
 		clearTimeout(timer);
@@ -940,9 +964,7 @@ export class ScanScheduler {
 		const now = this._dependencies.now();
 		const state: GuildQueue = {
 			// Expired and overflowing messages both ran out of scanning room.
-			queue: new RiskQueue<ScanJob>(QUEUE_CAPACITY, job =>
-				this._skip(state, job, DetectionGapReason.OverBudget)
-			),
+			queue: new RiskQueue<ScanJob>(QUEUE_CAPACITY, job => this._giveUp(state, job)),
 			bucket: new TokenBucket(scansPerMinute, now),
 			accounts: new RiskQueue<ScanJob>(QUEUE_CAPACITY, job =>
 				this._skip(state, job, DetectionGapReason.OverBudget)
@@ -1102,6 +1124,83 @@ export class ScanScheduler {
 			});
 
 		this._active.add(run);
+	}
+
+	/**
+	 * Gives up on Jev for a message. OpenAI still checks its images where the server has that on.
+	 *
+	 * @param state The server's queue.
+	 * @param job The message.
+	 */
+	private _giveUp(state: GuildQueue, job: ScanJob): void {
+		if (
+			!job.backsUpImages ||
+			!job.media.media.length ||
+			this._isStopped ||
+			this._late.length >= LATE_CAPACITY
+		) {
+			this._skip(state, job, DetectionGapReason.OverBudget);
+			return;
+		}
+
+		job.isLate = true;
+		this._late.push({ state, job });
+		this._pumpLate();
+	}
+
+	/**
+	 * Starts checking late messages' images while there's room.
+	 */
+	private _pumpLate(): void {
+		while (!this._isStopped && this._lateActive.size < LATE_CONCURRENCY) {
+			const next = this._late.shift();
+
+			if (!next) return;
+
+			const { state, job } = next;
+
+			state.running += 1;
+
+			const run = this._runLate(state, job)
+				.catch((error: unknown) => {
+					this._skip(state, job, DetectionGapReason.Failed);
+					this._dependencies.onError(error, job.guildId);
+				})
+				.finally(() => {
+					state.running -= 1;
+					this._lateActive.delete(run);
+					this._pumpLate();
+				});
+
+			this._lateActive.add(run);
+		}
+	}
+
+	/**
+	 * Has OpenAI check one late message's images.
+	 *
+	 * @param state The server's queue.
+	 * @param job The message.
+	 * @returns A promise that resolves once the check is handled.
+	 */
+	private async _runLate(state: GuildQueue, job: ScanJob): Promise<void> {
+		const server = await this._dependencies.server(job.guildId);
+
+		if (!server) return;
+
+		const startedAt = this._dependencies.now();
+		const result = await this._dependencies.scan(job, server, false);
+
+		if (result.status === "scanned" || result.status === "unasked") {
+			if (result.status === "scanned")
+				this._dependencies.onScanned(job, this._dependencies.now() - startedAt);
+			for (const gap of result.gaps) this._addGap(state, gap);
+		} else
+			this._skip(
+				state,
+				job,
+				result.status === "skipped" ? result.reason : DetectionGapReason.OverBudget
+			);
 	}
 
 	/**
