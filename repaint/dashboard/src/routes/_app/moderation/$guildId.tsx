@@ -23,8 +23,7 @@ import { useEffect, useState } from "react";
 import type { DashboardStatisticsDays } from "@repaint/dashboard-contracts";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/settings/Layout";
-import { SidebarColumn, ViewSwitch, useDashboardEntrance } from "@/components/Shell";
-import { cn } from "@/lib/Utils";
+import { RULER_TICK, SidebarColumn, ViewSwitch, useDashboardCrossing } from "@/components/Shell";
 import type {
 	AuditSearch,
 	CaseSearch,
@@ -167,7 +166,7 @@ const NAV_LINK =
 
 function ModerationLayout() {
 	const { server, csrfToken } = Route.useLoaderData();
-	const entrance = useDashboardEntrance("moderation");
+	const isCrossing = useDashboardCrossing("moderation");
 	const { pathname } = useLocation();
 	const search = useSearch({ strict: false });
 	const readAge = useServerFn(loadAgeConfirmation);
@@ -198,8 +197,8 @@ function ModerationLayout() {
 
 	return (
 		<AgeConfirmationContext.Provider value={{ confirmedAt, setConfirmedAt }}>
-			<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[max(304px,calc((100%-1320px)/2+304px))_minmax(0,1fr)] max-md:grid-cols-1">
-				<SidebarColumn title={page.title} className={entrance.sidebar}>
+			<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[304px_minmax(0,1fr)] max-md:grid-cols-1 lg:grid-cols-[max(344px,calc((100%-1400px)/2+344px))_minmax(0,1fr)]">
+				<SidebarColumn title={page.title}>
 					<span className="mx-3 mb-1.5 text-[15px] font-bold text-subtle">
 						Moderation
 					</span>
@@ -213,7 +212,7 @@ function ModerationLayout() {
 								resetScroll={false}
 								activeOptions={{ exact: true, includeSearch: false }}
 								aria-current={entry === page ? "page" : undefined}
-								className={`${NAV_LINK} ${entry === page ? "dabbed" : ""} aria-[current=page]:font-semibold aria-[current=page]:!text-white`}
+								className={`${NAV_LINK} ${RULER_TICK} ${entry === page ? "dabbed" : ""} aria-[current=page]:font-semibold aria-[current=page]:!text-white`}
 							>
 								<entry.icon
 									className="size-[21px] text-white"
@@ -247,13 +246,13 @@ function ModerationLayout() {
 						</button>
 					) : null}
 				</SidebarColumn>
-				<main
-					className={cn(
-						"w-full max-w-[1060px] px-4 pt-[22px] pb-28 sm:px-8",
-						entrance.page
-					)}
-				>
-					<ViewSwitch view={page.slug || "overview"} data={search} order={ORDER}>
+				<main className="w-full max-w-[1060px] px-4 pt-8 pb-28 sm:px-8">
+					<ViewSwitch
+						view={page.slug || "overview"}
+						data={search}
+						order={ORDER}
+						isStill={isCrossing}
+					>
 						{shown => (
 							<ModerationPageContent
 								key={shown.view}

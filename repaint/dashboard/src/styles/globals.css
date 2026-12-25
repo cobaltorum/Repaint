@@ -171,6 +171,38 @@
 			linear-gradient(90deg, var(--grid) 1px, transparent 1px);
 		background-size: 28px 28px;
 	}
+	/*
+	 * The sidebar's ruler, as on the website. Paint runs down it to `--reach`, the open page's row.
+	 */
+	.ruler {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 36px;
+		overflow: hidden;
+		border-right: 1.5px solid var(--line);
+	}
+	.ruler-paint {
+		position: absolute;
+		inset: 0;
+		background: var(--paint-shadow);
+		transform: translateY(calc(var(--reach, -40px) - 100%));
+		transition: transform 420ms cubic-bezier(0.3, 0.1, 0.25, 1);
+	}
+	.ruler-paint > svg {
+		position: absolute;
+		top: calc(100% - 1px);
+		width: 100%;
+		fill: var(--paint-shadow);
+	}
+	.ruler-ticks {
+		position: absolute;
+		inset: 0;
+		background:
+			repeating-linear-gradient(var(--line) 0 1.5px, transparent 1.5px 50px) 100% 0 / 18px
+				100% no-repeat,
+			repeating-linear-gradient(var(--line) 0 1px, transparent 1px 10px) 100% 0 / 8px 100%
+				no-repeat;
+	}
 	/* Hatched shade under a page's one big box, like the paint in the logo. */
 	.shaded {
 		position: relative;

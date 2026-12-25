@@ -9,10 +9,20 @@ import {
 } from "react";
 import { Link, useLocation, useParams, useRouter, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { House, RefreshCw, Check, ChevronDown, LogOut, Menu, Search } from "lucide-react";
+import {
+	House,
+	RefreshCw,
+	Check,
+	ChevronDown,
+	LogOut,
+	Menu,
+	Minus,
+	Plus,
+	Search
+} from "lucide-react";
 import { toast } from "sonner";
 import { flushSync } from "react-dom";
-import { PAGE_GROUPS, PAGE_SECTIONS, findPage } from "@/lib/Pages";
+import { PAGE_GROUPS, PAGE_SECTIONS, findPage, type SettingsPage } from "@/lib/Pages";
 import { SETTINGS_INDEX } from "@/lib/SettingsIndex";
 import { cn } from "@/lib/Utils";
 import { refreshSnapshot } from "@/server/Settings";
@@ -103,48 +113,98 @@ export function useReturnFromDashboard(): boolean {
 }
 
 /**
- * Slides a dashboard in when it's reached from the other one, like the server selector's roller
- * but shorter: moderation comes in from the right, settings from the left, as going back. The
- * sidebar leads and the page follows a beat later. Opening a server or reloading shows no slide.
+ * Notes which dashboard is showing. Moving between the two slides the whole screen, which the
+ * router starts, so the page shouldn't also rise in by itself.
  *
  * @param dashboard The dashboard being shown.
- * @returns Classes for the sidebar's contents and for the page.
+ * @returns Whether it was reached from the other one.
  */
-export function useDashboardEntrance(dashboard: Dashboard): {
-	readonly sidebar: string;
-	readonly page: string;
-} {
+export function useDashboardCrossing(dashboard: Dashboard): boolean {
 	const [from] = useState(() => lastDashboard);
 
 	useEffect(() => {
 		lastDashboard = dashboard;
 	}, [dashboard]);
 
-	if (!from || from === dashboard) return { sidebar: "", page: "" };
+	return from !== null && from !== dashboard;
+}
 
-	const slide = `animate-in fade-in duration-[420ms] ease-[cubic-bezier(.22,.61,.36,1)] fill-mode-backwards motion-reduce:animate-none ${dashboard === "moderation" ? "slide-in-from-right-6" : "slide-in-from-left-6"}`;
+declare module "@tanstack/react-router" {
+	interface HistoryState {
+		/** Whether the sidebar opened the page, so it moves up or down like the sidebar's list. */
+		fromSidebar?: boolean;
+	}
+}
 
-	return { sidebar: slide, page: `${slide} delay-[60ms]` };
+/** A sidebar row's mark on the ruler, in paint for the open page. */
+export const RULER_TICK =
+	"relative lg:after:absolute lg:after:top-1/2 lg:after:-left-7 lg:after:h-[1.5px] lg:after:w-3.5 lg:after:bg-line [&.dabbed]:after:h-[3px] [&.dabbed]:after:-translate-y-px [&.dabbed]:after:bg-paint-shadow";
+
+/**
+ * Runs the paint on a sidebar's ruler down to the open page's row, and keeps it there while the
+ * sidebar folds or scrolls.
+ *
+ * @param pathname The open page.
+ * @returns The ref of the element the ruler is in.
+ */
+function useRulerPaint(pathname: string) {
+	const column = useRef<HTMLElement>(null);
+
+	useEffect(() => {
+		const element = column.current;
+		const scroller = element?.querySelector<HTMLElement>(":scope > :last-child");
+		const list = scroller?.firstElementChild;
+		if (!element || !scroller || !list) return;
+
+		// The open page's row, or its module's while that's folded.
+		const findRow = () =>
+			[...list.querySelectorAll<HTMLElement>(".dabbed, [aria-current=page]")]
+				.filter(row => !row.closest("[inert]"))
+				.at(-1);
+		const paint = () => {
+			const row = findRow();
+			if (!row) return element.style.removeProperty("--reach");
+
+			const { top, height } = row.getBoundingClientRect();
+			const reach = top + height / 2 - element.getBoundingClientRect().top;
+			element.style.setProperty(
+				"--reach",
+				`${Math.min(element.clientHeight, Math.max(0, reach))}px`
+			);
+		};
+		const observer = new ResizeObserver(paint);
+		// A page opened some other way, such as by search, may be out of view here. It waits for its
+		// module to unfold.
+		const timer = setTimeout(() => findRow()?.scrollIntoView({ block: "nearest" }), 250);
+
+		observer.observe(list);
+		scroller.addEventListener("scroll", paint, { passive: true });
+		return () => {
+			clearTimeout(timer);
+			observer.disconnect();
+			scroller.removeEventListener("scroll", paint);
+		};
+	}, [pathname]);
+
+	return column;
 }
 
 /**
  * The sidebar's column: full height under the top bar, from the window's left edge, its contents
- * lined up with the top bar's. On phones it folds into a strip under the top bar that names the open
+ * lined up with the top bar's. A ruler runs down its edge, with paint down to the open page. On phones it folds into a strip under the top bar that names the open
  * page and slides the same sidebar in from the left.
  */
 export function SidebarColumn({
 	title,
-	className,
 	children
 }: {
 	/** The open page, shown on the phone strip. */
 	readonly title: string;
-	/** Classes for its contents, such as an entrance. */
-	readonly className?: string;
 	readonly children: ReactNode;
 }) {
 	const [isOpen, setOpen] = useState(false);
 	const location = useLocation();
+	const column = useRulerPaint(location.pathname);
 
 	// Picking a page in the drawer closes it.
 	useEffect(() => setOpen(false), [location.pathname]);
@@ -153,12 +213,20 @@ export function SidebarColumn({
 		<>
 			<div className="border-r bg-sidebar max-md:hidden">
 				<aside
-					className={cn(
-						"sticky top-[63px] ml-auto grid w-[304px] content-start gap-[3px] py-5 pr-3 pl-6",
-						className
-					)}
+					ref={column}
+					className="sticky top-[62px] -mt-px ml-auto h-[calc(100dvh-62px)] w-[304px] lg:w-[344px]"
 				>
-					{children}
+					<div className="ruler max-lg:hidden" aria-hidden="true">
+						<div className="ruler-paint">
+							<svg viewBox="0 0 44 34">
+								<path d="M0 0H44V9C44 15 38 15 38 9.5C38 6 33 6 33 10V26C33 33 24 33 24 26V11C24 7 19 7 19 11V16C19 21 12 21 12 16V9C12 5 7 5 7 9C7 14 0 14 0 9Z" />
+							</svg>
+						</div>
+						<div className="ruler-ticks" />
+					</div>
+					<div className="h-full overflow-y-auto pr-3 pl-6 [scrollbar-color:var(--secondary)_transparent] [scrollbar-width:thin] lg:pl-16">
+						<div className="grid content-start gap-[3px] py-7">{children}</div>
+					</div>
 				</aside>
 			</div>
 			<div className="sticky top-[63px] z-10 bg-topbar/80 px-4 py-2.5 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-[18px] backdrop-saturate-150 md:hidden">
@@ -184,7 +252,8 @@ export function SidebarColumn({
 }
 
 /**
- * The settings pages, in the current dashboard's groups.
+ * The settings pages, in groups. A module with pages inside it folds open when it's opened, or with
+ * its plus, and folds away whichever was open before.
  */
 export function SettingsNavigation({
 	guildId,
@@ -194,43 +263,142 @@ export function SettingsNavigation({
 	/** Whether only the Commands page opens, since v1's permissions aren't synced yet. */
 	readonly isLocked: boolean;
 }) {
+	const { page: current = "", _splat = "" } = useParams({ strict: false });
+	const [opened, setOpened] = useState(current);
+	const [subpage] = _splat.split("/");
+
+	useEffect(() => setOpened(current), [current]);
+
 	return (
 		<nav aria-label="Settings" className="grid gap-[3px]">
 			{PAGE_GROUPS.map(group => (
 				<div key={group.label ?? "first"} className="grid gap-[3px]">
 					{group.label ? (
-						<span className="mx-3 mt-[18px] mb-1.5 text-[15px] font-bold text-subtle">
+						<span className="mx-3 mt-[22px] mb-1.5 text-[15px] font-bold text-subtle">
 							{group.label}
 						</span>
 					) : null}
 					{group.pages.map(page => (
-						<Link
+						<NavigationItem
 							key={page.slug}
-							to="/$guildId/$page"
-							params={{ guildId, page: page.slug }}
-							resetScroll={false}
-							disabled={isLocked && page.slug !== "commands"}
-							className="flex h-[46px] items-center gap-3 rounded-lg px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 not-data-[status=active]:hover:bg-white/[0.04] hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40"
-							activeProps={{
-								className: "dabbed !text-white font-semibold"
-							}}
-						>
-							<page.icon
-								className="size-[21px] text-white"
-								aria-hidden="true"
-							/>
-							{page.title}
-							{isLocked && page.slug === "commands" ? (
-								<span className="ml-auto grid size-[22px] place-items-center rounded-full bg-red-600 text-[13px] font-bold text-white">
-									<span aria-hidden="true">1</span>
-									<span className="sr-only">needs your attention</span>
-								</span>
-							) : null}
-						</Link>
+							guildId={guildId}
+							page={page}
+							isLocked={isLocked}
+							isCurrent={page.slug === current}
+							subpage={page.slug === current ? subpage : undefined}
+							isOpen={page.slug === opened}
+							onToggle={() =>
+								setOpened(open => (open === page.slug ? "" : page.slug))
+							}
+						/>
 					))}
 				</div>
 			))}
 		</nav>
+	);
+}
+
+/**
+ * A settings page in the sidebar, and the pages inside it on a line under it.
+ */
+function NavigationItem({
+	guildId,
+	page,
+	isLocked,
+	isCurrent,
+	subpage,
+	isOpen,
+	onToggle
+}: {
+	readonly guildId: string;
+	readonly page: SettingsPage;
+	readonly isLocked: boolean;
+	/** Whether the page or one inside it is open. */
+	readonly isCurrent: boolean;
+	/** The open page inside this one, if any. */
+	readonly subpage: string | undefined;
+	/** Whether the pages inside it show. */
+	readonly isOpen: boolean;
+	readonly onToggle: () => void;
+}) {
+	const sections = isLocked ? [] : (PAGE_SECTIONS[page.slug] ?? []);
+	const Sign = isOpen ? Minus : Plus;
+
+	return (
+		<div>
+			<div className="relative">
+				<Link
+					to="/$guildId/$page"
+					params={{ guildId, page: page.slug }}
+					state={{ fromSidebar: true }}
+					resetScroll={false}
+					disabled={isLocked && page.slug !== "commands"}
+					activeOptions={{ exact: true, includeSearch: false }}
+					className={cn(
+						"flex h-[46px] items-center gap-3 rounded-lg px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40",
+						RULER_TICK,
+						isCurrent ? "font-semibold !text-white" : "hover:bg-white/[0.04]",
+						// While the open page is folded away, its module stands in for it.
+						isCurrent && !(subpage && isOpen) && "dabbed"
+					)}
+				>
+					<page.icon className="size-[21px] text-white" aria-hidden="true" />
+					{page.title}
+					{isLocked && page.slug === "commands" ? (
+						<span className="ml-auto grid size-[22px] place-items-center rounded-full bg-red-600 text-[13px] font-bold text-white">
+							<span aria-hidden="true">1</span>
+							<span className="sr-only">needs your attention</span>
+						</span>
+					) : null}
+				</Link>
+				{sections.length ? (
+					<button
+						type="button"
+						aria-expanded={isOpen}
+						aria-label={`${isOpen ? "Fold" : "Unfold"} ${page.title}`}
+						onClick={onToggle}
+						className="absolute inset-y-0 right-1 z-10 my-auto grid size-9 place-items-center rounded-md text-subtle transition-colors duration-150 hover:bg-white/[0.07] hover:text-foreground"
+					>
+						<Sign aria-hidden="true" className="size-[17px]" />
+					</button>
+				) : null}
+			</div>
+			{sections.length ? (
+				<div
+					inert={!isOpen}
+					className={cn(
+						"grid transition-[grid-template-rows,opacity] duration-200 ease-out-quint",
+						isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+					)}
+				>
+					<div className="overflow-hidden">
+						<div className="mt-1 mb-2 ml-[22px] grid gap-0.5 border-l-[1.5px] border-line/50 pl-3">
+							{sections.map(section => (
+								<Link
+									key={section.path}
+									to="/$guildId/$page/$"
+									params={{
+										guildId,
+										page: page.slug,
+										_splat: section.path
+									}}
+									state={{ fromSidebar: true }}
+									resetScroll={false}
+									className={cn(
+										"relative flex min-h-10 items-center rounded-lg px-3 py-2 text-[15.5px] leading-snug font-medium text-muted-foreground transition-colors duration-150 after:absolute after:top-1/2 after:-left-3 after:h-[1.5px] after:w-2 after:bg-line/60 hover:text-foreground",
+										section.path === subpage
+											? "dabbed font-semibold !text-white"
+											: "hover:bg-white/[0.04]"
+									)}
+								>
+									{section.title}
+								</Link>
+							))}
+						</div>
+					</div>
+				</div>
+			) : null}
+		</div>
 	);
 }
 
@@ -286,7 +454,7 @@ export function SidebarPills({
 	const [isCooling, startCooldown] = useCooldown();
 
 	return (
-		<div className="mb-3 flex justify-center gap-1.5">
+		<div className="mb-4 flex justify-center gap-1.5">
 			<Link
 				to="/$guildId"
 				params={{ guildId: server.id }}
@@ -387,8 +555,19 @@ function revealSetting(behavior: ScrollBehavior): boolean {
 }
 
 /**
+ * Where an address is in the sidebar's order. One the sidebar doesn't list, such as one of AI Auto
+ * Moderation's subpages, is where the page it's inside is.
+ */
+function placeOf(address: string, order: readonly string[]): number {
+	const place = order.indexOf(address);
+	const parent = address.replace(/\/?[^/]*$/, "");
+
+	return place >= 0 || !parent ? place : placeOf(parent, order);
+}
+
+/**
  * Switches pages as the old dashboard did: the page fades out over 115 ms, moving the way you're
- * heading through the sidebar, and the next one rises or drops in over 215 ms. The old page stays
+ * heading, and the next one rises or drops in over 215 ms. The old page stays
  * where you scrolled it, with what it was given, while it leaves; the jump to the top happens in the
  * one frame where nothing is showing, so it's never seen. The links that switch pages don't reset
  * scroll themselves.
@@ -397,15 +576,18 @@ export function ViewSwitch<Data>({
 	view,
 	data,
 	order,
+	isStill = false,
 	isSameView = (left, right) => left === right,
 	children
 }: {
-	/** The address to show, such as "commands/custom": its first part is a page of `order`. */
+	/** The address to show, such as "commands/custom": it or its first part is in `order`. */
 	readonly view: string;
 	/** What the view is shown with, kept with the old view while it leaves. */
 	readonly data: Data;
-	/** The pages in the sidebar's order, so a switch knows which way it's going. */
+	/** The addresses in the sidebar's order, so a switch knows which way it's going. */
 	readonly order: readonly string[];
+	/** Whether the first view shows without rising in. */
+	readonly isStill?: boolean;
 	/** Whether two addresses are one view, which swaps in place without moving. */
 	readonly isSameView?: (left: string, right: string) => boolean;
 	readonly children: (shown: Shown<Data>) => ReactNode;
@@ -413,12 +595,20 @@ export function ViewSwitch<Data>({
 	const [shown, setShown] = useState<Shown<Data>>({ view, data });
 	const rendered = useRef(view);
 	const ref = useRef<HTMLDivElement>(null);
+	const router = useRouter();
+	const visit = useRef(router.state.location.state);
 
 	useLayoutEffect(() => {
 		const element = ref.current;
 		const previous = rendered.current;
 
 		if (!element) return;
+
+		const last = visit.current;
+		const next = router.state.location.state;
+		// Going back undoes the last move, so it goes by how that page was opened.
+		const isFromSidebar = (next.__TSR_index < last.__TSR_index ? last : next).fromSidebar;
+		visit.current = next;
 
 		if (isSameView(previous, view)) {
 			rendered.current = view;
@@ -430,17 +620,13 @@ export function ViewSwitch<Data>({
 		}
 
 		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-		// Along the sidebar's order between pages; deeper into a page is onward, back out is back.
-		const [page, depth] = [order.indexOf(view.split("/")[0]!), view.split("/").length];
-		const [before, previousDepth] = [
-			order.indexOf(previous.split("/")[0]!),
-			previous.split("/").length
-		];
+		// Between pages, and to anything picked in the sidebar, it moves up and down like the sidebar's
+		// list. Into and out of a page's subpages, by its rows or the trail above it, it moves sideways.
+		const isSideways = !isFromSidebar && view.split("/")[0] === previous.split("/")[0];
+		const axis = isSideways ? "X" : "Y";
+		const climb = isSideways ? 0 : placeOf(view, order) - placeOf(previous, order);
 		const direction =
-			page === before ? (depth < previousDepth ? -1 : 1) : page < before ? -1 : 1;
-		// Between pages it moves up and down, like the sidebar; within a page, into and out of
-		// subpages, it moves sideways.
-		const axis = page === before ? "X" : "Y";
+			(climb || view.split("/").length - previous.split("/").length) < 0 ? -1 : 1;
 		let cancelled = false;
 		let animation: Animation | undefined;
 
@@ -484,7 +670,11 @@ export function ViewSwitch<Data>({
 	return (
 		<div
 			ref={ref}
-			className="animate-in duration-[215ms] ease-[cubic-bezier(.16,1,.3,1)] fade-in slide-in-from-bottom-3"
+			className={
+				isStill
+					? undefined
+					: "animate-in duration-[215ms] ease-[cubic-bezier(.16,1,.3,1)] fade-in slide-in-from-bottom-3"
+			}
 		>
 			{children(shown)}
 		</div>
@@ -513,14 +703,21 @@ const PAGES: Readonly<Record<string, ComponentType<{ readonly path: readonly str
 };
 
 /**
- * The pages in the sidebar's order, Home first above them, so a switch knows which way it's going.
+ * The pages and those inside them in the sidebar's order, Home first above them, so a switch knows
+ * which way it's going.
  */
-const ORDER = [HOME, ...PAGE_GROUPS.flatMap(group => group.pages.map(page => page.slug))];
+const ORDER = [
+	HOME,
+	...PAGE_GROUPS.flatMap(group => group.pages).flatMap(({ slug }) => [
+		slug,
+		...(PAGE_SECTIONS[slug] ?? []).map(section => `${slug}/${section.path}`)
+	])
+];
 
 /**
  * Shows the open settings page, switching between pages with the shared page motion.
  */
-export function PageView() {
+export function PageView({ isStill }: { readonly isStill: boolean }) {
 	const params = useParams({ strict: false });
 	// The page and any subpage, such as "commands/custom": each address is its own view.
 	const slug = [params.page ?? HOME, params._splat].filter(Boolean).join("/");
@@ -530,6 +727,7 @@ export function PageView() {
 			view={slug}
 			data={null}
 			order={ORDER}
+			isStill={isStill}
 			// A renamed command is the same view under a new address, so it swaps in place.
 			isSameView={(left, right) => viewOf(left) === viewOf(right)}
 		>
@@ -590,7 +788,10 @@ export function TopBar({
 	readonly isLocked: boolean;
 }) {
 	return (
-		<header className="sticky top-0 z-20 bg-topbar/80 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-[18px] backdrop-saturate-150">
+		<header
+			data-slot="top-bar"
+			className="sticky top-0 z-20 bg-topbar/80 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-[18px] backdrop-saturate-150"
+		>
 			<div className="mx-auto flex max-w-[1320px] items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6">
 				<Link
 					to="/"

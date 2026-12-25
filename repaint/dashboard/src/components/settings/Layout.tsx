@@ -55,7 +55,7 @@ export function PageHeader({
 	readonly description?: string;
 }) {
 	return (
-		<header className="mb-6">
+		<header className="mb-8">
 			<div className="flex items-center gap-3">
 				<Icon className="size-8 shrink-0 text-white" aria-hidden="true" />
 				<h1 className="text-4xl font-bold tracking-tight">{title}</h1>
@@ -97,7 +97,7 @@ export function SubpageHeader({
 	);
 
 	return (
-		<header className="mb-6">
+		<header className="mb-8">
 			<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 				<nav aria-label="Breadcrumb" className="min-w-0">
 					<h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-4xl font-bold tracking-tight">
@@ -141,7 +141,7 @@ export function SubpageHeader({
 				</nav>
 				{actions ? <div className="flex items-center gap-2">{actions}</div> : null}
 			</div>
-			{children}
+			{children ? <div className="mt-2">{children}</div> : null}
 		</header>
 	);
 }
@@ -163,14 +163,14 @@ export function SettingSection({
 	readonly children: ReactNode;
 }) {
 	return (
-		<section className="mb-7">
+		<section className="mb-10">
 			{label ? (
-				<h2 className="mb-2.5 ml-1 flex items-center gap-1.5 text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
+				<h2 className="mb-3 ml-1 flex items-center gap-1.5 text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 					{label}
 					{help ? <HelpTip label={label}>{help}</HelpTip> : null}
 				</h2>
 			) : null}
-			<div className="flex flex-col gap-2">{children}</div>
+			<div className="flex flex-col gap-3">{children}</div>
 			{note ? <p className="mt-2 ml-1 text-sm text-subtle">{note}</p> : null}
 		</section>
 	);
@@ -201,8 +201,9 @@ export function SettingBox({
 	return (
 		// The settings search finds a row by its title.
 		<div data-setting={title} className={cn("rounded-lg bg-card px-5 py-4", className)}>
-			<div className="flex items-center gap-5">
-				<div className="grid min-w-0 flex-1 gap-0.5">
+			{/* On phones a wide control, such as a picker, drops under the text. */}
+			<div className="flex items-center gap-x-5 gap-y-3 max-sm:flex-wrap">
+				<div className="grid min-w-0 flex-1 gap-0.5 max-sm:basis-44">
 					<span className="text-lg font-semibold tracking-[-0.01em]">{title}</span>
 					{description ? (
 						<span className="text-[15.5px] text-muted-foreground">

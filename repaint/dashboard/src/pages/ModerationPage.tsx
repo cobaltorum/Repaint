@@ -63,7 +63,7 @@ function ModerationHub() {
 		<>
 			<PageHeader icon={page.icon} title={page.title} description={page.description} />
 
-			<nav aria-label="Moderation" className="grid gap-2">
+			<nav aria-label="Moderation" className="grid gap-3">
 				<FeatureRow
 					path="punishments"
 					icon={Scale}

@@ -737,7 +737,7 @@ function FlowTest() {
 			label="Test"
 			note="Runs every flow as it's set now, saved or not, over your server's stored signals. Nothing is saved or acted on."
 		>
-			<div className="grid gap-4 rounded-lg bg-card px-5 py-4">
+			<div className="flex flex-col gap-4 rounded-lg bg-card px-5 py-4">
 				<div className="flex items-center gap-4">
 					<p className="flex-1 text-[15.5px] text-muted-foreground">
 						See which cases your flows would have opened.
@@ -770,12 +770,12 @@ function FlowTest() {
 						{isRunning ? "Testing…" : "Test flows"}
 					</Button>
 				</div>
-				<Reveal isOpen={Boolean(error) || result?.status === "invalid"}>
+				<Reveal isOpen={Boolean(error) || result?.status === "invalid"} gap={16}>
 					<p role="alert" className="text-[15px] text-destructive">
 						{error || (result?.status === "invalid" ? result.problem : "")}
 					</p>
 				</Reveal>
-				<Reveal isOpen={Boolean(ran)}>
+				<Reveal isOpen={Boolean(ran)} gap={16}>
 					{ran ? (
 						<div className="grid gap-3 border-t border-border pt-4">
 							<p className="text-[15.5px]">
