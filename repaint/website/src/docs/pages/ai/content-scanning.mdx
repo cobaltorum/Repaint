@@ -24,6 +24,14 @@ Tell your members that messages are scanned. [Privacy for server owners](/docs/s
 
 When OpenAI replaces Jev, Repaint marks the result as coming from the **backup model**. By default, flows don't punish anyone automatically based on those results.
 
+### Back up image checks
+
+Jev can't always check an image, for example when it's unavailable or your plan's AI tokens are used up. With **Back up image checks** on, OpenAI checks those images for sexual and graphic content. If OpenAI can't check one either, Repaint opens a case so a moderator can look at it, up to 10 times an hour.
+
+Under **Send results to**, choose the flow that gets the results. This setting is off by default, and each image still uses one of your daily scans.
+
+OpenAI doesn't read your custom signals, so it can miss images that only break your own rules.
+
 ### Choose how sure the AI must be
 
 The setting **Signal at** is the lowest rating that creates a signal:
