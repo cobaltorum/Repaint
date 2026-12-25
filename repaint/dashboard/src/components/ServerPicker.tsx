@@ -5,7 +5,7 @@ import { ChevronRight, LogOut, Plus, Search, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/Utils";
 import { Reveal } from "@/components/message-editor/Parts";
-import { PaintDrips, PaintLoader } from "@/components/Paint";
+import { PaintLoader } from "@/components/Paint";
 import { useReturnFromDashboard } from "@/components/Shell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { Switch } from "@/components/ui/Switch";
@@ -64,7 +64,6 @@ export function ServerFrame({
 }) {
 	return (
 		<main className="drafting relative isolate flex min-h-dvh flex-col overflow-hidden items-center justify-center px-5 pt-12 pb-[156px] max-sm:px-4 max-sm:py-8">
-			<PaintDrips className="-z-10" />
 			<header className="mb-10 flex items-center gap-3.5 max-sm:mb-7">
 				<img
 					src="/branding/drawn.svg"

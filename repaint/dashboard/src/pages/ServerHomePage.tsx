@@ -1,156 +1,175 @@
-import { TIERS } from "@repaint/config/tiers";
+import { isCommandEnabled } from "@repaint/config/commands";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { dripEdge, type Drip } from "@/components/Paint";
-import type { Workspace } from "@/lib/Types";
+import { punishmentCommands } from "@/lib/Commands";
+import { LOG_SECTIONS, type CategorySettings, type LogCategory } from "@/lib/Logging";
 import { findPage } from "@/lib/Pages";
+import type { Workspace } from "@/lib/Types";
 import { cn } from "@/lib/Utils";
 
 const signedIn = getRouteApi("/_app");
 const server = getRouteApi("/_app/$guildId");
 
-/**
- * The width the chips' drips are drawn at; they scale with the chip.
- */
-const EDGE_WIDTH = 600;
+const LIST = new Intl.ListFormat("en");
+
+function count(amount: number, noun: string): string {
+	return `${amount} ${noun}${amount === 1 ? "" : "s"}`;
+}
 
 /**
- * The ways a chip's paint can run, so neighbouring chips don't drip alike: the drips, and how far
- * down each dip between them sits.
+ * The drawing's labels, left and right of the bucket by turns. Each names what its page has set up in
+ * this server, and is painted when that's anything at all; `empty` is what an unpainted one says.
  */
-const EDGES: readonly {
-	readonly drips: readonly Drip[];
-	readonly valleys: readonly number[];
-	readonly path: string;
-}[] = (
-	[
-		{
-			drips: [
-				{ x: 42, radius: 9, end: 52 },
-				{ x: 118, radius: 6, end: 28 },
-				{ x: 200, radius: 11, end: 82, droplet: true },
-				{ x: 266, radius: 7, end: 34 }
-			],
-			valleys: [10, 13, 8, 12, 9]
-		},
-		{
-			drips: [
-				{ x: 58, radius: 10, end: 70 },
-				{ x: 148, radius: 6, end: 30 },
-				{ x: 232, radius: 9, end: 48 }
-			],
-			valleys: [9, 12, 10, 13]
-		},
-		{
-			drips: [
-				{ x: 30, radius: 6, end: 30 },
-				{ x: 96, radius: 11, end: 80, droplet: true },
-				{ x: 182, radius: 8, end: 42 },
-				{ x: 252, radius: 9, end: 60 }
-			],
-			valleys: [11, 8, 13, 9, 12]
-		}
-	] satisfies { drips: Drip[]; valleys: number[] }[]
-).map(edge => {
-	// Each pattern is drawn for half a chip and runs twice across it, the second time without
-	// droplets, so the drips stay their size on a wide chip.
-	const drips = [
-		...edge.drips,
-		...edge.drips.map(drip => ({ ...drip, x: drip.x + EDGE_WIDTH / 2, droplet: false }))
-	];
-	const valleys = [...edge.valleys, ...edge.valleys.slice(1)];
-
-	return { drips, valleys, path: dripEdge(EDGE_WIDTH, drips, valleys) };
-});
-
-/**
- * The chips, in the order of a paint card: from deep blurple through lilac and mist to the cyan
- * of the background's paint. Each says what its page holds in this server where that's known.
- */
-const CHIPS: readonly {
+const LABELS: readonly {
 	readonly slug: string;
-	/** The chip's paint. */
-	readonly color: string;
-	/** Whether the paint is light enough to need a dark icon. */
-	readonly isLight: boolean;
-	readonly line: (workspace: Workspace) => string;
+	readonly empty: string;
+	readonly parts: (workspace: Workspace) => readonly (string | false)[];
 }[] = [
 	{
-		slug: "general",
-		color: "#4752c4",
-		isLight: false,
-		line: ({ config }) => {
-			const count = config.dashboard.users.length + config.dashboard.roles.length;
-
-			return count
-				? `${count} ${count === 1 ? "member or role has" : "members and roles have"} access to the workshop`
-				: "Only server managers have access to the workshop";
-		}
-	},
-	{
 		slug: "automod",
-		color: "#5865f2",
-		isLight: false,
-		line: ({ config }) => {
-			const count = config.automod.rules.length + config.automod.name_rules.length;
+		empty: "Off, nothing is checked yet",
+		parts: ({ config }) => {
+			const { automod, detection, join_protection: joins, adaptive_slowmode } = config;
+			const rules = automod.rules.length + automod.name_rules.length;
 
-			return count
-				? `${count} ${count === 1 ? "layer" : "layers"} of protection`
-				: "The canvas is still bare...";
+			return [
+				automod.enabled && rules > 0 && count(rules, "rule"),
+				automod.native_rules.length > 0 &&
+					count(automod.native_rules.length, "Discord rule"),
+				detection.enabled && "AI Auto Moderation",
+				(joins.screen_joins || joins.detect_raids) && "Join Protection",
+				adaptive_slowmode.groups.length > 0 && "Adaptive Slowmode"
+			];
 		}
 	},
 	{
 		slug: "moderation",
-		color: "#7c86f5",
-		isLight: false,
-		line: () => "Keeping the canvas clean"
-	},
-	{
-		slug: "commands",
-		color: "#a5adf8",
-		isLight: true,
-		line: () => "Built-in tools and your own creations"
-	},
-	{
-		slug: "responses",
-		color: "#c5c9fb",
-		isLight: true,
-		line: () => "Everything Repaint says, in your words"
-	},
-	{
-		slug: "highlights",
-		color: "#dba3de",
-		isLight: true,
-		line: ({ config }) =>
-			config.highlights.enabled
-				? "Words worth putting in the spotlight"
-				: "Off: members can't highlight words yet"
+		empty: "Off, moderators can't use any of it",
+		parts: ({ config, commands }) => [
+			punishmentCommands(commands).some(({ name }) => isCommandEnabled(name, config)) &&
+				"Punishments",
+			config.message_reports.enabled && "message reports",
+			config.ban_requests.enabled && "ban requests",
+			(config.quick_actions.mutes.enabled || config.quick_actions.purges.enabled) &&
+				"quick actions",
+			config.lockdown.lockdown_channels.length > 0 && "lockdown"
+		]
 	},
 	{
 		slug: "logging",
-		color: "#8fcfb3",
-		isLight: true,
-		line: () => "Every change, stroke, and action"
+		empty: "Nothing is logged yet",
+		parts: ({ config }) => {
+			const logging = config.logging as unknown as Record<LogCategory, CategorySettings>;
+			const active = LOG_SECTIONS.flatMap(section => section.categories)
+				.map(category => logging[category.key].webhooks)
+				.filter(webhooks => webhooks.length);
+			const channels = new Set(active.flat().map(webhook => webhook.channel_id)).size;
+
+			return [
+				active.length > 0 &&
+					`${active.length} ${active.length === 1 ? "kind" : "kinds"} of activity in ${count(channels, "channel")}`
+			];
+		}
 	},
 	{
-		slug: "plan",
-		color: "#f2a79d",
-		isLight: true,
-		line: ({ tier }) => {
-			const { id, name } = TIERS.find(entry => entry.id === tier) ?? TIERS[0];
+		slug: "highlights",
+		empty: "Off, members can't follow words yet",
+		parts: ({ config }) => [
+			config.highlights.enabled &&
+				`Members can follow up to ${count(config.highlights.max_patterns, "word")}`
+		]
+	},
+	{
+		slug: "commands",
+		empty: "Just the built-in ones, as they came",
+		parts: ({ config }) => {
+			const changed = Object.keys(config.commands.overrides).length;
 
-			return id === TIERS[0].id ? `${name}, the free plan` : `${name} plan`;
+			return [
+				config.commands.custom.length > 0 &&
+					count(config.commands.custom.length, "custom command"),
+				changed > 0 && `${count(changed, "built-in command")} changed`
+			];
 		}
+	},
+	{
+		slug: "responses",
+		empty: "All in our words, none in yours",
+		parts: ({ config }) => [
+			config.responses.overrides.length > 0 &&
+				`${count(config.responses.overrides.length, "message")} rewritten`
+		]
 	}
 ];
 
 /**
- * A server's home: a welcome, and a paint card of its pages. Each chip is a page, painted in the next
- * shade along, its paint running down in drips that run a little further when you point at it.
+ * Where each row of labels' rule sits in the drawing, in pixels, and the point on the bucket its
+ * line runs to, from the drawing's left edge. The right side mirrors it.
+ */
+const LINES = [
+	{ rule: 140, x: 103, y: 157 },
+	{ rule: 290, x: 86, y: 262 },
+	{ rule: 440, x: 80, y: 394 }
+] as const;
+
+/**
+ * The logo's drawing, large, with paint standing as high as the share of the setup that's on.
+ */
+function Bucket({ level }: { readonly level: number }) {
+	return (
+		<svg
+			viewBox="16 8 68 83"
+			fill="none"
+			aria-hidden="true"
+			className="h-full w-auto [&_*]:[vector-effect:non-scaling-stroke]"
+		>
+			<clipPath id="bucket-body">
+				<path d="M74.36 76.04V42.44H74.36V43.49A2.31 2.31 0 0 1 69.74 43.49V42.44H67.64V47.06A2.94 2.94 0 0 1 61.76 47.06V42.44H57.56V60.71A3.57 3.57 0 0 1 50.42 60.71V42.44H46.22V52.1A2.94 2.94 0 0 1 40.34 52.1V42.44H35.3V67.85A3.15 3.15 0 0 1 29 67.85V42.44H25.64V76.04Z" />
+			</clipPath>
+			<g clipPath="url(#bucket-body)">
+				<path
+					d="M25 44.7L28.7 41M25 48.9L32.9 41M25 53.1L37.1 41M25 57.3L41.3 41M25 61.5L45.5 41M25 65.7L49.7 41M25 69.9L53.9 41M25 74.1L58.1 41M26.3 77L62.3 41M30.5 77L66.5 41M34.7 77L70.7 41M38.9 77L74.9 41M43.1 77L75 45.1M47.3 77L75 49.3M51.5 77L75 53.5M55.7 77L75 57.7M59.9 77L75 61.9M64.1 77L75 66.1M68.3 77L75 70.3"
+					className="stroke-paint/70"
+					strokeWidth="1.5"
+				/>
+				<rect
+					x="25"
+					y={76.04 - 33.6 * level}
+					width="50"
+					height={33.6 * level}
+					className="origin-bottom fill-paint [animation:paint-rise_900ms_var(--ease-out-quint)_150ms_backwards] [transform-box:fill-box] motion-reduce:[animation:none]"
+				/>
+			</g>
+			<path
+				d="M50 8.5V13M50 85.5V90.5M16 39.1H20M80 39.1H84M16 79.4H20M80 79.4H84"
+				className="stroke-lilac"
+				strokeWidth="1.5"
+			/>
+			<g stroke="#e2e6fc" strokeWidth="2.25">
+				<path d="M23.86 35.72A26.52 24.84 0 0 1 42.44 16.11M76.14 35.72A26.52 24.84 0 0 0 57.56 16.11M30 35.72A20.52 18.84 0 0 1 43.1 22.18M70 35.72A20.52 18.84 0 0 0 56.9 22.18" />
+				<rect x="42.44" y="15" width="15.12" height="7.4" rx="1.7" />
+				<path d="M25.64 42.44V76.04M74.36 42.44V76.04" />
+				<path d="M23.94 35.72H76.06A2.5 2.5 0 0 1 78.56 38.22V39.94A2.5 2.5 0 0 1 76.06 42.44H74.36V43.49A2.31 2.31 0 0 1 69.74 43.49V42.44H67.64V47.06A2.94 2.94 0 0 1 61.76 47.06V42.44H57.56V60.71A3.57 3.57 0 0 1 50.42 60.71V42.44H46.22V52.1A2.94 2.94 0 0 1 40.34 52.1V42.44H35.3V67.85A3.15 3.15 0 0 1 29 67.85V42.44H23.94A2.5 2.5 0 0 1 21.44 39.94V38.22A2.5 2.5 0 0 1 23.94 35.72Z" />
+				<rect x="21.44" y="76.04" width="57.12" height="6.72" rx="2.5" />
+			</g>
+		</svg>
+	);
+}
+
+/**
+ * A server's home: a welcome, and an annotated drawing of its setup. Each label's line runs to the
+ * bucket, solid when its page has something on and dashed when it doesn't, and the bucket fills to
+ * match. Narrow screens put the labels under the bucket, without the lines.
  */
 export function ServerHomePage() {
 	const { user } = signedIn.useLoaderData();
 	const workspace = server.useLoaderData();
 	const current = workspace.server;
+	const labels = LABELS.map(label => ({
+		...label,
+		page: findPage(label.slug)!,
+		on: label.parts(workspace).filter(part => part !== false)
+	}));
+	const painted = labels.filter(label => label.on.length).length;
 
 	return (
 		<div>
@@ -161,82 +180,90 @@ export function ServerHomePage() {
 				what are we painting in {current.name} today?
 			</p>
 
-			<nav aria-label="Pages" className="mt-8 grid grid-cols-2 gap-2 max-md:grid-cols-1">
-				{CHIPS.map((chip, index) => {
-					const page = findPage(chip.slug);
-					const edge = EDGES[index % EDGES.length]!;
+			<div className="mt-8 xl:relative xl:mt-4 xl:h-[500px]">
+				<div className="grid justify-items-center xl:absolute xl:inset-0">
+					<div className="h-[380px] max-xl:h-[230px] xl:mt-[65px]">
+						<Bucket level={painted / labels.length} />
+					</div>
+					<p className="mt-3 text-base text-muted-foreground xl:absolute xl:top-[455px] xl:mt-0">
+						{painted} of {labels.length} painted
+					</p>
+				</div>
 
-					if (!page) return null;
+				<nav
+					aria-label="Your setup"
+					className="grid gap-x-8 max-xl:mt-6 max-xl:gap-y-2 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-rows-[140px_150px_150px] xl:gap-x-[380px]"
+				>
+					{labels.map(({ slug, page, on, empty }, index) => {
+						const line = LINES[Math.floor(index / 2)]!;
+						const way = index % 2 ? -1 : 1;
+						const rise = line.y - line.rule;
 
-					return (
-						<Link
-							key={chip.slug}
-							to="/$guildId/$page"
-							params={{ guildId: current.id, page: chip.slug }}
-							resetScroll={false}
-							className="group flex flex-col overflow-hidden rounded-lg bg-card [clip-path:inset(0_round_10px)] focus-visible:-outline-offset-2 transition-[translate,background-color] duration-200 ease-out-quint hover:-translate-y-0.5 hover:bg-secondary"
-						>
-							<span
-								className="flex h-28 items-end px-5 pb-3"
-								style={{ backgroundColor: chip.color }}
+						return (
+							<Link
+								key={slug}
+								to="/$guildId/$page"
+								params={{ guildId: current.id, page: slug }}
+								resetScroll={false}
+								className={cn(
+									"group relative flex flex-col justify-end border-b-2 pt-4 pb-3 transition-colors duration-150 hover:border-lilac",
+									on.length
+										? "border-paint"
+										: "border-dashed border-line"
+								)}
 							>
-								<page.icon
-									aria-hidden="true"
-									className={cn(
-										"size-8",
-										chip.isLight ? "text-background" : "text-white"
-									)}
-								/>
-							</span>
-							{/* The band's paint running down, with a darker rim under its edge. */}
-							<svg
-								aria-hidden="true"
-								viewBox={`0 0 ${EDGE_WIDTH} 112`}
-								className="-mt-px block h-auto w-full origin-top transition-transform duration-500 ease-out-quint group-hover:scale-y-[1.15]"
-							>
-								<g
-									style={{
-										fill: `color-mix(in oklab, ${chip.color} 70%, black)`
-									}}
-								>
-									<path d={edge.path} transform="translate(0 3)" />
-									{edge.drips
-										.filter(drip => drip.droplet)
-										.map(drip => (
-											<circle
-												key={drip.x}
-												cx={drip.x}
-												cy={drip.end + drip.radius * 1.6 + 3}
-												r={drip.radius * 0.6}
-											/>
-										))}
-								</g>
-								<g style={{ fill: chip.color }}>
-									<path d={edge.path} />
-									{edge.drips
-										.filter(drip => drip.droplet)
-										.map(drip => (
-											<circle
-												key={drip.x}
-												cx={drip.x}
-												cy={drip.end + drip.radius * 1.6}
-												r={drip.radius * 0.6}
-											/>
-										))}
-								</g>
-							</svg>
-							<span className="grid gap-1 px-5 pt-1 pb-6">
-								<span className="text-[21px] font-semibold tracking-[-0.01em]">
+								<span className="flex items-center gap-2.5 text-[20px] font-semibold tracking-[-0.01em] transition-colors duration-150 group-hover:text-lilac">
+									<page.icon
+										aria-hidden="true"
+										className="size-5 shrink-0"
+									/>
 									{page.title}
 								</span>
-								<span className="text-base text-muted-foreground">
-									{chip.line(workspace)}
+								<span
+									className={cn(
+										"mt-1 text-base",
+										!on.length && "text-muted-foreground"
+									)}
+								>
+									{on.length
+										? LIST.format(on).replace(/^./, first =>
+												first.toUpperCase()
+											)
+										: empty}
 								</span>
-							</span>
-						</Link>
-					);
-				})}
-			</nav>
+								<svg
+									aria-hidden="true"
+									width="1"
+									height="1"
+									className={cn(
+										"pointer-events-none absolute -bottom-0.5 z-10 overflow-visible transition-colors duration-150 group-hover:text-lilac max-xl:hidden",
+										way > 0 ? "left-full" : "right-full -scale-x-100",
+										on.length ? "text-paint" : "text-line"
+									)}
+								>
+									<path
+										d={`M0 0H28L${line.x} ${rise}`}
+										fill="none"
+										stroke="currentColor"
+										strokeWidth="2"
+										strokeDasharray={on.length ? undefined : "4 4"}
+									/>
+									<circle
+										cx={line.x}
+										cy={rise}
+										r="4.5"
+										className={
+											on.length ? "fill-lilac" : "fill-background"
+										}
+										stroke="currentColor"
+										strokeWidth="2"
+									/>
+								</svg>
+							</Link>
+						);
+					})}
+				</nav>
+			</div>
 		</div>
 	);
 }

@@ -217,6 +217,12 @@
 	}
 }
 
+@keyframes paint-rise {
+	from {
+		transform: scaleY(0);
+	}
+}
+
 @keyframes roll-across {
 	from {
 		clip-path: inset(0 100% 0 0);
