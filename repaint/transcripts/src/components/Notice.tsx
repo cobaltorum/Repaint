@@ -23,7 +23,7 @@ export function Notice({
 }): ReactElement {
 	return (
 		<main className="notice" role={role}>
-			{icon ?? <img className="notice-logo" src="/branding/repaint.png" alt="" />}
+			{icon ?? <img className="notice-logo" src="/branding/drawn.svg" alt="" />}
 			<h1>{title}</h1>
 			<p>{body}</p>
 		</main>
@@ -41,8 +41,8 @@ export function PaintLoader(): ReactElement {
 		<svg viewBox="-4 0 40 56" aria-hidden="true" className="paint-loader">
 			<g transform="rotate(140 16 18)">
 				<rect x="14" y="0" width="4" height="14" rx="2" fill="#5865f2" />
-				<rect x="12.5" y="13" width="7" height="6" rx="1" fill="#c9d1dc" />
-				<rect x="12.5" y="16" width="7" height="1" fill="#9aa5b4" />
+				<rect x="12.5" y="13" width="7" height="6" rx="1" fill="#c9cde0" />
+				<rect x="12.5" y="16" width="7" height="1" fill="#686e94" />
 				<path d="M12.5 19h7v2.5c0 2.5-1.8 4.3-3.5 5.5-1.7-1.2-3.5-3-3.5-5.5Z" />
 			</g>
 			<g transform="translate(-8 -15.5)">
