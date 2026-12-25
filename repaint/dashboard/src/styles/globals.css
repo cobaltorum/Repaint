@@ -330,6 +330,41 @@ html:active-view-transition-type(paint-roll) {
 }
 
 /*
+ * Moving between the settings and the moderation dashboard: one slides out as the other follows it
+ * in, moderation from the right and settings from the left. The top bar stays where it is.
+ */
+html:active-view-transition-type(to-moderation, to-settings) {
+	--way: 1;
+
+	[data-slot="top-bar"] {
+		view-transition-name: top-bar;
+	}
+	&::view-transition-old(root) {
+		animation: dashboard-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+	}
+	&::view-transition-new(root) {
+		animation: dashboard-in 380ms cubic-bezier(0.16, 1, 0.3, 1) 130ms both;
+	}
+}
+html:active-view-transition-type(to-settings) {
+	--way: -1;
+}
+
+@keyframes dashboard-out {
+	to {
+		opacity: 0;
+		transform: translateX(calc(var(--way) * -72px));
+	}
+}
+
+@keyframes dashboard-in {
+	from {
+		opacity: 0;
+		transform: translateX(calc(var(--way) * 96px));
+	}
+}
+
+/*
  * Dropdown menus unroll down from their button, and roll back up faster as they close. The clip
  * reaches past the menu by its shadow's spread, so the shadow unrolls with it from the start.
  */
