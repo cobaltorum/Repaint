@@ -722,13 +722,20 @@ export class ContentAnalysisManager {
 							allowed: () =>
 								settings.jev.images &&
 								this._imageBreaker.allowsImages(Date.now()),
-							rejected: () => {
-								this._imageBreaker.trip(Date.now());
+							rejected: message => {
+								const isStopped = this._imageBreaker.rejected(Date.now());
+
 								log.warn(
-									{ component: "content_analysis" },
-									"Jev refused a request with images, so none are sent for a while."
+									{
+										component: "content_analysis",
+										guild_id: job.guildId
+									},
+									isStopped
+										? `Jev keeps refusing requests with images, so none are sent for a while. ${message}`
+										: `Jev refused a request with images. ${message}`
 								);
-							}
+							},
+							answered: () => this._imageBreaker.answered()
 						},
 						prepareMedia: items => this._readMedia(items),
 						bypass: async scanned =>

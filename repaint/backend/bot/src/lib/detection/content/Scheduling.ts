@@ -20,7 +20,12 @@ const ESCALATION_SCORES: Readonly<Record<GateSensitivity, number>> = {
 };
 
 /**
- * How long images stay off after Jev rejects a request that had some, in milliseconds.
+ * How many requests with images Jev must reject in a row before images are turned off.
+ */
+const REJECTIONS_TO_BREAK = 5;
+
+/**
+ * How long images stay off after Jev keeps rejecting requests that have some, in milliseconds.
  */
 const IMAGE_BREAK_MS = 15 * 60_000;
 
@@ -464,12 +469,12 @@ export class AdaptiveGate {
 }
 
 /**
- * Stops images going to Jev for a while after it rejects a request that had some. Image input is
- * experimental, so a rejection usually means the next one fails too.
+ * Stops images going to Jev for a while after it rejects several requests with images in a row.
+ * One rejection can be about that image alone, so it doesn't stop every other server's.
  */
 export class ImageBreaker {
 	/**
-	 * How long images stay off after a rejection, in milliseconds.
+	 * How long images stay off once stopped, in milliseconds.
 	 */
 	private readonly _duration: number;
 
@@ -479,19 +484,39 @@ export class ImageBreaker {
 	private _openUntil = 0;
 
 	/**
-	 * @param duration How long images stay off after a rejection, in milliseconds.
+	 * How many requests with images were rejected since one was last answered.
+	 */
+	private _rejections = 0;
+
+	/**
+	 * @param duration How long images stay off once stopped, in milliseconds.
 	 */
 	public constructor(duration = IMAGE_BREAK_MS) {
 		this._duration = duration;
 	}
 
 	/**
-	 * Turns images off.
+	 * Counts a rejected request that had images, and turns images off when it's one too many.
 	 *
 	 * @param now The current time in milliseconds.
+	 * @returns Whether images were turned off.
 	 */
-	public trip(now: number): void {
+	public rejected(now: number): boolean {
+		this._rejections += 1;
+
+		if (this._rejections < REJECTIONS_TO_BREAK) return false;
+
+		this._rejections = 0;
 		this._openUntil = now + this._duration;
+
+		return true;
+	}
+
+	/**
+	 * Notes that Jev answered a request that had images.
+	 */
+	public answered(): void {
+		this._rejections = 0;
 	}
 
 	/**

@@ -286,6 +286,12 @@ export class JevClient {
 }
 
 /**
+ * What Jev says about an image that's too small or too large. It quotes no content, so it can be
+ * logged.
+ */
+const IMAGE_SIZE_REFUSAL = "Invalid image dimensions.";
+
+/**
  * Classifies a failed request. The SDK's own messages can quote the response, which could repeat
  * scanned content, so none of them is kept.
  *
@@ -301,7 +307,9 @@ function toFailure(error: unknown): ModelFailure {
 		};
 
 	if (error instanceof APIError) {
-		const message = describeStatus(error.status);
+		const message = error.message.includes(IMAGE_SIZE_REFUSAL)
+			? `${describeStatus(error.status)} ${IMAGE_SIZE_REFUSAL}`
+			: describeStatus(error.status);
 
 		if (isAccountStatus(error.status)) return { kind: "account", message };
 

@@ -320,8 +320,15 @@ export interface ScannerDependencies {
 
 		/**
 		 * Hears that Jev refused a request that held images.
+		 *
+		 * @param message Why, without anything from the reply.
 		 */
-		rejected(): void;
+		rejected(message: string): void;
+
+		/**
+		 * Hears that Jev answered a request that held images.
+		 */
+		answered(): void;
 	};
 
 	/**
@@ -974,10 +981,10 @@ async function askJev(
 	let result: JevScoreResult | null = await ask(sendsImages);
 
 	if (sendsImages && !result.ok && result.failure.kind === "rejected") {
-		dependencies.images.rejected();
+		dependencies.images.rejected(result.failure.message);
 		sendsImages = false;
 		result = hasText ? await ask(false) : null;
-	}
+	} else if (sendsImages && result.ok) dependencies.images.answered();
 
 	return { result, sawFrames: sendsImages && result?.ok === true };
 }
