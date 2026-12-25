@@ -2,7 +2,10 @@ import {
 	createContentFlow,
 	CONTENT_FLOW_ID,
 	hasRunningContentFlow,
-	setContentScanning
+	receivesImageBackup,
+	sendImageBackupTo,
+	setContentScanning,
+	setImageBackup
 } from "@repaint/config/detection";
 import { useState } from "react";
 import { Reveal } from "@/components/message-editor/Parts";
@@ -40,6 +43,7 @@ export function ContentScanning() {
 	const scan = detection.content_analysis;
 	const bypass = scan.filter_bypass;
 	const flowLimit = workspace.limits.detection_flows;
+	const runningFlows = detection.flows.slice(0, flowLimit).filter(flow => flow.enabled);
 	const isIdle = scan.enabled && !hasRunningContentFlow(detection, flowLimit);
 
 	return (
@@ -242,6 +246,73 @@ export function ContentScanning() {
 						}
 					/>
 				</Card>
+			</SettingSection>
+
+			<SettingSection label="Image backup">
+				<SettingBox
+					title="Back up image checks"
+					description="When Jev can't check an image, OpenAI checks it for sexual and graphic content instead. An image neither could check is flagged for a moderator, up to 10 an hour."
+					control={
+						<Switch
+							checked={scan.image_backup}
+							aria-label="Back up image checks"
+							onCheckedChange={enabled =>
+								update(
+									config =>
+										void (config.detection = setImageBackup(
+											detection,
+											enabled,
+											flowLimit
+										) as typeof config.detection)
+								)
+							}
+						/>
+					}
+					details={
+						<Reveal isOpen={scan.image_backup}>
+							<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+								<Row
+									title="Send results to"
+									description="Its cases wait for a moderator, unless the flow lets fallback results act. A flow that takes all of content scanning gets them too."
+								>
+									<Select
+										label="Send results to"
+										value={
+											runningFlows.find(receivesImageBackup)?.id ??
+											""
+										}
+										options={[
+											...(runningFlows.some(receivesImageBackup)
+												? []
+												: [
+														{
+															value: "",
+															label: "Choose a flow"
+														}
+													]),
+											...runningFlows.map(flow => ({
+												value: flow.id,
+												label: flow.name
+											}))
+										]}
+										className="w-56"
+										onChange={flowId =>
+											flowId &&
+											update(
+												config =>
+													void (config.detection =
+														sendImageBackupTo(
+															detection,
+															flowId
+														) as typeof config.detection)
+											)
+										}
+									/>
+								</Row>
+							</div>
+						</Reveal>
+					}
+				/>
 			</SettingSection>
 
 			<SettingSection label="What it scans">

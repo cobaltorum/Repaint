@@ -3,6 +3,8 @@ import {
 	customSignalKindName,
 	DetectionFlowSchema,
 	FILTER_BYPASS_KIND,
+	IMAGE_BACKUP_KINDS,
+	MODERATION_FALLBACK_KIND,
 	type DetectionFlow,
 	type FlowStep
 } from "@repaint/config/detection";
@@ -249,7 +251,9 @@ function FlowDialog({
 		setError("");
 	};
 	const kindNames = new Map([
-		[FILTER_BYPASS_KIND.kind, FILTER_BYPASS_KIND.label],
+		...[FILTER_BYPASS_KIND, MODERATION_FALLBACK_KIND, ...IMAGE_BACKUP_KINDS].map(
+			({ kind, label }) => [kind, label] as const
+		),
 		...detection.content_analysis.custom_signals.map(
 			signal => [customSignalKindName(signal.id), signal.name] as const
 		)
