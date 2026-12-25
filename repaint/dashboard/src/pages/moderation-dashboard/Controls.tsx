@@ -17,11 +17,11 @@ export { Select } from "@/pages/commands/editor/Fields";
 
 /** A text box's look. */
 export const INPUT =
-	"h-10 w-full rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive disabled:opacity-50";
+	"h-10 w-full rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive disabled:opacity-50";
 
 /** A text area's look. */
 export const TEXTAREA =
-	"min-h-24 w-full resize-y rounded-[5px] bg-secondary px-3 py-2.5 text-[15.5px] leading-6 outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive";
+	"min-h-24 w-full resize-y rounded-sm bg-secondary px-3 py-2.5 text-[15.5px] leading-6 outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive";
 
 /** How long a dialog takes to close, in milliseconds. It matches the dialog's animation. */
 const CLOSE_MS = 200;
@@ -66,7 +66,7 @@ export function Modal({
 			<Dialog open={isOpen} onOpenChange={open => !open && close()}>
 				<DialogContent
 					className={cn(
-						"flex max-h-[calc(100dvh-4rem)] flex-col gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)]",
+						"flex max-h-[calc(100dvh-4rem)] flex-col gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet",
 						size === "lg" ? "sm:max-w-4xl" : "sm:max-w-xl"
 					)}
 					onOpenAutoFocus={event => event.preventDefault()}
@@ -107,7 +107,7 @@ export function ModalFooter({ children }: { readonly children: ReactNode }) {
 	return (
 		<div
 			data-modal-footer
-			className="sticky bottom-0 -mx-6 flex items-center justify-end gap-3 border-t border-white/[0.06] bg-background px-6 py-4"
+			className="sticky bottom-0 -mx-6 flex items-center justify-end gap-3 border-t border-border bg-background px-6 py-4"
 		>
 			{children}
 		</div>
@@ -121,7 +121,7 @@ export function ModalCancel({ label = "Cancel" }: { readonly label?: string }) {
 	const close = useModalClose();
 
 	return (
-		<Button variant="secondary" className="rounded-[6px]" onClick={close}>
+		<Button variant="secondary" className="rounded-md" onClick={close}>
 			{label}
 		</Button>
 	);
@@ -174,7 +174,7 @@ export function Section({
 					className={
 						isName
 							? "text-[22px] font-bold"
-							: "text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase"
+							: "text-[17px] font-bold tracking-[-0.01em] text-muted-foreground"
 					}
 				>
 					{title}
@@ -206,14 +206,14 @@ export function Segmented<Value extends string>({
 			aria-label={label}
 			orientation="horizontal"
 			value={value}
-			className="inline-flex flex-wrap gap-1 rounded-[8px] bg-card p-1"
+			className="inline-flex flex-wrap gap-1 rounded-md bg-card p-1"
 			onValueChange={next => onChange(next as Value)}
 		>
 			{options.map(option => (
 				<RadioGroupPrimitive.Item
 					key={option.value}
 					value={option.value}
-					className="h-9 rounded-[6px] px-3.5 text-[15px] font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-secondary data-[state=checked]:text-foreground"
+					className="h-9 rounded-md px-3.5 text-[15px] font-medium text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-secondary data-[state=checked]:text-foreground"
 				>
 					{option.label}
 				</RadioGroupPrimitive.Item>
@@ -244,7 +244,7 @@ export function ListRow({
 	const content = (
 		<>
 			{badge === undefined ? null : (
-				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-[8px] bg-secondary px-2 text-[14.5px] font-bold tabular-nums">
+				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-md bg-secondary px-2 text-[14.5px] font-bold tabular-nums">
 					{badge}
 				</span>
 			)}
@@ -258,7 +258,7 @@ export function ListRow({
 		</>
 	);
 	const look = cn(
-		"flex w-full items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards text-left",
+		"flex w-full items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards text-left",
 		className
 	);
 
@@ -283,7 +283,7 @@ export function ListRow({
  */
 export function Empty({ children }: { readonly children: ReactNode }) {
 	return (
-		<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
+		<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
 			{children}
 		</p>
 	);
@@ -293,9 +293,7 @@ export function Empty({ children }: { readonly children: ReactNode }) {
  * Rows standing in for a list until its first read comes back.
  */
 export function ListSkeleton() {
-	return [0, 1, 2, 3].map(row => (
-		<Skeleton key={row} className="h-[68px] rounded-[10px] bg-card" />
-	));
+	return [0, 1, 2, 3].map(row => <Skeleton key={row} className="h-[68px] rounded-lg bg-card" />);
 }
 
 /**
@@ -311,7 +309,7 @@ export function Notice({
 	return (
 		<div
 			role="alert"
-			className="flex items-center gap-4 rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+			className="flex items-center gap-4 rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 		>
 			<span className="flex-1">{children}</span>
 			{action}
@@ -344,7 +342,7 @@ export function Pager({
 			</span>
 			<Button
 				variant="secondary"
-				className="rounded-[6px]"
+				className="rounded-md"
 				disabled={page <= 1}
 				onClick={() => onPage(page - 1)}
 			>
@@ -352,7 +350,7 @@ export function Pager({
 			</Button>
 			<Button
 				variant="secondary"
-				className="rounded-[6px]"
+				className="rounded-md"
 				disabled={page >= pages}
 				onClick={() => onPage(page + 1)}
 			>

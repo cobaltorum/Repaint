@@ -269,7 +269,7 @@ function Editor({
 									variant="secondary"
 									size="icon"
 									aria-label={`Options for ${name}`}
-									className="size-10 rounded-[6px]"
+									className="size-10 rounded-md"
 								>
 									<EllipsisVertical
 										aria-hidden="true"
@@ -323,7 +323,7 @@ function Editor({
 						maxLength={100}
 						placeholder="What it does, shown in Discord's command list"
 						value={String(command.description ?? "")}
-						className="-mx-2 cursor-text rounded-[5px] bg-transparent px-2 py-1 text-lg text-muted-foreground ring-1 ring-white/[0.08] transition-[background-color,box-shadow] duration-150 outline-none placeholder:text-subtle hover:bg-card hover:ring-white/[0.14] focus-visible:bg-card focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						className="-mx-2 cursor-text rounded-sm bg-transparent px-2 py-1 text-lg text-muted-foreground ring-1 ring-white/[0.08] transition-[background-color,box-shadow] duration-150 outline-none placeholder:text-subtle hover:bg-card hover:ring-white/[0.14] focus-visible:bg-card focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						onChange={event => set("description", event.target.value)}
 					/>
 					{analysis.issues.get("description") ? (
@@ -671,7 +671,7 @@ function NameField({
 		<Row title="Name" description="Members run it as /name, or with a prefix.">
 			<div
 				data-path="name"
-				className="flex items-center rounded-[5px] bg-secondary focus-within:ring-2 focus-within:ring-ring"
+				className="flex items-center rounded-sm bg-secondary focus-within:ring-2 focus-within:ring-ring"
 			>
 				<span aria-hidden="true" className="pl-3 font-mono text-[15px] text-subtle">
 					/
@@ -728,7 +728,7 @@ function MessagesPanel({
 				<button
 					type="button"
 					aria-expanded={isOpen}
-					className="-m-1 flex items-center gap-3 rounded-[6px] p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="-m-1 flex items-center gap-3 rounded-md p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={() => setOpen(!isOpen)}
 				>
 					<span className="grid flex-1 gap-0.5">
@@ -791,7 +791,7 @@ function Problems({
 		<Expand isOpen={list.length > 0} closedClassName="-mt-4">
 			<section
 				aria-label="Problems"
-				className="mb-8 rounded-[8px] bg-destructive/10 px-4 py-3.5 ring-1 ring-destructive/30"
+				className="mb-8 rounded-md bg-destructive/10 px-4 py-3.5 ring-1 ring-destructive/30"
 			>
 				<h2 className="flex items-center gap-2 text-[16.5px] font-semibold text-destructive">
 					<CircleAlert aria-hidden="true" className="size-[18px]" />
@@ -802,7 +802,7 @@ function Problems({
 						<li key={path}>
 							<button
 								type="button"
-								className="rounded-[4px] text-left text-[15px] text-foreground/90 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+								className="rounded-sm text-left text-[15px] text-foreground/90 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
 								onClick={() => onReveal(path)}
 							>
 								<span className="font-semibold">
@@ -840,7 +840,7 @@ function PermissionMenu({
 			<DropdownMenuTrigger asChild>
 				<button
 					type="button"
-					className="flex h-10 w-full items-center justify-between gap-2 rounded-[5px] bg-secondary px-3 text-[15.5px] transition-colors outline-none hover:bg-control-hover focus-visible:ring-2 focus-visible:ring-ring"
+					className="flex h-10 w-full items-center justify-between gap-2 rounded-sm bg-secondary px-3 text-[15.5px] transition-colors outline-none hover:bg-control-hover focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					{summary}
 					<ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
@@ -944,7 +944,7 @@ function JsonDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-[10px] border-0 bg-card sm:max-w-3xl">
+			<DialogContent className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-lg border-0 bg-card sm:max-w-3xl">
 				<DialogHeader>
 					<DialogTitle className="text-2xl">Edit as JSON</DialogTitle>
 					<DialogDescription className="text-[15.5px]">
@@ -967,12 +967,12 @@ function JsonDialog({
 				<DialogFooter className="items-center">
 					{error ? <Issue>{error}</Issue> : null}
 					<DialogClose asChild>
-						<Button variant="secondary" className="rounded-[6px]">
+						<Button variant="secondary" className="rounded-md">
 							Cancel
 						</Button>
 					</DialogClose>
 					<Button
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={isChecking}
 						onClick={() => void apply()}
 					>
@@ -1005,7 +1005,7 @@ function EditorSection({
 }
 
 function Panel({ children }: { readonly children: ReactNode }) {
-	return <div className="grid gap-4 rounded-[8px] bg-card p-4">{children}</div>;
+	return <div className="grid gap-4 rounded-md bg-card p-4">{children}</div>;
 }
 
 function Row({

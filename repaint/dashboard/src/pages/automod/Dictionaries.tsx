@@ -113,7 +113,7 @@ export function Dictionaries() {
 
 			<SettingSection label="Your dictionaries">
 				<Reveal isOpen={dictionaries.length === (leaving === null ? 0 : 1)} gap={8}>
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No dictionaries yet. Make one to give rules and join protection a list
 						to check against.
 					</p>
@@ -148,7 +148,7 @@ export function Dictionaries() {
 					<DropdownMenuTrigger asChild>
 						<Button
 							variant="secondary"
-							className="w-fit gap-2 rounded-[6px]"
+							className="w-fit gap-2 rounded-md"
 							disabled={dictionaries.length >= MAX_DICTIONARIES}
 						>
 							<Plus aria-hidden="true" className="size-4" />
@@ -194,7 +194,7 @@ export function Dictionaries() {
 				open={blocked !== null}
 				onOpenChange={isNowOpen => !isNowOpen && setBlocked(null)}
 			>
-				<DialogContent className="rounded-[10px] border-0 bg-background p-6 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-md">
+				<DialogContent className="rounded-lg border-0 bg-background p-6 shadow-sheet sm:max-w-md">
 					<DialogHeader className="gap-1">
 						<DialogTitle className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
 							<BookOpen aria-hidden="true" className="size-6 text-white" />
@@ -207,14 +207,14 @@ export function Dictionaries() {
 					</DialogHeader>
 					<ul className="grid gap-1.5 text-[15.5px]">
 						{blocked?.users.map(user => (
-							<li key={user} className="rounded-[6px] bg-card px-3.5 py-2.5">
+							<li key={user} className="rounded-md bg-card px-3.5 py-2.5">
 								{user}
 							</li>
 						))}
 					</ul>
 					<div className="flex justify-end">
 						<DialogClose asChild>
-							<Button className="rounded-[6px]">Got it</Button>
+							<Button className="rounded-md">Got it</Button>
 						</DialogClose>
 					</div>
 				</DialogContent>
@@ -309,7 +309,7 @@ export function DictionaryDialog({
 			saveLabel={isChecking ? "Checking…" : dictionary ? "Apply" : "Make dictionary"}
 			onSave={() => void save()}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				<Labeled title="Name">
 					<input
 						aria-label="Dictionary name"
@@ -317,7 +317,7 @@ export function DictionaryDialog({
 						maxLength={80}
 						placeholder="Such as Invite links"
 						autoComplete="off"
-						className="h-10 w-full rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+						className="h-10 w-full rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 						onChange={event => {
 							setName(event.target.value);
 							setError("");

@@ -71,7 +71,7 @@ export function MemberProfiles() {
 			<Reveal isOpen={isOn && reasons.length > 0}>
 				<div
 					role="status"
-					className="mb-6 grid gap-1 rounded-[10px] bg-warning/10 px-5 py-4 text-[15.5px]"
+					className="mb-6 grid gap-1 rounded-lg bg-warning/10 px-5 py-4 text-[15.5px]"
 				>
 					{reasons.map(reason => (
 						<p key={reason}>{reason}</p>

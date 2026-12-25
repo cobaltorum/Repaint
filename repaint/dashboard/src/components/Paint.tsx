@@ -155,7 +155,7 @@ export function PaintLoader({
 		<div
 			role="status"
 			aria-hidden={hidden}
-			className={cn("grid place-items-center text-paint", className)}
+			className={cn("grid place-items-center text-lilac", className)}
 		>
 			<svg viewBox="-4 0 40 56" aria-hidden="true" className="h-16 w-12 fill-current">
 				{/* The handle, ferrule, and paint-soaked bristles, head up on the left like a backslash. */}
@@ -167,9 +167,9 @@ export function PaintLoader({
 						width="7"
 						height="6"
 						rx="1"
-						className="fill-[#c9d1dc]"
+						className="fill-[#c9cde0]"
 					/>
-					<rect x="12.5" y="16" width="7" height="1" className="fill-[#9aa5b4]" />
+					<rect x="12.5" y="16" width="7" height="1" className="fill-[#686e94]" />
 					<path d="M12.5 19h7v2.5c0 2.5-1.8 4.3-3.5 5.5-1.7-1.2-3.5-3-3.5-5.5Z" />
 				</g>
 				{/* The drop drips off the underside of the head, and splashes below it. */}
@@ -219,8 +219,8 @@ export function PaintRoller() {
 				{/* The cylinder, shaded round, centred on the paint's edge. */}
 				<div className="absolute -top-[150px] -left-7 h-[300px] w-14 rounded-[18px] bg-[repeating-linear-gradient(90deg,rgb(255_255_255/0.2)_0_2px,transparent_2px_14px),linear-gradient(90deg,#7d87ef,var(--lilac)_35%,var(--mist)_55%,var(--lilac)_75%,#7d87ef)] shadow-[6px_8px_22px_rgb(0_0_0/0.4)]" />
 				{/* The frame: out of the cylinder's lower end, back behind it, to the grip. */}
-				<div className="absolute top-[148px] -left-[3px] h-7 w-1.5 rounded-full bg-[#c9d1dc]" />
-				<div className="absolute top-[170px] -left-36 h-1.5 w-36 rounded-full bg-[#c9d1dc] shadow-[0_2px_0_rgb(0_0_0/0.25)]" />
+				<div className="absolute top-[148px] -left-[3px] h-7 w-1.5 rounded-full bg-[#c9cde0]" />
+				<div className="absolute top-[170px] -left-36 h-1.5 w-36 rounded-full bg-[#c9cde0] shadow-[0_2px_0_rgb(0_0_0/0.25)]" />
 				<div className="absolute top-[163px] -left-60 h-5 w-24 rounded-full bg-topbar shadow-[0_3px_0_rgb(0_0_0/0.35)]" />
 			</div>
 		</div>

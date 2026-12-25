@@ -63,11 +63,11 @@ export function ServerFrame({
 	readonly className?: string;
 }) {
 	return (
-		<main className="relative isolate flex min-h-dvh flex-col overflow-hidden items-center justify-center bg-background px-5 pt-12 pb-[156px] max-sm:px-4 max-sm:py-8">
+		<main className="drafting relative isolate flex min-h-dvh flex-col overflow-hidden items-center justify-center px-5 pt-12 pb-[156px] max-sm:px-4 max-sm:py-8">
 			<PaintDrips className="-z-10" />
-			<header className="mb-10 flex items-center gap-3.5 drop-shadow-[0_4px_10px_rgb(0_0_0/0.45)] max-sm:mb-7">
+			<header className="mb-10 flex items-center gap-3.5 max-sm:mb-7">
 				<img
-					src="/branding/repaint.png"
+					src="/branding/drawn.svg"
 					width="68"
 					height="68"
 					alt=""
@@ -75,16 +75,18 @@ export function ServerFrame({
 				/>
 				<h1 className="text-[36px] font-semibold tracking-[-0.04em]">Repaint</h1>
 			</header>
-			<section
-				aria-label={label}
-				aria-busy={busy}
-				className={cn(
-					"h-[min(600px,calc(100dvh-268px))] w-[min(100%,520px)] shrink-0 overflow-hidden rounded-[14px] bg-card shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_12px_32px_rgb(0_0_0/0.55)] max-sm:h-[min(660px,calc(100dvh-138px))]",
-					className
-				)}
-			>
-				{children}
-			</section>
+			<div className="shaded w-[min(100%,520px)] shrink-0">
+				<section
+					aria-label={label}
+					aria-busy={busy}
+					className={cn(
+						"h-[min(600px,calc(100dvh-268px))] w-full overflow-hidden rounded-lg bg-card shadow-sheet max-sm:h-[min(660px,calc(100dvh-138px))]",
+						className
+					)}
+				>
+					{children}
+				</section>
+			</div>
 		</main>
 	);
 }
@@ -210,7 +212,7 @@ export function ServerPicker({ area }: { readonly area: ServerArea }) {
 								aria-label={group.label}
 								className="duration-200 animate-in fade-in [&+&]:mt-3.5"
 							>
-								<h2 className="flex items-center gap-2 px-2.5 pt-3 pb-2 text-[13px] font-bold tracking-[0.06em] text-subtle uppercase">
+								<h2 className="flex items-center gap-2 px-2.5 pt-3 pb-2 text-[15px] font-bold text-subtle">
 									{group.label}
 									<span className="font-medium tracking-normal">
 										{group.servers.length}
@@ -367,7 +369,7 @@ function DeveloperMode({
 				/>
 			</label>
 			<Reveal isOpen={developerMode.isOn}>
-				<label className="mt-2 mb-1 flex h-11 items-center gap-2 rounded-[8px] bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
+				<label className="mt-2 mb-1 flex h-11 items-center gap-2 rounded-md bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
 					<Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
 					<input
 						type="search"
@@ -426,7 +428,7 @@ function ServerRow({
 		</>
 	);
 	const row =
-		"group flex min-h-[64px] w-full items-center gap-3.5 rounded-[10px] px-2.5 py-2.5 text-left";
+		"group flex min-h-[64px] w-full items-center gap-3.5 rounded-lg px-2.5 py-2.5 text-left";
 
 	if (!server.installed)
 		return (

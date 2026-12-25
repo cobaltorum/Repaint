@@ -158,7 +158,7 @@ export function ItemRow({
 	return (
 		<LeavingRow isNew={isNew} fadesIn={false} isLeaving={isLeaving} onGone={onGone}>
 			<div className="flex flex-col gap-2">
-				<div className="flex items-center gap-3 rounded-[10px] bg-card py-3 pr-3 pl-5">
+				<div className="flex items-center gap-3 rounded-lg bg-card py-3 pr-3 pl-5">
 					<Icon
 						aria-hidden="true"
 						className={cn(
@@ -169,7 +169,7 @@ export function ItemRow({
 					<button
 						type="button"
 						disabled={!canEdit}
-						className="grid min-w-0 flex-1 gap-0.5 rounded-[6px] py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+						className="grid min-w-0 flex-1 gap-0.5 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
 						onClick={onEdit}
 					>
 						<span
@@ -192,7 +192,7 @@ export function ItemRow({
 							type="button"
 							aria-label={`Move ${title} up`}
 							title="Move up"
-							className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+							className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
 							onClick={onMoveUp}
 						>
 							<ArrowUp className="size-[18px]" />
@@ -203,7 +203,7 @@ export function ItemRow({
 							type="button"
 							aria-label={`Edit ${title}`}
 							title="Edit"
-							className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+							className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
 							onClick={onEdit}
 						>
 							<Pencil className="size-[18px]" />
@@ -230,7 +230,7 @@ export function ItemRow({
 								aria-label={`Remove ${title}`}
 								title="Remove"
 								disabled={isLeaving}
-								className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+								className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
 								onClick={onRemove}
 							>
 								<Trash2 className="size-[18px]" />
@@ -279,7 +279,7 @@ export function EditorDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
 				className={cn(
-					"max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)]",
+					"max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet",
 					size === "lg" ? "sm:max-w-3xl" : "sm:max-w-2xl"
 				)}
 				onOpenAutoFocus={event => event.preventDefault()}
@@ -299,7 +299,7 @@ export function EditorDialog({
 					{children}
 				</div>
 
-				<div className="flex items-center gap-4 border-t border-white/[0.06] px-6 py-4">
+				<div className="flex items-center gap-4 border-t border-border px-6 py-4">
 					<p
 						role={error ? "alert" : undefined}
 						className={cn(
@@ -310,11 +310,11 @@ export function EditorDialog({
 						{error || summary}
 					</p>
 					<DialogClose asChild>
-						<Button variant="secondary" className="rounded-[6px]">
+						<Button variant="secondary" className="rounded-md">
 							Cancel
 						</Button>
 					</DialogClose>
-					<Button className="rounded-[6px]" onClick={onSave}>
+					<Button className="rounded-md" onClick={onSave}>
 						{saveLabel}
 					</Button>
 				</div>
@@ -338,7 +338,7 @@ export function DialogPart({
 	return (
 		<section className="mt-3 grid gap-2.5">
 			<div className="flex min-h-10 items-center justify-between gap-4">
-				<h3 className="ml-1 text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+				<h3 className="ml-1 text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 					{title}
 				</h3>
 				{aside}

@@ -65,7 +65,7 @@ export function BanRequests() {
 					}
 					details={
 						<Reveal isOpen={settings.notify_requester}>
-							<div className="mt-4 border-t border-white/[0.06] pt-4">
+							<div className="mt-4 border-t border-border pt-4">
 								<Labeled
 									title="Where it's posted"
 									description={`Up to ${MaximumLogChannels} channels. With none, it's posted in the review channel.`}

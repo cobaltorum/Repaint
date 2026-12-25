@@ -59,7 +59,7 @@ export function LastMinute({
 				{LIVE_COUNTERS.map(counter => (
 					<div
 						key={counter}
-						className="rounded-[10px] bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground"
+						className="rounded-lg bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground"
 						title={COUNTER_HINTS[counter]}
 					>
 						<dt>{COUNTER_NAMES[counter]}</dt>
@@ -91,7 +91,7 @@ export function PipelineStatus({
 	const { headline, lines, isWorking } = describePipeline(pipeline);
 
 	return (
-		<div className="rounded-[10px] bg-card px-5 py-4">
+		<div className="rounded-lg bg-card px-5 py-4">
 			<p className="flex items-center gap-2.5 text-[17px] font-semibold">
 				<span
 					aria-hidden="true"
@@ -161,9 +161,9 @@ export function ActivityChart({ points, counter, stepMs, windowMs, now }: Activi
 	const hoveredValue = hovered === null ? null : (values[hovered] ?? 0);
 
 	return (
-		<figure className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-[10px] bg-card px-5 py-4">
+		<figure className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-lg bg-card px-5 py-4">
 			<div
-				className="flex h-[160px] flex-col justify-between text-right text-[13.5px] text-subtle tabular-nums"
+				className="flex h-[160px] flex-col justify-between text-right text-[14.5px] text-subtle tabular-nums"
 				aria-hidden="true"
 			>
 				<span>{highest.toLocaleString()}</span>
@@ -217,7 +217,7 @@ export function ActivityChart({ points, counter, stepMs, windowMs, now }: Activi
 				</svg>
 				{hovered !== null && hoveredValue !== null ? (
 					<div
-						className="pointer-events-none absolute top-2 z-10 grid -translate-x-1/2 gap-0.5 rounded-[8px] bg-popover px-3 py-2 text-[14.5px] whitespace-nowrap shadow-[0_8px_24px_rgb(0_0_0/0.4)] [&>span]:text-muted-foreground"
+						className="pointer-events-none absolute top-2 z-10 grid -translate-x-1/2 gap-0.5 rounded-md bg-popover px-3 py-2 text-[14.5px] whitespace-nowrap shadow-[0_8px_24px_rgb(0_0_0/0.4)] [&>span]:text-muted-foreground"
 						style={{ left: `${((hovered + 0.5) / slots) * 100}%` }}
 						role="status"
 					>
@@ -226,7 +226,7 @@ export function ActivityChart({ points, counter, stepMs, windowMs, now }: Activi
 					</div>
 				) : null}
 				<div
-					className="mt-1.5 flex justify-between text-[13.5px] text-subtle tabular-nums"
+					className="mt-1.5 flex justify-between text-[14.5px] text-subtle tabular-nums"
 					aria-hidden="true"
 				>
 					<span>{formatStep(first, stepMs)}</span>
@@ -319,7 +319,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 		return polled.error ? (
 			<p
 				role="alert"
-				className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+				className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 			>
 				{polled.error}
 			</p>
@@ -336,21 +336,21 @@ export function LivePage({ guildId, search }: LivePageProps) {
 				{polled.error ? (
 					<p
 						role="alert"
-						className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+						className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 					>
 						{polled.error} Showing what was read last.
 					</p>
 				) : null}
 			</Fold>
 			{live.isOn ? null : (
-				<p className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in">
+				<p className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in">
 					AI Auto Moderation is off, so nothing is counted and no signals arrive.
 				</p>
 			)}
 			{live.peaks.map(peak => (
 				<p
 					key={`${peak.words}:${peak.startedAt}`}
-					className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+					className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 				>
 					{peak.words} Since{" "}
 					{new Date(peak.startedAt).toLocaleTimeString([], {
@@ -468,7 +468,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					{search.channel ? (
 						<Button
 							variant="secondary"
-							className="rounded-[6px]"
+							className="rounded-md"
 							onClick={() => update({ channel: undefined })}
 						>
 							Show signals from every channel
@@ -480,7 +480,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					aria-busy={polled.isLoading}
 				>
 					{live.feed.signals.length ? null : (
-						<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+						<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 							{search.source || search.channel
 								? "No recent signals match these filters."
 								: "No signals yet."}
@@ -489,7 +489,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					{live.feed.signals.map(signal => (
 						<div
 							key={signal.id}
-							className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
+							className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
 						>
 							<SignalRow signal={signal} />
 						</div>
@@ -502,7 +502,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					>
 						<Button
 							variant="secondary"
-							className="rounded-[6px]"
+							className="rounded-md"
 							disabled={live.feed.page <= 1}
 							onClick={() => update({ page: live.feed.page - 1 }, true)}
 						>
@@ -513,7 +513,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 						</span>
 						<Button
 							variant="secondary"
-							className="rounded-[6px]"
+							className="rounded-md"
 							disabled={live.feed.page >= pages}
 							onClick={() => update({ page: live.feed.page + 1 }, true)}
 						>
@@ -619,8 +619,8 @@ function ChannelBoard({
 	const isSampled = live.channels.some(row => row.sampledPercent !== null);
 
 	return (
-		<div className="overflow-x-auto rounded-[10px] bg-card">
-			<table className="w-full text-[15px] tabular-nums [&_tbody_tr]:border-t [&_tbody_tr]:border-white/[0.06] [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-muted-foreground">
+		<div className="overflow-x-auto rounded-lg bg-card">
+			<table className="w-full text-[15px] tabular-nums [&_tbody_tr]:border-t [&_tbody_tr]:border-border [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-muted-foreground">
 				<thead>
 					<tr>
 						<th scope="col">Channel</th>
@@ -647,7 +647,7 @@ function ChannelBoard({
 							<th scope="row" className="!font-semibold !text-foreground">
 								{formatChannel(row.channel)}
 								{row.isHot ? (
-									<span className="ml-2 rounded-[5px] bg-amber-400/15 px-1.5 py-0.5 text-[13px] font-bold text-amber-300">
+									<span className="ml-2 rounded-sm bg-amber-400/15 px-1.5 py-0.5 text-[14.5px] font-bold text-amber-300">
 										Hot
 									</span>
 								) : null}
@@ -671,7 +671,7 @@ function ChannelBoard({
 											? "default"
 											: "secondary"
 									}
-									className="rounded-[6px]"
+									className="rounded-md"
 									aria-pressed={picked === row.channel.id}
 									onClick={() =>
 										onPick(
@@ -749,11 +749,11 @@ function LiveSkeleton() {
 		<div aria-busy="true" aria-label="Loading Live" className="grid gap-7">
 			<div className="grid grid-cols-4 gap-2 max-md:grid-cols-2">
 				{Array.from({ length: 4 }, (_, index) => (
-					<Skeleton key={index} className="h-[92px] rounded-[10px] bg-card" />
+					<Skeleton key={index} className="h-[92px] rounded-lg bg-card" />
 				))}
 			</div>
-			<Skeleton className="h-[214px] rounded-[10px] bg-card" />
-			<Skeleton className="h-40 rounded-[10px] bg-card" />
+			<Skeleton className="h-[214px] rounded-lg bg-card" />
+			<Skeleton className="h-40 rounded-lg bg-card" />
 		</div>
 	);
 }

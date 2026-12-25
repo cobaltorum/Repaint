@@ -67,7 +67,7 @@ export function Welcome({
 
 	return (
 		<Dialog open={isOpen} onOpenChange={next => !next && close()}>
-			<DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-[500px]">
+			<DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-[500px]">
 				<div
 					aria-hidden="true"
 					className="flex items-center justify-center gap-6 bg-card py-9 max-sm:gap-4 max-sm:py-7"

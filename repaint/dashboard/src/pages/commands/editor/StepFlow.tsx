@@ -158,7 +158,7 @@ export function StepList({
 					{isBranch ? (
 						<button
 							type="button"
-							className="flex items-center gap-3 rounded-[6px] py-1.5 pr-3 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground"
+							className="flex items-center gap-3 rounded-md py-1.5 pr-3 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=open]:text-foreground"
 						>
 							<span className="relative grid size-[33px] place-items-center">
 								<span className="grid size-6 place-items-center rounded-full bg-background ring-2 ring-lilac/40">
@@ -173,7 +173,7 @@ export function StepList({
 					) : (
 						<button
 							type="button"
-							className="flex w-full items-center gap-3 rounded-[8px] border-2 border-dashed border-white/[0.09] py-3 pr-4 pl-[3px] text-[15.5px] font-semibold text-muted-foreground transition-colors hover:border-lilac/40 hover:text-foreground data-[state=open]:border-lilac/40 data-[state=open]:text-foreground"
+							className="flex w-full items-center gap-3 rounded-md border-2 border-dashed border-border py-3 pr-4 pl-[3px] text-[15.5px] font-semibold text-muted-foreground transition-colors hover:border-lilac/40 hover:text-foreground data-[state=open]:border-lilac/40 data-[state=open]:text-foreground"
 						>
 							<span className="grid size-[27px] place-items-center rounded-full bg-lilac text-background">
 								<Plus
@@ -250,7 +250,7 @@ function AddStepMenu({
 				sideOffset={6}
 				collisionPadding={8}
 				aria-label="Steps"
-				className="flex max-h-[min(460px,var(--radix-popover-content-available-height))] w-[min(400px,calc(100vw-32px))] flex-col rounded-[6px] border-0 bg-secondary p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
+				className="flex max-h-[min(460px,var(--radix-popover-content-available-height))] w-[min(400px,calc(100vw-32px))] flex-col rounded-md border-0 bg-secondary p-2 shadow-sheet"
 			>
 				<input
 					type="search"
@@ -258,7 +258,7 @@ function AddStepMenu({
 					placeholder="Search steps"
 					autoComplete="off"
 					value={search}
-					className="mb-1.5 h-10 w-full shrink-0 rounded-[5px] bg-card px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+					className="mb-1.5 h-10 w-full shrink-0 rounded-sm bg-card px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 					onChange={event => setSearch(event.target.value)}
 				/>
 				<div className="min-h-0 overflow-y-auto overscroll-contain">
@@ -279,7 +279,7 @@ function AddStepMenu({
 									<button
 										key={entry.type}
 										type="button"
-										className="flex w-full items-center gap-3 rounded-[4px] px-2.5 py-2 text-left hover:bg-control-hover focus-visible:bg-control-hover focus-visible:outline-none"
+										className="flex w-full items-center gap-3 rounded-sm px-2.5 py-2 text-left hover:bg-control-hover focus-visible:bg-control-hover focus-visible:outline-none"
 										onClick={() => {
 											setOpen(false);
 											onPick(entry.type);
@@ -391,13 +391,13 @@ function StepNode({
 					<div
 						data-path={path.join(".")}
 						className={cn(
-							"group/step flex min-w-0 flex-1 items-center gap-2 rounded-[8px] bg-card py-1 pr-1.5 pl-1 transition-colors hover:bg-secondary",
+							"group/step flex min-w-0 flex-1 items-center gap-2 rounded-md bg-card py-1 pr-1.5 pl-1 transition-colors hover:bg-secondary",
 							issue && "ring-1 ring-destructive/60"
 						)}
 					>
 						<button
 							type="button"
-							className="flex min-w-0 flex-1 items-center gap-3 rounded-[6px] px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							onClick={() =>
 								context.onEdit({
 									step,
@@ -407,7 +407,7 @@ function StepNode({
 								})
 							}
 						>
-							<span className="grid size-9 shrink-0 place-items-center rounded-[7px] bg-primary/15 text-lilac">
+							<span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary/15 text-lilac">
 								{Icon ? (
 									<Icon aria-hidden="true" className="size-[18px]" />
 								) : null}
@@ -440,7 +440,7 @@ function StepNode({
 								<button
 									type="button"
 									aria-label={`Options for this ${label.toLowerCase()} step`}
-									className="grid size-9 shrink-0 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground data-[state=open]:bg-control-hover data-[state=open]:text-foreground"
+									className="grid size-9 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground data-[state=open]:bg-control-hover data-[state=open]:text-foreground"
 								>
 									<EllipsisVertical
 										aria-hidden="true"

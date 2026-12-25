@@ -91,7 +91,7 @@ export function ChannelSelect({
 						type="button"
 						aria-label={label}
 						className={cn(
-							"group flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[5px] bg-secondary px-3 text-left text-[15.5px] transition-colors outline-none hover:bg-control-hover focus-visible:ring-2 focus-visible:ring-ring",
+							"group flex h-10 min-w-0 flex-1 items-center gap-2 rounded-sm bg-secondary px-3 text-left text-[15.5px] transition-colors outline-none hover:bg-control-hover focus-visible:ring-2 focus-visible:ring-ring",
 							!value && "text-muted-foreground"
 						)}
 					>
@@ -123,7 +123,7 @@ export function ChannelSelect({
 					align="end"
 					sideOffset={6}
 					collisionPadding={8}
-					className="w-[min(320px,calc(100vw-32px))] rounded-[6px] border-0 bg-secondary p-1.5 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
+					className="w-[min(320px,calc(100vw-32px))] rounded-md border-0 bg-secondary p-1.5 shadow-sheet"
 				>
 					<Command className="bg-transparent">
 						<CommandInput
@@ -144,7 +144,7 @@ export function ChannelSelect({
 								<CommandItem
 									// Always shown while it's typed, whatever the search matches.
 									value={search}
-									className="min-h-10 gap-2.5 rounded-[4px] px-2.5 text-[15.5px]"
+									className="min-h-10 gap-2.5 rounded-sm px-2.5 text-[15.5px]"
 									onSelect={() => pick(typed)}
 								>
 									<Hash
@@ -160,7 +160,7 @@ export function ChannelSelect({
 								<CommandItem
 									key={entry.value}
 									value={`${entry.label} ${entry.value}`}
-									className="min-h-10 gap-2.5 rounded-[4px] px-2.5 text-[15.5px]"
+									className="min-h-10 gap-2.5 rounded-sm px-2.5 text-[15.5px]"
 									onSelect={() => pick(entry.value)}
 								>
 									<Braces
@@ -182,7 +182,7 @@ export function ChannelSelect({
 								<CommandItem
 									key={channel.id}
 									value={`${channel.name} ${channel.id}`}
-									className="min-h-10 gap-2.5 rounded-[4px] px-2.5 text-[15.5px]"
+									className="min-h-10 gap-2.5 rounded-sm px-2.5 text-[15.5px]"
 									onSelect={() => pick(channel.id)}
 								>
 									<TextChannelIcon type={channel.type} />
@@ -206,7 +206,7 @@ export function ChannelSelect({
 					type="button"
 					aria-label={`Clear ${label.toLowerCase()}`}
 					title="Clear"
-					className="grid size-10 shrink-0 place-items-center rounded-[5px] text-muted-foreground transition-colors duration-150 animate-in fade-in hover:bg-control-hover hover:text-foreground"
+					className="grid size-10 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors duration-150 animate-in fade-in hover:bg-control-hover hover:text-foreground"
 					onClick={() => onChange("")}
 				>
 					<X className="size-4" />
@@ -332,7 +332,7 @@ export function EntityPicker({
 						disabled={
 							disabled || isFull || (noun !== "user" && !available.length)
 						}
-						className="grid size-9 shrink-0 place-items-center rounded-[5px] bg-secondary text-foreground transition-colors hover:bg-control-hover disabled:pointer-events-none disabled:opacity-50"
+						className="grid size-9 shrink-0 place-items-center rounded-sm bg-secondary text-foreground transition-colors hover:bg-control-hover disabled:pointer-events-none disabled:opacity-50"
 					>
 						<Plus className="size-5" />
 					</button>
@@ -342,7 +342,7 @@ export function EntityPicker({
 					sideOffset={6}
 					collisionPadding={8}
 					aria-label={`Add ${label.toLowerCase()}`}
-					className="flex max-h-[min(340px,var(--radix-popover-content-available-height))] w-[min(320px,calc(100vw-32px))] flex-col rounded-[6px] border-0 bg-secondary p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
+					className="flex max-h-[min(340px,var(--radix-popover-content-available-height))] w-[min(320px,calc(100vw-32px))] flex-col rounded-md border-0 bg-secondary p-2 shadow-sheet"
 					onOpenAutoFocus={event => {
 						event.preventDefault();
 						input.current?.focus();
@@ -371,7 +371,7 @@ export function EntityPicker({
 						autoComplete="off"
 						spellCheck={false}
 						value={search}
-						className="mb-1.5 h-10 w-full shrink-0 rounded-[5px] bg-card px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+						className="mb-1.5 h-10 w-full shrink-0 rounded-sm bg-card px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 						onChange={event => {
 							setSearch(event.target.value);
 							setActive(0);
@@ -423,7 +423,7 @@ export function EntityPicker({
 								aria-selected={position === index}
 								tabIndex={-1}
 								data-active={position === index ? "true" : undefined}
-								className="flex min-h-10 w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-left text-[15.5px] data-[active=true]:bg-control-hover"
+								className="flex min-h-10 w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-[15.5px] data-[active=true]:bg-control-hover"
 								onPointerMove={() => setActive(position)}
 								onMouseDown={event => event.preventDefault()}
 								onClick={() => choose(choice.id)}
@@ -470,7 +470,7 @@ export function EntityPicker({
 				<span
 					key={id}
 					className={cn(
-						"inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-[5px] bg-secondary py-1 pr-1 pl-3 text-[15px] duration-150 animate-in fade-in zoom-in-95",
+						"inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-sm bg-secondary py-1 pr-1 pl-3 text-[15px] duration-150 animate-in fade-in zoom-in-95",
 						leaving.has(id) &&
 							"animate-out fade-out zoom-out-95 fill-mode-forwards"
 					)}
@@ -493,7 +493,7 @@ export function EntityPicker({
 						type="button"
 						aria-label={`Remove ${nameOf(id)}`}
 						disabled={disabled || leaving.has(id)}
-						className="grid size-7 shrink-0 place-items-center rounded-[4px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+						className="grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
 						onClick={() => setLeaving(current => new Set(current).add(id))}
 					>
 						<X className="size-4" />

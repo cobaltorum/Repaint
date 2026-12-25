@@ -270,7 +270,7 @@ export function ContentScanning() {
 					}
 					details={
 						<Reveal isOpen={scan.image_backup}>
-							<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+							<div className="mt-4 grid gap-5 border-t border-border pt-4">
 								<Row
 									title="Send results to"
 									description="Its cases wait for a moderator, unless the flow lets fallback results act. A flow that takes all of content scanning gets them too."
@@ -464,7 +464,7 @@ export function ContentScanning() {
 					}
 					details={
 						<Reveal isOpen={bypass.enabled}>
-							<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+							<div className="mt-4 grid gap-5 border-t border-border pt-4">
 								<SwitchRow
 									title="Use Discord AutoMod's words"
 									description="The keywords and patterns of your Discord AutoMod rules count as blocked."

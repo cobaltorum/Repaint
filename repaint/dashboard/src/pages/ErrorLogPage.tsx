@@ -278,7 +278,7 @@ export function ErrorLogPage() {
 			<section className="mb-7">
 				<div className="mb-3 flex flex-wrap items-end gap-3">
 					<div className="mr-auto grid gap-0.5">
-						<h2 className="ml-1 text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+						<h2 className="ml-1 text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 							Errors
 						</h2>
 						<p className="ml-1 text-[15px] text-subtle">
@@ -289,7 +289,7 @@ export function ErrorLogPage() {
 									: `Nothing in the last ${retention} days.`}
 						</p>
 					</div>
-					<label className="flex h-10 w-64 items-center gap-2 rounded-[5px] bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
+					<label className="flex h-10 w-64 items-center gap-2 rounded-sm bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
 						<Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
 						<input
 							type="search"
@@ -302,7 +302,7 @@ export function ErrorLogPage() {
 					</label>
 					<Button
 						variant="secondary"
-						className="h-10 rounded-[5px] px-3.5 text-[15px]"
+						className="h-10 rounded-sm px-3.5 text-[15px]"
 						disabled={isLoading}
 						onClick={() => void refresh()}
 					>
@@ -319,7 +319,7 @@ export function ErrorLogPage() {
 							<div
 								role="radiogroup"
 								aria-label="Kind"
-								className="flex w-fit flex-wrap gap-1 rounded-[7px] bg-card p-1 duration-200 animate-in fade-in"
+								className="flex w-fit flex-wrap gap-1 rounded-md bg-card p-1 duration-200 animate-in fade-in"
 							>
 								{(
 									[
@@ -341,7 +341,7 @@ export function ErrorLogPage() {
 										type="button"
 										role="radio"
 										aria-checked={kind === value}
-										className="flex h-8 items-center gap-2 rounded-[5px] px-3.5 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-secondary aria-checked:text-foreground"
+										className="flex h-8 items-center gap-2 rounded-sm px-3.5 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-secondary aria-checked:text-foreground"
 										onClick={() => setKind(value)}
 									>
 										{label}
@@ -371,7 +371,7 @@ export function ErrorLogPage() {
 				</div>
 
 				{loadFailed && entries === null ? (
-					<div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-card px-5 py-4 text-[15.5px] duration-200 animate-in fade-in">
+					<div className="flex flex-wrap items-center gap-3 rounded-lg bg-card px-5 py-4 text-[15.5px] duration-200 animate-in fade-in">
 						<TriangleAlert
 							aria-hidden="true"
 							className="size-5 text-destructive"
@@ -382,7 +382,7 @@ export function ErrorLogPage() {
 						</span>
 						<Button
 							variant="secondary"
-							className="rounded-[6px]"
+							className="rounded-md"
 							onClick={() => void refresh()}
 						>
 							Try again
@@ -390,19 +390,19 @@ export function ErrorLogPage() {
 					</div>
 				) : entries === null ? (
 					<div
-						className="grid gap-px overflow-hidden rounded-[10px] bg-card"
+						className="grid gap-px overflow-hidden rounded-lg bg-card"
 						aria-busy="true"
 					>
 						{[0, 1, 2, 3].map(index => (
 							<div key={index} className="flex items-center gap-4 px-4 py-4">
-								<Skeleton className="size-5 rounded-[5px]" />
+								<Skeleton className="size-5 rounded-sm" />
 								<Skeleton className="h-5 flex-1" />
 								<Skeleton className="h-5 w-24" />
 							</div>
 						))}
 					</div>
 				) : !total ? (
-					<div className="grid justify-items-center gap-1.5 rounded-[10px] bg-card px-5 py-10 text-center duration-200 animate-in fade-in">
+					<div className="grid justify-items-center gap-1.5 rounded-lg bg-card px-5 py-10 text-center duration-200 animate-in fade-in">
 						<CheckCheck aria-hidden="true" className="mb-1 size-8 text-success" />
 						<p className="text-[17px] font-semibold">No errors</p>
 						<p className="max-w-md text-[15.5px] text-muted-foreground">
@@ -411,8 +411,8 @@ export function ErrorLogPage() {
 						</p>
 					</div>
 				) : (
-					<div className="rounded-[10px] bg-card">
-						<div className="sticky top-[63px] z-10 flex min-h-14 items-center gap-3 rounded-t-[10px] border-b border-white/[0.06] bg-card px-4 py-2">
+					<div className="rounded-lg bg-card">
+						<div className="sticky top-[63px] z-10 flex min-h-14 items-center gap-3 rounded-t-lg border-b border-border bg-card px-4 py-2">
 							<Checkbox
 								aria-label="Select every error shown"
 								checked={
@@ -444,14 +444,14 @@ export function ErrorLogPage() {
 									</span>
 									<Button
 										variant="ghost"
-										className="rounded-[6px] text-[15px]"
+										className="rounded-md text-[15px]"
 										onClick={() => setSelected(new Set())}
 									>
 										<X aria-hidden="true" />
 										Clear selection
 									</Button>
 									<Button
-										className="rounded-[6px] text-[15px]"
+										className="rounded-md text-[15px]"
 										disabled={isDeleting}
 										onClick={() => void markFixed(selectedIds)}
 									>
@@ -473,7 +473,7 @@ export function ErrorLogPage() {
 									{!isFiltered ? (
 										<Button
 											variant="ghost"
-											className="rounded-[6px] text-[15px] text-muted-foreground hover:text-destructive"
+											className="rounded-md text-[15px] text-muted-foreground hover:text-destructive"
 											onClick={() => setClearing(true)}
 										>
 											Clear the log
@@ -535,7 +535,7 @@ export function ErrorLogPage() {
 				{cursor && entries !== null ? (
 					<Button
 						variant="secondary"
-						className="mt-3 h-10 w-full rounded-[6px] text-[15px]"
+						className="mt-3 h-10 w-full rounded-md text-[15px]"
 						disabled={isLoading}
 						onClick={() => void refresh(cursor)}
 					>
@@ -559,7 +559,7 @@ export function ErrorLogPage() {
 			/>
 
 			<Dialog open={isClearing} onOpenChange={setClearing}>
-				<DialogContent className="rounded-[10px] border-0 bg-card sm:max-w-md">
+				<DialogContent className="rounded-lg border-0 bg-card sm:max-w-md">
 					<DialogTitle className="text-xl font-semibold">
 						Clear the error log?
 					</DialogTitle>
@@ -569,13 +569,13 @@ export function ErrorLogPage() {
 					</DialogDescription>
 					<div className="flex justify-end gap-2">
 						<DialogClose asChild>
-							<Button variant="secondary" className="rounded-[6px]">
+							<Button variant="secondary" className="rounded-md">
 								Cancel
 							</Button>
 						</DialogClose>
 						<Button
 							variant="destructive"
-							className="rounded-[6px]"
+							className="rounded-md"
 							disabled={isDeleting}
 							onClick={() => void clearAll()}
 						>
@@ -607,7 +607,7 @@ function ErrorRow({
 	return (
 		<div
 			className={cn(
-				"flex items-center gap-3 border-t border-white/[0.06] pl-4 transition-colors first:border-t-0",
+				"flex items-center gap-3 border-t border-border pl-4 transition-colors first:border-t-0",
 				isSelected ? "bg-primary/[0.08]" : "hover:bg-card-hover"
 			)}
 		>
@@ -635,7 +635,7 @@ function ErrorRow({
 				</span>
 				{group.occurrences > 1 ? (
 					<span
-						className="shrink-0 rounded-[4px] bg-secondary px-2 py-0.5 text-[13.5px] font-medium text-muted-foreground tabular-nums"
+						className="shrink-0 rounded-sm bg-secondary px-2 py-0.5 text-[13.5px] font-medium text-muted-foreground tabular-nums"
 						aria-label={`${group.occurrences} times`}
 					>
 						×{group.occurrences.toLocaleString("en")}
@@ -691,8 +691,8 @@ function ErrorDialog({
 
 	return (
 		<Dialog open={group !== null} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 sm:max-w-xl">
-				<div className="grid gap-1 border-b border-white/[0.06] px-5 py-4">
+			<DialogContent className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 sm:max-w-xl">
+				<div className="grid gap-1 border-b border-border px-5 py-4">
 					<DialogTitle className="text-[18px] font-semibold">
 						{latest.title}
 					</DialogTitle>
@@ -713,7 +713,7 @@ function ErrorDialog({
 							</p>
 						) : null}
 					</div>
-					<div className="grid gap-1.5 rounded-[8px] bg-card p-4">
+					<div className="grid gap-1.5 rounded-md bg-card p-4">
 						<span className="text-[14.5px] font-semibold text-muted-foreground">
 							What to check
 						</span>
@@ -724,7 +724,7 @@ function ErrorDialog({
 							<span className="text-[14.5px] font-semibold text-muted-foreground">
 								Where it happened
 							</span>
-							<ul className="grid gap-px overflow-hidden rounded-[8px] bg-card">
+							<ul className="grid gap-px overflow-hidden rounded-md bg-card">
 								{shown.entries.map(entry => (
 									<li
 										key={entry.id}
@@ -793,10 +793,10 @@ function ErrorDialog({
 						</Detail>
 					</dl>
 				</div>
-				<div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] px-5 py-3.5">
+				<div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3.5">
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={isDeleting}
 						onClick={() => onMarkFixed(shown)}
 					>
@@ -804,16 +804,13 @@ function ErrorDialog({
 						Mark as fixed
 					</Button>
 					{target ? (
-						<Button
-							className="ml-auto rounded-[6px]"
-							onClick={() => onFix(shown)}
-						>
+						<Button className="ml-auto rounded-md" onClick={() => onFix(shown)}>
 							{target.label}
 							<ArrowRight aria-hidden="true" />
 						</Button>
 					) : (
 						<DialogClose asChild>
-							<Button className="ml-auto rounded-[6px]">Close</Button>
+							<Button className="ml-auto rounded-md">Close</Button>
 						</DialogClose>
 					)}
 				</div>

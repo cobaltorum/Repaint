@@ -38,7 +38,7 @@ function Login() {
 				{error ? (
 					<p
 						role="alert"
-						className="rounded-[10px] bg-destructive/15 px-4 py-2.5 text-destructive"
+						className="rounded-lg bg-destructive/15 px-4 py-2.5 text-destructive"
 					>
 						{error === "expired"
 							? "Your sign-in expired. Try again."

@@ -127,12 +127,12 @@ export function ReportReview({
 	return (
 		<div className="grid gap-3 duration-200 animate-in fade-in">
 			<div className="flex flex-wrap gap-2">
-				<Button className="rounded-[6px]" onClick={() => setDialog("resolve")}>
+				<Button className="rounded-md" onClick={() => setDialog("resolve")}>
 					Resolve
 				</Button>
 				<Button
 					variant="secondary"
-					className="rounded-[6px]"
+					className="rounded-md"
 					onClick={() => setDialog("disregard")}
 				>
 					Disregard
@@ -140,7 +140,7 @@ export function ReportReview({
 				{original && !original.deletion ? (
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						onClick={() => setDialog("original")}
 					>
 						Delete message
@@ -149,7 +149,7 @@ export function ReportReview({
 				{reference && !reference.deletion ? (
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						onClick={() => setDialog("reference")}
 					>
 						Delete replied message
@@ -158,7 +158,7 @@ export function ReportReview({
 				{detail.punishments.length ? (
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={!isPunishable}
 						onClick={() => setDialog("punish")}
 					>
@@ -272,19 +272,19 @@ export function BanRequestReview({
 	return (
 		<div className="grid gap-3">
 			<div className="flex flex-wrap gap-2">
-				<Button className="rounded-[6px]" onClick={() => setDialog("accept")}>
+				<Button className="rounded-md" onClick={() => setDialog("accept")}>
 					Accept
 				</Button>
 				<Button
 					variant="secondary"
-					className="rounded-[6px]"
+					className="rounded-md"
 					onClick={() => setDialog("deny")}
 				>
 					Deny
 				</Button>
 				<Button
 					variant="secondary"
-					className="rounded-[6px]"
+					className="rounded-md"
 					onClick={() => setDialog("disregard")}
 				>
 					Disregard

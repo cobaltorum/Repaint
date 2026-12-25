@@ -145,6 +145,15 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
+		title: "Back up image checks",
+		description:
+			"When Jev can't check an image, OpenAI checks it for sexual and graphic content instead. An image neither could check is flagged for a moderator, up to 10 an hour.",
+		page: "automod",
+		path: "ai/content",
+		where: "AI Auto Moderation",
+		occurrence: 0
+	},
+	{
 		title: "Check for filter bypass",
 		description:
 			"Jev scores attempts to get your blocked words past a filter, such as misspellings, inserted symbols or look-alike letters. The words are sent with each message it checks.",
@@ -527,6 +536,15 @@ export const SETTINGS_INDEX: readonly {
 	{
 		title: "Delete their recent messages",
 		description: "How far back the ban deletes their messages. Discord allows up to 7 days.",
+		page: "moderation",
+		path: "bans",
+		where: "Ban requests",
+		occurrence: 0
+	},
+	{
+		title: "Delete reviewed requests",
+		description:
+			"Remove a request from the review channel once it's handled, instead of marking it.",
 		page: "moderation",
 		path: "bans",
 		where: "Ban requests",

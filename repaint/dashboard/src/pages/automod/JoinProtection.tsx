@@ -92,7 +92,7 @@ function Screening({ change }: { readonly change: Change }) {
 	const patterns = useDictionaries("Patterns");
 
 	return (
-		<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+		<div className="mt-4 grid gap-5 border-t border-border pt-4">
 			<Row
 				title="Youngest account allowed"
 				description="Accounts younger than this fail screening."
@@ -175,7 +175,7 @@ function Raids({ change }: { readonly change: Change }) {
 	const lockdownChannels = draft.lockdown.lockdown_channels.length;
 
 	return (
-		<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+		<div className="mt-4 grid gap-5 border-t border-border pt-4">
 			<Row
 				title="Joins that start a raid"
 				description="How many members must join at once."

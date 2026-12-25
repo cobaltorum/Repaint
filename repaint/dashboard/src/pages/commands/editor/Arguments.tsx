@@ -83,7 +83,7 @@ export function ArgumentList({
 	return (
 		<div className="flex flex-col gap-2">
 			{/* Always there, so adding the first argument unfolds it; empty, it takes back its gap. */}
-			<ul className="grid overflow-hidden rounded-[8px] bg-card transition-[margin-bottom] duration-200 ease-out-quint empty:-mb-2">
+			<ul className="grid overflow-hidden rounded-md bg-card transition-[margin-bottom] duration-200 ease-out-quint empty:-mb-2">
 				{value.map((entry, index) => {
 					const argument = isObject(entry) ? entry : {};
 					const name = names[index]!;
@@ -113,12 +113,12 @@ export function ArgumentList({
 								<div
 									className={cn(
 										"flex items-center gap-2 py-1.5 pr-2 pl-1.5",
-										index > 0 && "border-t border-white/[0.06]"
+										index > 0 && "border-t border-border"
 									)}
 								>
 									<button
 										type="button"
-										className="grid min-w-0 flex-1 gap-0.5 rounded-[6px] px-2.5 py-2 text-left transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+										className="grid min-w-0 flex-1 gap-0.5 rounded-md px-2.5 py-2 text-left transition-colors outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
 										onClick={() =>
 											open(index, structuredClone(argument))
 										}
@@ -127,13 +127,13 @@ export function ArgumentList({
 											<code className="font-mono text-[15px] font-semibold text-lilac">
 												{argument.flag ? `--${name}` : name}
 											</code>
-											<span className="rounded-[4px] bg-secondary px-1.5 py-0.5 text-[13px] font-medium text-muted-foreground">
+											<span className="rounded-sm bg-secondary px-1.5 py-0.5 text-[13px] font-medium text-muted-foreground">
 												{ArgumentTypeLabels[
 													argument.type as CustomCommandArgumentType
 												] ?? ""}
 											</span>
 											{argument.required ? (
-												<span className="rounded-[4px] bg-secondary px-1.5 py-0.5 text-[13px] font-medium text-muted-foreground">
+												<span className="rounded-sm bg-secondary px-1.5 py-0.5 text-[13px] font-medium text-muted-foreground">
 													Required
 												</span>
 											) : null}
@@ -188,7 +188,7 @@ export function ArgumentList({
 			<button
 				type="button"
 				disabled={value.length >= MOST_ARGUMENTS}
-				className="flex items-center gap-3 rounded-[8px] border-2 border-dashed border-white/[0.09] px-3 py-3 text-[15.5px] font-semibold text-muted-foreground transition-colors hover:border-lilac/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+				className="flex items-center gap-3 rounded-md border-2 border-dashed border-border px-3 py-3 text-[15.5px] font-semibold text-muted-foreground transition-colors hover:border-lilac/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
 				onClick={create}
 			>
 				<span className="grid size-[27px] place-items-center rounded-full bg-lilac text-background">
@@ -235,7 +235,7 @@ function IconButton({
 			type="button"
 			aria-label={label}
 			disabled={disabled}
-			className="grid size-9 shrink-0 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
+			className="grid size-9 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-35"
 			onClick={onClick}
 		>
 			{children}
@@ -310,7 +310,7 @@ function ArgumentPanel({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-2xl"
+				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={undoKeys(history)}
 			>
@@ -640,15 +640,15 @@ function ArgumentPanel({
 					</SettingsCard>
 				</div>
 
-				<div className="grid gap-3 border-t border-white/[0.06] px-6 py-4">
+				<div className="grid gap-3 border-t border-border px-6 py-4">
 					{error ? <Issue>{error}</Issue> : null}
 					<div className="flex justify-end gap-2">
 						<DialogClose asChild>
-							<Button variant="secondary" className="rounded-[6px]">
+							<Button variant="secondary" className="rounded-md">
 								Cancel
 							</Button>
 						</DialogClose>
-						<Button className="rounded-[6px]" onClick={apply}>
+						<Button className="rounded-md" onClick={apply}>
 							{isNew ? "Add argument" : "Apply"}
 						</Button>
 					</div>

@@ -31,7 +31,7 @@ export interface Table {
 const TABLE_NAME = /^[a-z][a-z0-9_]{0,31}$/;
 
 const fieldClass =
-	"w-full rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring";
+	"w-full rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * Edits one table on its own copy; nothing reaches the draft until Save. Blank rows are dropped on
@@ -116,7 +116,7 @@ export function TableDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-[10px] border-0 bg-card sm:max-w-2xl"
+				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-lg border-0 bg-card sm:max-w-2xl"
 				onKeyDown={undoKeys(history)}
 			>
 				<DialogHeader>
@@ -224,7 +224,7 @@ export function TableDialog({
 										<button
 											type="button"
 											aria-label={`Remove entry ${index + 1}`}
-											className="grid size-10 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+											className="grid size-10 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
 											onClick={() =>
 												setLeaving(current =>
 													new Set(current).add(key)
@@ -243,7 +243,7 @@ export function TableDialog({
 						<button
 							type="button"
 							disabled={table.entries.length >= entryLimit}
-							className="flex w-fit items-center gap-2 rounded-[5px] py-1 text-[15.5px] font-medium text-lilac underline-offset-4 hover:underline disabled:opacity-50"
+							className="flex w-fit items-center gap-2 rounded-sm py-1 text-[15.5px] font-medium text-lilac underline-offset-4 hover:underline disabled:opacity-50"
 							onClick={() => {
 								rows.add();
 								change({

@@ -218,7 +218,7 @@ export function ResponsesPage() {
 			<section className="mb-7">
 				<div className="mb-2.5 flex flex-wrap items-end gap-x-4 gap-y-3">
 					<div className="mr-auto grid gap-0.5">
-						<h2 className="ml-1 text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+						<h2 className="ml-1 text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 							Messages
 						</h2>
 						<p className="ml-1 text-[15px] text-subtle">
@@ -232,7 +232,7 @@ export function ResponsesPage() {
 					<div
 						role="radiogroup"
 						aria-label="Show"
-						className="flex rounded-[7px] bg-card p-1"
+						className="flex rounded-md bg-card p-1"
 					>
 						{(
 							[
@@ -245,14 +245,14 @@ export function ResponsesPage() {
 								type="button"
 								role="radio"
 								aria-checked={isEditedOnly === value}
-								className="h-8 rounded-[5px] px-3.5 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-secondary aria-checked:text-foreground"
+								className="h-8 rounded-sm px-3.5 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-secondary aria-checked:text-foreground"
 								onClick={() => setEditedOnly(value)}
 							>
 								{label}
 							</button>
 						))}
 					</div>
-					<label className="flex h-10 w-72 items-center gap-2 rounded-[5px] bg-card px-3 focus-within:ring-2 focus-within:ring-ring max-sm:w-full">
+					<label className="flex h-10 w-72 items-center gap-2 rounded-sm bg-card px-3 focus-within:ring-2 focus-within:ring-ring max-sm:w-full">
 						<Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
 						<input
 							type="search"
@@ -275,7 +275,7 @@ export function ResponsesPage() {
 						return (
 							<div
 								key={prefix}
-								className="overflow-hidden rounded-[10px] bg-card duration-200 animate-in fade-in"
+								className="overflow-hidden rounded-lg bg-card duration-200 animate-in fade-in"
 							>
 								<button
 									type="button"
@@ -306,7 +306,7 @@ export function ResponsesPage() {
 										{responses.length}
 									</span>
 									{editedCount ? (
-										<span className="ml-auto rounded-[4px] bg-primary/15 px-2 py-0.5 text-[13.5px] font-medium text-lilac">
+										<span className="ml-auto rounded-sm bg-primary/15 px-2 py-0.5 text-[13.5px] font-medium text-lilac">
 											{editedCount} edited
 										</span>
 									) : null}
@@ -329,7 +329,7 @@ export function ResponsesPage() {
 											return (
 												<li
 													key={response.key}
-													className="border-t border-white/[0.06]"
+													className="border-t border-border"
 												>
 													<button
 														type="button"
@@ -388,7 +388,7 @@ export function ResponsesPage() {
 					})}
 
 					{list && !groups.length ? (
-						<p className="rounded-[10px] bg-card px-5 py-6 text-center text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
+						<p className="rounded-lg bg-card px-5 py-6 text-center text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
 							{isEditedOnly && !terms.length
 								? "Every response uses Repaint's wording."
 								: `No responses match “${search.trim()}”. Try a command or log name.`}
@@ -444,7 +444,7 @@ export function ResponsesPage() {
 			) : null}
 
 			<Dialog open={isResetting} onOpenChange={setResetting}>
-				<DialogContent className="rounded-[10px] border-0 bg-card sm:max-w-md">
+				<DialogContent className="rounded-lg border-0 bg-card sm:max-w-md">
 					<DialogTitle className="text-xl font-semibold">
 						Put every response back?
 					</DialogTitle>
@@ -455,13 +455,13 @@ export function ResponsesPage() {
 					</DialogDescription>
 					<div className="flex justify-end gap-2">
 						<DialogClose asChild>
-							<Button variant="secondary" className="rounded-[6px]">
+							<Button variant="secondary" className="rounded-md">
 								Cancel
 							</Button>
 						</DialogClose>
 						<Button
 							variant="destructive"
-							className="rounded-[6px]"
+							className="rounded-md"
 							onClick={() => {
 								update(config => void (config.responses.overrides = []));
 								setResetting(false);
@@ -480,7 +480,7 @@ function Badge({ tone, children }: { readonly tone?: "edited"; readonly children
 	return (
 		<span
 			className={cn(
-				"shrink-0 rounded-[4px] px-2 py-0.5 text-[13.5px] font-medium",
+				"shrink-0 rounded-sm px-2 py-0.5 text-[13.5px] font-medium",
 				tone === "edited"
 					? "bg-primary/15 text-lilac"
 					: "bg-secondary text-muted-foreground"

@@ -72,7 +72,7 @@ function ServerLayout() {
 						{workspace.isDeveloper ? (
 							<p
 								role="status"
-								className="mb-6 flex items-center gap-3 rounded-[10px] bg-warning/10 px-5 py-3.5 text-[15.5px]"
+								className="mb-6 flex items-center gap-3 rounded-lg bg-warning/10 px-5 py-3.5 text-[15.5px]"
 							>
 								<Wrench
 									aria-hidden="true"

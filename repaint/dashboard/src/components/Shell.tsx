@@ -151,7 +151,7 @@ export function SidebarColumn({
 
 	return (
 		<>
-			<div className="bg-sidebar max-md:hidden">
+			<div className="border-r bg-sidebar max-md:hidden">
 				<aside
 					className={cn(
 						"sticky top-[63px] ml-auto grid w-[304px] content-start gap-[3px] py-5 pr-3 pl-6",
@@ -161,9 +161,9 @@ export function SidebarColumn({
 					{children}
 				</aside>
 			</div>
-			<div className="sticky top-[63px] z-10 bg-topbar/80 px-4 pb-2.5 backdrop-blur-[18px] backdrop-saturate-150 md:hidden">
+			<div className="sticky top-[63px] z-10 bg-topbar/80 px-4 py-2.5 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-[18px] backdrop-saturate-150 md:hidden">
 				<Sheet open={isOpen} onOpenChange={setOpen}>
-					<SheetTrigger className="flex h-11 w-full items-center gap-3 rounded-xl bg-card px-3.5 text-left text-[16.5px] font-semibold transition-colors active:bg-secondary">
+					<SheetTrigger className="flex h-11 w-full items-center gap-3 rounded-lg bg-card px-3.5 text-left text-[16.5px] font-semibold transition-colors active:bg-secondary">
 						<Menu className="size-5 text-subtle" aria-hidden="true" />
 						<span className="truncate">{title}</span>
 						<span className="sr-only">, open the menu</span>
@@ -199,7 +199,7 @@ export function SettingsNavigation({
 			{PAGE_GROUPS.map(group => (
 				<div key={group.label ?? "first"} className="grid gap-[3px]">
 					{group.label ? (
-						<span className="mx-3 mt-[18px] mb-1.5 text-[13.5px] font-bold tracking-[0.06em] text-subtle uppercase">
+						<span className="mx-3 mt-[18px] mb-1.5 text-[15px] font-bold text-subtle">
 							{group.label}
 						</span>
 					) : null}
@@ -210,9 +210,9 @@ export function SettingsNavigation({
 							params={{ guildId, page: page.slug }}
 							resetScroll={false}
 							disabled={isLocked && page.slug !== "commands"}
-							className="flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 not-data-[status=active]:hover:bg-white/[0.04] hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40"
+							className="flex h-[46px] items-center gap-3 rounded-lg px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 not-data-[status=active]:hover:bg-white/[0.04] hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40"
 							activeProps={{
-								className: "bg-sidebar-accent !text-white font-semibold"
+								className: "dabbed !text-white font-semibold"
 							}}
 						>
 							<page.icon
@@ -240,9 +240,9 @@ export function SettingsNavigation({
  */
 function pillClass(isOpen: boolean, isCurrent = false): string {
 	return cn(
-		"inline-flex h-[38px] items-center rounded-full border border-transparent bg-white/[0.04] px-[10.5px] text-[14.5px] font-semibold text-muted-foreground transition-[gap,padding,background-color,color,opacity] duration-300 ease-out-quint hover:bg-white/[0.07] hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
+		"inline-flex h-[38px] items-center rounded-lg border border-transparent bg-white/[0.04] px-[10.5px] text-[14.5px] font-semibold text-muted-foreground transition-[gap,padding,background-color,color,opacity] duration-300 ease-out-quint hover:bg-white/[0.07] hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
 		isOpen && "gap-2 pr-4 pl-[13px]",
-		isCurrent && "border-white/10 bg-white/[0.07] text-foreground"
+		isCurrent && "border-line bg-white/[0.07] text-foreground"
 	);
 }
 
@@ -563,7 +563,7 @@ function SettingsPageContent({ slug: address }: { readonly slug: string }) {
 	return (
 		<>
 			<PageHeader icon={page.icon} title={page.title} description={page.description} />
-			<p className="rounded-[10px] bg-card px-5 py-4 text-muted-foreground">
+			<p className="rounded-lg bg-card px-5 py-4 text-muted-foreground">
 				This page is being rebuilt for Repaint.
 			</p>
 		</>
@@ -590,14 +590,14 @@ export function TopBar({
 	readonly isLocked: boolean;
 }) {
 	return (
-		<header className="sticky top-0 z-20 bg-topbar/80 backdrop-blur-[18px] backdrop-saturate-150">
+		<header className="sticky top-0 z-20 bg-topbar/80 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-[18px] backdrop-saturate-150">
 			<div className="mx-auto flex max-w-[1320px] items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6">
 				<Link
 					to="/"
 					aria-label="Repaint home"
 					className="mr-1.5 flex shrink-0 items-center gap-2.5 text-[22px] font-bold tracking-tight"
 				>
-					<img src="/branding/repaint.png" alt="" className="size-[34px]" />
+					<img src="/branding/drawn.svg" alt="" className="size-[34px]" />
 					<span className="max-sm:hidden">Repaint</span>
 				</Link>
 				<ServerSwitcher
@@ -633,11 +633,11 @@ function ServerSwitcher({
 
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger className="group flex min-w-0 items-center gap-2.5 rounded-2xl bg-card py-[5px] pr-3 pl-[5px] text-[15.5px] font-semibold sm:pr-3.5 transition-colors hover:bg-secondary data-[state=open]:bg-secondary">
+			<DropdownMenuTrigger className="group flex min-w-0 items-center gap-2.5 rounded-lg bg-card py-[5px] pr-3 pl-[5px] text-[15.5px] font-semibold sm:pr-3.5 transition-colors hover:bg-secondary data-[state=open]:bg-secondary">
 				{current ? (
 					<ServerIcon name={current.name} iconUrl={current.iconUrl} />
 				) : (
-					<span className="size-8 rounded-[10px] bg-secondary" aria-hidden="true" />
+					<span className="size-8 rounded-lg bg-secondary" aria-hidden="true" />
 				)}
 				<span className="max-w-[220px] min-w-0 truncate">
 					{current?.name ?? "Choose a server"}
@@ -727,11 +727,11 @@ function SearchCommand({
 			<button
 				type="button"
 				onClick={() => setOpen(true)}
-				className="mx-auto flex h-[42px] w-full max-w-[480px] items-center gap-2.5 rounded-[13px] bg-card px-3.5 text-[15.5px] text-subtle transition-colors hover:bg-secondary max-md:hidden"
+				className="mx-auto flex h-[42px] w-full max-w-[480px] items-center gap-2.5 rounded-lg bg-card px-3.5 text-[15.5px] text-subtle transition-colors hover:bg-secondary max-md:hidden"
 			>
 				<Search className="size-[18px]" />
 				{current ? "Search settings" : "Search servers"}
-				<kbd className="ml-auto rounded-md border border-white/15 px-1.5 py-0.5 text-[11.5px] font-semibold">
+				<kbd className="ml-auto rounded-md border border-line px-1.5 py-0.5 text-[11.5px] font-semibold">
 					Ctrl K
 				</kbd>
 			</button>
@@ -739,7 +739,7 @@ function SearchCommand({
 				type="button"
 				aria-label={current ? "Search settings" : "Search servers"}
 				onClick={() => setOpen(true)}
-				className="ml-auto grid size-11 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors active:bg-card md:hidden"
+				className="ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors active:bg-card md:hidden"
 			>
 				<Search className="size-5" />
 			</button>
@@ -911,7 +911,7 @@ function UserMenu({ signedIn }: { readonly signedIn: SignedIn }) {
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				aria-label={user.displayName}
-				className="group flex shrink-0 items-center gap-2.5 rounded-2xl py-[5px] pr-[5px] pl-[5px] text-[15.5px] font-semibold transition-colors hover:bg-card data-[state=open]:bg-card sm:pr-2.5"
+				className="group flex shrink-0 items-center gap-2.5 rounded-lg py-[5px] pr-[5px] pl-[5px] text-[15.5px] font-semibold transition-colors hover:bg-card data-[state=open]:bg-card sm:pr-2.5"
 			>
 				<Avatar className="size-8">
 					{user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}

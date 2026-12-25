@@ -202,7 +202,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 					{isQueue && list?.flagFlows.length ? (
 						<Button
 							variant="secondary"
-							className="rounded-[6px]"
+							className="rounded-md"
 							onClick={() => setFlagging(true)}
 						>
 							Flag a member
@@ -210,7 +210,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 					) : null}
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading}
 						aria-busy={loading}
 						onClick={() => setReloads(count => count + 1)}
@@ -339,13 +339,13 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 				</p>
 			) : isQueue ? (
 				// Holds the line's place until the queue loads, so the list doesn't move down.
-				<Skeleton className="ml-1 h-[22.5px] w-80 rounded-[4px] bg-card" />
+				<Skeleton className="ml-1 h-[22.5px] w-80 rounded-sm bg-card" />
 			) : null}
 			<Fold>
 				{error ? (
 					<p
 						role="alert"
-						className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+						className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 					>
 						{error}
 					</p>
@@ -368,7 +368,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 						key={`${item.kind}:${item.id}`}
 						type="button"
 						className={cn(
-							"flex w-full items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 text-left transition-colors duration-150 animate-in fade-in fill-mode-backwards hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+							"flex w-full items-center gap-x-4 gap-y-1 max-sm:flex-wrap rounded-lg bg-card px-5 py-3.5 text-left transition-colors duration-150 animate-in fade-in fill-mode-backwards hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
 							isOpen(item, search) && "bg-secondary"
 						)}
 						aria-current={isOpen(item, search) ? "true" : undefined}
@@ -387,7 +387,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 				>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading || list.page <= 1}
 						onClick={() => update({ page: list.page - 1 }, true)}
 					>
@@ -398,7 +398,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 					</span>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading || list.page >= pages}
 						onClick={() => update({ page: list.page + 1 }, true)}
 					>
@@ -450,7 +450,7 @@ export function QueueRow({
 	readonly showsStatus: boolean;
 }) {
 	const time = (
-		<span className="shrink-0 text-[14.5px] text-subtle">
+		<span className="shrink-0 max-sm:basis-full max-sm:pl-[84px] text-[14.5px] text-subtle">
 			<time dateTime={new Date(item.openedAt).toISOString()}>
 				{formatTime(item.openedAt)}
 			</time>
@@ -462,7 +462,7 @@ export function QueueRow({
 
 		return (
 			<>
-				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-[8px] bg-secondary px-2 text-[14.5px] font-bold">
+				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-md bg-secondary px-2 text-[14.5px] font-bold">
 					Report
 				</span>
 				<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
@@ -486,7 +486,7 @@ export function QueueRow({
 	if (item.kind === "ban_request")
 		return (
 			<>
-				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-[8px] bg-secondary px-2 text-[14.5px] font-bold">
+				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-md bg-secondary px-2 text-[14.5px] font-bold">
 					Ban
 				</span>
 				<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
@@ -500,7 +500,7 @@ export function QueueRow({
 	return (
 		<>
 			<span
-				className="grid h-9 w-[68px] shrink-0 place-items-center rounded-[8px] bg-secondary px-2 text-[14.5px] font-bold tabular-nums"
+				className="grid h-9 w-[68px] shrink-0 place-items-center rounded-md bg-secondary px-2 text-[14.5px] font-bold tabular-nums"
 				aria-label={`Score ${item.score}`}
 			>
 				{item.score}
@@ -546,7 +546,7 @@ function HistoryFilters({
 				value={search.member}
 				onChange={member => onChange({ member })}
 			/>
-			<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-[5px] [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
+			<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-sm [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
 				<span>Opened from</span>
 				<input
 					type="date"
@@ -554,7 +554,7 @@ function HistoryFilters({
 					onChange={event => onChange({ from: event.target.value || undefined })}
 				/>
 			</label>
-			<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-[5px] [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
+			<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-sm [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
 				<span>to</span>
 				<input
 					type="date"

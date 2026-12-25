@@ -249,7 +249,7 @@ function CaseDetails({
 					{/* Stays in place once the text shows, so nothing below jumps. */}
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={content.status === "loading"}
 						aria-busy={content.status === "loading"}
 						onClick={() =>
@@ -284,7 +284,7 @@ function CaseDetails({
 					}
 				/>
 			) : null}
-			<dl className="grid gap-2.5 rounded-[10px] bg-card px-5 py-4">
+			<dl className="grid gap-2.5 rounded-lg bg-card px-5 py-4">
 				<Fact term={member ? "Member" : detail.subject.type}>
 					{formatSubject(detail.subject)}
 					{member ? (
@@ -292,7 +292,7 @@ function CaseDetails({
 							<Button
 								size="sm"
 								variant="secondary"
-								className="rounded-[6px]"
+								className="rounded-md"
 								onClick={() => onMember(member.id)}
 							>
 								See all their cases
@@ -300,7 +300,7 @@ function CaseDetails({
 							<Button
 								size="sm"
 								variant="secondary"
-								className="rounded-[6px]"
+								className="rounded-md"
 								asChild
 							>
 								<Link
@@ -425,7 +425,7 @@ function LinkedAccounts({
 	};
 
 	return (
-		<section className="grid gap-2 [&_li]:grid [&_li]:gap-0.5 [&_li]:rounded-[10px] [&_li]:bg-card [&_li]:px-5 [&_li]:py-3.5 [&_li]:text-[15.5px] [&_li>small]:text-[14.5px] [&_li>small]:text-muted-foreground [&_li>span]:text-[16px] [&_li>span]:font-semibold [&_ul]:grid [&_ul]:gap-2 [&>h3]:text-[14px] [&>h3]:font-bold [&>h3]:tracking-[0.05em] [&>h3]:text-muted-foreground [&>h3]:uppercase">
+		<section className="grid gap-2 [&_li]:grid [&_li]:gap-0.5 [&_li]:rounded-lg [&_li]:bg-card [&_li]:shadow-[inset_0_0_0_1px_var(--border)] [&_li]:px-5 [&_li]:py-3.5 [&_li]:text-[15.5px] [&_li>small]:text-[14.5px] [&_li>small]:text-muted-foreground [&_li>span]:text-[16px] [&_li>span]:font-semibold [&_ul]:grid [&_ul]:gap-2 [&>h3]:text-[14px] [&>h3]:font-bold [&>h3]:tracking-[0.05em] [&>h3]:text-muted-foreground [&>h3]:uppercase">
 			<h3>Linked accounts</h3>
 			<ul>
 				{links.map(link => (
@@ -482,9 +482,9 @@ export function DialogLoading() {
 			aria-label="Loading"
 			className="grid min-h-[420px] content-start gap-3"
 		>
-			<div className="h-5 w-48 animate-pulse rounded-[4px] bg-card" />
-			<div className="h-10 w-80 max-w-full animate-pulse rounded-[6px] bg-card" />
-			<div className="h-40 animate-pulse rounded-[10px] bg-card" />
+			<div className="h-5 w-48 animate-pulse rounded-sm bg-card" />
+			<div className="h-10 w-80 max-w-full animate-pulse rounded-md bg-card" />
+			<div className="h-40 animate-pulse rounded-lg bg-card" />
 		</div>
 	);
 }
@@ -535,7 +535,7 @@ function CaseList({
 	readonly omitted?: number;
 }) {
 	return (
-		<section className="grid gap-2 [&_li]:grid [&_li]:gap-0.5 [&_li]:rounded-[10px] [&_li]:bg-card [&_li]:px-5 [&_li]:py-3.5 [&_li]:text-[15.5px] [&_li>small]:text-[14.5px] [&_li>small]:text-muted-foreground [&_li>span]:text-[16px] [&_li>span]:font-semibold [&_ul]:grid [&_ul]:gap-2 [&>h3]:text-[14px] [&>h3]:font-bold [&>h3]:tracking-[0.05em] [&>h3]:text-muted-foreground [&>h3]:uppercase">
+		<section className="grid gap-2 [&_li]:grid [&_li]:gap-0.5 [&_li]:rounded-lg [&_li]:bg-card [&_li]:shadow-[inset_0_0_0_1px_var(--border)] [&_li]:px-5 [&_li]:py-3.5 [&_li]:text-[15.5px] [&_li>small]:text-[14.5px] [&_li>small]:text-muted-foreground [&_li>span]:text-[16px] [&_li>span]:font-semibold [&_ul]:grid [&_ul]:gap-2 [&>h3]:text-[14px] [&>h3]:font-bold [&>h3]:tracking-[0.05em] [&>h3]:text-muted-foreground [&>h3]:uppercase">
 			<h3>{title}</h3>
 			{items.length ? (
 				<ul>
@@ -630,7 +630,7 @@ function SignalLine({
 				</small>
 			) : null}
 			{content?.text ? (
-				<p className="rounded-[8px] bg-secondary/60 px-4 py-3 text-[15.5px] break-words whitespace-pre-wrap duration-200 animate-in fade-in">
+				<p className="rounded-md bg-secondary/60 px-4 py-3 text-[15.5px] break-words whitespace-pre-wrap duration-200 animate-in fade-in">
 					{content.text}
 				</p>
 			) : null}

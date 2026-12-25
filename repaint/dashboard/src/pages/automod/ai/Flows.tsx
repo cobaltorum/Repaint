@@ -79,7 +79,7 @@ export function Flows() {
 
 			<SettingSection label="Your flows" note={`Your plan runs up to ${limit} flows.`}>
 				<Reveal isOpen={flows.length === (leaving === null ? 0 : 1)} gap={8}>
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No flows yet. Turning on content scanning or a risk check adds one.
 					</p>
 				</Reveal>
@@ -130,7 +130,7 @@ export function Flows() {
 				})}
 				<Button
 					variant="secondary"
-					className="w-fit gap-2 rounded-[6px]"
+					className="w-fit gap-2 rounded-md"
 					disabled={flows.length >= limit}
 					onClick={() => open(null)}
 				>
@@ -309,7 +309,7 @@ function FlowDialog({
 			onKeyDown={undoKeys(history)}
 		>
 			<FlowStepsContext.Provider value={context}>
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<Labeled title="Name">
 						<TextInput
 							label="Flow name"
@@ -325,7 +325,7 @@ function FlowDialog({
 					title="Takes"
 					note="Every signal from these sources, and these signals one by one."
 				>
-					<div className="grid gap-5 rounded-[8px] bg-card p-4">
+					<div className="grid gap-5 rounded-md bg-card p-4">
 						<CheckGrid
 							items={SOURCES}
 							value={shown.listens.sources}
@@ -383,7 +383,7 @@ function FlowDialog({
 				</Part>
 
 				<Part title="Opening a case">
-					<div className="grid gap-5 rounded-[8px] bg-card p-4">
+					<div className="grid gap-5 rounded-md bg-card p-4">
 						<Row title="One case per">
 							<Select
 								label="One case per"
@@ -444,7 +444,7 @@ function FlowDialog({
 					})}
 					<Button
 						variant="secondary"
-						className="w-fit gap-2 rounded-[6px]"
+						className="w-fit gap-2 rounded-md"
 						disabled={shown.levels.length >= 10}
 						onClick={() => {
 							const last = shown.levels.at(-1);
@@ -492,7 +492,7 @@ function FlowDialog({
 				</Part>
 
 				<Part title="More">
-					<div className="grid gap-5 rounded-[8px] bg-card p-4">
+					<div className="grid gap-5 rounded-md bg-card p-4">
 						<Row title="When the queue is full">
 							<Select
 								label="When the queue is full"
@@ -596,7 +596,7 @@ function LevelCard({
 }) {
 	return (
 		<LeavingRow isNew={isNew} fadesIn={false} isLeaving={isLeaving} onGone={onGone}>
-			<div className="grid gap-4 rounded-[8px] bg-card p-4">
+			<div className="grid gap-4 rounded-md bg-card p-4">
 				<div className="flex flex-wrap items-center gap-3">
 					<span className="text-[16px] font-semibold">
 						Level {index + 1}, from a score of
@@ -657,7 +657,7 @@ function CheckGrid({
 			{items.map(item => (
 				<label
 					key={item.value}
-					className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[5px] bg-secondary px-3 py-2 text-[15.5px]"
+					className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-sm bg-secondary px-3 py-2 text-[15.5px]"
 				>
 					<Checkbox
 						checked={value.includes(item.value)}
@@ -685,7 +685,7 @@ function Part({
 	return (
 		<section className="mt-3 grid gap-2.5">
 			<div className="ml-1 grid gap-0.5">
-				<h3 className="text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+				<h3 className="text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 					{title}
 				</h3>
 				{note ? <p className="text-[14px] text-subtle">{note}</p> : null}
@@ -737,14 +737,14 @@ function FlowTest() {
 			label="Test"
 			note="Runs every flow as it's set now, saved or not, over your server's stored signals. Nothing is saved or acted on."
 		>
-			<div className="grid gap-4 rounded-[10px] bg-card px-5 py-4">
+			<div className="grid gap-4 rounded-lg bg-card px-5 py-4">
 				<div className="flex items-center gap-4">
 					<p className="flex-1 text-[15.5px] text-muted-foreground">
 						See which cases your flows would have opened.
 					</p>
 					<Button
 						variant="secondary"
-						className="gap-2 rounded-[6px]"
+						className="gap-2 rounded-md"
 						disabled={isRunning}
 						aria-busy={isRunning}
 						onClick={() => {
@@ -777,7 +777,7 @@ function FlowTest() {
 				</Reveal>
 				<Reveal isOpen={Boolean(ran)}>
 					{ran ? (
-						<div className="grid gap-3 border-t border-white/[0.06] pt-4">
+						<div className="grid gap-3 border-t border-border pt-4">
 							<p className="text-[15.5px]">
 								{ran.signals} signals from the last {ran.days} days opened{" "}
 								{ran.totals.cases} cases: {ran.totals.acted} would act by
@@ -791,7 +791,7 @@ function FlowTest() {
 									{ran.cases.map((found, index) => (
 										<li
 											key={index}
-											className="grid gap-0.5 rounded-[8px] bg-secondary px-4 py-3"
+											className="grid gap-0.5 rounded-md bg-secondary px-4 py-3"
 										>
 											<span className="text-[15.5px] font-semibold">
 												{found.flowName}:{" "}

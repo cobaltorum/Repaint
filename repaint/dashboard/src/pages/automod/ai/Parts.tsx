@@ -27,7 +27,7 @@ export function useDetection() {
  * A card of setting rows.
  */
 export function Card({ children }: { readonly children: ReactNode }) {
-	return <div className="grid gap-5 rounded-[10px] bg-card px-5 py-4">{children}</div>;
+	return <div className="grid gap-5 rounded-lg bg-card px-5 py-4">{children}</div>;
 }
 
 /**

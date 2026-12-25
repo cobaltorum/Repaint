@@ -118,7 +118,7 @@ const CHIPS: readonly {
 	},
 	{
 		slug: "highlights",
-		color: "#a8f7ef",
+		color: "#dba3de",
 		isLight: true,
 		line: ({ config }) =>
 			config.highlights.enabled
@@ -127,13 +127,13 @@ const CHIPS: readonly {
 	},
 	{
 		slug: "logging",
-		color: "#5ff9ea",
+		color: "#8fcfb3",
 		isLight: true,
 		line: () => "Every change, stroke, and action"
 	},
 	{
 		slug: "plan",
-		color: "#00ffea",
+		color: "#f2a79d",
 		isLight: true,
 		line: ({ tier }) => {
 			const { id, name } = TIERS.find(entry => entry.id === tier) ?? TIERS[0];
@@ -174,7 +174,7 @@ export function ServerHomePage() {
 							to="/$guildId/$page"
 							params={{ guildId: current.id, page: chip.slug }}
 							resetScroll={false}
-							className="group flex flex-col overflow-hidden rounded-[10px] bg-card [clip-path:inset(0_round_10px)] focus-visible:-outline-offset-2 transition-[translate,background-color] duration-200 ease-out-quint hover:-translate-y-0.5 hover:bg-secondary"
+							className="group flex flex-col overflow-hidden rounded-lg bg-card [clip-path:inset(0_round_10px)] focus-visible:-outline-offset-2 transition-[translate,background-color] duration-200 ease-out-quint hover:-translate-y-0.5 hover:bg-secondary"
 						>
 							<span
 								className="flex h-28 items-end px-5 pb-3"

@@ -136,10 +136,7 @@ export function PermissionSync({
 	if (isSyncing) return <SyncProgress progress={progress} />;
 
 	return (
-		<section
-			aria-labelledby="permission-sync"
-			className="mb-7 rounded-[10px] bg-card px-6 py-6"
-		>
+		<section aria-labelledby="permission-sync" className="mb-7 rounded-lg bg-card px-6 py-6">
 			<LockKeyhole aria-hidden="true" className="size-7 text-warning" />
 			<h2
 				id="permission-sync"
@@ -160,7 +157,7 @@ export function PermissionSync({
 				{names.map(name => (
 					<li
 						key={name}
-						className="rounded-[6px] bg-secondary px-2.5 py-1 text-[15px] font-medium text-foreground"
+						className="rounded-md bg-secondary px-2.5 py-1 text-[15px] font-medium text-foreground"
 					>
 						{name}
 					</li>
@@ -239,7 +236,7 @@ function SyncProgress({
 	return (
 		<section
 			aria-labelledby="sync-progress"
-			className="mb-7 animate-in rounded-[10px] bg-card px-6 py-5 duration-200 fade-in"
+			className="mb-7 animate-in rounded-lg bg-card px-6 py-5 duration-200 fade-in"
 		>
 			<h2 id="sync-progress" className="text-[22px] font-semibold tracking-[-0.01em]">
 				Syncing your command permissions

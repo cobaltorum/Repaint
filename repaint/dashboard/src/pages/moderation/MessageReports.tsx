@@ -135,7 +135,7 @@ export function MessageReports() {
 					}
 					details={
 						// Only one of the two is open, so no gap between them.
-						<div className="mt-4 grid border-t border-white/[0.06] pt-4">
+						<div className="mt-4 grid border-t border-border pt-4">
 							<Reveal isOpen={settings.enforce_report_reason}>
 								<div className="grid grid-cols-2 gap-5 max-sm:grid-cols-1">
 									<Labeled title="Form title">
@@ -267,7 +267,7 @@ export function MessageReports() {
 					title="When a reported message is deleted"
 					description="What happens to its waiting report, by who deleted it."
 					details={
-						<div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-white/[0.06] pt-4 sm:gap-x-5">
+						<div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-border pt-4 sm:gap-x-5">
 							{REPORT_DELETERS.map(([key, label]) => (
 								<div key={key} className="contents">
 									<span className="text-[15.5px]">{label}</span>

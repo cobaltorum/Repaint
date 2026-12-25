@@ -163,7 +163,7 @@ const PAGES: readonly ModerationPage[] = [
 const ORDER = PAGES.map(entry => entry.slug || "overview");
 
 const NAV_LINK =
-	"flex h-[46px] items-center gap-3 rounded-xl px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 not-aria-[current=page]:hover:bg-white/[0.04] hover:text-foreground";
+	"flex h-[46px] items-center gap-3 rounded-lg px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 not-aria-[current=page]:hover:bg-white/[0.04] hover:text-foreground";
 
 function ModerationLayout() {
 	const { server, csrfToken } = Route.useLoaderData();
@@ -200,7 +200,7 @@ function ModerationLayout() {
 		<AgeConfirmationContext.Provider value={{ confirmedAt, setConfirmedAt }}>
 			<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[max(304px,calc((100%-1320px)/2+304px))_minmax(0,1fr)] max-md:grid-cols-1">
 				<SidebarColumn title={page.title} className={entrance.sidebar}>
-					<span className="mx-3 mb-1.5 text-[13.5px] font-bold tracking-[0.06em] text-subtle uppercase">
+					<span className="mx-3 mb-1.5 text-[15px] font-bold text-subtle">
 						Moderation
 					</span>
 					<nav aria-label="Moderation" className="grid gap-[3px]">
@@ -213,7 +213,7 @@ function ModerationLayout() {
 								resetScroll={false}
 								activeOptions={{ exact: true, includeSearch: false }}
 								aria-current={entry === page ? "page" : undefined}
-								className={`${NAV_LINK} aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-semibold aria-[current=page]:!text-white`}
+								className={`${NAV_LINK} ${entry === page ? "dabbed" : ""} aria-[current=page]:font-semibold aria-[current=page]:!text-white`}
 							>
 								<entry.icon
 									className="size-[21px] text-white"
@@ -227,7 +227,7 @@ function ModerationLayout() {
 						<Link
 							to="/$guildId"
 							params={{ guildId: server.id }}
-							className="group mx-3 mt-5 flex items-center gap-2 text-[15.5px] font-semibold text-primary transition-colors duration-150 hover:text-[#c9cdfb]"
+							className="group mx-3 mt-5 flex items-center gap-2 text-[15.5px] font-semibold text-lilac transition-colors duration-150 hover:text-[#c9cdfb]"
 						>
 							<ArrowLeft
 								className="size-[18px] transition-transform duration-150 group-hover:-translate-x-0.5"
