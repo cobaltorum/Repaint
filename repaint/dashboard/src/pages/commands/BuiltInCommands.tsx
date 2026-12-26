@@ -53,7 +53,7 @@ export function BuiltInCommands() {
 
 			<section className="mb-7">
 				<div className="mb-4 flex items-center justify-end gap-4">
-					<label className="flex h-10 w-72 items-center gap-2 rounded-[5px] bg-card px-3 focus-within:ring-2 focus-within:ring-ring max-sm:w-48">
+					<label className="flex h-10 w-72 items-center gap-2 rounded-sm bg-card px-3 focus-within:ring-2 focus-within:ring-ring max-sm:w-48">
 						<Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
 						<input
 							type="search"
@@ -71,7 +71,7 @@ export function BuiltInCommands() {
 						<h3 className="mb-2 ml-1 text-[15.5px] font-semibold text-muted-foreground">
 							{group}
 						</h3>
-						<div className="divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-card">
+						<div className="divide-y divide-white/[0.06] overflow-hidden rounded-lg bg-card">
 							{commands.map(command => (
 								<CommandRow
 									key={command.name}
@@ -92,7 +92,7 @@ export function BuiltInCommands() {
 				))}
 
 				{!groups.length ? (
-					<p className="rounded-[10px] bg-card px-5 py-6 text-center text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
+					<p className="rounded-lg bg-card px-5 py-6 text-center text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
 						No commands match “{search.trim()}”. Try a command's name or alias.
 					</p>
 				) : null}
@@ -145,7 +145,7 @@ function CommandRow({
 						disabled={!isEnabled}
 						aria-expanded={isOpen}
 						aria-controls={panelId}
-						className="flex min-w-0 flex-1 items-start gap-2 rounded-[5px] py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						className="flex min-w-0 flex-1 items-start gap-2 rounded-sm py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						onClick={onToggle}
 					>
 						<ChevronRight
@@ -178,7 +178,7 @@ function CommandRow({
 					</div>
 				)}
 				{command.menu ? (
-					<span className="shrink-0 rounded-[4px] bg-secondary px-2 py-1 text-sm text-muted-foreground">
+					<span className="shrink-0 rounded-sm bg-secondary px-2 py-1 text-sm text-muted-foreground">
 						{command.menu === "user" ? "On members" : "On messages"}
 					</span>
 				) : null}
@@ -200,7 +200,7 @@ function CommandRow({
 					)}
 				>
 					<div className="overflow-hidden">
-						<div className="mx-3 mb-4 grid gap-5 rounded-[8px] bg-background/50 px-5 py-4">
+						<div className="mx-3 mb-4 grid gap-5 rounded-md bg-background/50 px-5 py-4">
 							<Field
 								title="Aliases"
 								description="Other names that run this command after a prefix. Removing them all leaves only its name."
@@ -280,7 +280,7 @@ function CommandRow({
 								<div className="overflow-hidden">
 									<button
 										type="button"
-										className="flex w-fit items-center gap-2 rounded-[5px] text-[15.5px] font-medium text-lilac underline-offset-4 hover:underline"
+										className="flex w-fit items-center gap-2 rounded-sm text-[15.5px] font-medium text-lilac underline-offset-4 hover:underline"
 										onClick={() =>
 											change({
 												enabled: undefined,

@@ -59,7 +59,7 @@ function AutomodHub() {
 		<>
 			<PageHeader icon={page.icon} title={page.title} description={page.description} />
 
-			<nav aria-label="Auto Moderation" className="grid gap-2">
+			<nav aria-label="Auto Moderation" className="grid gap-3">
 				<FeatureRow
 					path="native"
 					icon={ShieldCheck}

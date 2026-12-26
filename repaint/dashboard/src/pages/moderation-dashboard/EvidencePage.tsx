@@ -139,7 +139,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 			action={
 				<Button
 					variant="secondary"
-					className="rounded-[6px]"
+					className="rounded-md"
 					disabled={loading}
 					aria-busy={loading}
 					onClick={() => setReloads(count => count + 1)}
@@ -183,7 +183,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 				{error ? (
 					<p
 						role="alert"
-						className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+						className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 					>
 						{error}
 					</p>
@@ -205,7 +205,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 					<div
 						key={entry.id}
 						className={cn(
-							"flex items-start gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards",
+							"flex items-start gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards",
 							removing.has(entry.id) &&
 								"animate-out fade-out slide-out-to-left-2 fill-mode-forwards"
 						)}
@@ -229,7 +229,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 				>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading || list.page <= 1}
 						onClick={() => update({ page: list.page - 1 }, true)}
 					>
@@ -240,7 +240,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 					</span>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading || list.page >= pages}
 						onClick={() => update({ page: list.page + 1 }, true)}
 					>
@@ -299,7 +299,7 @@ function EvidenceRow({
 				{canDelete ? (
 					<Button
 						variant={confirming ? "destructive" : "secondary"}
-						className="h-9 rounded-[6px] px-3 text-[14.5px] transition-colors duration-150"
+						className="h-9 rounded-md px-3 text-[14.5px] transition-colors duration-150"
 						disabled={deleting}
 						aria-busy={deleting}
 						onClick={() => {

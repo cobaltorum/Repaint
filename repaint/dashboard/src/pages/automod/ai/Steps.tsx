@@ -280,8 +280,8 @@ export function FlowStepList({
 						variant="secondary"
 						className={
 							isBranch
-								? "h-9 w-fit gap-2 rounded-[6px] text-[14.5px]"
-								: "w-fit gap-2 rounded-[6px]"
+								? "h-9 w-fit gap-2 rounded-md text-[14.5px]"
+								: "w-fit gap-2 rounded-md"
 						}
 						disabled={steps.length >= 100}
 					>
@@ -382,10 +382,10 @@ function Branches({
 	if (!branches.length) return null;
 
 	return (
-		<div className="ml-5 grid gap-3 border-l-2 border-white/[0.08] pl-4">
+		<div className="ml-5 grid gap-3 border-l-2 border-border pl-4">
 			{branches.map(branch => (
 				<div key={branch.label} className="grid gap-2">
-					<span className="text-[14px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+					<span className="text-[16px] font-bold tracking-[-0.01em] text-muted-foreground">
 						{branch.label}
 					</span>
 					<FlowStepList
@@ -494,7 +494,7 @@ function StepDialog({
 			onSave={save}
 			onKeyDown={undoKeys(history)}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				{shown.type === "If" ? (
 					<Labeled
 						title="When"
@@ -571,7 +571,7 @@ function StepDialog({
 								))}
 								<Button
 									variant="secondary"
-									className="h-9 w-fit gap-2 rounded-[6px]"
+									className="h-9 w-fit gap-2 rounded-md"
 									disabled={shown.cases.length >= 25}
 									onClick={() =>
 										set({

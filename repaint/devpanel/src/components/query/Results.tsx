@@ -459,7 +459,7 @@ function CellViewer({
 					Copy
 				</Button>
 			</div>
-			<pre className="max-h-[50vh] overflow-auto rounded-[8px] bg-background p-3 font-mono text-[13.5px] leading-relaxed whitespace-pre-wrap break-all">
+			<pre className="max-h-[50vh] overflow-auto rounded-md bg-background p-3 font-mono text-[13.5px] leading-relaxed whitespace-pre-wrap break-all">
 				{text}
 			</pre>
 		</div>
@@ -554,13 +554,13 @@ function CellEditor({
 				</span>
 			</div>
 			{isNull ? (
-				<p className="rounded-[8px] bg-background px-3 py-2.5 text-[14.5px] text-subtle italic">
+				<p className="rounded-md bg-background px-3 py-2.5 text-[14.5px] text-subtle italic">
 					Empty (NULL)
 				</p>
 			) : isJson ? (
 				<Suspense
 					fallback={
-						<div className="h-[300px] animate-pulse rounded-[8px] bg-background" />
+						<div className="h-[300px] animate-pulse rounded-md bg-background" />
 					}
 				>
 					<CodeEditor
@@ -570,7 +570,7 @@ function CellEditor({
 						onChange={setText}
 						onRun={keep}
 						isAutoFocused
-						className="h-[300px] rounded-[8px] bg-background"
+						className="h-[300px] rounded-md bg-background"
 					/>
 				</Suspense>
 			) : field.kind === "bool" ? (
@@ -592,7 +592,7 @@ function CellEditor({
 							aria-pressed={text === option}
 							onClick={() => setText(option)}
 							className={cn(
-								"h-8 rounded-[8px] px-3 text-[14.5px] font-medium transition-colors",
+								"h-8 rounded-md px-3 text-[14.5px] font-medium transition-colors",
 								text === option
 									? "bg-primary text-white"
 									: "bg-secondary text-muted-foreground hover:bg-control-hover hover:text-foreground"
@@ -609,7 +609,7 @@ function CellEditor({
 					value={text}
 					onChange={event => setText(event.target.value)}
 					rows={Math.min(Math.max(text.split("\n").length, 2), 10)}
-					className="w-full resize-y rounded-[8px] border border-input bg-background p-2.5 font-mono text-[14px] leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+					className="w-full resize-y rounded-md border border-input bg-background p-2.5 font-mono text-[14px] leading-relaxed outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 				/>
 			) : (
 				<Input

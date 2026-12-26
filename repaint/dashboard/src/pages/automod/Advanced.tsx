@@ -59,7 +59,7 @@ export function Advanced() {
 					}
 					details={
 						<Reveal isOpen={automod.dehoist_names}>
-							<div className="mt-4 border-t border-white/[0.06] pt-4">
+							<div className="mt-4 border-t border-border pt-4">
 								<Labeled
 									title="Members who keep them"
 									description="Members with these roles keep their symbols."

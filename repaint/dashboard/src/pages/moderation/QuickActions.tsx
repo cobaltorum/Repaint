@@ -160,7 +160,7 @@ function ActionCard({
 				}
 				details={
 					<Reveal isOpen={action.enabled}>
-						<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+						<div className="mt-4 grid gap-5 border-t border-border pt-4">
 							<div className="flex items-center gap-5">
 								<span className="grid flex-1 gap-0.5">
 									<span className="text-[15.5px] font-semibold">

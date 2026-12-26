@@ -70,7 +70,7 @@ function Audit(): ReactNode {
 							});
 						}}
 						className={cn(
-							"h-10 shrink-0 rounded-xl px-3.5 text-[15px] font-semibold transition-colors",
+							"h-10 shrink-0 rounded-lg px-3.5 text-[15px] font-semibold transition-colors",
 							(action ?? null) === filter.action
 								? "bg-sidebar-accent text-white"
 								: "text-muted-foreground hover:bg-card hover:text-foreground"

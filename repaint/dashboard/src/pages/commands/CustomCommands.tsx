@@ -117,7 +117,7 @@ export function CustomCommands() {
 					<>
 						<Button
 							variant="secondary"
-							className="rounded-[6px]"
+							className="rounded-md"
 							disabled={isFull}
 							onClick={() => file.current?.click()}
 						>
@@ -171,7 +171,7 @@ export function CustomCommands() {
 			) : null}
 
 			{commands.length ? (
-				<div className="mb-8 divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-card">
+				<div className="mb-8 divide-y divide-white/[0.06] overflow-hidden rounded-lg bg-card">
 					{commands.map((command, index) => (
 						<CommandRow
 							key={command.name}
@@ -224,7 +224,7 @@ export function CustomCommands() {
 					))}
 				</div>
 			) : (
-				<p className="mb-8 rounded-[10px] bg-card px-5 py-[29px] text-center text-[15.5px] text-muted-foreground animate-in fade-in">
+				<p className="mb-8 rounded-lg bg-card px-5 py-[29px] text-center text-[15.5px] text-muted-foreground animate-in fade-in">
 					No custom commands yet. Start one from New command, or import one someone
 					shared.
 				</p>
@@ -258,7 +258,7 @@ function NewCommandMenu({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button disabled={disabled} className="group rounded-[6px]">
+				<Button disabled={disabled} className="group rounded-md">
 					<Plus aria-hidden="true" />
 					New command
 					<ChevronDown
@@ -339,7 +339,7 @@ function CommandRow({
 					}}
 					resetScroll={false}
 					className={cn(
-						"grid min-w-0 flex-1 gap-0.5 rounded-[5px] transition-opacity duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+						"grid min-w-0 flex-1 gap-0.5 rounded-sm transition-opacity duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring",
 						!command.enabled && "opacity-45"
 					)}
 				>
@@ -365,7 +365,7 @@ function CommandRow({
 						<TooltipTrigger asChild>
 							<span
 								tabIndex={0}
-								className="shrink-0 rounded-[4px] bg-secondary px-2 py-1 text-sm text-muted-foreground"
+								className="shrink-0 rounded-sm bg-secondary px-2 py-1 text-sm text-muted-foreground"
 							>
 								Paused
 							</span>
@@ -520,7 +520,7 @@ function RowMenu({ label, children }: { readonly label: string; readonly childre
 				<button
 					type="button"
 					aria-label={label}
-					className="grid size-9 shrink-0 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground data-[state=open]:bg-control-hover data-[state=open]:text-foreground"
+					className="grid size-9 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground data-[state=open]:bg-control-hover data-[state=open]:text-foreground"
 				>
 					<EllipsisVertical aria-hidden="true" className="size-[18px]" />
 				</button>
@@ -575,12 +575,12 @@ function Tables() {
 		<section>
 			<div className="mb-2.5 flex flex-wrap items-end justify-between gap-3">
 				<div className="ml-1 grid gap-0.5">
-					<h2 className="text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+					<h2 className="text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 						Tables
 					</h2>
 					<p className="text-[15.5px] text-muted-foreground">
 						Keys and values a{" "}
-						<span className="rounded-[4px] bg-primary/15 px-1.5 py-0.5 font-semibold whitespace-nowrap text-lilac">
+						<span className="rounded-sm bg-primary/15 px-1.5 py-0.5 font-semibold whitespace-nowrap text-lilac">
 							Look up
 						</span>{" "}
 						step finds, and that options can suggest as members type.{" "}
@@ -590,7 +590,7 @@ function Tables() {
 				<div className="flex items-center gap-2">
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						onClick={() => file.current?.click()}
 					>
 						<Upload aria-hidden="true" />
@@ -610,7 +610,7 @@ function Tables() {
 					/>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={isFull}
 						onClick={() =>
 							open(-1, {
@@ -640,7 +640,7 @@ function Tables() {
 			) : null}
 
 			{tables.length ? (
-				<div className="divide-y divide-white/[0.06] overflow-hidden rounded-[10px] bg-card">
+				<div className="divide-y divide-white/[0.06] overflow-hidden rounded-lg bg-card">
 					{tables.map((table, index) => (
 						<LeavingRow
 							key={table.name}
@@ -667,7 +667,7 @@ function Tables() {
 							<div className="flex items-center gap-4 py-3 pr-3 pl-5">
 								<button
 									type="button"
-									className="flex min-w-0 flex-1 items-center gap-3.5 rounded-[5px] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									className="flex min-w-0 flex-1 items-center gap-3.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									onClick={() => open(index, structuredClone(table))}
 								>
 									<Table2
@@ -678,7 +678,7 @@ function Tables() {
 										<span className="flex items-center gap-2 text-lg font-semibold tracking-[-0.01em]">
 											{table.name}
 											{index >= limit ? (
-												<span className="rounded-[4px] bg-secondary px-2 py-0.5 text-sm font-normal text-muted-foreground">
+												<span className="rounded-sm bg-secondary px-2 py-0.5 text-sm font-normal text-muted-foreground">
 													Paused
 												</span>
 											) : null}
@@ -727,7 +727,7 @@ function Tables() {
 					))}
 				</div>
 			) : (
-				<p className="rounded-[10px] bg-card px-5 py-8 text-center text-[15.5px] text-muted-foreground animate-in fade-in">
+				<p className="rounded-lg bg-card px-5 py-8 text-center text-[15.5px] text-muted-foreground animate-in fade-in">
 					No tables yet. Make one for answers a command looks up, such as rules by
 					number.
 				</p>

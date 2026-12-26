@@ -65,7 +65,7 @@ export function CommandIndex() {
 							<Link
 								to="/docs/$"
 								params={{ _splat: `commands/${slugify(name)}` }}
-								className="group grid gap-x-6 gap-y-0.5 rounded-[8px] py-3.5 transition-colors sm:grid-cols-[minmax(0,260px)_1fr_auto]"
+								className="group grid gap-x-6 gap-y-0.5 rounded-md py-3.5 transition-colors sm:grid-cols-[minmax(0,260px)_1fr_auto]"
 							>
 								<span className="font-semibold text-foreground group-hover:text-mist">
 									{commandTitle(command)}
@@ -100,7 +100,7 @@ export function CommandPage({ command }: { readonly command: BuiltInCommand }) {
 
 	return (
 		<>
-			<dl className="my-7 grid gap-x-10 gap-y-5 rounded-[14px] bg-card px-6 py-5 sm:grid-cols-3">
+			<dl className="my-7 grid gap-x-10 gap-y-5 rounded-lg bg-card px-6 py-5 sm:grid-cols-3">
 				<Fact title="Who can run it">
 					{command.name === "list-infractions" ||
 					permissionOf(command) === "Everyone"
@@ -208,7 +208,7 @@ function Usage({
 	return (
 		<>
 			{title && <p className="mt-5 font-semibold text-foreground">{title}</p>}
-			<pre className="mt-2.5 rounded-[12px] border bg-topbar px-5 py-4 font-mono text-[14.5px] leading-[1.75] break-words whitespace-pre-wrap text-foreground">
+			<pre className="mt-2.5 rounded-lg border bg-topbar px-5 py-4 font-mono text-[14.5px] leading-[1.75] break-words whitespace-pre-wrap text-foreground">
 				{children.join("\n")}
 			</pre>
 		</>
@@ -450,7 +450,7 @@ export function MessageVariables() {
 					value={search}
 					onChange={event => setSearch(event.target.value)}
 					placeholder="Find a message, such as mute DM"
-					className="h-12 w-full rounded-[10px] bg-input pr-4 pl-12 text-[17px] text-foreground placeholder:text-subtle"
+					className="h-12 w-full rounded-lg bg-input pr-4 pl-12 text-[17px] text-foreground placeholder:text-subtle"
 				/>
 			</label>
 			<p role="status" className="mt-3 text-[15px] text-subtle">

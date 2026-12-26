@@ -50,7 +50,7 @@ function ErasurePage(): ReactNode {
 				</Link>{" "}
 				explains what can and can't be erased.
 			</p>
-			<section className="mt-8 rounded-[14px] bg-card p-5 shadow-[0_0_0_1px_rgb(255_255_255/0.06)] sm:p-7">
+			<section className="mt-8 rounded-lg bg-card p-5 shadow-[0_0_0_1px_rgb(255_255_255/0.06)] sm:p-7">
 				{sent ? (
 					<Sent outcome={sent} />
 				) : state.status === "off" ? (
@@ -89,7 +89,7 @@ function SignIn({ hasFailed }: { readonly hasFailed: boolean }): ReactNode {
 			{hasFailed ? (
 				<p
 					role="alert"
-					className="rounded-[10px] bg-destructive/15 px-4 py-2.5 text-destructive"
+					className="rounded-lg bg-destructive/15 px-4 py-2.5 text-destructive"
 				>
 					Discord didn't finish signing you in. Try again.
 				</p>
@@ -159,13 +159,13 @@ function RequestForm({
 					maxLength={2_000}
 					onChange={event => setNote(event.target.value)}
 					placeholder="For example, a server you'd like us to check, or only some of your data."
-					className="min-h-32 rounded-[10px] border border-white/10 bg-background p-3 text-[16px] font-normal outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+					className="min-h-32 rounded-lg border border-line bg-background p-3 text-[16px] font-normal outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 				/>
 			</label>
 			{error ? (
 				<p
 					role="alert"
-					className="rounded-[10px] bg-destructive/15 px-4 py-2.5 text-destructive"
+					className="rounded-lg bg-destructive/15 px-4 py-2.5 text-destructive"
 				>
 					{error}
 				</p>

@@ -103,23 +103,19 @@ export function Plugins() {
 				{error ? (
 					<div
 						role="alert"
-						className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-4 duration-200 animate-in fade-in"
+						className="flex items-center gap-4 rounded-lg bg-card px-5 py-4 duration-200 animate-in fade-in"
 					>
 						<p className="flex-1 text-[15.5px] text-destructive">{error}</p>
-						<Button
-							variant="secondary"
-							className="rounded-[6px]"
-							onClick={reload}
-						>
+						<Button variant="secondary" className="rounded-md" onClick={reload}>
 							Try again
 						</Button>
 					</div>
 				) : !plugins ? (
-					<Skeleton className="h-[76px] rounded-[10px] bg-card" />
+					<Skeleton className="h-[76px] rounded-lg bg-card" />
 				) : (
 					<>
 						<Reveal isOpen={apps.length === (leaving === null ? 0 : 1)} gap={8}>
-							<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+							<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 								No apps connected yet.
 							</p>
 						</Reveal>
@@ -157,7 +153,7 @@ export function Plugins() {
 						})}
 						<Button
 							variant="secondary"
-							className="w-fit gap-2 rounded-[6px]"
+							className="w-fit gap-2 rounded-md"
 							disabled={apps.length >= limit}
 							onClick={() => setConnecting(true)}
 						>
@@ -169,7 +165,7 @@ export function Plugins() {
 			</SettingSection>
 
 			<SettingSection label="Quiet apps">
-				<div className="grid gap-5 rounded-[10px] bg-card px-5 py-4">
+				<div className="grid gap-5 rounded-lg bg-card px-5 py-4">
 					<Row
 						title="Call an app quiet after"
 						description="An app that hasn't been heard from for this long is shown as quiet, so you notice when one stops working."
@@ -307,7 +303,7 @@ function ConnectDialog({
 			saveLabel="Connect"
 			onSave={save}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				<Row title="App">
 					<Select
 						label="App"
@@ -466,10 +462,7 @@ function AppDialog({
 							shown.kinds.find(entry => entry.kind === kind.kind) ?? null;
 
 						return (
-							<div
-								key={kind.kind}
-								className="rounded-[8px] bg-card px-4 py-3.5"
-							>
+							<div key={kind.kind} className="rounded-md bg-card px-4 py-3.5">
 								<Row
 									title={kind.label}
 									description={kind.description || kind.kind}
@@ -496,7 +489,7 @@ function AppDialog({
 								</Row>
 								<Reveal isOpen={on !== null}>
 									{on ? (
-										<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+										<div className="mt-4 grid gap-5 border-t border-border pt-4">
 											<Row
 												title="Weight"
 												description="How much it adds to a member's risk."
@@ -544,7 +537,7 @@ function AppDialog({
 						);
 					})
 				) : (
-					<p className="rounded-[8px] bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
+					<p className="rounded-md bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
 						{loaded
 							? "The app hasn't said what it sends yet. It does so with one of its keys."
 							: "Save to finish connecting it. Then make it a key, and it can say what it sends."}
@@ -582,7 +575,7 @@ function Part({
 	return (
 		<section className="mt-3 grid gap-2.5 first:mt-0">
 			<div className="ml-1 grid gap-0.5">
-				<h3 className="text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+				<h3 className="text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 					{title}
 				</h3>
 				{note ? <p className="text-[14px] text-subtle">{note}</p> : null}
@@ -633,7 +626,7 @@ function Keys({
 			{live.map(key => (
 				<div
 					key={key.id}
-					className="flex min-h-[68px] items-center gap-3 rounded-[8px] bg-card px-4 py-3"
+					className="flex min-h-[68px] items-center gap-3 rounded-md bg-card px-4 py-3"
 				>
 					<KeyRound
 						aria-hidden="true"
@@ -653,7 +646,7 @@ function Keys({
 					{key.expiresAt === null ? (
 						<Button
 							variant="secondary"
-							className="rounded-[6px]"
+							className="rounded-md"
 							disabled={isWorking}
 							onClick={() =>
 								run(async () => {
@@ -675,7 +668,7 @@ function Keys({
 					) : null}
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={isWorking}
 						onClick={() => setRevoking(key.id)}
 					>
@@ -685,7 +678,7 @@ function Keys({
 			))}
 			<Button
 				variant="secondary"
-				className="w-fit gap-2 rounded-[6px]"
+				className="w-fit gap-2 rounded-md"
 				disabled={isWorking}
 				onClick={() => setMaking(true)}
 			>
@@ -812,7 +805,7 @@ function KeyDialog({
 			saveLabel={isWorking ? "Making…" : "Make key"}
 			onSave={() => void save()}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				<Labeled title="Name" description="Such as where it's used.">
 					<TextInput
 						label="Key name"
@@ -833,7 +826,7 @@ function KeyDialog({
 							{app.kinds.map(kind => (
 								<label
 									key={kind.kind}
-									className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-[5px] bg-secondary px-3 py-2 text-[15.5px]"
+									className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-sm bg-secondary px-3 py-2 text-[15.5px]"
 								>
 									<Checkbox
 										checked={kinds.includes(kind.kind)}
@@ -913,7 +906,7 @@ function WebhookPart({
 	if (!canSet)
 		return (
 			<Part title="Webhook">
-				<p className="rounded-[8px] bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
+				<p className="rounded-md bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
 					Webhooks aren't set up on this Repaint instance. The app can still read its
 					cases through the API.
 				</p>
@@ -942,7 +935,7 @@ function WebhookPart({
 
 	return (
 		<Part title="Webhook" note="The webhook changes at once, without saving.">
-			<div className="flex min-h-[68px] items-center gap-3 rounded-[8px] bg-card px-4 py-3">
+			<div className="flex min-h-[68px] items-center gap-3 rounded-md bg-card px-4 py-3">
 				<Webhook aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
 				<div className="min-w-0 flex-1">
 					<p className="truncate text-[16px] font-semibold">
@@ -966,7 +959,7 @@ function WebhookPart({
 				</div>
 				<Button
 					variant="secondary"
-					className="rounded-[6px]"
+					className="rounded-md"
 					disabled={isWorking}
 					onClick={() => {
 						setUrl(webhook?.url ?? "");
@@ -979,7 +972,7 @@ function WebhookPart({
 				{webhook ? (
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={isWorking}
 						onClick={async () => {
 							setWorking(true);
@@ -1011,7 +1004,7 @@ function WebhookPart({
 				saveLabel={isWorking ? "Setting…" : "Set webhook"}
 				onSave={() => void save()}
 			>
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<Labeled title="Address">
 						<TextInput
 							label="Webhook address"
@@ -1071,12 +1064,12 @@ function SecretDialog({
 						readOnly
 						aria-label="Secret"
 						value={shown ?? ""}
-						className="h-10 min-w-0 flex-1 rounded-[5px] bg-secondary px-3 font-mono text-[14.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						className="h-10 min-w-0 flex-1 rounded-sm bg-secondary px-3 font-mono text-[14.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						onFocus={event => event.target.select()}
 					/>
 					<Button
 						variant="secondary"
-						className="gap-2 rounded-[6px]"
+						className="gap-2 rounded-md"
 						onClick={() => {
 							void navigator.clipboard.writeText(shown ?? "");
 							setCopied(true);

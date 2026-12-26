@@ -32,7 +32,7 @@ export function Lockdown() {
 					title="Permissions taken away"
 					description="Locked roles lose these in the channel until it's unlocked."
 					details={
-						<div className="mt-4 flex flex-col gap-5 border-t border-white/[0.06] pt-4">
+						<div className="mt-4 flex flex-col gap-5 border-t border-border pt-4">
 							{LOCK_PERMISSION_GROUPS.map(group => (
 								<fieldset key={group.label} className="grid gap-2.5">
 									<legend className="mb-2.5 text-[15px] font-semibold">
@@ -42,7 +42,7 @@ export function Lockdown() {
 										{group.permissions.map(([permission, label]) => (
 											<label
 												key={permission}
-												className="flex h-10 cursor-pointer items-center gap-2.5 rounded-[6px] bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
+												className="flex h-10 cursor-pointer items-center gap-2.5 rounded-md bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
 											>
 												<Checkbox
 													checked={settings.denied_permissions.includes(

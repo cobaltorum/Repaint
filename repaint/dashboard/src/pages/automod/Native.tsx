@@ -114,12 +114,12 @@ export function Native() {
 				{error ? (
 					<div
 						role="alert"
-						className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-4 duration-200 animate-in fade-in"
+						className="flex items-center gap-4 rounded-lg bg-card px-5 py-4 duration-200 animate-in fade-in"
 					>
 						<p className="flex-1 text-[15.5px] text-destructive">{error}</p>
 						<Button
 							variant="secondary"
-							className="rounded-[6px]"
+							className="rounded-md"
 							onClick={() => setAttempt(value => value + 1)}
 						>
 							Try again
@@ -127,10 +127,10 @@ export function Native() {
 					</div>
 				) : !rules ? (
 					[0, 1, 2].map(index => (
-						<Skeleton key={index} className="h-[76px] rounded-[10px] bg-card" />
+						<Skeleton key={index} className="h-[76px] rounded-lg bg-card" />
 					))
 				) : !rules.length ? (
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
+					<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground duration-200 animate-in fade-in">
 						This server has no Discord AutoMod rules yet. Make one in Server
 						Settings › AutoMod, then reload.
 					</p>
@@ -197,7 +197,7 @@ export function Native() {
 				))}
 				<Button
 					variant="secondary"
-					className="w-fit gap-2 rounded-[6px]"
+					className="w-fit gap-2 rounded-md"
 					disabled={isLoading}
 					onClick={() => setAttempt(value => value + 1)}
 				>
@@ -289,7 +289,7 @@ function NativeRuleDialog({
 					set(next => void (next.actions = actions as NativeAutomodRule["actions"]))
 				}
 			/>
-			<div className="mt-2 grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="mt-2 grid gap-5 rounded-md bg-card p-4">
 				<Row
 					title="Cooldown"
 					description="After acting on a member, Repaint waits this long before acting on them again for this rule."

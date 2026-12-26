@@ -107,7 +107,7 @@ export function ReviewPanel({ guildId, caseId, csrfToken, plan, onChanged }: Rev
 		<div className="grid gap-3 duration-200 animate-in fade-in">
 			<div className="flex flex-wrap gap-2">
 				<Button
-					className="rounded-[6px]"
+					className="rounded-md"
 					disabled={isDiscordOnly}
 					onClick={() => setDialog("confirm")}
 				>
@@ -115,7 +115,7 @@ export function ReviewPanel({ guildId, caseId, csrfToken, plan, onChanged }: Rev
 				</Button>
 				<Button
 					variant="secondary"
-					className="rounded-[6px]"
+					className="rounded-md"
 					onClick={() => setDialog("dismiss")}
 				>
 					False positive
@@ -123,7 +123,7 @@ export function ReviewPanel({ guildId, caseId, csrfToken, plan, onChanged }: Rev
 				{ready.messages ? (
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						onClick={() => setDialog("delete")}
 					>
 						Delete messages
@@ -132,7 +132,7 @@ export function ReviewPanel({ guildId, caseId, csrfToken, plan, onChanged }: Rev
 				{ready.punishments.length ? (
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={!isPunishable}
 						onClick={() => setDialog("punish")}
 					>
@@ -142,7 +142,7 @@ export function ReviewPanel({ guildId, caseId, csrfToken, plan, onChanged }: Rev
 				{ready.moveTargets.length ? (
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						onClick={() => {
 							setMoveTo(ready.moveTargets[0]?.id ?? "");
 							setDialog("move");

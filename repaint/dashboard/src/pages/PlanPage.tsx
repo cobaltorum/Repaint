@@ -302,7 +302,7 @@ function PlanCard() {
 	const [isRedeeming, setRedeeming] = useState(false);
 
 	return (
-		<section className="mb-7 flex items-center gap-5 rounded-[10px] bg-card px-6 py-5 max-sm:flex-col max-sm:items-start">
+		<section className="mb-7 flex items-center gap-5 rounded-lg bg-card px-6 py-5 max-sm:flex-col max-sm:items-start">
 			<div className="grid min-w-0 flex-1 gap-1">
 				<span className="text-[15px] font-semibold text-muted-foreground">
 					Your plan
@@ -321,7 +321,7 @@ function PlanCard() {
 			</div>
 			<Button
 				variant={tier.id === TIERS.at(-1)!.id ? "secondary" : "default"}
-				className="gap-2 rounded-[6px]"
+				className="gap-2 rounded-md"
 				onClick={() => setRedeeming(true)}
 			>
 				<KeyRound aria-hidden="true" className="size-4" />
@@ -404,7 +404,7 @@ function RedeemDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-lg">
+			<DialogContent className="gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-lg">
 				<DialogHeader className="gap-1 px-6 pt-6 pb-5">
 					<DialogTitle className="text-2xl font-bold tracking-tight">
 						{done ? "Key redeemed" : "Redeem a key"}
@@ -423,7 +423,7 @@ function RedeemDialog({
 							spellCheck={false}
 							autoComplete="off"
 							disabled={preview !== null}
-							className="h-11 w-full rounded-[5px] bg-secondary px-3 font-mono text-[15.5px] tracking-wide uppercase outline-none placeholder:text-subtle placeholder:normal-case focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70"
+							className="h-11 w-full rounded-sm bg-secondary px-3 font-mono text-[15.5px] tracking-wide uppercase outline-none placeholder:text-subtle placeholder:normal-case focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-70"
 							onChange={event => {
 								setCode(event.target.value);
 								setError("");
@@ -434,7 +434,7 @@ function RedeemDialog({
 						/>
 						<Reveal isOpen={preview !== null} gap={12}>
 							{preview ? (
-								<div className="rounded-[8px] bg-card px-4 py-3 text-[15.5px]">
+								<div className="rounded-md bg-card px-4 py-3 text-[15.5px]">
 									<span className="font-semibold">
 										{describeKey(preview)}
 									</span>
@@ -450,7 +450,7 @@ function RedeemDialog({
 						</Reveal>
 					</div>
 				)}
-				<div className="flex items-center gap-4 border-t border-white/[0.06] px-6 py-4">
+				<div className="flex items-center gap-4 border-t border-border px-6 py-4">
 					<p
 						role={error ? "alert" : undefined}
 						className="min-w-0 flex-1 text-[15px] text-destructive"
@@ -459,14 +459,14 @@ function RedeemDialog({
 					</p>
 					{done ? (
 						<DialogClose asChild>
-							<Button className="rounded-[6px]">Done</Button>
+							<Button className="rounded-md">Done</Button>
 						</DialogClose>
 					) : (
 						<>
 							{preview ? (
 								<Button
 									variant="secondary"
-									className="rounded-[6px]"
+									className="rounded-md"
 									disabled={isBusy}
 									onClick={() => setPreview(null)}
 								>
@@ -474,13 +474,13 @@ function RedeemDialog({
 								</Button>
 							) : (
 								<DialogClose asChild>
-									<Button variant="secondary" className="rounded-[6px]">
+									<Button variant="secondary" className="rounded-md">
 										Cancel
 									</Button>
 								</DialogClose>
 							)}
 							<Button
-								className="rounded-[6px]"
+								className="rounded-md"
 								disabled={isBusy}
 								onClick={() => void submit()}
 							>
@@ -546,7 +546,7 @@ function StoreRow({ kind }: { readonly kind: StorageKind }) {
 			<button
 				type="button"
 				aria-haspopup="dialog"
-				className="group grid gap-3 rounded-[10px] bg-card px-5 py-4 text-left transition-colors outline-none hover:bg-control-hover/40 focus-visible:ring-2 focus-visible:ring-ring"
+				className="group grid gap-3 rounded-lg bg-card px-5 py-4 text-left transition-colors outline-none hover:bg-control-hover/40 focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => setOpen(true)}
 			>
 				<span className="flex items-center gap-3">
@@ -669,7 +669,7 @@ function StoreDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-2xl"
+				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={undoKeys(history)}
 			>
@@ -684,7 +684,7 @@ function StoreDialog({
 				</DialogHeader>
 
 				<div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-6 pb-6">
-					<div className="grid gap-2.5 rounded-[10px] bg-card px-5 py-4">
+					<div className="grid gap-2.5 rounded-lg bg-card px-5 py-4">
 						<div className="flex items-baseline gap-2 tabular-nums">
 							<span className="text-[26px] font-bold tracking-[-0.02em]">
 								{bytes === null ? "Unavailable" : formatBytes(bytes)}
@@ -802,7 +802,7 @@ function StoreDialog({
 							</InlineSetting>
 							<Reveal isOpen={rule.enabled}>
 								<div className="pt-3.5">
-									<div className="grid gap-4 border-t border-white/[0.06] pt-4">
+									<div className="grid gap-4 border-t border-border pt-4">
 										<Sentence>
 											<span>When it's</span>
 											<Select
@@ -899,7 +899,7 @@ function StoreDialog({
 					</SettingsCard>
 				</div>
 
-				<div className="flex items-center gap-4 border-t border-white/[0.06] px-6 py-4">
+				<div className="flex items-center gap-4 border-t border-border px-6 py-4">
 					<p className="min-w-0 flex-1 text-[15px] text-muted-foreground">
 						{isStopping
 							? kind === "messages"
@@ -910,11 +910,11 @@ function StoreDialog({
 								: ""}
 					</p>
 					<DialogClose asChild>
-						<Button variant="secondary" className="rounded-[6px]">
+						<Button variant="secondary" className="rounded-md">
 							Cancel
 						</Button>
 					</DialogClose>
-					<Button className="rounded-[6px]" onClick={apply}>
+					<Button className="rounded-md" onClick={apply}>
 						Apply
 					</Button>
 				</div>
@@ -1016,7 +1016,7 @@ function Callout({
 		<div
 			role={tone === "danger" ? "alert" : "note"}
 			className={cn(
-				"flex gap-3 rounded-[10px] px-5 py-4",
+				"flex gap-3 rounded-lg px-5 py-4",
 				tone === "danger"
 					? "bg-destructive/12"
 					: tone === "warning"
@@ -1043,7 +1043,7 @@ function Callout({
 						<button
 							type="button"
 							aria-expanded={isOpen}
-							className="mt-1 flex w-fit items-center gap-1.5 rounded-[4px] text-[15px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="mt-1 flex w-fit items-center gap-1.5 rounded-sm text-[15px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							onClick={() => setOpen(!isOpen)}
 						>
 							<ChevronRight
@@ -1090,7 +1090,7 @@ function PlanTable() {
 	const { workspace } = useDraft();
 
 	return (
-		<div className="overflow-x-auto rounded-[10px] bg-card">
+		<div className="overflow-x-auto rounded-lg bg-card">
 			<table className="w-full sm:min-w-[520px] border-collapse text-[15.5px]">
 				<thead>
 					<tr>
@@ -1108,7 +1108,7 @@ function PlanTable() {
 							>
 								{tier.name}
 								{/* The other columns keep the line, so the names line up. */}
-								<span className="block text-[13.5px] font-semibold text-primary">
+								<span className="block text-[13.5px] font-semibold text-lilac">
 									{tier.id === workspace.tier
 										? "Your plan"
 										: tier.id === TIERS[0].id
@@ -1125,7 +1125,7 @@ function PlanTable() {
 							<th
 								colSpan={TIERS.length + 1}
 								scope="colgroup"
-								className="border-t border-white/[0.06] px-3 pt-4 pb-1.5 text-left sm:px-5 text-[13.5px] font-bold tracking-[0.05em] text-muted-foreground uppercase"
+								className="border-t border-border px-3 pt-4 pb-1.5 text-left sm:px-5 text-[15px] font-bold text-muted-foreground"
 							>
 								{group.title}
 							</th>

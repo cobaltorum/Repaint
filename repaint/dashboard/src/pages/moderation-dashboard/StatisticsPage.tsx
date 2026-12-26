@@ -84,15 +84,12 @@ export function StatisticsPage({ guildId, days }: StatisticsPageProps) {
 		return error ? (
 			<p
 				role="alert"
-				className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+				className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 			>
 				{error}
 			</p>
 		) : (
-			<Skeleton
-				aria-label="Loading the statistics"
-				className="h-96 rounded-[10px] bg-card"
-			/>
+			<Skeleton aria-label="Loading the statistics" className="h-96 rounded-lg bg-card" />
 		);
 
 	const { flows, kinds, reports, banRequests, moderation } = statistics;
@@ -106,7 +103,7 @@ export function StatisticsPage({ guildId, days }: StatisticsPageProps) {
 				{error ? (
 					<p
 						role="alert"
-						className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+						className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 					>
 						{error} Showing what was read last.
 					</p>
@@ -393,8 +390,8 @@ function Figures({
 	readonly rows: readonly FigureRow[];
 }) {
 	return (
-		<div className="overflow-x-auto rounded-[10px] bg-card">
-			<table className="w-full text-[15px] tabular-nums [&_tbody_tr]:border-t [&_tbody_tr]:border-white/[0.06] [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-muted-foreground">
+		<div className="overflow-x-auto rounded-lg bg-card">
+			<table className="w-full text-[15px] tabular-nums [&_tbody_tr]:border-t [&_tbody_tr]:border-border [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-muted-foreground">
 				<thead>
 					<tr>
 						{head.map(title => (
@@ -454,33 +451,33 @@ function Outcomes({
 	return (
 		<>
 			<dl className="grid grid-cols-4 gap-2 max-md:grid-cols-2">
-				<div className="rounded-[10px] bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
+				<div className="rounded-lg bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
 					<dt>Made</dt>
 					<dd>{formatCount(outcomes.total)}</dd>
 				</div>
-				<div className="rounded-[10px] bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
+				<div className="rounded-lg bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
 					<dt>{capitalize(names.upheld)}</dt>
 					<dd>{formatCount(outcomes.upheld)}</dd>
 				</div>
-				<div className="rounded-[10px] bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
+				<div className="rounded-lg bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
 					<dt>{capitalize(names.notUpheld)}</dt>
 					<dd>{formatCount(outcomes.notUpheld)}</dd>
 				</div>
-				<div className="rounded-[10px] bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
+				<div className="rounded-lg bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
 					<dt>Closed by themselves</dt>
 					<dd>{formatCount(outcomes.byItself)}</dd>
 				</div>
-				<div className="rounded-[10px] bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
+				<div className="rounded-lg bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
 					<dt>Waiting</dt>
 					<dd>{formatCount(outcomes.waiting)}</dd>
 				</div>
-				<div className="rounded-[10px] bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
+				<div className="rounded-lg bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground">
 					<dt>Typical decision</dt>
 					<dd>{formatDuration(outcomes.medianReviewMs)}</dd>
 				</div>
 			</dl>
 			<div
-				className="mt-2 flex h-20 items-end gap-0.5 rounded-[10px] bg-card px-5 py-3 data-dense:gap-0 [&>span]:min-h-0.5 [&>span]:flex-1 [&>span]:rounded-t-[3px] [&>span]:bg-primary/75 [&>span]:transition-colors [&>span:hover]:bg-primary"
+				className="mt-2 flex h-20 items-end gap-0.5 rounded-lg bg-card px-5 py-3 data-dense:gap-0 [&>span]:min-h-0.5 [&>span]:flex-1 [&>span]:rounded-t-[3px] [&>span]:bg-primary/75 [&>span]:transition-colors [&>span:hover]:bg-primary"
 				// A year's bars leave no room for gaps.
 				data-dense={outcomes.days.length > 90 || undefined}
 				role="img"

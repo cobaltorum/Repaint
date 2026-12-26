@@ -55,7 +55,7 @@ export function PageHeader({
 	readonly description?: string;
 }) {
 	return (
-		<header className="mb-6">
+		<header className="mb-8">
 			<div className="flex items-center gap-3">
 				<Icon className="size-8 shrink-0 text-white" aria-hidden="true" />
 				<h1 className="text-4xl font-bold tracking-tight">{title}</h1>
@@ -88,7 +88,7 @@ export function SubpageHeader({
 	const settingsPage = findPage(page);
 	// On phones the trail shrinks to a line above the title, which gets a line of its own.
 	const crumbClass =
-		"rounded-[5px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring outline-none max-sm:text-[17px] max-sm:font-semibold max-sm:tracking-normal";
+		"rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring outline-none max-sm:text-[17px] max-sm:font-semibold max-sm:tracking-normal";
 	const separator = (
 		<ChevronRight
 			aria-hidden="true"
@@ -97,7 +97,7 @@ export function SubpageHeader({
 	);
 
 	return (
-		<header className="mb-6">
+		<header className="mb-8">
 			<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 				<nav aria-label="Breadcrumb" className="min-w-0">
 					<h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-4xl font-bold tracking-tight">
@@ -141,13 +141,13 @@ export function SubpageHeader({
 				</nav>
 				{actions ? <div className="flex items-center gap-2">{actions}</div> : null}
 			</div>
-			{children}
+			{children ? <div className="mt-2">{children}</div> : null}
 		</header>
 	);
 }
 
 /**
- * A group of settings under an uppercase label. Each setting is its own box; nothing contains them.
+ * A group of settings under a label. Each setting is its own box; nothing contains them.
  */
 export function SettingSection({
 	label,
@@ -163,14 +163,14 @@ export function SettingSection({
 	readonly children: ReactNode;
 }) {
 	return (
-		<section className="mb-7">
+		<section className="mb-10">
 			{label ? (
-				<h2 className="mb-2.5 ml-1 flex items-center gap-1.5 text-[15px] font-bold tracking-[0.05em] text-muted-foreground uppercase">
+				<h2 className="mb-3 ml-1 flex items-center gap-1.5 text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 					{label}
 					{help ? <HelpTip label={label}>{help}</HelpTip> : null}
 				</h2>
 			) : null}
-			<div className="flex flex-col gap-2">{children}</div>
+			<div className="flex flex-col gap-3">{children}</div>
 			{note ? <p className="mt-2 ml-1 text-sm text-subtle">{note}</p> : null}
 		</section>
 	);
@@ -200,9 +200,10 @@ export function SettingBox({
 }) {
 	return (
 		// The settings search finds a row by its title.
-		<div data-setting={title} className={cn("rounded-[10px] bg-card px-5 py-4", className)}>
-			<div className="flex items-center gap-5">
-				<div className="grid min-w-0 flex-1 gap-0.5">
+		<div data-setting={title} className={cn("rounded-lg bg-card px-5 py-4", className)}>
+			{/* On phones a wide control, such as a picker, drops under the text. */}
+			<div className="flex items-center gap-x-5 gap-y-3 max-sm:flex-wrap">
+				<div className="grid min-w-0 flex-1 gap-0.5 max-sm:basis-44">
 					<span className="text-lg font-semibold tracking-[-0.01em]">{title}</span>
 					{description ? (
 						<span className="text-[15.5px] text-muted-foreground">
@@ -230,7 +231,7 @@ export function SaveBar() {
 			data-slot="save-bar"
 			aria-hidden={!isDirty}
 			className={cn(
-				"fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex items-center gap-3.5 rounded-2xl bg-popover py-2.5 pr-2.5 pl-5 text-[15.5px] font-semibold shadow-[0_16px_40px_rgb(0_0_0/0.5)] transition-[translate,opacity] duration-300 ease-out-quint max-sm:inset-x-3 max-sm:translate-x-0 max-sm:gap-2 max-sm:pl-4 max-[379px]:pl-2.5",
+				"fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex items-center gap-3.5 rounded-lg bg-popover py-2.5 pr-2.5 pl-5 text-[15.5px] font-semibold shadow-sheet transition-[translate,opacity] duration-300 ease-out-quint max-sm:inset-x-3 max-sm:translate-x-0 max-sm:gap-2 max-sm:pl-4 max-[379px]:pl-2.5",
 				isDirty
 					? "-translate-x-1/2 translate-y-0 opacity-100"
 					: "pointer-events-none -translate-x-1/2 translate-y-[140%] opacity-0"
@@ -280,7 +281,7 @@ export function ModerationLink({
 	const { guildId = "" } = useParams({ strict: false });
 	const { canModerate } = useDraft().workspace;
 	const look = cn(
-		"group inline-flex items-center gap-1.5 text-[15.5px] font-semibold text-primary transition-colors duration-150 hover:text-[#c9cdfb]",
+		"group inline-flex items-center gap-1.5 text-[15.5px] font-semibold text-lilac transition-colors duration-150 hover:text-[#c9cdfb]",
 		className
 	);
 	const content = (
@@ -358,7 +359,7 @@ export function FeatureRow({
 	const { guildId = "", page = "" } = useParams({ strict: false });
 
 	return (
-		<div className="group relative flex items-center gap-4 rounded-[10px] bg-card px-5 py-4 transition-colors has-[a:hover]:bg-control-hover/40">
+		<div className="group relative flex items-center gap-4 rounded-lg bg-card px-5 py-4 transition-colors has-[a:hover]:bg-control-hover/40">
 			<Icon aria-hidden="true" className="size-[22px] shrink-0 text-white" />
 			<span className="grid min-w-0 flex-1 gap-0.5">
 				<Link
@@ -366,7 +367,7 @@ export function FeatureRow({
 					params={{ guildId, page, _splat: path }}
 					resetScroll={false}
 					// Covers the whole row, so it all opens the page; the switch sits above it.
-					className="text-lg font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-[10px] focus-visible:after:ring-2 focus-visible:after:ring-ring"
+					className="text-lg font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
 				>
 					{title}
 				</Link>

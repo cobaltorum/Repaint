@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ChevronRight, Menu, Pencil, X } from "lucide-rea
 import { Dialog } from "radix-ui";
 import type { Heading } from "@/docs/Headings";
 import { PAGES, SECTIONS, sectionOf, type DocsPage } from "@/docs/Navigation";
+import { Brand } from "@/components/Bar";
 import { cn } from "@/lib/Utils";
 import { DocsSearch, SearchButton } from "./SearchBox";
 
@@ -22,9 +23,10 @@ export function DocsLayout({ children }: { readonly children: ReactNode }) {
 
 	return (
 		<DocsSearch>
-			<div className="sticky top-[60px] z-30 flex items-center gap-2 border-b bg-background/95 px-4 py-2 backdrop-blur-[12px] sm:px-6 lg:hidden">
+			<div className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background/95 px-4 py-2 backdrop-blur-[12px] sm:px-6 lg:hidden">
+				<Brand className="mr-1 shrink-0" nameClassName="sr-only" />
 				<Dialog.Root open={isMenuOpen} onOpenChange={setMenuOpen}>
-					<Dialog.Trigger className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[10px] px-2 text-left font-semibold">
+					<Dialog.Trigger className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 text-left font-semibold">
 						<Menu aria-hidden="true" className="size-5 shrink-0 text-subtle" />
 						<span className="truncate">{section?.title ?? "All guides"}</span>
 					</Dialog.Trigger>
@@ -40,7 +42,7 @@ export function DocsLayout({ children }: { readonly children: ReactNode }) {
 								</Dialog.Title>
 								<Dialog.Close
 									aria-label="Close"
-									className="grid size-11 cursor-pointer place-items-center rounded-[10px] text-subtle hover:bg-secondary hover:text-foreground"
+									className="grid size-11 cursor-pointer place-items-center rounded-lg text-subtle hover:bg-secondary hover:text-foreground"
 								>
 									<X aria-hidden="true" className="size-5" />
 								</Dialog.Close>
@@ -55,7 +57,8 @@ export function DocsLayout({ children }: { readonly children: ReactNode }) {
 			</div>
 			<div className="mx-auto max-w-[1320px] px-5 sm:px-6 lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-12">
 				<aside className="hidden lg:block">
-					<div className="sticky top-[60px] flex max-h-[calc(100vh-60px)] flex-col pt-7">
+					<div className="sticky top-0 flex max-h-[calc(100vh-var(--bar))] flex-col pt-7">
+						<Brand className="mb-5 shrink-0" />
 						<SearchButton />
 						<div className="-mx-3 mt-5 min-h-0 flex-1 overflow-y-auto px-3 pb-10 [scrollbar-color:var(--secondary)_transparent] [scrollbar-width:thin]">
 							<Guides slug={slug} />
@@ -107,7 +110,7 @@ function Guides({ slug }: { readonly slug: string }) {
 									return next;
 								})
 							}
-							className="flex h-10 w-full cursor-pointer items-center justify-between rounded-[9px] px-3 text-left text-[16px] font-bold text-foreground transition-colors hover:bg-sidebar-accent"
+							className="flex h-10 w-full cursor-pointer items-center justify-between rounded-lg px-3 text-left text-[16px] font-bold text-foreground transition-colors hover:bg-sidebar-accent"
 						>
 							{section.title}
 							<ChevronRight
@@ -136,9 +139,9 @@ function Guides({ slug }: { readonly slug: string }) {
 													isCurrent ? "page" : undefined
 												}
 												className={cn(
-													"my-px block rounded-[9px] py-[7px] pr-2 pl-6 text-[15.5px] leading-[1.4] transition-colors",
+													"my-px block rounded-lg py-[7px] pr-2 pl-6 text-[15.5px] leading-[1.4] transition-colors",
 													isCurrent
-														? "bg-secondary font-semibold text-foreground"
+														? "dabbed font-semibold text-white"
 														: "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
 												)}
 											>
@@ -191,7 +194,7 @@ export function Article({
 						{description}
 					</p>
 					{headings.length > 1 && (
-						<details className="mt-6 rounded-[12px] bg-card xl:hidden">
+						<details className="mt-6 rounded-lg bg-card xl:hidden">
 							<summary className="cursor-pointer px-5 py-3.5 font-semibold">
 								On this page
 							</summary>
@@ -228,7 +231,7 @@ export function Article({
 			</div>
 			{headings.length > 1 && (
 				<aside className="hidden xl:block">
-					<div className="sticky top-[108px] max-h-[calc(100vh-140px)] overflow-y-auto [scrollbar-color:var(--secondary)_transparent] [scrollbar-width:thin]">
+					<div className="sticky top-12 max-h-[calc(100vh-48px-var(--bar))] overflow-y-auto [scrollbar-color:var(--secondary)_transparent] [scrollbar-width:thin]">
 						<p className="px-3 pb-2 text-[15px] font-bold">On this page</p>
 						<Contents headings={headings} />
 					</div>
@@ -249,7 +252,7 @@ function Neighbour({ page, isNext }: { readonly page: DocsPage; readonly isNext:
 			to="/docs/$"
 			params={{ _splat: page.slug }}
 			className={cn(
-				"group flex items-center gap-3 rounded-[10px] py-2 font-semibold text-muted-foreground transition-colors hover:text-foreground",
+				"group flex items-center gap-3 rounded-lg py-2 font-semibold text-muted-foreground transition-colors hover:text-foreground",
 				isNext && "flex-row-reverse text-right"
 			)}
 		>
@@ -291,7 +294,7 @@ function Contents({ headings }: { readonly headings: readonly Heading[] }) {
 						href={`#${heading.id}`}
 						aria-current={current === heading.id ? "location" : undefined}
 						className={cn(
-							"block rounded-[8px] py-1.5 pr-2 text-[15px] leading-[1.4] transition-colors hover:text-foreground",
+							"block rounded-md py-1.5 pr-2 text-[15px] leading-[1.4] transition-colors hover:text-foreground",
 							heading.depth === 3 ? "pl-7" : "pl-3",
 							current === heading.id
 								? "font-semibold text-lilac"

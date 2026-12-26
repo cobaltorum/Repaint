@@ -282,7 +282,7 @@ export function ActionList({
 	return (
 		<div className="flex flex-col gap-2">
 			<Reveal isOpen={actions.length === (leaving === null ? 0 : 1)} gap={8}>
-				<p className="rounded-[8px] bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
+				<p className="rounded-md bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
 					No actions yet. Add at least one.
 				</p>
 			</Reveal>
@@ -331,7 +331,7 @@ export function ActionList({
 				<DropdownMenuTrigger asChild>
 					<Button
 						variant="secondary"
-						className="w-fit gap-2 rounded-[6px]"
+						className="w-fit gap-2 rounded-md"
 						disabled={actions.length >= 10 || !available.length}
 					>
 						<Plus aria-hidden="true" className="size-4" />
@@ -492,7 +492,7 @@ function ActionDialog({
 					onChange={edit => set(next => edit(next as typeof shown))}
 				/>
 			) : shown.type === "CreateMessage" ? (
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<MessagePicker
 						value={shown.message_id}
 						onChange={id =>
@@ -561,7 +561,7 @@ function ActionDialog({
 					</Row>
 				</div>
 			) : shown.type === "Alert" || shown.type === "DirectMessage" ? (
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<MessagePicker
 						value={shown.message_id}
 						onChange={id =>
@@ -578,7 +578,7 @@ function ActionDialog({
 			) : shown.type === "AddRoles" ||
 			  shown.type === "RemoveRoles" ||
 			  shown.type === "SetRoles" ? (
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<Labeled title="Roles" description="Up to 25.">
 						<EntityPicker
 							label={info.label}
@@ -694,7 +694,7 @@ function InfractionsEditor({
 				const entry = value[key];
 
 				return (
-					<div key={key} className="rounded-[8px] bg-card px-4 py-3.5">
+					<div key={key} className="rounded-md bg-card px-4 py-3.5">
 						<Row
 							title={label}
 							description={
@@ -717,13 +717,13 @@ function InfractionsEditor({
 						</Row>
 						<Reveal isOpen={entry !== null}>
 							{entry ? (
-								<div className="mt-3.5 grid gap-4 border-t border-white/[0.06] pt-3.5">
+								<div className="mt-3.5 grid gap-4 border-t border-border pt-3.5">
 									<Labeled title="Reason">
 										<input
 											aria-label={`${label} reason`}
 											value={entry.reason}
 											maxLength={1_024}
-											className="h-10 w-full rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+											className="h-10 w-full rounded-sm bg-secondary px-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
 											onChange={event =>
 												onChange(
 													next =>
@@ -894,7 +894,7 @@ function TemplateMessageFields({
 	const variables = useThresholdVariables();
 
 	return (
-		<div className="grid gap-5 rounded-[8px] bg-card p-4">
+		<div className="grid gap-5 rounded-md bg-card p-4">
 			{action.type === "CreateMessage" ? (
 				<Row title="Channel">
 					<ChannelSelect
@@ -1012,7 +1012,7 @@ function MessagePicker({
 				) : null}
 				<Button
 					variant="secondary"
-					className="gap-2 rounded-[6px]"
+					className="gap-2 rounded-md"
 					onClick={() => setWriting(true)}
 				>
 					<Plus aria-hidden="true" className="size-4" />
@@ -1106,7 +1106,7 @@ export function MessageDialog({
 			onSave={save}
 			onKeyDown={undoKeys(history)}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				<Labeled
 					title="Name"
 					description="Rules pick it by this name, such as invite-warning."
@@ -1118,7 +1118,7 @@ export function MessageDialog({
 						spellCheck={false}
 						autoComplete="off"
 						placeholder="invite-warning"
-						className="h-10 w-full rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+						className="h-10 w-full rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 						onChange={event => {
 							history.set({
 								...message,
@@ -1212,7 +1212,7 @@ export function MessagesSection() {
 			}
 		>
 			<Reveal isOpen={messages.length === (leaving === null ? 0 : 1)} gap={8}>
-				<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+				<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 					No messages yet. Write one here, or while adding an action that sends one.
 				</p>
 			</Reveal>
@@ -1247,7 +1247,7 @@ export function MessagesSection() {
 			})}
 			<Button
 				variant="secondary"
-				className="w-fit gap-2 rounded-[6px]"
+				className="w-fit gap-2 rounded-md"
 				disabled={messages.length >= 250}
 				onClick={() => open(null)}
 			>

@@ -68,7 +68,7 @@ export type IssueMap = ReadonlyMap<string, string>;
  * The look of the editor's text boxes: one for prose, one for names and code, one for numbers.
  */
 export const TEXT_INPUT =
-	"h-10 w-full rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive";
+	"h-10 w-full rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive";
 export const CODE_INPUT = cn(TEXT_INPUT, "font-mono text-[14.5px]");
 export const NUMBER_INPUT = cn(TEXT_INPUT, "w-24 tabular-nums");
 
@@ -77,7 +77,7 @@ export const NUMBER_INPUT = cn(TEXT_INPUT, "w-24 tabular-nums");
  */
 export function SettingsCard({ children }: { readonly children: ReactNode }) {
 	return (
-		<div className="divide-y divide-white/[0.06] rounded-[8px] bg-card px-4 [&>*]:py-3.5">
+		<div className="divide-y divide-white/[0.06] rounded-md bg-card px-4 [&>*]:py-3.5">
 			{children}
 		</div>
 	);
@@ -172,7 +172,7 @@ export function Select({
 			<SelectTrigger
 				aria-label={label}
 				className={cn(
-					"h-10! min-w-40 rounded-[5px] border-0 bg-secondary text-[15.5px] dark:bg-secondary dark:hover:bg-control-hover",
+					"h-10! min-w-40 rounded-sm border-0 bg-secondary text-[15.5px] dark:bg-secondary dark:hover:bg-control-hover",
 					className
 				)}
 			>
@@ -445,7 +445,7 @@ export function VariableMenu({
 					type="button"
 					aria-label="Insert a variable"
 					className={cn(
-						"grid size-10 shrink-0 place-items-center rounded-[5px] bg-secondary text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground data-[state=open]:bg-control-hover data-[state=open]:text-foreground",
+						"grid size-10 shrink-0 place-items-center rounded-sm bg-secondary text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground data-[state=open]:bg-control-hover data-[state=open]:text-foreground",
 						triggerClassName
 					)}
 				>
@@ -457,7 +457,7 @@ export function VariableMenu({
 				sideOffset={6}
 				collisionPadding={8}
 				aria-label="Variables"
-				className="flex max-h-[min(380px,var(--radix-popover-content-available-height))] w-[min(380px,calc(100vw-32px))] flex-col rounded-[6px] border-0 bg-secondary p-2 shadow-[0_12px_32px_rgb(0_0_0/0.5)]"
+				className="flex max-h-[min(380px,var(--radix-popover-content-available-height))] w-[min(380px,calc(100vw-32px))] flex-col rounded-md border-0 bg-secondary p-2 shadow-sheet"
 			>
 				<input
 					type="search"
@@ -466,7 +466,7 @@ export function VariableMenu({
 					autoComplete="off"
 					spellCheck={false}
 					value={search}
-					className="mb-1.5 h-10 w-full shrink-0 rounded-[5px] bg-card px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+					className="mb-1.5 h-10 w-full shrink-0 rounded-sm bg-card px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 					onChange={event => setSearch(event.target.value)}
 				/>
 				<div className="min-h-0 overflow-y-auto overscroll-contain">
@@ -479,7 +479,7 @@ export function VariableMenu({
 								<button
 									key={name}
 									type="button"
-									className="grid w-full gap-0.5 rounded-[4px] px-2.5 py-2 text-left hover:bg-control-hover focus-visible:bg-control-hover focus-visible:outline-none"
+									className="grid w-full gap-0.5 rounded-sm px-2.5 py-2 text-left hover:bg-control-hover focus-visible:bg-control-hover focus-visible:outline-none"
 									onClick={() => {
 										onInsert(name);
 										setOpen(false);
@@ -728,7 +728,7 @@ export function AddButton({
 		<button
 			type="button"
 			disabled={disabled}
-			className="flex w-fit items-center gap-2 rounded-[5px] py-1 text-[15.5px] font-medium text-lilac underline-offset-4 hover:underline disabled:opacity-50 disabled:hover:no-underline"
+			className="flex w-fit items-center gap-2 rounded-sm py-1 text-[15.5px] font-medium text-lilac underline-offset-4 hover:underline disabled:opacity-50 disabled:hover:no-underline"
 			onClick={onClick}
 		>
 			{children}
@@ -753,7 +753,7 @@ export function RemoveButton({
 			type="button"
 			aria-label={label}
 			disabled={disabled}
-			className="grid size-10 shrink-0 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+			className="grid size-10 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
 			onClick={onClick}
 		>
 			<Trash2 aria-hidden="true" className="size-4" />

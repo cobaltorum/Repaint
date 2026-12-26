@@ -79,7 +79,7 @@ export function AdaptiveSlowmode() {
 				note={`Up to ${MAXIMUM_GROUPS} groups and ${MAXIMUM_CHANNELS} channels in all. A channel can be in one group.`}
 			>
 				<Reveal isOpen={groups.length === (leaving === null ? 0 : 1)} gap={8}>
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No channels are watched yet. Add a group to pick channels and how busy
 						they can get.
 					</p>
@@ -113,7 +113,7 @@ export function AdaptiveSlowmode() {
 				})}
 				<Button
 					variant="secondary"
-					className="w-fit gap-2 rounded-[6px]"
+					className="w-fit gap-2 rounded-md"
 					disabled={groups.length >= MAXIMUM_GROUPS}
 					onClick={() => open(null)}
 				>
@@ -263,7 +263,7 @@ function GroupDialog({
 			onSave={save}
 			onKeyDown={undoKeys(history)}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				<Labeled title="Name">
 					<TextInput
 						label="Group name"
@@ -315,7 +315,7 @@ function GroupDialog({
 						role="radio"
 						aria-checked={group.type === type}
 						className={cn(
-							"grid content-start gap-0.5 rounded-[8px] px-4 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+							"grid content-start gap-0.5 rounded-md px-4 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
 							group.type === type
 								? "bg-secondary ring-2 ring-primary"
 								: "bg-card hover:bg-secondary/60"
@@ -331,7 +331,7 @@ function GroupDialog({
 			</div>
 
 			{group.type === "Automatic" ? (
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<Row
 						title="Sensitivity"
 						description="How much busier than normal a channel must get."
@@ -421,7 +421,7 @@ function Thresholds({
 			{triggers.map((trigger, index) => (
 				<div
 					key={index}
-					className="grid gap-4 rounded-[8px] bg-card p-4 duration-200 animate-in fade-in"
+					className="grid gap-4 rounded-md bg-card p-4 duration-200 animate-in fade-in"
 				>
 					<div className="flex items-center justify-between">
 						<span className="text-[16px] font-semibold">Rule {index + 1}</span>
@@ -430,7 +430,7 @@ function Thresholds({
 							aria-label={`Remove rule ${index + 1}`}
 							title="Remove"
 							disabled={triggers.length === 1}
-							className="-my-1.5 grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+							className="-my-1.5 grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
 							onClick={() =>
 								onChange(
 									triggers.filter((_, position) => position !== index)
@@ -487,7 +487,7 @@ function Thresholds({
 			))}
 			<Button
 				variant="secondary"
-				className="w-fit gap-2 rounded-[6px]"
+				className="w-fit gap-2 rounded-md"
 				disabled={triggers.length >= 10}
 				onClick={() => onChange([...triggers, { ...NEW_TRIGGER }])}
 			>

@@ -55,7 +55,7 @@ export function OverviewPage({ guildId }: { readonly guildId: string }) {
 				{polled.error ? (
 					<p
 						role="alert"
-						className="mb-6 rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+						className="mb-6 rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 					>
 						{polled.error}
 						{overview
@@ -103,7 +103,7 @@ function Overview({
 							})}
 							resetScroll={false}
 							aria-haspopup="dialog"
-							className="block rounded-[10px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>div]:transition-colors [&>div]:duration-150 hover:[&>div]:bg-secondary"
+							className="block rounded-lg transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&>div]:transition-colors [&>div]:duration-150 hover:[&>div]:bg-secondary"
 						>
 							<WaitingRow item={item} />
 						</Link>
@@ -129,7 +129,7 @@ function Overview({
 								<div
 									key={counter}
 									title={COUNTER_HINTS[counter]}
-									className="rounded-[10px] bg-card px-5 py-4"
+									className="rounded-lg bg-card px-5 py-4"
 								>
 									<dt className="text-[15px] text-muted-foreground">
 										{COUNTER_NAMES[counter]}
@@ -156,7 +156,7 @@ function Overview({
 			</SettingSection>
 
 			<SettingSection label="Content scanning">
-				<div className="rounded-[10px] bg-card px-5 py-4">
+				<div className="rounded-lg bg-card px-5 py-4">
 					<p className="flex items-center gap-2.5 text-[17px] font-semibold">
 						<span
 							aria-hidden="true"
@@ -281,9 +281,9 @@ function Row({
 	readonly time?: number;
 }) {
 	return (
-		<div className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards">
+		<div className="flex items-center gap-x-4 gap-y-1 max-sm:flex-wrap rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards">
 			{badge ? (
-				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-[8px] bg-secondary px-2 text-[14.5px] font-bold tabular-nums">
+				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-md bg-secondary px-2 text-[14.5px] font-bold tabular-nums">
 					{badge}
 				</span>
 			) : null}
@@ -296,7 +296,10 @@ function Row({
 			{time === undefined ? null : (
 				<time
 					dateTime={new Date(time).toISOString()}
-					className="shrink-0 text-[14.5px] text-subtle"
+					className={cn(
+						"shrink-0 text-[14.5px] text-subtle max-sm:basis-full",
+						badge && "max-sm:pl-[84px]"
+					)}
 				>
 					{formatTime(time)}
 				</time>
@@ -321,7 +324,7 @@ function PageLink({
 	readonly children: ReactNode;
 }) {
 	return (
-		<Button asChild variant="secondary" className="justify-self-start rounded-[6px]">
+		<Button asChild variant="secondary" className="justify-self-start rounded-md">
 			<Link to={to} params={{ guildId, view: view ?? "" }} search={{}}>
 				{children}
 			</Link>
@@ -331,7 +334,7 @@ function PageLink({
 
 function Empty({ children }: { readonly children: ReactNode }) {
 	return (
-		<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+		<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 			{children}
 		</p>
 	);
@@ -342,9 +345,9 @@ function OverviewSkeleton() {
 		<div aria-busy="true" aria-label="Loading the Overview" className="grid gap-7">
 			{[3, 1, 1].map((rows, index) => (
 				<div key={index} className="grid gap-2">
-					<Skeleton className="ml-1 h-4 w-44 rounded-[4px] bg-card" />
+					<Skeleton className="ml-1 h-4 w-44 rounded-sm bg-card" />
 					{Array.from({ length: rows }, (_, row) => (
-						<Skeleton key={row} className="h-[68px] rounded-[10px] bg-card" />
+						<Skeleton key={row} className="h-[68px] rounded-lg bg-card" />
 					))}
 				</div>
 			))}

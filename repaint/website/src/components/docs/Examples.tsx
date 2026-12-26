@@ -23,7 +23,7 @@ import {
 } from "@/components/home/Discord";
 
 /*
- * Discord moments for the guides, drawn with the home page's Discord. Repaint's messages here are
+ * Discord moments for the guides, drawn like Discord itself. Repaint's messages here are
  * its defaults, from the bot's response definitions.
  */
 

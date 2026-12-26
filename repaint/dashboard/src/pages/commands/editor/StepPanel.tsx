@@ -141,7 +141,7 @@ export function StepPanel({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-2xl"
+				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
 				// Keep focus off the first field, so a long form doesn't open scrolled to it.
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={undoKeys(history)}
@@ -149,7 +149,7 @@ export function StepPanel({
 				<DialogHeader className="gap-1 px-6 pt-6 pb-4">
 					<DialogTitle className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
 						{Icon ? (
-							<span className="grid size-9 place-items-center rounded-[7px] bg-primary/15 text-lilac">
+							<span className="grid size-9 place-items-center rounded-md bg-primary/15 text-lilac">
 								<Icon aria-hidden="true" className="size-5" />
 							</span>
 						) : null}
@@ -192,7 +192,7 @@ export function StepPanel({
 										{outputs.map(output => (
 											<code
 												key={output}
-												className="rounded-[4px] bg-primary/15 px-1.5 py-0.5 font-mono text-[13.5px] text-lilac"
+												className="rounded-sm bg-primary/15 px-1.5 py-0.5 font-mono text-[13.5px] text-lilac"
 											>
 												steps.{stepName}.{output}
 											</code>
@@ -204,15 +204,15 @@ export function StepPanel({
 					) : null}
 				</div>
 
-				<div className="grid gap-3 border-t border-white/[0.06] px-6 py-4">
+				<div className="grid gap-3 border-t border-border px-6 py-4">
 					{error ? <Issue>{error}</Issue> : null}
 					<div className="flex justify-end gap-2">
 						<DialogClose asChild>
-							<Button variant="secondary" className="rounded-[6px]">
+							<Button variant="secondary" className="rounded-md">
 								Cancel
 							</Button>
 						</DialogClose>
-						<Button className="rounded-[6px]" onClick={apply}>
+						<Button className="rounded-md" onClick={apply}>
 							{edit?.isNew ? "Add step" : "Apply"}
 						</Button>
 					</div>

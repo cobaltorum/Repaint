@@ -2,22 +2,22 @@
 
 /*
  * Repaint's theme, the same one the dashboard uses (repaint/dashboard/src/styles/globals.css):
- * grey-blue grounds, Figtree, and the logo's blurple and lilac as accents. The viewer's own names
+ * pale ink on calm, greyed indigo, Figtree, and the logo's blurple as the paint. The viewer's own names
  * below map onto it, so the Discord rendering rules don't need to know the theme's names.
  */
 :root {
 	color-scheme: dark;
-	--background: #1b2027;
-	--topbar: #15191e;
-	--card: #232a33;
-	--secondary: #2d3743;
-	--control-hover: #36414f;
-	--foreground: #eef2f7;
-	--muted-foreground: #bcc5d2;
-	--subtle: #8b97a7;
+	--background: #1b1d2a;
+	--topbar: #141620;
+	--card: #222536;
+	--secondary: #2f3349;
+	--control-hover: #3a3f59;
+	--foreground: #e4e6f0;
+	--muted-foreground: #b7bbce;
+	--subtle: #9fa4bd;
 	--primary: #5865f2;
 	--lilac: #a5adf8;
-	--paint: #00ffea;
+	--paint: #a5adf8;
 	--font-ui: "Figtree Variable", system-ui, sans-serif;
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
@@ -26,18 +26,18 @@
 	--surface: var(--card);
 	--control: var(--secondary);
 	--hover: var(--control-hover);
-	--line: rgb(220 228 240 / 0.14);
-	--line-soft: rgb(220 228 240 / 0.08);
+	--line: #686e94;
+	--line-soft: #31354b;
 	--text: var(--foreground);
 	--muted: var(--muted-foreground);
 	--quiet: var(--subtle);
 	--focus: var(--lilac);
 	--accent: var(--lilac);
 	--selected: rgb(88 101 242 / 0.24);
-	--radius: 10px;
+	--radius: 5px;
 	--border: var(--line-soft);
 	--link: var(--lilac);
-	--message-hover: rgb(220 228 240 / 0.03);
+	--message-hover: rgb(228 230 240 / 0.03);
 	--message-padding-x: 16px;
 	font-family: var(--font-ui);
 	font-size: 16px;
@@ -53,6 +53,10 @@
 }
 body {
 	margin: 0;
+	background-image:
+		linear-gradient(#212433 1px, transparent 1px),
+		linear-gradient(90deg, #212433 1px, transparent 1px);
+	background-size: 28px 28px;
 }
 a {
 	color: var(--link);
@@ -84,6 +88,7 @@ select:disabled {
 }
 .viewer-header {
 	background: var(--topbar);
+	border-bottom: 1px solid var(--line-soft);
 }
 .viewer-brand {
 	display: flex;
@@ -105,6 +110,8 @@ select:disabled {
 	max-width: 1120px;
 	margin: 0 auto;
 	min-height: 100dvh;
+	/* Solid, so the grid stays out from behind the messages. */
+	background: var(--canvas);
 	border-inline: 1px solid var(--line-soft);
 }
 .transcript-header {
@@ -216,7 +223,7 @@ h1 {
 	min-height: 36px;
 	max-width: 100%;
 	padding: 4px 12px;
-	border: 0;
+	border: 1.5px solid var(--line);
 	border-radius: var(--radius);
 	background: var(--control);
 	color: var(--text);
@@ -765,7 +772,7 @@ audio {
 .pagination button {
 	height: 40px;
 	padding: 0 16px;
-	border: 0;
+	border: 1.5px solid var(--line);
 	border-radius: var(--radius);
 	background: var(--control);
 	color: var(--text);

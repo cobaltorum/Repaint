@@ -213,7 +213,7 @@ export function ReminderSection({
 				}
 				details={
 					<Reveal isOpen={value.enabled}>
-						<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+						<div className="mt-4 grid gap-5 border-t border-border pt-4">
 							<div className="grid grid-cols-2 gap-5 max-sm:grid-cols-1">
 								<Labeled title="First reminder after">
 									<DelayInput
@@ -322,7 +322,7 @@ export function TextInput({
 				value={text ?? value ?? ""}
 				placeholder={placeholder}
 				maxLength={maxLength}
-				className="h-10 w-full rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive"
+				className="h-10 w-full rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive"
 				onChange={event => {
 					const next = event.target.value;
 

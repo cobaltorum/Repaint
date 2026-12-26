@@ -39,7 +39,7 @@ export function CountInput({
 				aria-label={label}
 				aria-invalid={isValid ? undefined : true}
 				value={text ?? String(value)}
-				className="h-10 w-24 rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive"
+				className="h-10 w-24 rounded-sm bg-secondary px-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive"
 				onChange={event => {
 					const next = Number(event.target.value);
 
@@ -161,7 +161,7 @@ export function DelayInput({
 						aria-label={`${label} amount`}
 						aria-invalid={error ? true : undefined}
 						value={shown}
-						className="h-10 w-24 rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive"
+						className="h-10 w-24 rounded-sm bg-secondary px-3 text-[15.5px] outline-none focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive"
 						onChange={event => {
 							setText(event.target.value);
 							setError("");
@@ -198,7 +198,7 @@ export function DelayInput({
 				>
 					<SelectTrigger
 						aria-label={value === null ? label : `${label} unit`}
-						className="h-10! min-w-36 rounded-[5px] border-0 bg-secondary text-[15.5px] dark:bg-secondary dark:hover:bg-control-hover"
+						className="h-10! min-w-36 rounded-sm border-0 bg-secondary text-[15.5px] dark:bg-secondary dark:hover:bg-control-hover"
 					>
 						<SelectValue />
 					</SelectTrigger>
@@ -321,7 +321,7 @@ export function TextChips({
 						disabled={disabled}
 						value={text}
 						className={cn(
-							"h-9 w-40 rounded-[5px] bg-secondary/60 px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive disabled:opacity-50",
+							"h-9 w-40 rounded-sm bg-secondary/60 px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive disabled:opacity-50",
 							isList && "h-10 w-full bg-secondary"
 						)}
 						onChange={event => {
@@ -342,7 +342,7 @@ export function TextChips({
 						<span
 							key={entry}
 							className={cn(
-								"inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-[5px] bg-secondary py-1 pr-1 pl-3 text-[15.5px] font-medium duration-150 animate-in fade-in zoom-in-95",
+								"inline-flex min-h-9 max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-secondary py-1 pr-1 pl-3 text-[15.5px] font-medium duration-150 animate-in fade-in zoom-in-95",
 								leaving.has(entry) &&
 									"animate-out fade-out zoom-out-95 fill-mode-forwards"
 							)}
@@ -365,7 +365,7 @@ export function TextChips({
 								type="button"
 								aria-label={`Remove ${entry}`}
 								disabled={disabled || leaving.has(entry)}
-								className="grid size-7 shrink-0 place-items-center rounded-[4px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+								className="grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
 								onClick={() =>
 									setLeaving(current => new Set(current).add(entry))
 								}
@@ -405,7 +405,7 @@ function ChipBox({
 	if (isEmpty) return null;
 
 	return (
-		<div className="flex max-h-64 flex-wrap content-start gap-2 overflow-y-auto rounded-[6px] bg-background/40 p-2.5 [scrollbar-color:var(--color-secondary)_transparent] [scrollbar-width:thin]">
+		<div className="flex max-h-64 flex-wrap content-start gap-2 overflow-y-auto rounded-md bg-background/40 p-2.5 [scrollbar-color:var(--color-secondary)_transparent] [scrollbar-width:thin]">
 			{children}
 		</div>
 	);

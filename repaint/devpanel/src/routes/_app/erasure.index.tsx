@@ -55,7 +55,7 @@ function RequestRow({ request }: { readonly request: ErasureSummary }): ReactNod
 			<Link
 				to="/erasure/$id"
 				params={{ id: String(request.id) }}
-				className="flex items-center gap-4 rounded-[10px] bg-card px-4 py-3.5 transition-colors hover:bg-card-hover"
+				className="flex items-center gap-4 rounded-lg bg-card px-4 py-3.5 transition-colors hover:bg-card-hover"
 			>
 				<div className="min-w-0 flex-1">
 					<p className="truncate font-semibold">{request.username}</p>

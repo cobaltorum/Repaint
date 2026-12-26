@@ -10,7 +10,7 @@ export const Route = createRootRoute({
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ name: "robots", content: "noindex, nofollow, noarchive" },
-			{ name: "theme-color", content: "#15191e" },
+			{ name: "theme-color", content: "#141620" },
 			{ title: "Repaint Transcripts" }
 		],
 		links: [
@@ -48,7 +48,7 @@ function Document(): ReactElement {
 			<body>
 				<header className="viewer-header" aria-label="Repaint">
 					<div className="viewer-brand">
-						<img src="/branding/repaint.png" width="34" height="34" alt="" />
+						<img src="/branding/drawn.svg" width="34" height="34" alt="" />
 						<span className="brand-name">Repaint</span>
 					</div>
 				</header>

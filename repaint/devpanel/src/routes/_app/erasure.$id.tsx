@@ -161,7 +161,7 @@ function HeldData({
 						{entries.map(entry => (
 							<label
 								key={entry.key}
-								className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] bg-background/60 px-3 py-2 transition-colors duration-150 hover:bg-background/90"
+								className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-background/60 px-3 py-2 transition-colors duration-150 hover:bg-background/90"
 							>
 								<Checkbox
 									disabled={!canErase}
@@ -206,7 +206,7 @@ function HeldData({
 							value={reason}
 							maxLength={2_000}
 							onChange={event => setReason(event.target.value)}
-							className="min-h-24 rounded-[10px] border border-input bg-background p-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+							className="min-h-24 rounded-lg border border-input bg-background p-3 text-[15px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 						/>
 						<Confirm
 							variant="secondary"

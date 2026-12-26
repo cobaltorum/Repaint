@@ -56,7 +56,7 @@ function SelectContent({
 			<SelectPrimitive.Content
 				data-slot="select-content"
 				className={cn(
-					"relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-[6px] bg-secondary text-foreground shadow-[0_12px_32px_rgb(0_0_0/0.5)] data-[state=closed]:animate-[dropdown-out_140ms_ease-in_forwards] data-[state=open]:animate-[dropdown-in_240ms_var(--ease-out-quint)] data-[side=top]:data-[state=closed]:animate-[dropdown-out-up_140ms_ease-in_forwards] data-[side=top]:data-[state=open]:animate-[dropdown-in-up_240ms_var(--ease-out-quint)]",
+					"relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md bg-secondary text-foreground shadow-sheet data-[state=closed]:animate-[dropdown-out_140ms_ease-in_forwards] data-[state=open]:animate-[dropdown-in_240ms_var(--ease-out-quint)] data-[side=top]:data-[state=closed]:animate-[dropdown-out-up_140ms_ease-in_forwards] data-[side=top]:data-[state=open]:animate-[dropdown-in-up_240ms_var(--ease-out-quint)]",
 					className
 				)}
 				position={position}

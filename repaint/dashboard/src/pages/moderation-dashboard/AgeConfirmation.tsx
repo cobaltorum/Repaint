@@ -89,7 +89,7 @@ export function AgeConfirmationDialog({
 				) : null}
 				<ModalCancel />
 				<Button
-					className="rounded-[6px]"
+					className="rounded-md"
 					disabled={isSaving}
 					aria-busy={isSaving}
 					onClick={() => void submit()}

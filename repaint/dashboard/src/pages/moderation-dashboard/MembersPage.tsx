@@ -137,7 +137,7 @@ export function MembersPage({ guildId, search }: MembersPageProps) {
 				{error ? (
 					<p
 						role="alert"
-						className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+						className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 					>
 						{error}
 					</p>
@@ -192,7 +192,7 @@ export function MembersPage({ guildId, search }: MembersPageProps) {
 					</div>
 				</Section>
 			) : loading ? (
-				<Skeleton className="h-64 rounded-[10px] bg-card" />
+				<Skeleton className="h-64 rounded-lg bg-card" />
 			) : null}
 			{search.case ? (
 				<CaseDialog
@@ -255,7 +255,7 @@ function Finder({ guildId }: { readonly guildId: string }) {
 			>
 				<input
 					type="text"
-					className="h-10 w-80 rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+					className="h-10 w-80 rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 					aria-label="Name, ID, or mention"
 					placeholder="Name, ID, or mention"
 					value={text}
@@ -264,7 +264,7 @@ function Finder({ guildId }: { readonly guildId: string }) {
 				/>
 				<Button
 					type="submit"
-					className="rounded-[6px]"
+					className="rounded-md"
 					disabled={isAsking}
 					aria-busy={isAsking}
 				>
@@ -275,7 +275,7 @@ function Finder({ guildId }: { readonly guildId: string }) {
 				{failure ? (
 					<p
 						role="alert"
-						className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+						className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 					>
 						{failure}
 					</p>
@@ -287,7 +287,7 @@ function Finder({ guildId }: { readonly guildId: string }) {
 						{found.map(person => (
 							<Link
 								key={person.id}
-								className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards transition-colors duration-150 hover:bg-secondary"
+								className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards transition-colors duration-150 hover:bg-secondary"
 								to="/moderation/$guildId/members"
 								params={{ guildId }}
 								search={{ member: person.id }}
@@ -359,7 +359,7 @@ function SectionContent({
 				{content.items.length ? (
 					<Entries guildId={guildId} content={content} onCase={onCase} />
 				) : (
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						{EMPTY_SECTIONS[content.section]}
 					</p>
 				)}
@@ -371,7 +371,7 @@ function SectionContent({
 				>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading || member.page <= 1}
 						onClick={() => onPage(member.page - 1)}
 					>
@@ -382,7 +382,7 @@ function SectionContent({
 					</span>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading || member.page >= pages}
 						onClick={() => onPage(member.page + 1)}
 					>
@@ -417,7 +417,7 @@ function ShowNames({
 		<>
 			<Button
 				variant="secondary"
-				className="rounded-[6px]"
+				className="rounded-md"
 				onClick={() => (age.confirmedAt ? onConfirmed() : setAsking(true))}
 			>
 				Show names
@@ -462,7 +462,7 @@ function Entries({
 				<button
 					key={item.id}
 					type="button"
-					className="flex w-full items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards text-left transition-colors duration-150 hover:bg-secondary"
+					className="flex w-full items-center gap-x-4 gap-y-1 max-sm:flex-wrap rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards text-left transition-colors duration-150 hover:bg-secondary"
 					aria-haspopup="dialog"
 					onClick={() => onCase(item.id)}
 				>
@@ -473,7 +473,7 @@ function Entries({
 			return content.items.map(signal => (
 				<div
 					key={signal.id}
-					className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
+					className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
 				>
 					<SignalRow signal={signal} />
 				</div>
@@ -493,7 +493,7 @@ function Entries({
 					at={infraction.at}
 				>
 					{infraction.evidence.length ? (
-						<div className="mt-1.5 grid gap-1.5 border-l-2 border-white/10 pl-3">
+						<div className="mt-1.5 grid gap-1.5 border-l-2 border-line pl-3">
 							{infraction.evidence.map(evidence => (
 								<EvidenceContent key={evidence.id} evidence={evidence} />
 							))}
@@ -595,7 +595,7 @@ function Entry({
 	const shown = details.filter(detail => detail !== null && detail !== "");
 
 	return (
-		<div className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards">
+		<div className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards">
 			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
 				<strong>{title}</strong>
 				{shown.length ? (

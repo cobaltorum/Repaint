@@ -140,7 +140,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 				<div className="flex flex-wrap gap-2">
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={exporting || !log?.total}
 						aria-busy={exporting}
 						onClick={() => void exportEntries()}
@@ -149,7 +149,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 					</Button>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading}
 						aria-busy={loading}
 						onClick={() => setReloads(count => count + 1)}
@@ -210,7 +210,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 					value={search.member}
 					onChange={member => update({ member })}
 				/>
-				<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-[5px] [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
+				<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-sm [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
 					<span>From</span>
 					<input
 						type="date"
@@ -218,7 +218,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 						onChange={event => update({ from: event.target.value || undefined })}
 					/>
 				</label>
-				<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-[5px] [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
+				<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-sm [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
 					<span>to</span>
 					<input
 						type="date"
@@ -238,7 +238,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 				{error ? (
 					<p
 						role="alert"
-						className="rounded-[10px] bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+						className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 					>
 						{error}
 					</p>
@@ -259,7 +259,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 				{log?.entries.map((entry, index) => (
 					<div
 						key={entry.id}
-						className="flex items-center gap-4 rounded-[10px] bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
+						className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
 						style={{ animationDelay: `${Math.min(index, 5) * 20}ms` }}
 					>
 						<AuditRow entry={entry} />
@@ -273,7 +273,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 				>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading || log.page <= 1}
 						onClick={() => update({ page: log.page - 1 }, true)}
 					>
@@ -284,7 +284,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 					</span>
 					<Button
 						variant="secondary"
-						className="rounded-[6px]"
+						className="rounded-md"
 						disabled={loading || log.page >= pages}
 						onClick={() => update({ page: log.page + 1 }, true)}
 					>

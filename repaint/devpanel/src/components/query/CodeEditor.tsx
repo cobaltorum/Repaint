@@ -35,7 +35,7 @@ const theme = EditorView.theme(
 		".cm-cursor": { borderLeftColor: "var(--lilac)", borderLeftWidth: "2px" },
 		".cm-gutters": { backgroundColor: "transparent", border: "none", color: "var(--subtle)" },
 		".cm-lineNumbers .cm-gutterElement": { padding: "0 10px 0 14px", minWidth: "40px" },
-		".cm-activeLine": { backgroundColor: "rgb(220 228 240 / 0.035)" },
+		".cm-activeLine": { backgroundColor: "rgb(226 230 252 / 0.04)" },
 		".cm-activeLineGutter": {
 			backgroundColor: "transparent",
 			color: "var(--muted-foreground)"
@@ -47,9 +47,9 @@ const theme = EditorView.theme(
 		".cm-placeholder": { color: "var(--subtle)" },
 		".cm-tooltip": {
 			border: "none",
-			borderRadius: "10px",
+			borderRadius: "5px",
 			backgroundColor: "var(--popover)",
-			boxShadow: "0 0 0 1px rgb(255 255 255 / 0.06), 0 12px 32px rgb(0 0 0 / 0.5)",
+			boxShadow: "0 0 0 1.5px var(--line), 0 18px 44px rgb(8 9 16 / 0.5)",
 			overflow: "hidden"
 		},
 		".cm-tooltip-autocomplete > ul": { fontFamily: "inherit", maxHeight: "260px" },
@@ -71,10 +71,10 @@ const highlight = HighlightStyle.define([
 	{ tag: [tags.typeName, tags.standard(tags.name)], color: "#8fb8f0" },
 	{
 		tag: [tags.comment, tags.lineComment, tags.blockComment],
-		color: "#8b97a7",
+		color: "#9fa4bd",
 		fontStyle: "italic"
 	},
-	{ tag: [tags.punctuation, tags.bracket, tags.operator], color: "#bcc5d2" }
+	{ tag: [tags.punctuation, tags.bracket, tags.operator], color: "#b7bbce" }
 ]);
 
 /**

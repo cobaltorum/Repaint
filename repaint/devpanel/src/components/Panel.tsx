@@ -31,18 +31,22 @@ export function SignInFrame({
 	readonly children: ReactNode;
 }): ReactNode {
 	return (
-		<main className="grid min-h-dvh place-items-center px-4 py-10">
-			<section
-				aria-label={title}
-				className="grid w-full max-w-[440px] animate-in justify-items-center gap-5 rounded-[14px] bg-card p-6 delay-100 duration-200 fill-mode-backwards fade-in slide-in-from-bottom-3 text-center shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_12px_32px_rgb(0_0_0/0.55)] sm:p-8"
-			>
-				<img src="/branding/repaint.png" alt="" width={64} height={64} />
-				<div className="grid gap-1">
-					<h1 className="text-[26px] font-bold tracking-tight">{title}</h1>
-					<p className="text-[15px] font-semibold text-subtle">Repaint dev panel</p>
-				</div>
-				{children}
-			</section>
+		<main className="drafting grid min-h-dvh place-items-center px-4 py-10">
+			<div className="shaded w-full max-w-[440px]">
+				<section
+					aria-label={title}
+					className="grid w-full animate-in justify-items-center gap-5 rounded-lg bg-card p-6 delay-100 duration-200 fill-mode-backwards fade-in slide-in-from-bottom-3 text-center shadow-sheet sm:p-8"
+				>
+					<img src="/branding/drawn.svg" alt="" width={64} height={64} />
+					<div className="grid gap-1">
+						<h1 className="text-[26px] font-bold tracking-tight">{title}</h1>
+						<p className="text-[15px] font-semibold text-subtle">
+							Repaint dev panel
+						</p>
+					</div>
+					{children}
+				</section>
+			</div>
 		</main>
 	);
 }
@@ -64,7 +68,7 @@ export function Notice({
 		<p
 			role="alert"
 			className={cn(
-				"w-full animate-in rounded-[10px] px-4 py-2.5 text-left text-[15px] duration-200 ease-out-quint fade-in slide-in-from-top-1",
+				"w-full animate-in rounded-lg px-4 py-2.5 text-left text-[15px] duration-200 ease-out-quint fade-in slide-in-from-top-1",
 				tone === "error"
 					? "bg-destructive/15 text-destructive"
 					: "bg-warning/15 text-warning"
@@ -131,7 +135,7 @@ export function CodeForm({
 				autoFocus
 				value={code}
 				onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-				className="h-14 w-full rounded-[10px] border border-input bg-input/30 text-center font-mono text-[28px] tracking-[0.4em] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				className="h-14 w-full rounded-lg border border-input bg-input/30 text-center font-mono text-[28px] tracking-[0.4em] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
 			/>
 			{error ? <Notice>{error}</Notice> : null}
 			<Button type="submit" size="lg" disabled={code.length !== 6 || isChecking}>
@@ -176,7 +180,7 @@ export function UnlockChanges({ csrfToken }: { readonly csrfToken: string }): Re
 	const router = useRouter();
 
 	return (
-		<section className="mb-6 grid gap-3 rounded-[14px] bg-card p-5 sm:max-w-md">
+		<section className="mb-6 grid gap-3 rounded-lg bg-card p-5 sm:max-w-md">
 			<h2 className="text-lg font-semibold">Unlock changes</h2>
 			<p className="text-[15px] text-muted-foreground">
 				Making changes needs one more code. After that, this session can make changes
@@ -212,9 +216,7 @@ export function Card({
 	readonly className?: string;
 }): ReactNode {
 	return (
-		<section className={cn("rounded-[14px] bg-card p-4 sm:p-5", className)}>
-			{children}
-		</section>
+		<section className={cn("rounded-lg bg-card p-4 sm:p-5", className)}>{children}</section>
 	);
 }
 
@@ -249,7 +251,7 @@ export function Confirm({
 			</DialogTrigger>
 			<DialogContent
 				showCloseButton={false}
-				className="rounded-[14px] border-0 bg-background p-6 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-md"
+				className="rounded-lg border-0 bg-background p-6 shadow-sheet sm:max-w-md"
 			>
 				<DialogHeader className="gap-1.5">
 					<DialogTitle className="text-2xl font-bold tracking-tight">
@@ -319,14 +321,14 @@ export function Segmented<Value extends string>({
 			aria-label={label}
 			orientation="horizontal"
 			value={value}
-			className="inline-flex w-fit flex-wrap gap-1 rounded-[12px] bg-card p-1"
+			className="inline-flex w-fit flex-wrap gap-1 rounded-lg bg-card p-1"
 			onValueChange={next => onChange(next as Value)}
 		>
 			{options.map(option => (
 				<RadioGroup.Item
 					key={option.value}
 					value={option.value}
-					className="h-10 rounded-[9px] px-4 text-[15.5px] font-semibold text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-secondary data-[state=checked]:text-foreground"
+					className="h-10 rounded-lg px-4 text-[15.5px] font-semibold text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=checked]:bg-secondary data-[state=checked]:text-foreground"
 				>
 					{option.label}
 				</RadioGroup.Item>

@@ -88,7 +88,7 @@ export function ActionDialog({
 			<ModalFooter>
 				<ModalCancel />
 				<Button
-					className="rounded-[6px]"
+					className="rounded-md"
 					disabled={isSending || isReasonMissing}
 					aria-busy={isSending}
 					onClick={() => {
@@ -198,7 +198,7 @@ export function PunishDialog({
 			<ModalFooter>
 				<ModalCancel />
 				<Button
-					className="rounded-[6px]"
+					className="rounded-md"
 					disabled={!choice || isReasonMissing || isSending}
 					aria-busy={isSending}
 					onClick={() => void submit()}
@@ -263,14 +263,14 @@ export function CloseOffer({
 	return (
 		<div
 			role="status"
-			className="flex flex-wrap items-center gap-3 rounded-[10px] bg-card px-5 py-3.5"
+			className="flex flex-wrap items-center gap-3 rounded-lg bg-card px-5 py-3.5"
 		>
 			<p className="flex-1 text-[15.5px]">{question}</p>
 			<div className="flex gap-2">
-				<Button className="rounded-[6px]" onClick={onClose}>
+				<Button className="rounded-md" onClick={onClose}>
 					{closeLabel}
 				</Button>
-				<Button variant="secondary" className="rounded-[6px]" onClick={onKeep}>
+				<Button variant="secondary" className="rounded-md" onClick={onKeep}>
 					Keep open
 				</Button>
 			</div>

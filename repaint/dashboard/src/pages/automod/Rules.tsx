@@ -176,7 +176,7 @@ export function RuleList({ kind }: { readonly kind: RuleKind }) {
 	return (
 		<>
 			<Reveal isOpen={rules.length === (leaving === null ? 0 : 1)} gap={8}>
-				<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+				<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 					{kind === "message"
 						? "No message rules yet. Add one to check messages for words, links, spam and more."
 						: "No name rules yet. Add one to check names as members join or change them."}
@@ -242,7 +242,7 @@ export function RuleList({ kind }: { readonly kind: RuleKind }) {
 			})}
 			<Button
 				variant="secondary"
-				className="w-fit gap-2 rounded-[6px]"
+				className="w-fit gap-2 rounded-md"
 				onClick={() => open(null)}
 			>
 				<Plus aria-hidden="true" className="size-4" />
@@ -471,7 +471,7 @@ function RuleDialog({
 			onSave={save}
 			onKeyDown={undoKeys(history)}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				<Labeled title="Name">
 					<input
 						aria-label="Rule name"
@@ -483,7 +483,7 @@ function RuleDialog({
 								: "Such as Impersonation"
 						}
 						autoComplete="off"
-						className="h-10 w-full rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+						className="h-10 w-full rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 						onChange={event => set(next => void (next.name = event.target.value))}
 					/>
 				</Labeled>
@@ -528,7 +528,7 @@ function RuleDialog({
 			</DialogPart>
 
 			<DialogPart title="Who it covers">
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<div className="grid grid-cols-2 gap-5 max-sm:grid-cols-1">
 						{kind === "message"
 							? picker(
@@ -601,7 +601,7 @@ function RuleDialog({
 			</DialogPart>
 
 			<DialogPart title="When it matches">
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<Row
 						title="Stop here"
 						description="Rules further down the list aren't checked for this one."
@@ -681,7 +681,7 @@ function TriggerList({
 	return (
 		<div className="flex flex-col gap-2">
 			<Reveal isOpen={triggers.length === (leaving === null ? 0 : 1)} gap={8}>
-				<p className="rounded-[8px] bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
+				<p className="rounded-md bg-card px-4 py-3.5 text-[15.5px] text-muted-foreground">
 					Nothing yet. Add what the rule should look for.
 				</p>
 			</Reveal>
@@ -714,7 +714,7 @@ function TriggerList({
 				<DropdownMenuTrigger asChild>
 					<Button
 						variant="secondary"
-						className="w-fit gap-2 rounded-[6px]"
+						className="w-fit gap-2 rounded-md"
 						disabled={triggers.length >= Math.min(10, room)}
 					>
 						<Plus aria-hidden="true" className="size-4" />
@@ -902,7 +902,7 @@ function TriggerDialog({
 			onSave={save}
 			onKeyDown={undoKeys(history)}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				{field ? (
 					<Labeled
 						title={
@@ -927,7 +927,7 @@ function TriggerDialog({
 							/>
 							<Button
 								variant="secondary"
-								className="h-9 gap-2 rounded-[5px]"
+								className="h-9 gap-2 rounded-sm"
 								onClick={() => setMaking(true)}
 							>
 								<Plus aria-hidden="true" className="size-4" />
@@ -1066,7 +1066,7 @@ function TriggerDialog({
 								return (
 									<label
 										key={kindValue}
-										className="flex h-10 cursor-pointer items-center gap-2.5 rounded-[5px] bg-secondary px-3 text-[15.5px]"
+										className="flex h-10 cursor-pointer items-center gap-2.5 rounded-sm bg-secondary px-3 text-[15.5px]"
 									>
 										<Checkbox
 											checked={isOn}
@@ -1109,7 +1109,7 @@ function TriggerDialog({
 			</div>
 
 			{shown.type === "Words" || shown.type === "Regex" ? (
-				<div className="grid gap-5 rounded-[8px] bg-card p-4">
+				<div className="grid gap-5 rounded-md bg-card p-4">
 					<span className="text-[15.5px] font-semibold">
 						Also read through disguises
 					</span>

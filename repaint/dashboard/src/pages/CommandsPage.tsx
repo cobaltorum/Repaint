@@ -42,7 +42,7 @@ function CommandsHub() {
 			{unlockNotice ? (
 				<p
 					role="status"
-					className="mb-6 flex animate-in items-start gap-3 rounded-[10px] bg-card px-5 py-4 text-base duration-300 ease-out-quint fade-in slide-in-from-top-2"
+					className="mb-6 flex animate-in items-start gap-3 rounded-lg bg-card px-5 py-4 text-base duration-300 ease-out-quint fade-in slide-in-from-top-2"
 				>
 					<CircleCheck
 						aria-hidden="true"
@@ -156,11 +156,11 @@ function CommandsCard({
 	const { workspace } = useDraft();
 
 	return (
-		<div className="flex flex-col items-start rounded-[10px] bg-card px-6 py-5">
+		<div className="flex flex-col items-start rounded-lg bg-card px-6 py-5">
 			<Icon aria-hidden="true" className="size-7 text-white" />
 			<h2 className="mt-3 text-[22px] font-semibold tracking-[-0.01em]">{title}</h2>
 			<p className="mt-1 mb-5 text-base text-muted-foreground">{description}</p>
-			<Button asChild variant="secondary" className="mt-auto rounded-[6px]">
+			<Button asChild variant="secondary" className="mt-auto rounded-md">
 				<Link
 					to="/$guildId/$page/$"
 					params={{ guildId: workspace.server.id, page: "commands", _splat: path }}

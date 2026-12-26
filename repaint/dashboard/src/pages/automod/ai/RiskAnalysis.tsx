@@ -189,7 +189,7 @@ export function RiskAnalysis() {
 											Boolean(FIELDS[check]?.length)
 										}
 									>
-										<div className="mt-4 grid gap-5 border-t border-white/[0.06] pt-4">
+										<div className="mt-4 grid gap-5 border-t border-border pt-4">
 											{check === "hostile_channel" ? (
 												<Row
 													title="Hostile at"

@@ -137,7 +137,7 @@ function LogCard({
 		});
 
 	return (
-		<div className="rounded-[10px] bg-card">
+		<div className="rounded-lg bg-card">
 			<div className="grid gap-3 px-5 py-4">
 				<div className="grid min-w-0 gap-0.5">
 					<span className="text-[17px] font-semibold">{info.title}</span>
@@ -162,7 +162,7 @@ function LogCard({
 			</div>
 
 			<Reveal isOpen={isDeleted || Boolean(failure && channelIds.length)}>
-				<div className="mx-5 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[8px] bg-destructive/10 px-4 py-3 text-[15px]">
+				<div className="mx-5 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-destructive/10 px-4 py-3 text-[15px]">
 					<TriangleAlert
 						aria-hidden="true"
 						className="size-[18px] shrink-0 text-destructive"
@@ -187,11 +187,11 @@ function LogCard({
 			</Reveal>
 
 			{hasMore ? (
-				<div className="border-t border-white/[0.06] px-3 py-1.5">
+				<div className="border-t border-border px-3 py-1.5">
 					<button
 						type="button"
 						aria-expanded={isOpen}
-						className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-[6px] px-2 py-2 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
+						className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-md px-2 py-2 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
 						onClick={() => setOpen(!isOpen)}
 					>
 						<ChevronRight
@@ -208,7 +208,7 @@ function LogCard({
 
 			{hasMore ? (
 				<Reveal isOpen={isOpen}>
-					<div className="grid gap-5 border-t border-white/[0.06] px-5 py-4">
+					<div className="grid gap-5 border-t border-border px-5 py-4">
 						{info.events.length ? (
 							<div className="grid gap-2.5">
 								<span className="text-[15px] font-semibold">
@@ -218,7 +218,7 @@ function LogCard({
 									{info.events.map(([event, label]) => (
 										<label
 											key={event}
-											className="flex h-10 cursor-pointer items-center gap-2.5 rounded-[6px] bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
+											className="flex h-10 cursor-pointer items-center gap-2.5 rounded-md bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
 										>
 											<Checkbox
 												checked={events.includes(event)}

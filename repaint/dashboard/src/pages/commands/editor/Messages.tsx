@@ -94,7 +94,7 @@ export function MessageField({
 			) : null}
 			<button
 				type="button"
-				className="inline-flex h-10 w-fit items-center gap-2 rounded-[5px] bg-secondary px-3.5 text-[15px] font-medium transition-colors hover:bg-control-hover"
+				className="inline-flex h-10 w-fit items-center gap-2 rounded-sm bg-secondary px-3.5 text-[15px] font-medium transition-colors hover:bg-control-hover"
 				onClick={() => setEditing(true)}
 			>
 				<PanelsTopLeft aria-hidden="true" className="size-4 text-lilac" />

@@ -138,7 +138,7 @@ export function Punishments() {
 					title="How long punishments last"
 					description="Used when a moderator doesn't say how long."
 					details={
-						<div className="mt-4 grid grid-cols-3 gap-5 border-t border-white/[0.06] pt-4 max-md:grid-cols-1">
+						<div className="mt-4 grid grid-cols-3 gap-5 border-t border-border pt-4 max-md:grid-cols-1">
 							<Labeled title="Warnings">
 								<DelayInput
 									label="Warnings expire after"
@@ -229,7 +229,7 @@ export function Punishments() {
 					title="Immune to one kind"
 					description="Members with these roles can still get the others."
 					details={
-						<div className="mt-4 grid grid-cols-2 gap-5 border-t border-white/[0.06] pt-4 max-md:grid-cols-1">
+						<div className="mt-4 grid grid-cols-2 gap-5 border-t border-border pt-4 max-md:grid-cols-1">
 							{(["warn", "mute", "kick", "ban"] as const).map(kind => (
 								<ImmuneField key={kind} kind={kind} change={change} />
 							))}
@@ -302,7 +302,7 @@ function PunishmentCommands() {
 				}
 				details={
 					<Reveal isOpen={isOn}>
-						<div className="mt-4 grid gap-4 border-t border-white/[0.06] pt-4">
+						<div className="mt-4 grid gap-4 border-t border-border pt-4">
 							{(["Punishments", "Infractions"] as const).map(group => (
 								<div
 									key={group}
@@ -323,7 +323,7 @@ function PunishmentCommands() {
 													COMMAND_GUIDE[command.name]
 														?.description
 												}
-												className="flex h-10 cursor-pointer items-center gap-2.5 rounded-[6px] bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
+												className="flex h-10 cursor-pointer items-center gap-2.5 rounded-md bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
 											>
 												<Checkbox
 													checked={isCommandEnabled(
@@ -388,7 +388,7 @@ function MediaEvidence({ change }: { readonly change: Change }) {
 							</p>
 							<Button
 								variant="secondary"
-								className="rounded-[6px]"
+								className="rounded-md"
 								onClick={() => setAsking(true)}
 							>
 								Read the warning
@@ -482,7 +482,7 @@ function AcceptWarning({ onAccept }: { readonly onAccept: () => void }) {
 
 	return (
 		<Button
-			className="rounded-[6px]"
+			className="rounded-md"
 			onClick={() => {
 				onAccept();
 				close();
@@ -554,7 +554,7 @@ function ReasonsAndMessages({ change }: { readonly change: Change }) {
 					<div
 						role="table"
 						aria-label="Reasons and DMs for each action"
-						className="mt-4 grid grid-cols-[1fr_auto_auto] items-center gap-x-8 gap-y-1 border-t border-white/[0.06] pt-4"
+						className="mt-4 grid grid-cols-[1fr_auto_auto] items-center gap-x-8 gap-y-1 border-t border-border pt-4"
 					>
 						<div
 							role="row"
@@ -615,7 +615,7 @@ function ReasonsAndMessages({ change }: { readonly change: Change }) {
 						{changes.map(([key, label]) => (
 							<label
 								key={key}
-								className="flex h-10 cursor-pointer items-center gap-2.5 rounded-[6px] bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
+								className="flex h-10 cursor-pointer items-center gap-2.5 rounded-md bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
 							>
 								<Checkbox
 									checked={settings.notify_target_on_management.includes(
@@ -670,7 +670,7 @@ function Escalation({ change }: { readonly change: Change }) {
 		>
 			<div className="flex flex-col gap-2">
 				<Reveal isOpen={thresholds.length === (leaving === null ? 0 : 1)} gap={8}>
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No rules yet. Add one to punish members who keep collecting
 						infractions, such as a mute after three warnings in a week.
 					</p>
@@ -692,10 +692,10 @@ function Escalation({ change }: { readonly change: Change }) {
 								);
 							}}
 						>
-							<div className="group flex items-center gap-3 rounded-[10px] bg-card py-3 pr-3 pl-5">
+							<div className="group flex items-center gap-3 rounded-lg bg-card py-3 pr-3 pl-5">
 								<button
 									type="button"
-									className="grid min-w-0 flex-1 gap-0.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[6px]"
+									className="grid min-w-0 flex-1 gap-0.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
 									onClick={() => open(index)}
 								>
 									<span className="text-lg font-semibold tracking-[-0.01em] first-letter:uppercase">
@@ -712,7 +712,7 @@ function Escalation({ change }: { readonly change: Change }) {
 									type="button"
 									aria-label="Edit this rule"
 									title="Edit"
-									className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+									className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
 									onClick={() => open(index)}
 								>
 									<Pencil className="size-[18px]" />
@@ -722,7 +722,7 @@ function Escalation({ change }: { readonly change: Change }) {
 									aria-label="Remove this rule"
 									title="Remove"
 									disabled={leaving !== null}
-									className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+									className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
 									onClick={() => setLeaving(key)}
 								>
 									<Trash2 className="size-[18px]" />
@@ -733,7 +733,7 @@ function Escalation({ change }: { readonly change: Change }) {
 				})}
 				<Button
 					variant="secondary"
-					className="w-fit gap-2 rounded-[6px]"
+					className="w-fit gap-2 rounded-md"
 					onClick={() => open("new")}
 				>
 					<Plus aria-hidden="true" className="size-4" />
@@ -857,7 +857,7 @@ function RuleDialog({
 			onKeyDown={undoKeys(history)}
 		>
 			<DialogPart title="When a member collects">
-				<div className="grid gap-3 rounded-[8px] bg-card p-4">
+				<div className="grid gap-3 rounded-md bg-card p-4">
 					<Sentence>
 						<CountInput
 							label="How many"
@@ -914,7 +914,7 @@ function RuleDialog({
 							}
 						/>
 					</Sentence>
-					<div className="border-t border-white/[0.06] pt-3.5">
+					<div className="border-t border-border pt-3.5">
 						<Row
 							title="Run again for each one after"
 							description="Off, it runs once, until older infractions stop counting."
@@ -1042,7 +1042,7 @@ function ExtraSteps({ change }: { readonly change: Change }) {
 							role="radio"
 							aria-checked={chosen === name}
 							className={cn(
-								"flex h-10 items-center gap-2 rounded-[6px] px-3.5 text-[15.5px] transition-colors",
+								"flex h-10 items-center gap-2 rounded-md px-3.5 text-[15.5px] transition-colors",
 								chosen === name
 									? "bg-secondary text-foreground"
 									: "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
@@ -1051,7 +1051,7 @@ function ExtraSteps({ change }: { readonly change: Change }) {
 						>
 							{label}
 							{count ? (
-								<span className="rounded-[4px] bg-background/60 px-1.5 text-[13.5px] tabular-nums">
+								<span className="rounded-sm bg-background/60 px-1.5 text-[13.5px] tabular-nums">
 									{count}
 								</span>
 							) : null}
@@ -1127,7 +1127,7 @@ function StepList({
 	return (
 		<div className="flex flex-col gap-2">
 			<Reveal isOpen={steps.length === (leaving === null ? 0 : 1)} gap={8}>
-				<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+				<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 					Nothing else happens after a {action.toLowerCase()}.
 				</p>
 			</Reveal>
@@ -1147,14 +1147,14 @@ function StepList({
 							edit(list => void list.splice(index, 1));
 						}}
 					>
-						<div className="flex items-center gap-3 rounded-[10px] bg-card py-3 pr-3 pl-5">
+						<div className="flex items-center gap-3 rounded-lg bg-card py-3 pr-3 pl-5">
 							<info.icon
 								aria-hidden="true"
 								className="size-5 shrink-0 text-white"
 							/>
 							<button
 								type="button"
-								className="grid min-w-0 flex-1 gap-0.5 rounded-[6px] py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								className="grid min-w-0 flex-1 gap-0.5 rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => open(index)}
 							>
 								<span className="text-lg font-semibold tracking-[-0.01em]">
@@ -1168,7 +1168,7 @@ function StepList({
 								type="button"
 								aria-label={`Edit ${info.label.toLowerCase()}`}
 								title="Edit"
-								className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+								className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
 								onClick={() => open(index)}
 							>
 								<Pencil className="size-[18px]" />
@@ -1178,7 +1178,7 @@ function StepList({
 								aria-label={`Remove ${info.label.toLowerCase()}`}
 								title="Remove"
 								disabled={leaving !== null}
-								className="grid size-9 place-items-center rounded-[5px] text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+								className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
 								onClick={() => setLeaving(key)}
 							>
 								<Trash2 className="size-[18px]" />
@@ -1191,7 +1191,7 @@ function StepList({
 				<DropdownMenuTrigger asChild>
 					<Button
 						variant="secondary"
-						className="w-fit gap-2 rounded-[6px]"
+						className="w-fit gap-2 rounded-md"
 						disabled={steps.length >= 10 || !available.length}
 					>
 						<Plus aria-hidden="true" className="size-4" />
@@ -1319,7 +1319,7 @@ function StepDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-2xl"
+				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={undoKeys(history)}
 			>
@@ -1382,7 +1382,7 @@ function StepDialog({
 									value={reply}
 									placeholder="Nothing"
 									spellCheck={false}
-									className="h-10 w-64 rounded-[5px] bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+									className="h-10 w-64 rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 									onChange={event => {
 										setReply(event.target.value);
 										setError("");
@@ -1427,7 +1427,7 @@ function StepDialog({
 					)}
 				</div>
 
-				<div className="flex items-center gap-4 border-t border-white/[0.06] px-6 py-4">
+				<div className="flex items-center gap-4 border-t border-border px-6 py-4">
 					<p
 						role={error ? "alert" : undefined}
 						className="min-w-0 flex-1 text-[15px] text-destructive"
@@ -1435,11 +1435,11 @@ function StepDialog({
 						{error}
 					</p>
 					<DialogClose asChild>
-						<Button variant="secondary" className="rounded-[6px]">
+						<Button variant="secondary" className="rounded-md">
 							Cancel
 						</Button>
 					</DialogClose>
-					<Button className="rounded-[6px]" onClick={save}>
+					<Button className="rounded-md" onClick={save}>
 						{isNew ? "Add step" : "Apply"}
 					</Button>
 				</div>

@@ -209,7 +209,7 @@ export function SavedMenu({
 							event.stopPropagation();
 							store(mine.filter(entry => entry !== saved));
 						}}
-						className="pointer-events-auto ml-auto grid size-8 shrink-0 place-items-center rounded-[8px] text-subtle opacity-0 transition-opacity group-data-[selected=true]:opacity-100 hover:bg-control-hover hover:text-destructive focus-visible:opacity-100"
+						className="pointer-events-auto ml-auto grid size-8 shrink-0 place-items-center rounded-md text-subtle opacity-0 transition-opacity group-data-[selected=true]:opacity-100 hover:bg-control-hover hover:text-destructive focus-visible:opacity-100"
 					>
 						<Trash2 className="size-4" />
 					</button>

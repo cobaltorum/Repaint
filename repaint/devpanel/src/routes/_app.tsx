@@ -54,13 +54,13 @@ function Layout(): ReactNode {
 
 	return (
 		<div className="min-h-dvh pb-[env(safe-area-inset-bottom)]">
-			<header className="sticky top-0 z-20 bg-topbar/85 backdrop-blur-[18px] backdrop-saturate-150">
+			<header className="sticky top-0 z-20 bg-topbar/85 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-[18px] backdrop-saturate-150">
 				<div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 py-2.5 sm:px-6">
 					<Link
 						to="/"
 						className="flex items-center gap-2.5 text-[20px] font-bold tracking-tight"
 					>
-						<img src="/branding/repaint.png" alt="" width={32} height={32} />
+						<img src="/branding/drawn.svg" alt="" width={32} height={32} />
 						<span>
 							Repaint <span className="text-subtle">dev</span>
 						</span>
@@ -141,9 +141,9 @@ function SectionLink({ to, label, icon: Icon }: (typeof SECTIONS)[number]): Reac
 			to={to}
 			aria-current={isCurrent ? "page" : undefined}
 			className={cn(
-				"flex h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 text-[15.5px] font-semibold transition-colors duration-150",
+				"flex h-10 shrink-0 items-center gap-2 rounded-lg px-3.5 text-[15.5px] font-semibold transition-colors duration-150",
 				isCurrent
-					? "bg-sidebar-accent text-white"
+					? "dabbed text-white"
 					: "text-muted-foreground hover:bg-card hover:text-foreground"
 			)}
 		>

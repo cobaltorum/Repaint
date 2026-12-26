@@ -64,7 +64,7 @@ export function CustomSignals() {
 				note={`Your plan runs up to ${limit} custom signals. They need content scanning on.`}
 			>
 				<Reveal isOpen={signals.length === (leaving === null ? 0 : 1)} gap={8}>
-					<p className="rounded-[10px] bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
+					<p className="rounded-lg bg-card px-5 py-4 text-[15.5px] text-muted-foreground">
 						No custom signals yet.
 					</p>
 				</Reveal>
@@ -115,7 +115,7 @@ export function CustomSignals() {
 				})}
 				<Button
 					variant="secondary"
-					className="w-fit gap-2 rounded-[6px]"
+					className="w-fit gap-2 rounded-md"
 					onClick={() => open(null)}
 				>
 					<Plus aria-hidden="true" className="size-4" />
@@ -247,7 +247,7 @@ function SignalDialog({
 			onSave={save}
 			onKeyDown={undoKeys(history)}
 		>
-			<div className="grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="grid gap-5 rounded-md bg-card p-4">
 				<Labeled title="Name">
 					<TextInput
 						label="Signal name"
@@ -267,7 +267,7 @@ function SignalDialog({
 						rows={5}
 						maxLength={1_000}
 						placeholder="Such as: insults aimed at another member, not jokes between friends."
-						className="min-h-28 w-full resize-y rounded-[5px] bg-secondary px-3 py-2.5 text-[15.5px] leading-6 outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+						className="min-h-28 w-full resize-y rounded-sm bg-secondary px-3 py-2.5 text-[15.5px] leading-6 outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 						onChange={event => set({ instructions: event.target.value })}
 					/>
 				</Labeled>
@@ -282,7 +282,7 @@ function SignalDialog({
 				</Row>
 			</div>
 
-			<div className="mt-2 grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="mt-2 grid gap-5 rounded-md bg-card p-4">
 				<Row title="Signal at" description="How sure Jev must be.">
 					<Select
 						label="Signal at"
@@ -325,7 +325,7 @@ function SignalDialog({
 				</Row>
 			</div>
 
-			<div className="mt-2 grid gap-5 rounded-[8px] bg-card p-4">
+			<div className="mt-2 grid gap-5 rounded-md bg-card p-4">
 				<ConditionField
 					title="Only ask when"
 					description="Such as in one channel, or for new members. Leave empty to ask about everything it reads."

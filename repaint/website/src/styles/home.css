@@ -1,0 +1,687 @@
+/* The home page: a painter's working drawing. Everything is ink on grid paper, and paint is the only colour. */
+.sheet {
+	--ink: #1c1f4a;
+	--pencil: #565b7c;
+	--line: #1c1f4a;
+	--rule: #c9cde0;
+	--grid: #eceef7;
+	--paper: #fff;
+	--bar-paper: #1c1f4a;
+	/* Paint that's thin or small enough to need more contrast with the paper. */
+	--paint-ink: var(--paint);
+	/* Level with the middle of the window, on most screens. */
+	--drawing-top: clamp(64px, 50vh - 240px, 200px);
+	color: var(--ink);
+	color-scheme: light;
+	background-color: var(--paper);
+	background-image:
+		linear-gradient(var(--grid) 1px, transparent 1px),
+		linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+	background-size: 28px 28px;
+	min-height: 100vh;
+	padding-bottom: var(--bar);
+	font-family: "Figtree Variable", "Figtree Fallback", system-ui, sans-serif;
+}
+
+/* The dark sheet is a blueprint: pale lines on indigo paper. */
+.sheet[data-theme="dark"] {
+	--ink: #e2e6fc;
+	--pencil: #a9afd8;
+	--line: #7d84c0;
+	--rule: #343969;
+	--grid: #1e2248;
+	--paper: #171a3b;
+	--bar-paper: #0e1028;
+	--paint-ink: var(--tint);
+	color-scheme: dark;
+}
+
+/* The paints. White has to stay readable on every one. */
+.sheet,
+.sheet [data-swatch="blurple"] {
+	--paint: #5865f2;
+	--deep: #4752c4;
+	--tint: #a5adf8;
+	--tint-2: #d1d5fb;
+}
+.sheet[data-paint="brick"],
+.sheet [data-swatch="brick"] {
+	--paint: #cf3f2e;
+	--deep: #a92f21;
+	--tint: #f2a79d;
+	--tint-2: #fad6d1;
+}
+.sheet[data-paint="bottle"],
+.sheet [data-swatch="bottle"] {
+	--paint: #1d7f56;
+	--deep: #156343;
+	--tint: #8fcfb3;
+	--tint-2: #cdebde;
+}
+.sheet[data-paint="plum"],
+.sheet [data-swatch="plum"] {
+	--paint: #9a3f9e;
+	--deep: #792f7c;
+	--tint: #dba3de;
+	--tint-2: #f1d8f2;
+}
+
+.sheet :focus-visible {
+	outline: 3px solid var(--paint-ink);
+	outline-offset: 3px;
+}
+
+.sheet ::selection {
+	background: var(--paint);
+	color: #fff;
+}
+/* On paint already, so the other way round. */
+.sheet .dab ::selection {
+	background: #fff;
+	color: var(--deep);
+}
+
+/* Clears what sits at the top on a phone, and gives the headings room. */
+html:has(.sheet) {
+	scroll-padding-top: 88px;
+}
+
+.sheet-body {
+	margin-left: 212px;
+}
+
+/*
+ * The ruler down the side. `--read` is how much of the page has been read, from 0 to 1. The paint
+ * and the marks share one scale, so the paint reaches a mark just as its section arrives.
+ */
+.ruler {
+	--read: 0;
+	/* Level with the headline. */
+	--first: 119px;
+	--span: calc(100% - var(--first) - 56px);
+	position: fixed;
+	inset: 0 auto var(--bar) 0;
+	width: 212px;
+	z-index: 10;
+}
+
+.ruler-strip {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: 44px;
+	overflow: hidden;
+	background: var(--paper);
+	border-right: 1.5px solid var(--line);
+}
+
+.ruler-paint {
+	position: absolute;
+	inset: 0;
+	background: var(--paint);
+	transform: translateY(calc(var(--first) + var(--span) * var(--read) - 100%));
+
+	> svg {
+		position: absolute;
+		top: calc(100% - 1px);
+		width: 100%;
+		/* Scrolling down drags the drips out, and scrolling up pulls them in. */
+		transform: scaleY(calc(1 + var(--pull, 0)));
+		transform-origin: top;
+		transition: transform 450ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+}
+
+.ruler-ticks {
+	position: absolute;
+	inset: 0;
+	background:
+		repeating-linear-gradient(var(--ink) 0 1.5px, transparent 1.5px 80px) 100% 0 / 24px 100%
+			no-repeat,
+		repeating-linear-gradient(var(--ink) 0 1.5px, transparent 1.5px 40px) 100% 0 / 16px 100%
+			no-repeat,
+		repeating-linear-gradient(var(--ink) 0 1.5px, transparent 1.5px 10px) 100% 0 / 9px 100%
+			no-repeat;
+}
+
+.ruler-mark {
+	position: absolute;
+	top: calc(var(--first) + var(--span) * var(--place));
+	left: 44px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	padding-right: 10px;
+	font-size: 17px;
+	font-weight: 500;
+	white-space: nowrap;
+	color: var(--pencil);
+	transform: translateY(-50%);
+	transition: color 140ms ease;
+
+	&::before {
+		content: "";
+		width: 26px;
+		height: 3px;
+		background: currentColor;
+		transform: scale(0.5, 0.5);
+		transform-origin: left;
+		transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+	&:hover {
+		color: var(--ink);
+	}
+	&:hover::before {
+		transform: scale(0.75, 0.5);
+	}
+	&[aria-current] {
+		color: var(--ink);
+		font-weight: 750;
+	}
+	&[aria-current]::before {
+		background: var(--paint-ink);
+		transform: none;
+	}
+}
+
+/* A dab of paint: a rolled stroke with ragged ends, stretched to whatever it's behind. */
+.dab {
+	position: relative;
+	isolation: isolate;
+	color: #fff;
+}
+.dab > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: -1;
+	fill: var(--paint);
+	overflow: visible;
+}
+
+@keyframes roll {
+	from {
+		clip-path: inset(-10% 100% -10% -5%);
+	}
+	to {
+		clip-path: inset(-10% -5% -10% -5%);
+	}
+}
+.roll > svg {
+	animation: roll 650ms cubic-bezier(0.65, 0, 0.2, 1) var(--at, 0ms) backwards;
+}
+
+/* Panels sit on hatched shade, like the paint in the logo. */
+.panel {
+	position: relative;
+	background: var(--paper);
+	border: 1.5px solid var(--line);
+}
+.panel::after {
+	content: "";
+	position: absolute;
+	inset: 9px -10px -10px 9px;
+	z-index: -1;
+	background: repeating-linear-gradient(135deg, var(--line) 0 1.3px, transparent 1.3px 5px);
+	clip-path: polygon(
+		calc(100% - 9px) 0,
+		100% 0,
+		100% 100%,
+		0 100%,
+		0 calc(100% - 9px),
+		calc(100% - 9px) calc(100% - 9px)
+	);
+}
+
+/* The shading is drawn by scrolling to it, like the paint on the ruler. */
+@keyframes shade {
+	from {
+		clip-path: polygon(
+			calc(100% - 9px) 0,
+			100% 0,
+			100% 0,
+			calc(100% - 9px) 0,
+			calc(100% - 9px) 0,
+			calc(100% - 9px) 0
+		);
+	}
+	60% {
+		clip-path: polygon(
+			calc(100% - 9px) 0,
+			100% 0,
+			100% 100%,
+			calc(100% - 9px) 100%,
+			calc(100% - 9px) calc(100% - 9px),
+			calc(100% - 9px) calc(100% - 9px)
+		);
+	}
+}
+@supports (animation-timeline: view()) {
+	.panel::after {
+		animation: shade linear both;
+		animation-timeline: view();
+		animation-range: entry 0% entry 100%;
+	}
+}
+
+.act {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 50px;
+	padding: 0 20px;
+	border: 1.5px solid var(--line);
+	border-radius: 5px;
+	background: var(--paper);
+	color: var(--ink);
+	font-size: 17px;
+	font-weight: 650;
+	white-space: nowrap;
+	transition:
+		transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+		background-color 140ms ease,
+		background-size 320ms cubic-bezier(0.23, 1, 0.32, 1),
+		color 140ms ease;
+}
+.act:hover {
+	background-color: var(--grid);
+}
+.act:active {
+	transform: translateY(2px);
+}
+.act-solid {
+	background: linear-gradient(var(--paint) 0 0) 0 0 / 0 100% no-repeat var(--ink);
+	color: var(--paper);
+}
+/* Paint is rolled across it. */
+.act-solid:hover {
+	background-color: var(--ink);
+	background-size: 100% 100%;
+	color: #fff;
+}
+
+.swatch {
+	position: relative;
+	width: 40px;
+	justify-content: center;
+}
+.swatch::before {
+	content: "";
+	width: 24px;
+	height: 20px;
+	border: 1.5px solid #fff;
+	border-radius: 3px;
+	background: var(--paint);
+}
+.swatch::after {
+	content: "";
+	position: absolute;
+	top: 29px;
+	left: 14px;
+	width: 5px;
+	height: 9px;
+	border-radius: 0 0 5px 5px;
+	background: var(--paint);
+	transform: scaleY(0);
+	transform-origin: top;
+	transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) {
+	.swatch:not([aria-pressed="true"]):hover::after {
+		transform: none;
+	}
+}
+.swatch[aria-pressed="true"]::before {
+	box-shadow:
+		0 0 0 2px var(--bar-paper),
+		0 0 0 4px #fff;
+}
+
+/*
+ * The opening: the sheet is drafted in ink, then the paint arrives. Nothing here changes where
+ * anything is, only how much of it has been drawn.
+ */
+.sheet {
+	isolation: isolate;
+}
+/* Blank paper over the grid, taken away corner to corner. */
+@keyframes draft-grid {
+	from {
+		clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 0 100%);
+	}
+	to {
+		clip-path: polygon(200% 0, 200% 0, 200% 0, 200% 100%, 100% 100%);
+	}
+}
+.sheet::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: -1;
+	height: 100vh;
+	background: var(--paper);
+	clip-path: inset(0 0 100%);
+	animation: draft-grid 900ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+@keyframes write {
+	from {
+		clip-path: inset(-15% 100% -15% -5%);
+	}
+	to {
+		clip-path: inset(-15% -5% -15% -5%);
+	}
+}
+.ruler-ticks {
+	animation: ink-in 900ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+.ruler-mark {
+	animation: write 350ms cubic-bezier(0.23, 1, 0.32, 1) calc(150ms + 700ms * var(--place))
+		backwards;
+}
+.written {
+	display: inline-block;
+	animation: write 600ms cubic-bezier(0.65, 0, 0.35, 1) 200ms backwards;
+}
+h1 .roll > span {
+	display: inline-block;
+	animation: write 650ms cubic-bezier(0.65, 0, 0.2, 1) var(--at) backwards;
+}
+.arrives {
+	animation: show 400ms ease 550ms backwards;
+}
+@keyframes draft {
+	from {
+		clip-path: inset(-2px 100% 100% -2px);
+	}
+	50% {
+		clip-path: inset(-2px -12px 98% -2px);
+	}
+	to {
+		clip-path: inset(-2px -12px -12px -2px);
+	}
+}
+.drafted {
+	animation: draft 900ms cubic-bezier(0.65, 0, 0.35, 1) 600ms backwards;
+}
+.logo-paint {
+	/* Runs down from the rim. */
+	transform-origin: 0 39px;
+	animation: run 900ms cubic-bezier(0.3, 0.1, 0.25, 1) 750ms backwards;
+}
+
+@keyframes run {
+	from {
+		transform: scaleY(0);
+	}
+}
+@keyframes ink-in {
+	from {
+		clip-path: inset(0 0 100%);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+
+/* The logo's own drawing: guides first, then the ink, then it's filled with paint. */
+.blueprint {
+	width: 100%;
+	user-select: none;
+}
+.blueprint-guides {
+	animation: show 500ms ease 100ms backwards;
+}
+@keyframes trace {
+	from {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 0;
+	}
+}
+.blueprint-line {
+	animation: trace 800ms cubic-bezier(0.65, 0, 0.35, 1) var(--at) backwards;
+}
+@keyframes fill-up {
+	from {
+		clip-path: inset(100% 0 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+.blueprint-paint {
+	animation: fill-up 1100ms cubic-bezier(0.3, 0.1, 0.25, 1) 1000ms backwards;
+}
+
+/* Disguised messages: each comes in, is crossed out, then gets its name. */
+.said {
+	display: grid;
+	grid-template-columns: 116px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 14px;
+	min-height: 58px;
+	padding: 7px 20px;
+	border-bottom: 1px solid var(--rule);
+	font-size: 17px;
+	animation: said-in 300ms cubic-bezier(0.23, 1, 0.32, 1) var(--beat) backwards;
+}
+.said:last-child {
+	border-bottom: 0;
+}
+@keyframes said-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+.caught {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+@keyframes cross-out {
+	from {
+		transform: scaleX(0);
+	}
+}
+.caught::after {
+	content: "";
+	position: absolute;
+	inset: calc(50% - 1px) -6px auto;
+	height: 3px;
+	border-radius: 9px;
+	background: var(--paint-ink);
+	transform: rotate(-0.7deg);
+	transform-origin: left;
+	animation: cross-out 300ms cubic-bezier(0.23, 1, 0.32, 1) calc(var(--beat) + 500ms) backwards;
+}
+.said .roll {
+	--at: calc(var(--beat) + 750ms);
+}
+@keyframes show {
+	from {
+		opacity: 0;
+	}
+}
+.scene .roll > span {
+	animation: show 200ms ease calc(var(--at) + 180ms) backwards;
+}
+
+/* The features' drawings. Only what's painted moves. */
+.inked {
+	animation: write 450ms cubic-bezier(0.65, 0, 0.2, 1) var(--at) backwards;
+}
+.bracket {
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: 13px;
+	border: 3px solid var(--paint-ink);
+	border-left: 0;
+}
+.stair {
+	position: relative;
+	isolation: isolate;
+	flex: 1;
+	padding: 10px 6px 0 12px;
+	border: solid var(--line);
+	border-width: 1.5px 0 1.5px 1.5px;
+}
+.stair:last-child {
+	border-right-width: 1.5px;
+	color: #fff;
+
+	> span {
+		color: inherit;
+	}
+}
+.stair-paint {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: var(--paint);
+}
+.step {
+	padding-left: 12px;
+	border-left: 3px solid var(--line);
+}
+.sealed {
+	height: 16px;
+}
+.sealed,
+.hatched {
+	background: repeating-linear-gradient(135deg, var(--line) 0 1.3px, transparent 1.3px 5px);
+}
+
+/* Held back until it's scrolled to, then played from the start. */
+.scene[data-scene="waiting"] {
+	.said,
+	.roll > *,
+	.inked,
+	.caught::after {
+		animation: none;
+		opacity: 0;
+	}
+}
+
+.sheet .ink-link {
+	text-decoration: underline;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 4px;
+	transition:
+		color 160ms ease,
+		text-decoration-thickness 160ms ease;
+}
+.sheet .ink-link:hover {
+	text-decoration-thickness: 4px;
+	color: var(--paint-ink);
+}
+
+.sheet-top {
+	display: none;
+}
+
+/* Changing the paint rolls the new page down over the old one, a stripe at a time. */
+@keyframes repaint {
+	from {
+		clip-path: polygon(
+			0 0,
+			100% 0,
+			100% -60%,
+			87.5% -60%,
+			87.5% -10%,
+			75% -10%,
+			75% -45%,
+			62.5% -45%,
+			62.5% -5%,
+			50% -5%,
+			50% -70%,
+			37.5% -70%,
+			37.5% -20%,
+			25% -20%,
+			25% -50%,
+			12.5% -50%,
+			12.5% -15%,
+			0 -15%
+		);
+	}
+	to {
+		clip-path: polygon(
+			0 0,
+			100% 0,
+			100% 100%,
+			87.5% 100%,
+			87.5% 150%,
+			75% 150%,
+			75% 115%,
+			62.5% 115%,
+			62.5% 155%,
+			50% 155%,
+			50% 100%,
+			37.5% 100%,
+			37.5% 140%,
+			25% 140%,
+			25% 110%,
+			12.5% 110%,
+			12.5% 145%,
+			0 145%
+		);
+	}
+}
+:root:has(.sheet)::view-transition-old(root) {
+	animation: none;
+}
+:root:has(.sheet)::view-transition-new(root) {
+	animation: repaint 800ms cubic-bezier(0.65, 0, 0.2, 1) both;
+	mix-blend-mode: normal;
+}
+
+@media (max-width: 1023px) {
+	.ruler {
+		display: none;
+	}
+	.sheet-body {
+		margin-left: 0;
+	}
+	.sheet-top {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		height: 60px;
+		padding: 0 18px;
+		background: var(--paper);
+		border-bottom: 1.5px solid var(--line);
+	}
+	.said {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 5px;
+		padding: 13px 16px;
+	}
+}
+
+/* The smallest phones. */
+@media (max-width: 389px) {
+	.stair {
+		padding: 8px 2px 0 7px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sheet *,
+	.sheet *::before,
+	.sheet *::after,
+	:root:has(.sheet)::view-transition-new(root) {
+		animation: none !important;
+		transition: none !important;
+	}
+	.ruler-paint > svg {
+		transform: none;
+	}
+}

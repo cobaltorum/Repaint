@@ -6,9 +6,8 @@ import {
 	SettingsNavigation,
 	SidebarColumn,
 	SidebarPills,
-	useDashboardEntrance
+	useDashboardCrossing
 } from "@/components/Shell";
-import { cn } from "@/lib/Utils";
 import { DraftProvider } from "@/lib/Draft";
 import { findPage } from "@/lib/Pages";
 import { Welcome } from "@/pages/Welcome";
@@ -26,7 +25,7 @@ const signedIn = getRouteApi("/_app");
 
 function ServerLayout() {
 	const workspace = Route.useLoaderData();
-	const entrance = useDashboardEntrance("settings");
+	const isCrossing = useDashboardCrossing("settings");
 	const { page, _splat } = useParams({ strict: false });
 	const isLocked = workspace.lockedCommands !== null;
 	const server = signedIn.useLoaderData({
@@ -41,11 +40,8 @@ function ServerLayout() {
 				key={`${workspace.server.id}:${workspace.revision}`}
 				workspace={workspace}
 			>
-				<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[max(304px,calc((100%-1320px)/2+304px))_minmax(0,1fr)] max-md:grid-cols-1">
-					<SidebarColumn
-						title={(page && findPage(page)?.title) ?? "Home"}
-						className={entrance.sidebar}
-					>
+				<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[304px_minmax(0,1fr)] max-md:grid-cols-1 lg:grid-cols-[max(344px,calc((100%-1400px)/2+344px))_minmax(0,1fr)]">
+					<SidebarColumn title={(page && findPage(page)?.title) ?? "Home"}>
 						<SidebarPills
 							server={{
 								id: workspace.server.id,
@@ -63,16 +59,11 @@ function ServerLayout() {
 							</ModerationLink>
 						)}
 					</SidebarColumn>
-					<main
-						className={cn(
-							"w-full max-w-[1060px] px-4 pt-[22px] pb-28 sm:px-8",
-							entrance.page
-						)}
-					>
+					<main className="w-full max-w-[1060px] px-4 pt-8 pb-28 sm:px-8">
 						{workspace.isDeveloper ? (
 							<p
 								role="status"
-								className="mb-6 flex items-center gap-3 rounded-[10px] bg-warning/10 px-5 py-3.5 text-[15.5px]"
+								className="mb-6 flex items-center gap-3 rounded-lg bg-warning/10 px-5 py-3.5 text-[15.5px]"
 							>
 								<Wrench
 									aria-hidden="true"
@@ -90,7 +81,7 @@ function ServerLayout() {
 								replace
 							/>
 						) : (
-							<PageView />
+							<PageView isStill={isCrossing} />
 						)}
 						{/* Only an unknown page's not-found shows here; the routes draw nothing. */}
 						<Outlet />
