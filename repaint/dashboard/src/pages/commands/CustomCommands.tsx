@@ -329,7 +329,7 @@ function CommandRow({
 
 	return (
 		<LeavingRow isLeaving={isLeaving} isOnly={isOnly} onGone={onGone}>
-			<div className="flex items-center gap-4 py-3.5 pr-3 pl-5">
+			<div className="flex items-center gap-4 py-3.5 pr-3 pl-5 max-sm:gap-2.5 max-sm:pl-4">
 				<Link
 					to="/$guildId/$page/$"
 					params={{
@@ -664,17 +664,17 @@ function Tables() {
 								);
 							}}
 						>
-							<div className="flex items-center gap-4 py-3 pr-3 pl-5">
+							<div className="flex items-center gap-4 py-3 pr-3 pl-5 max-sm:gap-2 max-sm:pl-4">
 								<button
 									type="button"
-									className="flex min-w-0 flex-1 items-center gap-3.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									className="flex min-w-0 flex-1 items-center gap-x-3.5 gap-y-1 rounded-sm text-left max-sm:flex-wrap outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									onClick={() => open(index, structuredClone(table))}
 								>
 									<Table2
 										aria-hidden="true"
-										className="size-5 shrink-0 text-subtle"
+										className="size-5 shrink-0 text-subtle max-sm:hidden"
 									/>
-									<span className="grid min-w-0 flex-1 gap-0.5">
+									<span className="grid min-w-0 flex-1 gap-0.5 max-sm:basis-full">
 										<span className="flex items-center gap-2 text-lg font-semibold tracking-[-0.01em]">
 											{table.name}
 											{index >= limit ? (

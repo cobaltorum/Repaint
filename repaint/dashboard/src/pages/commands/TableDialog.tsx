@@ -116,7 +116,7 @@ export function TableDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-lg border-0 bg-card sm:max-w-2xl"
+				className="max-h-[calc(100dvh-min(4rem,8dvh))] grid-rows-[auto_minmax(0,1fr)_auto] rounded-lg border-0 bg-card sm:max-w-2xl"
 				onKeyDown={undoKeys(history)}
 			>
 				<DialogHeader>
@@ -128,7 +128,7 @@ export function TableDialog({
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="-mx-6 grid content-start gap-5 overflow-y-auto px-6 py-1">
+				<div className="-mx-6 grid grid-cols-[minmax(0,1fr)] content-start gap-5 overflow-y-auto px-6 py-1">
 					<div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 max-sm:grid-cols-1">
 						<label className="grid gap-1.5">
 							<span className="font-semibold">Name</span>

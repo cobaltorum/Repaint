@@ -70,7 +70,7 @@ export const SETTINGS_INDEX: readonly {
 	},
 	{
 		title: "Reply ephemerally",
-		description: "Only the user that ran the command can see it's output.",
+		description: "Only the user that ran the command can see its output.",
 		page: "commands",
 		path: "",
 		where: "Commands",

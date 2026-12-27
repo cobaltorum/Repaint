@@ -117,7 +117,7 @@ function CommandsHub() {
 					/>
 					<SettingBox
 						title="Reply ephemerally"
-						description="Only the user that ran the command can see it's output."
+						description="Only the user that ran the command can see its output."
 						control={
 							<Switch
 								checked={settings.ephemeral}

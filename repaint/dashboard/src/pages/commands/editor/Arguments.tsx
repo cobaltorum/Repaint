@@ -140,7 +140,7 @@ export function ArgumentList({
 										</span>
 										<span
 											className={cn(
-												"truncate text-[15px]",
+												"line-clamp-2 text-[15px] wrap-anywhere sm:line-clamp-1",
 												issue
 													? "text-destructive"
 													: "text-muted-foreground"
@@ -310,11 +310,11 @@ function ArgumentPanel({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
+				className="max-h-[calc(100dvh-min(4rem,8dvh))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={undoKeys(history)}
 			>
-				<DialogHeader className="gap-1 px-6 pt-6 pb-4">
+				<DialogHeader className="gap-1 px-6 pt-6 max-sm:px-4 max-sm:pt-5 pb-4">
 					<DialogTitle className="text-2xl font-bold tracking-tight">
 						{isNew ? "Add argument" : "Argument"}
 					</DialogTitle>
@@ -323,7 +323,7 @@ function ArgumentPanel({
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-6 pb-6">
+				<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto px-6 pb-6 max-sm:px-4">
 					<SettingsCard>
 						<StackedSetting
 							label="Name"
@@ -640,7 +640,7 @@ function ArgumentPanel({
 					</SettingsCard>
 				</div>
 
-				<div className="grid gap-3 border-t border-border px-6 py-4">
+				<div className="grid gap-3 border-t border-border px-6 py-4 max-sm:px-4 max-sm:py-3">
 					{error ? <Issue>{error}</Issue> : null}
 					<div className="flex justify-end gap-2">
 						<DialogClose asChild>

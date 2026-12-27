@@ -413,7 +413,7 @@ function StepNode({
 								) : null}
 							</span>
 							<span className="grid min-w-0 flex-1 gap-0.5">
-								<span className="flex items-baseline gap-2">
+								<span className="flex flex-wrap items-baseline gap-x-2">
 									<span className="text-[16.5px] font-semibold">
 										{label}
 									</span>
@@ -425,7 +425,7 @@ function StepNode({
 								</span>
 								<span
 									className={cn(
-										"truncate text-[15px] [&_code]:font-mono [&_code]:text-[14px] [&_code]:text-lilac",
+										"line-clamp-2 text-[15px] wrap-anywhere sm:line-clamp-1 [&_code]:font-mono [&_code]:text-[14px] [&_code]:text-lilac",
 										issue
 											? "text-destructive"
 											: "text-muted-foreground"
