@@ -23,7 +23,16 @@ import {
 import { useNames } from "@/lib/Names";
 import { exportAuditLog, loadAuditLog } from "@/server/ModerationDashboard";
 import { NOTHING_OPEN } from "./OpenRecord";
-import { Empty, ListSkeleton, Section, Select, Fold, IdFilter } from "./Controls";
+import {
+	DateRange,
+	Empty,
+	FILTERS,
+	ListSkeleton,
+	Section,
+	Select,
+	Fold,
+	IdFilter
+} from "./Controls";
 
 /** Properties for the audit log page. */
 interface AuditLogPageProps {
@@ -163,7 +172,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 				</div>
 			}
 		>
-			<div className="mb-3 flex flex-wrap items-center gap-2">
+			<div className={FILTERS}>
 				<Select
 					label="Type"
 					value={search.kind ?? ""}
@@ -210,22 +219,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 					value={search.member}
 					onChange={member => update({ member })}
 				/>
-				<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-sm [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
-					<span>From</span>
-					<input
-						type="date"
-						value={search.from ?? ""}
-						onChange={event => update({ from: event.target.value || undefined })}
-					/>
-				</label>
-				<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-sm [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
-					<span>to</span>
-					<input
-						type="date"
-						value={search.to ?? ""}
-						onChange={event => update({ to: event.target.value || undefined })}
-					/>
-				</label>
+				<DateRange from={search.from} to={search.to} onChange={update} />
 			</div>
 			<Fold>
 				{notice ? (
@@ -245,7 +239,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 				) : null}
 			</Fold>
 			<div
-				className="grid gap-2 transition-opacity duration-200 aria-busy:opacity-60"
+				className="grid grid-cols-[minmax(0,1fr)] gap-2 transition-opacity duration-200 aria-busy:opacity-60"
 				aria-busy={loading}
 			>
 				{!log && !error ? <ListSkeleton /> : null}
@@ -259,7 +253,7 @@ export function AuditLogPage({ guildId, search }: AuditLogPageProps) {
 				{log?.entries.map((entry, index) => (
 					<div
 						key={entry.id}
-						className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
+						className="flex items-center gap-x-4 gap-y-1.5 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards max-sm:flex-wrap max-sm:px-4"
 						style={{ animationDelay: `${Math.min(index, 5) * 20}ms` }}
 					>
 						<AuditRow entry={entry} />
@@ -313,7 +307,7 @@ export function AuditRow({
 
 	return (
 		<>
-			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
+			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:wrap-anywhere [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:wrap-anywhere sm:[&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
 				<strong>{AUDIT_ACTION_LABELS[entry.action]}</strong>
 				<span>{describeAuditDetails(entry).join(", ")}</span>
 				{entry.reason ? <span>Reason: {entry.reason}</span> : null}
@@ -336,7 +330,7 @@ export function AuditRow({
 					</span>
 				) : null}
 			</span>
-			<span className="shrink-0 text-[14.5px] text-subtle">
+			<span className="shrink-0 text-[14.5px] text-subtle max-sm:basis-full">
 				<time dateTime={new Date(entry.at).toISOString()}>{formatTime(entry.at)}</time>
 			</span>
 		</>

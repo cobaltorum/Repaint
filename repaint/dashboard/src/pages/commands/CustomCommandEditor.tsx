@@ -334,7 +334,7 @@ function Editor({
 
 			<Problems command={command} issues={analysis.issues} onReveal={reveal} />
 
-			<div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-8 max-lg:grid-cols-1">
+			<div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-8 max-xl:grid-cols-1">
 				<div className="grid gap-8">
 					<EditorSection
 						title="Arguments"
@@ -370,7 +370,7 @@ function Editor({
 
 				<aside
 					aria-label="Command settings"
-					className="sticky top-6 grid gap-3 max-lg:static"
+					className="sticky top-[87px] grid gap-3 max-xl:static"
 				>
 					<Panel>
 						<NameField
@@ -944,7 +944,7 @@ function JsonDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] rounded-lg border-0 bg-card sm:max-w-3xl">
+			<DialogContent className="max-h-[calc(100dvh-min(4rem,8dvh))] grid-rows-[auto_minmax(0,1fr)_auto] rounded-lg border-0 bg-card sm:max-w-3xl">
 				<DialogHeader>
 					<DialogTitle className="text-2xl">Edit as JSON</DialogTitle>
 					<DialogDescription className="text-[15.5px]">

@@ -1,5 +1,5 @@
 import { CircleHelp, ChevronRight, ArrowRight, type LucideIcon } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/Tooltip";
 import { findPage } from "@/lib/Pages";
@@ -19,13 +19,20 @@ export function HelpTip({
 	readonly label: string;
 	readonly children: ReactNode;
 }) {
+	const [isOpen, setOpen] = useState(false);
+
 	return (
-		<Tooltip>
+		<Tooltip open={isOpen} onOpenChange={setOpen}>
 			<TooltipTrigger asChild>
 				<button
 					type="button"
 					aria-label={`About ${label.toLowerCase()}`}
-					className="grid size-6 place-items-center rounded-full text-subtle transition-colors hover:text-foreground"
+					className="relative grid size-6 place-items-center rounded-full text-subtle transition-colors hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5"
+					// Tooltips ignore touch and close on a click, so a tap opens this itself.
+					onClick={event => {
+						event.preventDefault();
+						setOpen(true);
+					}}
 				>
 					<CircleHelp className="size-[17px]" />
 				</button>
@@ -34,7 +41,8 @@ export function HelpTip({
 				side="top"
 				sideOffset={6}
 				align="start"
-				className="max-w-96 px-3.5 py-2.5 text-left text-[14.5px] leading-snug font-normal tracking-normal text-pretty normal-case"
+				collisionPadding={12}
+				className="max-w-[min(24rem,calc(100vw-24px))] px-3.5 py-2.5 text-left text-[14.5px] leading-snug font-normal tracking-normal text-pretty normal-case"
 			>
 				{children}
 			</TooltipContent>
@@ -86,13 +94,17 @@ export function SubpageHeader({
 }) {
 	const { guildId = "", page = "" } = useParams({ strict: false });
 	const settingsPage = findPage(page);
-	// On phones the trail shrinks to a line above the title, which gets a line of its own.
+	// Short of a wide screen, the trail shrinks to a line above the title, which gets a line of its own.
 	const crumbClass =
-		"rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring outline-none max-sm:text-[17px] max-sm:font-semibold max-sm:tracking-normal";
-	const separator = (
+		"rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring outline-none max-xl:py-2 max-xl:text-[17px] max-xl:font-semibold max-xl:tracking-normal";
+	// There, the last one would point at the end of the line.
+	const separator = (isLast: boolean) => (
 		<ChevronRight
 			aria-hidden="true"
-			className="size-7 shrink-0 self-center text-subtle max-sm:size-5"
+			className={cn(
+				"size-7 shrink-0 self-center text-subtle max-xl:size-5",
+				isLast && "max-xl:hidden"
+			)}
 		/>
 	);
 
@@ -105,7 +117,7 @@ export function SubpageHeader({
 							<>
 								<settingsPage.icon
 									aria-hidden="true"
-									className="mr-1 size-8 shrink-0 text-white max-sm:size-5"
+									className="mr-1 size-8 shrink-0 text-white max-xl:size-5"
 								/>
 								<Link
 									to="/$guildId/$page"
@@ -115,10 +127,10 @@ export function SubpageHeader({
 								>
 									{settingsPage.title}
 								</Link>
-								{separator}
+								{separator(!parents.length)}
 							</>
 						) : null}
-						{parents.map(parent => (
+						{parents.map((parent, index) => (
 							<Fragment key={parent.path}>
 								<Link
 									to="/$guildId/$page/$"
@@ -128,18 +140,20 @@ export function SubpageHeader({
 								>
 									{parent.label}
 								</Link>
-								{separator}
+								{separator(index === parents.length - 1)}
 							</Fragment>
 						))}
 						<span
 							aria-current="page"
-							className="min-w-0 break-words max-sm:basis-full max-sm:text-[32px] max-sm:leading-[1.15]"
+							className="min-w-0 break-words max-xl:basis-full max-xl:leading-[1.15] max-sm:text-[32px]"
 						>
 							{title}
 						</span>
 					</h1>
 				</nav>
-				{actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+				{actions ? (
+					<div className="flex flex-wrap items-center gap-2">{actions}</div>
+				) : null}
 			</div>
 			{children ? <div className="mt-2">{children}</div> : null}
 		</header>
@@ -231,10 +245,10 @@ export function SaveBar() {
 			data-slot="save-bar"
 			aria-hidden={!isDirty}
 			className={cn(
-				"fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-30 flex items-center gap-3.5 rounded-lg bg-popover py-2.5 pr-2.5 pl-5 text-[15.5px] font-semibold shadow-sheet transition-[translate,opacity] duration-300 ease-out-quint max-sm:inset-x-3 max-sm:translate-x-0 max-sm:gap-2 max-sm:pl-4 max-[379px]:pl-2.5",
+				"fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] max-lg:bottom-[calc(var(--phone-bar)+0.75rem)] left-1/2 z-30 flex items-center gap-3.5 rounded-lg bg-popover py-2.5 pr-2.5 pl-5 sm:w-max text-[15.5px] font-semibold shadow-sheet transition-[translate,opacity] duration-300 ease-out-quint max-sm:inset-x-3 max-sm:translate-x-0 max-sm:gap-2 max-sm:pl-4 max-[379px]:pl-2.5",
 				isDirty
 					? "-translate-x-1/2 translate-y-0 opacity-100"
-					: "pointer-events-none -translate-x-1/2 translate-y-[140%] opacity-0"
+					: "pointer-events-none -translate-x-1/2 translate-y-[140%] opacity-0 max-lg:translate-y-1/2"
 			)}
 		>
 			<span className="min-w-0 flex-1 max-[379px]:sr-only">
@@ -256,7 +270,13 @@ export function SaveBar() {
 				tabIndex={isDirty ? 0 : -1}
 				className="max-[379px]:flex-1"
 			>
-				{isSaving ? "Saving…" : "Save changes"}
+				{isSaving ? (
+					"Saving…"
+				) : (
+					<span>
+						Save<span className="max-sm:hidden"> changes</span>
+					</span>
+				)}
 			</Button>
 		</div>
 	);
@@ -281,7 +301,7 @@ export function ModerationLink({
 	const { guildId = "" } = useParams({ strict: false });
 	const { canModerate } = useDraft().workspace;
 	const look = cn(
-		"group inline-flex items-center gap-1.5 text-[15.5px] font-semibold text-lilac transition-colors duration-150 hover:text-[#c9cdfb]",
+		"group relative inline-flex items-center gap-1.5 text-[15.5px] font-semibold text-lilac pointer-coarse:after:absolute pointer-coarse:after:-inset-2 transition-colors duration-150 hover:text-[#c9cdfb]",
 		className
 	);
 	const content = (
@@ -361,43 +381,46 @@ export function FeatureRow({
 	return (
 		<div className="group relative flex items-center gap-4 rounded-lg bg-card px-5 py-4 transition-colors has-[a:hover]:bg-control-hover/40">
 			<Icon aria-hidden="true" className="size-[22px] shrink-0 text-white" />
-			<span className="grid min-w-0 flex-1 gap-0.5">
-				<Link
-					to="/$guildId/$page/$"
-					params={{ guildId, page, _splat: path }}
-					resetScroll={false}
-					// Covers the whole row, so it all opens the page; the switch sits above it.
-					className="text-lg font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
-				>
-					{title}
-				</Link>
-				<span
-					className={
-						isWarning
-							? "text-[15.5px] text-warning"
-							: "text-[15.5px] text-muted-foreground"
-					}
-				>
-					{status}
+			{/* On phones the count drops under the text, which needs the width. */}
+			<div className="flex min-w-0 flex-1 items-center gap-4 max-sm:flex-col max-sm:items-start max-sm:gap-2.5">
+				<span className="grid min-w-0 flex-1 gap-0.5">
+					<Link
+						to="/$guildId/$page/$"
+						params={{ guildId, page, _splat: path }}
+						resetScroll={false}
+						// Covers the whole row, so it all opens the page; the switch sits above it.
+						className="text-lg font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+					>
+						{title}
+					</Link>
+					<span
+						className={
+							isWarning
+								? "text-[15.5px] text-warning"
+								: "text-[15.5px] text-muted-foreground"
+						}
+					>
+						{status}
+					</span>
 				</span>
-			</span>
-			{queue ? (
-				<Link
-					to="/moderation/$guildId/$view"
-					params={{ guildId, view: "queue" }}
-					search={{ show: queueShow }}
-					title="Review them in the moderation dashboard"
-					// Sits above the row's own link, so the count opens the Queue instead.
-					className={cn(
-						"relative z-10 shrink-0 rounded-full px-3 py-1 text-[15px] font-medium tabular-nums transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-						isFull
-							? "bg-warning/15 text-warning hover:bg-warning/25"
-							: "bg-white/[0.06] text-foreground hover:bg-white/[0.12]"
-					)}
-				>
-					{queue}
-				</Link>
-			) : null}
+				{queue ? (
+					<Link
+						to="/moderation/$guildId/$view"
+						params={{ guildId, view: "queue" }}
+						search={{ show: queueShow }}
+						title="Review them in the moderation dashboard"
+						// Sits above the row's own link, so the count opens the Queue instead.
+						className={cn(
+							"relative z-10 shrink-0 rounded-full px-3 py-1 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 text-[15px] font-medium tabular-nums transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+							isFull
+								? "bg-warning/15 text-warning hover:bg-warning/25"
+								: "bg-white/[0.06] text-foreground hover:bg-white/[0.12]"
+						)}
+					>
+						{queue}
+					</Link>
+				) : null}
+			</div>
 			{onEnabled ? (
 				<Switch
 					checked={enabled}

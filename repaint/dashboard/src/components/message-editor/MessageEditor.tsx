@@ -540,7 +540,8 @@ function EditorSession({
 	return (
 		<DialogContent
 			showCloseButton={false}
-			className="h-[min(880px,calc(100dvh-2rem))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-visible rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-5xl"
+			// It fills a phone's screen.
+			className="h-[min(880px,calc(100dvh-2rem))] max-h-none max-sm:h-dvh max-sm:max-w-full max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:pb-[env(safe-area-inset-bottom)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-visible rounded-[10px] border-0 bg-background p-0 shadow-[0_24px_64px_rgb(0_0_0/0.5)] sm:max-w-5xl"
 			// Clicking outside would throw work away, so only Esc, the X, and the buttons close it.
 			onInteractOutside={event => event.preventDefault()}
 			// Radix only calls this when no popover is open on top, so Esc closes those first.
@@ -622,7 +623,7 @@ function EditorSession({
 						}
 						className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain"
 					>
-						<div ref={panel} className="p-5">
+						<div ref={panel} className="p-5 max-sm:p-4">
 							{shown === "preview" ? (
 								<PreviewTab
 									status={status}
@@ -679,7 +680,7 @@ function EditorSession({
 						</div>
 					</div>
 
-					<footer className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/[0.06] px-5 py-3.5">
+					<footer className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-white/[0.06] px-5 py-3.5 max-sm:px-4 max-sm:py-3">
 						{allowDisable ? (
 							<div className="flex items-center gap-1.5">
 								<label className="flex items-center gap-2.5 text-[15px]">

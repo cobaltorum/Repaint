@@ -141,12 +141,12 @@ export function StepPanel({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
+				className="max-h-[calc(100dvh-min(4rem,8dvh))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
 				// Keep focus off the first field, so a long form doesn't open scrolled to it.
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={undoKeys(history)}
 			>
-				<DialogHeader className="gap-1 px-6 pt-6 pb-4">
+				<DialogHeader className="gap-1 px-6 pt-6 max-sm:px-4 max-sm:pt-5 pb-4">
 					<DialogTitle className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
 						{Icon ? (
 							<span className="grid size-9 place-items-center rounded-md bg-primary/15 text-lilac">
@@ -164,7 +164,7 @@ export function StepPanel({
 					) : null}
 				</DialogHeader>
 
-				<div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto px-6 pb-6">
+				<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto px-6 pb-6 max-sm:px-4">
 					{type ? <StepSettings type={type} fields={fields} /> : null}
 
 					{outputs ? (
@@ -204,7 +204,7 @@ export function StepPanel({
 					) : null}
 				</div>
 
-				<div className="grid gap-3 border-t border-border px-6 py-4">
+				<div className="grid gap-3 border-t border-border px-6 py-4 max-sm:px-4 max-sm:py-3">
 					{error ? <Issue>{error}</Issue> : null}
 					<div className="flex justify-end gap-2">
 						<DialogClose asChild>

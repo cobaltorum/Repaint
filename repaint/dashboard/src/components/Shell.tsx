@@ -14,6 +14,7 @@ import {
 	RefreshCw,
 	Check,
 	ChevronDown,
+	ChevronUp,
 	LogOut,
 	Menu,
 	Minus,
@@ -191,14 +192,15 @@ function useRulerPaint(pathname: string) {
 
 /**
  * The sidebar's column: full height under the top bar, from the window's left edge, its contents
- * lined up with the top bar's. A ruler runs down its edge, with paint down to the open page. On phones it folds into a strip under the top bar that names the open
- * page and slides the same sidebar in from the left.
+ * lined up with the top bar's. A ruler runs down its edge, with paint down to the open page. On phones
+ * and tablets it folds into a bar at the foot of the screen, in reach of a thumb, that names the open page and
+ * slides the same sidebar up.
  */
 export function SidebarColumn({
 	title,
 	children
 }: {
-	/** The open page, shown on the phone strip. */
+	/** The open page, shown on the phone bar. */
 	readonly title: string;
 	readonly children: ReactNode;
 }) {
@@ -211,12 +213,12 @@ export function SidebarColumn({
 
 	return (
 		<>
-			<div className="border-r bg-sidebar max-md:hidden">
+			<div className="border-r bg-sidebar max-lg:hidden">
 				<aside
 					ref={column}
-					className="sticky top-[62px] -mt-px ml-auto h-[calc(100dvh-62px)] w-[304px] lg:w-[344px]"
+					className="sticky top-[62px] -mt-px ml-auto h-[calc(100dvh-62px)] w-[344px]"
 				>
-					<div className="ruler max-lg:hidden" aria-hidden="true">
+					<div className="ruler" aria-hidden="true">
 						<div className="ruler-paint">
 							<svg viewBox="0 0 44 34">
 								<path d="M0 0H44V9C44 15 38 15 38 9.5C38 6 33 6 33 10V26C33 33 24 33 24 26V11C24 7 19 7 19 11V16C19 21 12 21 12 16V9C12 5 7 5 7 9C7 14 0 14 0 9Z" />
@@ -224,24 +226,31 @@ export function SidebarColumn({
 						</div>
 						<div className="ruler-ticks" />
 					</div>
-					<div className="h-full overflow-y-auto pr-3 pl-6 [scrollbar-color:var(--secondary)_transparent] [scrollbar-width:thin] lg:pl-16">
+					<div className="h-full overflow-y-auto pr-3 pl-16 [scrollbar-color:var(--secondary)_transparent] [scrollbar-width:thin]">
 						<div className="grid content-start gap-[3px] py-7">{children}</div>
 					</div>
 				</aside>
 			</div>
-			<div className="sticky top-[63px] z-10 bg-topbar/80 px-4 py-2.5 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-[18px] backdrop-saturate-150 md:hidden">
+			<div
+				data-slot="phone-bar"
+				className="fixed inset-x-0 bottom-0 z-20 h-(--phone-bar) bg-topbar/90 px-4 pt-2 shadow-[inset_0_1px_0_var(--border)] backdrop-blur-[18px] backdrop-saturate-150 lg:hidden"
+			>
 				<Sheet open={isOpen} onOpenChange={setOpen}>
-					<SheetTrigger className="flex h-11 w-full items-center gap-3 rounded-lg bg-card px-3.5 text-left text-[16.5px] font-semibold transition-colors active:bg-secondary">
-						<Menu className="size-5 text-subtle" aria-hidden="true" />
-						<span className="truncate">{title}</span>
+					<SheetTrigger className="mx-auto flex h-11 w-full max-w-xl items-center gap-3 rounded-lg bg-card px-3.5 text-left text-[16.5px] font-semibold transition-colors active:bg-secondary">
+						<Menu className="size-5 shrink-0 text-subtle" aria-hidden="true" />
+						<span className="min-w-0 flex-1 truncate">{title}</span>
 						<span className="sr-only">, open the menu</span>
+						<ChevronUp
+							className="size-5 shrink-0 text-subtle"
+							aria-hidden="true"
+						/>
 					</SheetTrigger>
 					<SheetContent
-						side="left"
-						className="w-[min(320px,86vw)] gap-0 overflow-y-auto border-none bg-sidebar pt-[max(env(safe-area-inset-top),0px)]"
+						side="bottom"
+						className="mx-auto max-h-[85dvh] max-w-xl gap-0 overflow-y-auto overscroll-contain rounded-t-xl border-none bg-sidebar pb-[env(safe-area-inset-bottom)] ease-out-quint data-[state=closed]:duration-200 data-[state=open]:duration-300"
 					>
 						<SheetTitle className="sr-only">Menu</SheetTitle>
-						<div className="grid content-start gap-[3px] py-5 pr-3 pl-4">
+						<div className="grid content-start gap-[3px] px-4 pt-4 pb-6">
 							{children}
 						</div>
 					</SheetContent>
@@ -796,7 +805,7 @@ export function TopBar({
 				<Link
 					to="/"
 					aria-label="Repaint home"
-					className="mr-1.5 flex shrink-0 items-center gap-2.5 text-[22px] font-bold tracking-tight"
+					className="relative mr-1.5 flex shrink-0 items-center gap-2.5 text-[22px] after:absolute after:-inset-1.5 font-bold tracking-tight"
 				>
 					<img src="/branding/drawn.svg" alt="" className="size-[34px]" />
 					<span className="max-sm:hidden">Repaint</span>
@@ -928,7 +937,7 @@ function SearchCommand({
 			<button
 				type="button"
 				onClick={() => setOpen(true)}
-				className="mx-auto flex h-[42px] w-full max-w-[480px] items-center gap-2.5 rounded-lg bg-card px-3.5 text-[15.5px] text-subtle transition-colors hover:bg-secondary max-md:hidden"
+				className="mx-auto flex h-[42px] w-full max-w-[480px] items-center gap-2.5 rounded-lg bg-card px-3.5 text-[15.5px] text-subtle transition-colors hover:bg-secondary max-lg:hidden"
 			>
 				<Search className="size-[18px]" />
 				{current ? "Search settings" : "Search servers"}
@@ -940,7 +949,7 @@ function SearchCommand({
 				type="button"
 				aria-label={current ? "Search settings" : "Search servers"}
 				onClick={() => setOpen(true)}
-				className="ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors active:bg-card md:hidden"
+				className="ml-auto grid size-11 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors active:bg-card lg:hidden"
 			>
 				<Search className="size-5" />
 			</button>

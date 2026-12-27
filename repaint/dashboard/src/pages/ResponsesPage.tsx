@@ -245,7 +245,7 @@ export function ResponsesPage() {
 								type="button"
 								role="radio"
 								aria-checked={isEditedOnly === value}
-								className="h-8 rounded-sm px-3.5 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-secondary aria-checked:text-foreground"
+								className="h-8 rounded-sm px-3.5 pointer-coarse:h-10 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-secondary aria-checked:text-foreground"
 								onClick={() => setEditedOnly(value)}
 							>
 								{label}

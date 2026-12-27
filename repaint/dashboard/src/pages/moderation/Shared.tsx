@@ -214,7 +214,7 @@ export function ReminderSection({
 				details={
 					<Reveal isOpen={value.enabled}>
 						<div className="mt-4 grid gap-5 border-t border-border pt-4">
-							<div className="grid grid-cols-2 gap-5 max-sm:grid-cols-1">
+							<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-5">
 								<Labeled title="First reminder after">
 									<DelayInput
 										label="First reminder after"
@@ -280,7 +280,7 @@ export function Labeled({
 	readonly children: ReactNode;
 }) {
 	return (
-		<div className="grid content-start gap-2">
+		<div className="grid min-w-0 content-start gap-2">
 			<span className="grid gap-0.5">
 				<span className="text-[15.5px] font-semibold">{title}</span>
 				{description ? (

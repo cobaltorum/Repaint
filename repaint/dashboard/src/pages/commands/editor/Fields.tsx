@@ -107,7 +107,7 @@ export function InlineSetting({ label, description, issue, children }: SettingPr
 				) : null}
 				{issue ? <Issue>{issue}</Issue> : null}
 			</div>
-			<div className="flex shrink-0 items-center gap-2">{children}</div>
+			<div className="flex max-w-full shrink-0 items-center gap-2">{children}</div>
 		</div>
 	);
 }
@@ -117,7 +117,7 @@ export function InlineSetting({ label, description, issue, children }: SettingPr
  */
 export function StackedSetting({ label, description, issue, children }: SettingProps) {
 	return (
-		<div className="grid gap-2">
+		<div className="grid grid-cols-[minmax(0,1fr)] gap-2">
 			<div className="grid gap-0.5">
 				<span className="text-[16px] font-semibold">{label}</span>
 				{description ? (

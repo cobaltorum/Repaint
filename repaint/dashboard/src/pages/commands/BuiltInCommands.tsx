@@ -53,7 +53,7 @@ export function BuiltInCommands() {
 
 			<section className="mb-7">
 				<div className="mb-4 flex items-center justify-end gap-4">
-					<label className="flex h-10 w-72 items-center gap-2 rounded-sm bg-card px-3 focus-within:ring-2 focus-within:ring-ring max-sm:w-48">
+					<label className="flex h-10 w-72 items-center gap-2 rounded-sm bg-card px-3 focus-within:ring-2 focus-within:ring-ring max-sm:h-11 max-sm:w-full">
 						<Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
 						<input
 							type="search"
@@ -138,50 +138,52 @@ function CommandRow({
 
 	return (
 		<div>
-			<div className="flex items-center gap-4 py-3.5 pr-5 pl-3">
-				{isMessage ? (
-					<button
-						type="button"
-						disabled={!isEnabled}
-						aria-expanded={isOpen}
-						aria-controls={panelId}
-						className="flex min-w-0 flex-1 items-start gap-2 rounded-sm py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={onToggle}
-					>
-						<ChevronRight
-							aria-hidden="true"
-							className={cn(
-								"mt-1 size-[18px] shrink-0 text-subtle transition-[rotate,opacity] duration-200 ease-out-quint",
-								isOpen && "rotate-90",
-								!isEnabled && "opacity-0"
-							)}
-						/>
-						<CommandSummary
-							name={command.name}
-							aliases={aliases}
-							description={description}
-							isEnabled={isEnabled}
-							missingFeature={missingFeature}
-							isChanged={isChanged}
-						/>
-					</button>
-				) : (
-					<div className="flex min-w-0 flex-1 items-start gap-2 py-0.5 pl-[26px]">
-						<CommandSummary
-							name={command.name}
-							aliases={[]}
-							description={description}
-							isEnabled={isEnabled}
-							missingFeature={missingFeature}
-							isChanged={isChanged}
-						/>
-					</div>
-				)}
-				{command.menu ? (
-					<span className="shrink-0 rounded-sm bg-secondary px-2 py-1 text-sm text-muted-foreground">
-						{command.menu === "user" ? "On members" : "On messages"}
-					</span>
-				) : null}
+			<div className="flex items-center gap-4 py-3.5 pr-5 pl-3 max-sm:pr-4">
+				<div className="flex min-w-0 flex-1 items-center gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5">
+					{isMessage ? (
+						<button
+							type="button"
+							disabled={!isEnabled}
+							aria-expanded={isOpen}
+							aria-controls={panelId}
+							className="flex min-w-0 flex-1 items-start gap-2 rounded-sm py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							onClick={onToggle}
+						>
+							<ChevronRight
+								aria-hidden="true"
+								className={cn(
+									"mt-1 size-[18px] shrink-0 text-subtle transition-[rotate,opacity] duration-200 ease-out-quint",
+									isOpen && "rotate-90",
+									!isEnabled && "opacity-0"
+								)}
+							/>
+							<CommandSummary
+								name={command.name}
+								aliases={aliases}
+								description={description}
+								isEnabled={isEnabled}
+								missingFeature={missingFeature}
+								isChanged={isChanged}
+							/>
+						</button>
+					) : (
+						<div className="flex min-w-0 flex-1 items-start gap-2 py-0.5 pl-[26px]">
+							<CommandSummary
+								name={command.name}
+								aliases={[]}
+								description={description}
+								isEnabled={isEnabled}
+								missingFeature={missingFeature}
+								isChanged={isChanged}
+							/>
+						</div>
+					)}
+					{command.menu ? (
+						<span className="shrink-0 self-center rounded-sm bg-secondary px-2 py-1 text-sm text-muted-foreground max-sm:ml-[26px] max-sm:self-start">
+							{command.menu === "user" ? "On members" : "On messages"}
+						</span>
+					) : null}
+				</div>
 				<Switch
 					checked={isEnabled}
 					disabled={missingFeature !== null}

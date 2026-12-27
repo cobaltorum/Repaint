@@ -29,14 +29,15 @@ export function Row({
 	readonly children: ReactNode;
 }) {
 	return (
-		<div className="flex items-center gap-5 max-sm:flex-wrap">
-			<span className="grid min-w-0 flex-1 gap-0.5">
+		<div className="flex min-w-0 items-center gap-x-5 gap-y-3 max-sm:flex-wrap">
+			{/* On phones a wide control drops under the text. */}
+			<span className="grid min-w-0 flex-1 gap-0.5 max-sm:basis-44">
 				<span className="text-[15.5px] font-semibold">{title}</span>
 				{description ? (
 					<span className="text-[14.5px] text-muted-foreground">{description}</span>
 				) : null}
 			</span>
-			<div className="flex shrink-0 items-center gap-2">{children}</div>
+			<div className="flex max-w-full shrink-0 items-center gap-2">{children}</div>
 		</div>
 	);
 }
@@ -158,11 +159,11 @@ export function ItemRow({
 	return (
 		<LeavingRow isNew={isNew} fadesIn={false} isLeaving={isLeaving} onGone={onGone}>
 			<div className="flex flex-col gap-2">
-				<div className="flex items-center gap-3 rounded-lg bg-card py-3 pr-3 pl-5">
+				<div className="flex items-center gap-3 rounded-lg bg-card py-3 pr-3 pl-5 max-sm:gap-2.5 max-sm:pl-4">
 					<Icon
 						aria-hidden="true"
 						className={cn(
-							"size-5 shrink-0 transition-colors",
+							"size-5 shrink-0 transition-colors max-sm:hidden",
 							isDimmed ? "text-subtle" : "text-white"
 						)}
 					/>
@@ -174,19 +175,19 @@ export function ItemRow({
 					>
 						<span
 							className={cn(
-								"truncate text-lg font-semibold tracking-[-0.01em] transition-colors",
+								"line-clamp-2 text-lg font-semibold tracking-[-0.01em] break-words transition-colors sm:line-clamp-1 max-sm:leading-snug",
 								isDimmed && "text-muted-foreground"
 							)}
 						>
 							{title}
 						</span>
-						<span className="truncate text-[15px] text-muted-foreground">
+						<span className="line-clamp-2 text-[15px] break-words text-muted-foreground sm:line-clamp-1">
 							{summary}
 						</span>
 					</button>
 					{control}
 					{onMoveUp === null ? (
-						<span aria-hidden="true" className="size-9 shrink-0" />
+						<span aria-hidden="true" className="size-9 shrink-0 max-sm:hidden" />
 					) : onMoveUp ? (
 						<button
 							type="button"
@@ -203,7 +204,8 @@ export function ItemRow({
 							type="button"
 							aria-label={`Edit ${title}`}
 							title="Edit"
-							className="grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
+							// The text opens it too, and phones need the width.
+							className="grid size-9 max-sm:hidden place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground"
 							onClick={onEdit}
 						>
 							<Pencil className="size-[18px]" />
@@ -279,14 +281,14 @@ export function EditorDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
 				className={cn(
-					"max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet",
+					"max-h-[calc(100dvh-min(4rem,8dvh))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet",
 					size === "lg" ? "sm:max-w-3xl" : "sm:max-w-2xl"
 				)}
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={onKeyDown}
 			>
-				<DialogHeader className="gap-1 px-6 pt-6 pb-5">
-					<DialogTitle className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
+				<DialogHeader className="gap-1 px-6 pt-6 max-sm:px-4 max-sm:pt-5 pb-5 text-left max-sm:px-4 max-sm:pt-5 max-sm:pb-4">
+					<DialogTitle className="flex items-center gap-2.5 pr-6 text-2xl font-bold tracking-tight">
 						<Icon aria-hidden="true" className="size-6 shrink-0 text-white" />
 						{title}
 					</DialogTitle>
@@ -295,15 +297,15 @@ export function EditorDialog({
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="grid min-h-0 content-start gap-3 overflow-y-auto px-6 pb-6">
+				<div className="grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto px-6 pb-6 max-sm:px-4">
 					{children}
 				</div>
 
-				<div className="flex items-center gap-4 border-t border-border px-6 py-4">
+				<div className="flex items-center gap-4 border-t border-border px-6 py-4 max-sm:flex-wrap max-sm:justify-end max-sm:gap-x-2.5 max-sm:gap-y-3 max-sm:px-4 max-sm:py-3">
 					<p
 						role={error ? "alert" : undefined}
 						className={cn(
-							"min-w-0 flex-1 text-[15px] first-letter:uppercase",
+							"min-w-0 flex-1 text-[15px] first-letter:uppercase max-sm:basis-full max-sm:empty:hidden",
 							error ? "text-destructive" : "text-muted-foreground"
 						)}
 					>
@@ -336,7 +338,7 @@ export function DialogPart({
 	readonly children: ReactNode;
 }) {
 	return (
-		<section className="mt-3 grid gap-2.5">
+		<section className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2.5">
 			<div className="flex min-h-10 items-center justify-between gap-4">
 				<h3 className="ml-1 text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 					{title}

@@ -198,7 +198,7 @@ export function DelayInput({
 				>
 					<SelectTrigger
 						aria-label={value === null ? label : `${label} unit`}
-						className="h-10! min-w-36 rounded-sm border-0 bg-secondary text-[15.5px] dark:bg-secondary dark:hover:bg-control-hover"
+						className="h-10! min-w-28 rounded-sm sm:min-w-36 border-0 bg-secondary text-[15.5px] dark:bg-secondary dark:hover:bg-control-hover"
 					>
 						<SelectValue />
 					</SelectTrigger>
@@ -365,7 +365,7 @@ export function TextChips({
 								type="button"
 								aria-label={`Remove ${entry}`}
 								disabled={disabled || leaving.has(entry)}
-								className="grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+								className="grid size-7 shrink-0 place-items-center rounded-sm pointer-coarse:size-9 text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
 								onClick={() =>
 									setLeaving(current => new Set(current).add(entry))
 								}
