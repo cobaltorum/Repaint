@@ -520,7 +520,7 @@ export function ContentScanning() {
 										label="Signal at"
 										value={String(bypass.cutoff)}
 										options={CUTOFFS}
-										className="w-32"
+										className="w-64"
 										onChange={value =>
 											change(
 												settings =>

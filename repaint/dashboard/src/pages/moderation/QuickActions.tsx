@@ -221,7 +221,7 @@ function ActionCard({
 									}
 								/>
 							</Labeled>
-							<div className="grid grid-cols-2 gap-5 max-md:grid-cols-1">
+							<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-5">
 								<Labeled
 									title="Only in"
 									description="Leave empty to allow it everywhere."

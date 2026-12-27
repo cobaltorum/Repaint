@@ -573,7 +573,7 @@ function Part({
 	readonly children: ReactNode;
 }) {
 	return (
-		<section className="mt-3 grid gap-2.5 first:mt-0">
+		<section className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2.5 first:mt-0">
 			<div className="ml-1 grid gap-0.5">
 				<h3 className="text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 					{title}
@@ -626,13 +626,13 @@ function Keys({
 			{live.map(key => (
 				<div
 					key={key.id}
-					className="flex min-h-[68px] items-center gap-3 rounded-md bg-card px-4 py-3"
+					className="flex min-h-[68px] items-center gap-3 rounded-md bg-card px-4 py-3 max-sm:flex-wrap max-sm:[&>button]:flex-1"
 				>
 					<KeyRound
 						aria-hidden="true"
 						className="size-5 shrink-0 text-muted-foreground"
 					/>
-					<div className="min-w-0 flex-1">
+					<div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2rem)]">
 						<p className="truncate text-[16px] font-semibold">{key.name}</p>
 						<p className="text-[14.5px] text-muted-foreground">
 							{key.expiresAt !== null
@@ -935,9 +935,9 @@ function WebhookPart({
 
 	return (
 		<Part title="Webhook" note="The webhook changes at once, without saving.">
-			<div className="flex min-h-[68px] items-center gap-3 rounded-md bg-card px-4 py-3">
+			<div className="flex min-h-[68px] items-center gap-3 rounded-md bg-card px-4 py-3 max-sm:flex-wrap max-sm:[&>button]:flex-1">
 				<Webhook aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-				<div className="min-w-0 flex-1">
+				<div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2rem)]">
 					<p className="truncate text-[16px] font-semibold">
 						{webhook?.url ?? "No webhook"}
 					</p>

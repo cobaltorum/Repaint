@@ -138,7 +138,7 @@ export function Punishments() {
 					title="How long punishments last"
 					description="Used when a moderator doesn't say how long."
 					details={
-						<div className="mt-4 grid grid-cols-3 gap-5 border-t border-border pt-4 max-md:grid-cols-1">
+						<div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-5 border-t border-border pt-4">
 							<Labeled title="Warnings">
 								<DelayInput
 									label="Warnings expire after"
@@ -229,7 +229,7 @@ export function Punishments() {
 					title="Immune to one kind"
 					description="Members with these roles can still get the others."
 					details={
-						<div className="mt-4 grid grid-cols-2 gap-5 border-t border-border pt-4 max-md:grid-cols-1">
+						<div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-5 border-t border-border pt-4">
 							{(["warn", "mute", "kick", "ban"] as const).map(kind => (
 								<ImmuneField key={kind} kind={kind} change={change} />
 							))}
@@ -1031,7 +1031,11 @@ function ExtraSteps({ change }: { readonly change: Change }) {
 			label="Extra steps"
 			help="These run after a moderator's punishment, not ones from Auto Moderation. Kicks, bans and unbans can only send messages, since the member is gone."
 		>
-			<div role="radiogroup" aria-label="Action" className="mb-1 flex flex-wrap gap-1.5">
+			<div
+				role="radiogroup"
+				aria-label="Action"
+				className="mb-1 flex flex-wrap gap-1.5 max-sm:grid max-sm:grid-cols-3"
+			>
 				{INFRACTION_ACTIONS.map(([name, label]) => {
 					const count = draft.infractions.actions[name].length;
 
@@ -1042,7 +1046,7 @@ function ExtraSteps({ change }: { readonly change: Change }) {
 							role="radio"
 							aria-checked={chosen === name}
 							className={cn(
-								"flex h-10 items-center gap-2 rounded-md px-3.5 text-[15.5px] transition-colors",
+								"flex h-10 items-center justify-center gap-2 rounded-md px-3.5 text-[15.5px] transition-colors max-sm:px-2",
 								chosen === name
 									? "bg-secondary text-foreground"
 									: "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
@@ -1160,7 +1164,7 @@ function StepList({
 								<span className="text-lg font-semibold tracking-[-0.01em]">
 									{info.label}
 								</span>
-								<span className="truncate text-[15px] text-muted-foreground">
+								<span className="line-clamp-2 text-[15px] wrap-anywhere text-muted-foreground sm:line-clamp-1">
 									{summary(step)}
 								</span>
 							</button>
@@ -1319,11 +1323,11 @@ function StepDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
+				className="max-h-[calc(100dvh-min(4rem,8dvh))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={undoKeys(history)}
 			>
-				<DialogHeader className="gap-1 px-6 pt-6 pb-5">
+				<DialogHeader className="gap-1 px-6 pt-6 max-sm:px-4 max-sm:pt-5 pb-5">
 					<DialogTitle className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
 						<info.icon aria-hidden="true" className="size-6 text-white" />
 						{info.label}
@@ -1339,7 +1343,7 @@ function StepDialog({
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="grid min-h-0 content-start gap-3 overflow-y-auto px-6 pb-6">
+				<div className="grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-y-auto px-6 pb-6 max-sm:px-4">
 					{shown.type === "CreateMessage" ? (
 						<SettingsCard>
 							<InlineSetting label="Channel">
@@ -1427,10 +1431,10 @@ function StepDialog({
 					)}
 				</div>
 
-				<div className="flex items-center gap-4 border-t border-border px-6 py-4">
+				<div className="flex items-center gap-4 border-t border-border px-6 py-4 max-sm:flex-wrap max-sm:justify-end max-sm:gap-x-2.5 max-sm:gap-y-3 max-sm:px-4 max-sm:py-3">
 					<p
 						role={error ? "alert" : undefined}
-						className="min-w-0 flex-1 text-[15px] text-destructive"
+						className="min-w-0 flex-1 text-[15px] text-destructive max-sm:basis-full max-sm:empty:hidden"
 					>
 						{error}
 					</p>
