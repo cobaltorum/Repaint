@@ -26,6 +26,6 @@ If you self-host, the main things to get right:
 - **Use a read-only database role for the transcript viewer**, limited to the transcript tables.
 - **Treat transcript links like passwords.** Anyone with the full link can read that transcript until it expires.
 - **Never commit filled-in `.env` files** or `repaint.config.yml`.
-- **Put web apps behind HTTPS.** That means the dashboard, the transcript viewer and the Plugin API.
+- **Put web apps behind HTTPS.** That means the dashboard, the website (which serves transcripts) and the Plugin API.
 
 [ARCHITECTURE.md](ARCHITECTURE.md#trust-boundaries) goes into how these boundaries fit together.
