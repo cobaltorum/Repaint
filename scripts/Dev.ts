@@ -5,7 +5,7 @@
  *
  *   bun dev                    the bot and everything it needs, plus the dashboard
  *   bun dev bot dashboard      only the services named
- *   bun dev all                every service, including the website, transcripts and dev panel
+ *   bun dev all                every service, including the website and dev panel
  *   bun dev --node             the gateway and bot on Node instead of compiled ahead of time
  *
  * TypeScript services are compiled first. The gateway and bot are then built into executables by
@@ -100,13 +100,6 @@ const SERVICES: readonly Service[] = [
 		name: "website",
 		color: "\x1b[96m",
 		folder: "repaint/website",
-		isDefault: false,
-		kind: { type: "vite" }
-	},
-	{
-		name: "transcripts",
-		color: "\x1b[94m",
-		folder: "repaint/transcripts",
 		isDefault: false,
 		kind: { type: "vite" }
 	},

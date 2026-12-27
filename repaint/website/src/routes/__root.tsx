@@ -11,13 +11,13 @@ import type { ReactNode } from "react";
 import { Bar, Brand } from "@/components/Bar";
 import { Button } from "@/components/ui/Button";
 import { Mail } from "@/components/Mail";
-import { getSiteLinks, type SiteLinks } from "@/lib/Site";
+import { getSiteLinks, isTranscriptPath, type SiteLinks } from "@/lib/Site";
 import figtree from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url";
 import styles from "@/styles/globals.css?url";
 
 export const Route = createRootRoute({
 	loader: () => getSiteLinks(),
-	head: () => ({
+	head: ({ matches }) => ({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -33,7 +33,10 @@ export const Route = createRootRoute({
 				href: figtree,
 				crossOrigin: "anonymous"
 			},
-			{ rel: "stylesheet", href: styles }
+			// A transcript has a stylesheet of its own, and the site's reset would change its messages.
+			...(matches.some(match => isTranscriptPath(match.pathname))
+				? []
+				: [{ rel: "stylesheet", href: styles }])
 		]
 	}),
 	component: Root,
@@ -59,6 +62,20 @@ function Root() {
 	// The home page draws its own logo, and adds to the bar. The docs put the logo with their guides.
 	const isHome = pathname === "/";
 	const isDocs = /^\/docs(\/|$)/.test(pathname);
+
+	// A transcript fills the page, without the site's logo, footer and bar.
+	if (isTranscriptPath(pathname))
+		return (
+			<html lang="en">
+				<head>
+					<HeadContent />
+				</head>
+				<body>
+					<Outlet />
+					<Scripts />
+				</body>
+			</html>
+		);
 
 	return (
 		<html lang="en">

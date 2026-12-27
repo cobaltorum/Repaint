@@ -1,11 +1,11 @@
 import { DiscordMention, DiscordSpoiler } from "@skyra/discord-components-react";
 import { SimpleMarkdown, rulesExtended } from "discord-markdown-parser";
-import { Fragment, ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
-import { applyDiscordTheme } from "./DiscordTheme";
-import { Emoji } from "./Emoji";
-import { safeLink } from "./Links";
-import { CodeBlock } from "./CodeBlock";
+import { applyDiscordTheme } from "@/components/transcript/DiscordTheme";
+import { Emoji } from "@/components/transcript/Emoji";
+import { safeLink } from "@/components/transcript/Links";
+import { CodeBlock } from "@/components/transcript/CodeBlock";
 
 /**
  * A parser-owned AST node. Optional properties are narrowed before rendering.

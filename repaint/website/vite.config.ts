@@ -21,7 +21,14 @@ export default defineConfig(({ mode }) => {
 		"API_ORIGIN",
 		"DISCORD_CLIENT_SECRET",
 		"WEBSITE_ERASURE_SECRET",
-		"WEBSITE_DATABASE_URL"
+		"WEBSITE_DATABASE_URL",
+		"TRANSCRIPTS_DATABASE_URL",
+		"TRANSCRIPTS_ADDRESS_HEADER",
+		"TRANSCRIPTS_OLD_ORIGIN",
+		"R2_ACCOUNT_ID",
+		"R2_ACCESS_KEY_ID",
+		"R2_SECRET_ACCESS_KEY",
+		"R2_BUCKET"
 	] as const) {
 		if (!process.env[key] && env[key]) process.env[key] = env[key];
 	}

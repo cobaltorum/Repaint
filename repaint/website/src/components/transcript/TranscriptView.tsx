@@ -1,18 +1,18 @@
 import { DiscordMessage, DiscordMessages, DiscordReply } from "@skyra/discord-components-react";
 import {
-	TranscriptAttachmentMedia,
-	TranscriptDocument,
-	TranscriptMessage,
+	type TranscriptAttachmentMedia,
+	type TranscriptDocument,
+	type TranscriptMessage,
 	safeTranscriptUrl
 } from "@repaint/transcripts";
-import { Fragment, ReactElement, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 
-import { Components, isComponentsV2 } from "./Components";
-import { Embed } from "./Embed";
-import { applyDiscordTheme } from "./DiscordTheme";
-import { Markdown } from "./Markdown";
-import { Attachment, Media } from "./Media";
-import type { SavedMediaLink } from "../server/Transcripts";
+import { Components, isComponentsV2 } from "@/components/transcript/Components";
+import { Embed } from "@/components/transcript/Embed";
+import { applyDiscordTheme } from "@/components/transcript/DiscordTheme";
+import { Markdown } from "@/components/transcript/Markdown";
+import { Attachment, Media } from "@/components/transcript/Media";
+import type { SavedMediaLink } from "@/server/Transcripts";
 
 const PAGE_SIZE = 100;
 

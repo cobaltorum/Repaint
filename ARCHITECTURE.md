@@ -22,9 +22,8 @@ Repaint started as one big bot process. Over time the parts that were slow, stat
 
   dashboard ──┐                      ┌── api  (public Plugin API)
               └── HTTP ── bot ── Redis RPC ──┘
-  transcripts ── PostgreSQL (read-only) + R2
+  website ── PostgreSQL (transcripts, read-only) + R2
   devpanel ── PostgreSQL + Redis   (for the people who run Repaint)
-  website        (static content, talks to nothing)
 ```
 
 PostgreSQL holds everything durable: guild configuration, infractions, reports, transcripts and so on. Redis carries the gateway streams, the Plugin API's calls to the bot, and the dashboard's sessions. Cloudflare R2 holds transcript media.
@@ -66,11 +65,11 @@ A TanStack Start app that handles Discord OAuth and every settings page. It has 
 
 ### Website (`repaint/website`)
 
-The public site at `paint.blue`: the home page, privacy policy and terms. It's server rendered for link embeds, but has no backend of its own. See its [README](repaint/website/README.md).
+The public site at `paint.blue`: the home page, docs, privacy policy and terms, plus the transcript viewer. It's server rendered for link embeds. It never talks to the bot; it only reads transcripts and stores erasure requests, each with a database login of its own. See its [README](repaint/website/README.md).
 
-### Transcript viewer (`repaint/transcripts`)
+### Transcript viewer (in `repaint/website`)
 
-Purges produce transcripts. The bot compresses the messages and encrypts them with AES-256-GCM under a fresh key, then stores only the ciphertext in PostgreSQL. The key goes in the link's `#fragment`, which browsers never send to the server. The viewer serves ciphertext and the browser decrypts it.
+Purges produce transcripts. The bot compresses the messages and encrypts them with AES-256-GCM under a fresh key, then stores only the ciphertext in PostgreSQL. The key goes in the link's `#fragment`, which browsers never send to the server. The website serves the ciphertext at `/t/<id>` and the browser decrypts it.
 
 The viewer uses a read-only database role that can only see the transcript tables.
 

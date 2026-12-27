@@ -1,4 +1,4 @@
-import { CSSProperties, ReactElement, ReactNode } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
 /**
  * A full-page message for loading, errors, and missing transcripts, laid out like the dashboard's.

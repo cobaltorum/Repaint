@@ -36,7 +36,6 @@ COPY repaint/media-ingestion/package.json ./repaint/media-ingestion/package.json
 COPY packages/discord-core/package.json ./packages/discord-core/package.json
 COPY repaint/backend/bot/package.json ./repaint/backend/bot/package.json
 COPY repaint/dashboard/package.json ./repaint/dashboard/package.json
-COPY repaint/transcripts/package.json ./repaint/transcripts/package.json
 COPY repaint/website/package.json ./repaint/website/package.json
 COPY repaint/devpanel/package.json ./repaint/devpanel/package.json
 COPY packages/automod-rs/package.json ./packages/automod-rs/package.json

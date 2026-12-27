@@ -1,4 +1,4 @@
-import styles from "../discord-theme.css?inline";
+import styles from "@/styles/transcript-discord.css?inline";
 
 /** A Skyra element exposing Lit's public update-completion promise. */
 interface DiscordElement extends HTMLElement {

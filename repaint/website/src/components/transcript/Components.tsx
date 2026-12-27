@@ -1,11 +1,11 @@
 import { DiscordSpoiler } from "@skyra/discord-components-react";
-import { MessageComponentJSON } from "@repaint/discord-core";
-import { ReactNode } from "react";
+import type { MessageComponentJSON } from "@repaint/discord-core";
+import type { ReactNode } from "react";
 
-import { Markdown } from "./Markdown";
-import { Media, resolveMedia } from "./Media";
-import { Emoji } from "./Emoji";
-import { safeLink } from "./Links";
+import { Markdown } from "@/components/transcript/Markdown";
+import { Media, resolveMedia } from "@/components/transcript/Media";
+import { Emoji } from "@/components/transcript/Emoji";
+import { safeLink } from "@/components/transcript/Links";
 
 /**
  * Identifies layouts whose attachment visibility is controlled entirely by Components V2.

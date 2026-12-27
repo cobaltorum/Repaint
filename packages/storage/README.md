@@ -10,7 +10,7 @@
 	</p>
 </div>
 
-A small Cloudflare R2 client for transcript media, shared by the bot (which saves media) and the [transcript viewer](../../repaint/transcripts/README.md) (which serves it). It's built on the AWS S3 SDK.
+A small Cloudflare R2 client for transcript media, shared by the bot (which saves media) and the [transcript viewer](../../repaint/website/README.md#transcripts) (which serves it). It's built on the AWS S3 SDK.
 
 - `R2Storage` uploads, copies, deletes and signs short-lived download links.
 - `bufferKey` and `mediaKey` name where an attachment lives: `buffer/<guild>/<attachment>` while it waits, and `media/<guild>/<attachment>` once a transcript keeps it.

@@ -23,13 +23,9 @@ services:
           ports:
                - 127.0.0.1:${DASHBOARD_PORT:-3002}:3002
 
-     repaint-transcripts:
+     repaint-website:
           extra_hosts:
                - host.docker.internal:host-gateway
-          ports:
-               - 127.0.0.1:${TRANSCRIPTS_PORT:-3003}:3003
-
-     repaint-website:
           ports:
                - 127.0.0.1:${WEBSITE_PORT:-3005}:3005
 

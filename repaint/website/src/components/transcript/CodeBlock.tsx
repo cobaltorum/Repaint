@@ -1,6 +1,6 @@
-import { lazy, ReactElement, Suspense } from "react";
+import { lazy, type ReactElement, Suspense } from "react";
 
-const CodeHighlight = lazy(() => import("./CodeHighlight"));
+const CodeHighlight = lazy(() => import("@/components/transcript/CodeHighlight"));
 const MAX_HIGHLIGHT_LENGTH = 8_000;
 
 /**

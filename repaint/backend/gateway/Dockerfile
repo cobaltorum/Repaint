@@ -25,7 +25,6 @@ COPY packages/rpc/package.json ./packages/rpc/package.json
 COPY repaint/backend/gateway/package.json ./repaint/backend/gateway/package.json
 COPY packages/database/package.json ./packages/database/package.json
 COPY packages/transcripts/package.json ./packages/transcripts/package.json
-COPY repaint/transcripts/package.json ./repaint/transcripts/package.json
 COPY repaint/website/package.json ./repaint/website/package.json
 COPY repaint/devpanel/package.json ./repaint/devpanel/package.json
 COPY packages/regex/package.json ./packages/regex/package.json

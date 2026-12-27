@@ -1,5 +1,5 @@
 import { common, createLowlight } from "lowlight";
-import { ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
 /**
  * Only text and span children are consumed from the highlighter's AST.

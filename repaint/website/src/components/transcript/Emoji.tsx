@@ -1,4 +1,4 @@
-import { ReactElement, useState } from "react";
+import { type ReactElement, useState } from "react";
 
 /**
  * Displays captured custom emoji or pinned Twemoji artwork, retaining text if the CDN fails.
