@@ -250,12 +250,12 @@ function Finder({ guildId }: { readonly guildId: string }) {
 	return (
 		<Section title="Find a member">
 			<form
-				className="mb-3 flex flex-wrap items-center gap-2"
+				className="mb-3 flex items-center gap-2"
 				onSubmit={event => void submit(event)}
 			>
 				<input
 					type="text"
-					className="h-10 w-80 rounded-sm bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
+					className="h-10 w-80 min-w-0 rounded-sm max-sm:flex-1 bg-secondary px-3 text-[15.5px] outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring"
 					aria-label="Name, ID, or mention"
 					placeholder="Name, ID, or mention"
 					value={text}
@@ -293,7 +293,7 @@ function Finder({ guildId }: { readonly guildId: string }) {
 								search={{ member: person.id }}
 								onClick={() => setFound(null)}
 							>
-								<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
+								<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:wrap-anywhere [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:wrap-anywhere sm:[&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
 									<strong>{formatPerson(person)}</strong>
 									<span>{person.id}</span>
 								</span>
@@ -353,7 +353,7 @@ function SectionContent({
 	return (
 		<>
 			<div
-				className="grid gap-2 transition-opacity duration-200 aria-busy:opacity-60"
+				className="grid grid-cols-[minmax(0,1fr)] gap-2 transition-opacity duration-200 aria-busy:opacity-60"
 				aria-busy={loading}
 			>
 				{content.items.length ? (
@@ -473,7 +473,7 @@ function Entries({
 			return content.items.map(signal => (
 				<div
 					key={signal.id}
-					className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
+					className="flex items-center gap-x-4 gap-y-1.5 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards max-sm:flex-wrap max-sm:px-4"
 				>
 					<SignalRow signal={signal} />
 				</div>
@@ -595,8 +595,8 @@ function Entry({
 	const shown = details.filter(detail => detail !== null && detail !== "");
 
 	return (
-		<div className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards">
-			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
+		<div className="flex items-center gap-x-4 gap-y-1.5 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards max-sm:flex-wrap max-sm:px-4">
+			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:wrap-anywhere [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:wrap-anywhere sm:[&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
 				<strong>{title}</strong>
 				{shown.length ? (
 					<span>

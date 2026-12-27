@@ -27,10 +27,11 @@ import {
 	type LiveSearch
 } from "@/lib/ModerationDashboard";
 import { useNames } from "@/lib/Names";
+import { HelpTip } from "@/components/settings/Layout";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { loadLive } from "@/server/ModerationDashboard";
-import { Empty, Section, Select, Fold } from "./Controls";
+import { Empty, FILTERS, Section, Select, Fold } from "./Controls";
 import { openRecord } from "./OpenRecord";
 
 /**
@@ -60,9 +61,13 @@ export function LastMinute({
 					<div
 						key={counter}
 						className="rounded-lg bg-card px-5 py-4 [&>dd]:mt-1 [&>dd]:text-[28px] [&>dd]:font-bold [&>dd]:tabular-nums [&>dt]:text-[15px] [&>dt]:text-muted-foreground"
-						title={COUNTER_HINTS[counter]}
 					>
-						<dt>{COUNTER_NAMES[counter]}</dt>
+						<dt className="flex items-center justify-between gap-1">
+							{COUNTER_NAMES[counter]}
+							<HelpTip label={COUNTER_NAMES[counter]}>
+								{COUNTER_HINTS[counter]}
+							</HelpTip>
+						</dt>
 						<dd>{counts[counter].toLocaleString()}</dd>
 					</div>
 				))}
@@ -350,7 +355,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 			{live.peaks.map(peak => (
 				<p
 					key={`${peak.words}:${peak.startedAt}`}
-					className="rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
+					className="mb-6 rounded-lg bg-destructive/15 px-5 py-3.5 text-[15.5px] text-destructive duration-200 animate-in fade-in"
 				>
 					{peak.words} Since{" "}
 					{new Date(peak.startedAt).toLocaleTimeString([], {
@@ -369,7 +374,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 				<LastMinute counts={live.lastMinute} countingSince={live.countingSince} />
 			</Section>
 			<Section title="Activity">
-				<div className="mb-3 flex flex-wrap items-center gap-2">
+				<div className={FILTERS}>
 					<Select
 						label="Show"
 						value={counter}
@@ -446,7 +451,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					</span>
 				}
 			>
-				<div className="mb-3 flex flex-wrap items-center gap-2">
+				<div className={FILTERS}>
 					<Select
 						label="Source"
 						value={search.source ?? ""}
@@ -476,7 +481,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					) : null}
 				</div>
 				<div
-					className="grid gap-2 transition-opacity duration-200 aria-busy:opacity-60"
+					className="grid grid-cols-[minmax(0,1fr)] gap-2 transition-opacity duration-200 aria-busy:opacity-60"
 					aria-busy={polled.isLoading}
 				>
 					{live.feed.signals.length ? null : (
@@ -489,7 +494,7 @@ export function LivePage({ guildId, search }: LivePageProps) {
 					{live.feed.signals.map(signal => (
 						<div
 							key={signal.id}
-							className="flex items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards"
+							className="flex items-center gap-x-4 gap-y-1.5 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards max-sm:flex-wrap max-sm:px-4"
 						>
 							<SignalRow signal={signal} />
 						</div>
@@ -619,8 +624,8 @@ function ChannelBoard({
 	const isSampled = live.channels.some(row => row.sampledPercent !== null);
 
 	return (
-		<div className="overflow-x-auto rounded-lg bg-card">
-			<table className="w-full text-[15px] tabular-nums [&_tbody_tr]:border-t [&_tbody_tr]:border-border [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-muted-foreground">
+		<div className="figures rounded-lg bg-card">
+			<table>
 				<thead>
 					<tr>
 						<th scope="col">Channel</th>
@@ -652,12 +657,12 @@ function ChannelBoard({
 									</span>
 								) : null}
 							</th>
-							<td>{row.messages1m}</td>
-							<td>{row.scanned5m}</td>
-							<td>{row.signals5m}</td>
-							<td>{row.signals15m}</td>
+							<td data-label="Messages, 1 min">{row.messages1m}</td>
+							<td data-label="Scanned, 5 min">{row.scanned5m}</td>
+							<td data-label="Signals, 5 min">{row.signals5m}</td>
+							<td data-label="Signals, 15 min">{row.signals15m}</td>
 							{isSampled ? (
-								<td>
+								<td data-label="Sampled">
 									{row.sampledPercent === null
 										? "None"
 										: `${row.sampledPercent}%`}
@@ -714,7 +719,7 @@ export function SignalRow({
 
 	return (
 		<>
-			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
+			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:wrap-anywhere [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:wrap-anywhere sm:[&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
 				<strong>{signal.label}</strong>
 				<span>{details.join(", ")}</span>
 				{signal.case ? (
@@ -735,7 +740,7 @@ export function SignalRow({
 					</span>
 				) : null}
 			</span>
-			<span className="shrink-0 text-[14.5px] text-subtle">
+			<span className="shrink-0 text-[14.5px] text-subtle max-sm:basis-full">
 				<time dateTime={new Date(signal.at).toISOString()}>
 					{formatTime(signal.at)}
 				</time>

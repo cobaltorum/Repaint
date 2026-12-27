@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
 	AUDIT_ACTION_LABELS,
-	LIVE_COUNTERS,
 	type DashboardAuditEntry,
 	type DashboardOverview,
 	type DashboardQueueItem
@@ -18,13 +17,12 @@ import {
 	formatSources,
 	formatSubject,
 	formatTime,
-	COUNTER_HINTS,
-	COUNTER_NAMES,
 	describePipeline,
 	usePolled
 } from "@/lib/ModerationDashboard";
 import { useNames } from "@/lib/Names";
 import { cn } from "@/lib/Utils";
+import { LastMinute } from "./LivePage";
 import { openRecord } from "./OpenRecord";
 import { loadOverview } from "@/server/ModerationDashboard";
 import { Fold } from "./Controls";
@@ -120,36 +118,12 @@ function Overview({
 
 			<SettingSection
 				label="Last minute"
-				note="What AI Auto Moderation counted over the last minute. Hover a number for what it counts."
+				note="What AI Auto Moderation counted over the last minute."
 			>
-				{overview.lastMinute ? (
-					<>
-						<dl className="grid grid-cols-4 gap-2 max-md:grid-cols-2">
-							{LIVE_COUNTERS.map(counter => (
-								<div
-									key={counter}
-									title={COUNTER_HINTS[counter]}
-									className="rounded-lg bg-card px-5 py-4"
-								>
-									<dt className="text-[15px] text-muted-foreground">
-										{COUNTER_NAMES[counter]}
-									</dt>
-									<dd className="mt-1 text-[28px] font-bold tabular-nums">
-										{overview.lastMinute![counter].toLocaleString()}
-									</dd>
-								</div>
-							))}
-						</dl>
-						{Date.now() - overview.countingSince < 60_000 ? (
-							<p className="ml-1 text-sm text-subtle">
-								Repaint started counting less than a minute ago, so these
-								cover only part of it.
-							</p>
-						) : null}
-					</>
-				) : (
-					<Empty>Nothing is counted while AI Auto Moderation is off.</Empty>
-				)}
+				<LastMinute
+					counts={overview.lastMinute}
+					countingSince={overview.countingSince}
+				/>
 				<PageLink to="/moderation/$guildId/live" guildId={guildId}>
 					See busiest channels and newest signals on Live
 				</PageLink>
@@ -281,15 +255,17 @@ function Row({
 	readonly time?: number;
 }) {
 	return (
-		<div className="flex items-center gap-x-4 gap-y-1 max-sm:flex-wrap rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards">
+		<div className="flex items-center gap-x-4 gap-y-1 max-sm:flex-wrap rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards max-sm:px-4">
 			{badge ? (
 				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-md bg-secondary px-2 text-[14.5px] font-bold tabular-nums">
 					{badge}
 				</span>
 			) : null}
 			<span className="grid min-w-0 flex-1 gap-0.5">
-				<strong className="truncate text-[16.5px] font-semibold">{title}</strong>
-				<span className="text-[15px] text-muted-foreground">
+				<strong className="text-[16.5px] font-semibold wrap-anywhere sm:truncate">
+					{title}
+				</strong>
+				<span className="text-[15px] wrap-anywhere text-muted-foreground">
 					{details.filter(part => part !== null).join(", ")}
 				</span>
 			</span>
@@ -324,7 +300,11 @@ function PageLink({
 	readonly children: ReactNode;
 }) {
 	return (
-		<Button asChild variant="secondary" className="justify-self-start rounded-md">
+		<Button
+			asChild
+			variant="secondary"
+			className="justify-self-start rounded-md max-sm:h-auto max-sm:min-h-10 max-sm:whitespace-normal"
+		>
 			<Link to={to} params={{ guildId, view: view ?? "" }} search={{}}>
 				{children}
 			</Link>

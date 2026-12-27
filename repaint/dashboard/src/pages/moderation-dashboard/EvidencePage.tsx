@@ -13,7 +13,7 @@ import { cn } from "@/lib/Utils";
 import { formatPerson, formatTime, type EvidenceSearch } from "@/lib/ModerationDashboard";
 import { useNames } from "@/lib/Names";
 import { deleteEvidence, loadEvidence } from "@/server/ModerationDashboard";
-import { Empty, Fold, IdFilter, ListSkeleton, RecordIdFilter, Section } from "./Controls";
+import { Empty, FILTERS, Fold, IdFilter, ListSkeleton, RecordIdFilter, Section } from "./Controls";
 
 const MODERATION_ROUTE = getRouteApi("/_app/moderation/$guildId");
 
@@ -152,7 +152,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 				</Button>
 			}
 		>
-			<div className="mb-3 flex flex-wrap items-center gap-2">
+			<div className={FILTERS}>
 				<IdFilter
 					label="Member ID or mention"
 					placeholder="Member ID"
@@ -190,7 +190,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 				) : null}
 			</Fold>
 			<div
-				className="grid gap-2 transition-opacity duration-200 aria-busy:opacity-60"
+				className="grid grid-cols-[minmax(0,1fr)] gap-2 transition-opacity duration-200 aria-busy:opacity-60"
 				aria-busy={loading}
 			>
 				{!list && !error ? <ListSkeleton /> : null}
@@ -205,7 +205,7 @@ export function EvidencePage({ guildId, search }: EvidencePageProps) {
 					<div
 						key={entry.id}
 						className={cn(
-							"flex items-start gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards",
+							"flex items-start gap-4 rounded-lg bg-card px-5 py-3.5 max-sm:flex-wrap max-sm:gap-y-2.5 max-sm:px-4 duration-200 animate-in fade-in fill-mode-backwards",
 							removing.has(entry.id) &&
 								"animate-out fade-out slide-out-to-left-2 fill-mode-forwards"
 						)}
@@ -294,7 +294,7 @@ function EvidenceRow({
 					{formatPerson(entry.by)}
 				</span>
 			</span>
-			<span className="flex shrink-0 flex-col items-end gap-2 text-[14.5px] text-subtle">
+			<span className="flex shrink-0 flex-col items-end gap-2 text-[14.5px] text-subtle max-sm:basis-full max-sm:flex-row max-sm:items-center max-sm:justify-between">
 				<time dateTime={new Date(entry.at).toISOString()}>{formatTime(entry.at)}</time>
 				{canDelete ? (
 					<Button

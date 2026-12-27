@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { AUTOMATIC_MODERATION, formatPerson, tabulateModeration } from "@/lib/ModerationDashboard";
 import { useNames } from "@/lib/Names";
 import { loadStatistics } from "@/server/ModerationDashboard";
-import { Empty, Section, Select, Fold } from "./Controls";
+import { Empty, FILTERS, Section, Select, Fold } from "./Controls";
 
 /**
  * Properties for the Statistics page.
@@ -109,7 +109,7 @@ export function StatisticsPage({ guildId, days }: StatisticsPageProps) {
 					</p>
 				) : null}
 			</Fold>
-			<div className="mb-3 flex flex-wrap items-center gap-2">
+			<div className={FILTERS}>
 				<Select
 					label="Period"
 					value={String(days)}
@@ -390,8 +390,8 @@ function Figures({
 	readonly rows: readonly FigureRow[];
 }) {
 	return (
-		<div className="overflow-x-auto rounded-lg bg-card">
-			<table className="w-full text-[15px] tabular-nums [&_tbody_tr]:border-t [&_tbody_tr]:border-border [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2.5 max-sm:[&_td]:px-3 max-sm:[&_th]:px-3 [&_th]:text-left [&_th]:font-semibold [&_th]:text-muted-foreground">
+		<div className="figures rounded-lg bg-card" data-many={head.length > 9 || undefined}>
+			<table>
 				<thead>
 					<tr>
 						{head.map(title => (
@@ -406,7 +406,9 @@ function Figures({
 						<tr key={row.key}>
 							{row.cells.map((cell, index) =>
 								index ? (
-									<td key={head[index]}>{cell}</td>
+									<td key={head[index]} data-label={head[index]}>
+										{cell}
+									</td>
 								) : (
 									<th key={head[index]} scope="row">
 										{cell}

@@ -23,6 +23,10 @@ export const INPUT =
 export const TEXTAREA =
 	"min-h-24 w-full resize-y rounded-sm bg-secondary px-3 py-2.5 text-[15.5px] leading-6 outline-none placeholder:text-subtle focus-visible:ring-2 focus-visible:ring-ring aria-invalid:ring-2 aria-invalid:ring-destructive";
 
+/** A row of filters: side by side, or two to a line on phones, with an odd one filling the last. */
+export const FILTERS =
+	"mb-3 flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*]:w-full max-sm:[&>*]:min-w-0 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 max-sm:[&>*:nth-child(odd):has(+div)]:col-span-2";
+
 /** How long a dialog takes to close, in milliseconds. It matches the dialog's animation. */
 const CLOSE_MS = 200;
 
@@ -66,12 +70,12 @@ export function Modal({
 			<Dialog open={isOpen} onOpenChange={open => !open && close()}>
 				<DialogContent
 					className={cn(
-						"flex max-h-[calc(100dvh-4rem)] flex-col gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet",
+						"flex max-h-[calc(100dvh-min(4rem,8dvh))] flex-col gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet",
 						size === "lg" ? "sm:max-w-4xl" : "sm:max-w-xl"
 					)}
 					onOpenAutoFocus={event => event.preventDefault()}
 				>
-					<DialogHeader className="gap-1 px-6 pt-6 pb-4 text-left">
+					<DialogHeader className="gap-1 px-6 pt-6 pb-4 text-left max-sm:px-4 max-sm:pt-5">
 						<DialogTitle className="pr-8 text-2xl font-bold tracking-tight">
 							{title}
 						</DialogTitle>
@@ -82,7 +86,7 @@ export function Modal({
 						</DialogDescription>
 					</DialogHeader>
 					{/* A sticky footer stops at the scroll area's padding, so the body gives it none. */}
-					<div className="grid min-h-0 content-start gap-4 overflow-y-auto px-6 pb-6 has-[>[data-modal-footer]]:pb-0">
+					<div className="grid min-h-0 content-start gap-4 grid-cols-[minmax(0,1fr)] overflow-y-auto px-6 pb-6 max-sm:px-4 has-[>[data-modal-footer]]:pb-0">
 						{children}
 					</div>
 				</DialogContent>
@@ -107,7 +111,7 @@ export function ModalFooter({ children }: { readonly children: ReactNode }) {
 	return (
 		<div
 			data-modal-footer
-			className="sticky bottom-0 -mx-6 flex items-center justify-end gap-3 border-t border-border bg-background px-6 py-4"
+			className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-background px-6 py-4 max-sm:-mx-4 max-sm:gap-2 max-sm:px-4 max-sm:py-3"
 		>
 			{children}
 		</div>
@@ -173,14 +177,18 @@ export function Section({
 				<h2
 					className={
 						isName
-							? "text-[22px] font-bold"
+							? "min-w-0 text-[22px] font-bold wrap-anywhere"
 							: "text-[17px] font-bold tracking-[-0.01em] text-muted-foreground"
 					}
 				>
 					{title}
 				</h2>
 				{counter ? <span className="text-[15px] text-subtle">{counter}</span> : null}
-				{action ? <div className="ml-auto flex flex-wrap gap-2">{action}</div> : null}
+				{action ? (
+					<div className="ml-auto flex flex-wrap gap-2 max-sm:has-[[role=combobox]]:w-full">
+						{action}
+					</div>
+				) : null}
 			</header>
 			<div className="grid grid-cols-[minmax(0,1fr)] gap-2">{children}</div>
 		</section>
@@ -249,16 +257,24 @@ export function ListRow({
 				</span>
 			)}
 			<span className="grid min-w-0 flex-1 gap-0.5">
-				<strong className="truncate text-[16.5px] font-semibold">{title}</strong>
+				<strong className="text-[16.5px] font-semibold wrap-anywhere sm:truncate">
+					{title}
+				</strong>
 				{details ? (
-					<span className="text-[15px] text-muted-foreground">{details}</span>
+					<span className="text-[15px] wrap-anywhere text-muted-foreground">
+						{details}
+					</span>
 				) : null}
 			</span>
-			{aside ? <span className="shrink-0 text-[14.5px] text-subtle">{aside}</span> : null}
+			{aside ? (
+				<span className="shrink-0 text-[14.5px] text-subtle max-sm:basis-full">
+					{aside}
+				</span>
+			) : null}
 		</>
 	);
 	const look = cn(
-		"flex w-full items-center gap-4 rounded-lg bg-card px-5 py-3.5 duration-200 animate-in fade-in fill-mode-backwards text-left",
+		"flex w-full items-center gap-x-4 gap-y-1.5 rounded-lg bg-card px-5 py-3.5 duration-200 max-sm:flex-wrap max-sm:px-4 animate-in fade-in fill-mode-backwards text-left",
 		className
 	);
 
@@ -441,7 +457,7 @@ export function IdFilter({
 			aria-invalid={!isValid}
 			placeholder={placeholder}
 			value={text}
-			className={cn(INPUT, "w-56")}
+			className={cn(INPUT, "sm:w-56")}
 			onChange={event => setText(event.target.value)}
 			onBlur={() => {
 				if (isValid) onChange(id || undefined);
@@ -450,6 +466,50 @@ export function IdFilter({
 				if (event.key === "Enter" && isValid) onChange(id || undefined);
 			}}
 		/>
+	);
+}
+
+/**
+ * Filters a list by the days things happened on.
+ */
+export function DateRange({
+	label = "From",
+	from,
+	to,
+	onChange
+}: {
+	/** What the first day is called. */
+	readonly label?: string;
+	/** The first day, such as "2026-01-31". */
+	readonly from: string | undefined;
+	readonly to: string | undefined;
+	readonly onChange: (changes: { from?: string | undefined; to?: string | undefined }) => void;
+}) {
+	const look =
+		"flex items-center gap-2 text-[15px] text-muted-foreground max-sm:grid max-sm:min-w-0 max-sm:gap-1";
+	const input = cn(INPUT, "w-auto min-w-0 text-foreground [color-scheme:dark] max-sm:w-full");
+
+	return (
+		<div className="flex flex-wrap items-center gap-2 max-sm:col-span-2 max-sm:grid max-sm:grid-cols-2">
+			<label className={look}>
+				<span>{label}</span>
+				<input
+					type="date"
+					value={from ?? ""}
+					className={input}
+					onChange={event => onChange({ from: event.target.value || undefined })}
+				/>
+			</label>
+			<label className={look}>
+				<span className="max-sm:first-letter:uppercase max-sm:block">to</span>
+				<input
+					type="date"
+					value={to ?? ""}
+					className={input}
+					onChange={event => onChange({ to: event.target.value || undefined })}
+				/>
+			</label>
+		</div>
 	);
 }
 
@@ -486,7 +546,7 @@ export function RecordIdFilter({
 			aria-invalid={!isValid}
 			placeholder={placeholder}
 			value={text}
-			className={cn(INPUT, "w-56")}
+			className={cn(INPUT, "sm:w-56")}
 			onChange={event => setText(event.target.value)}
 			onBlur={() => {
 				if (isValid) onChange(id);

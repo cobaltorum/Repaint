@@ -513,7 +513,7 @@ function Fact({
 	return (
 		<div className="grid grid-cols-[minmax(0,220px)_minmax(0,1fr)] gap-4 text-[15.5px] max-sm:grid-cols-1 max-sm:gap-0.5">
 			<dt className="text-muted-foreground">{term}</dt>
-			<dd>{children}</dd>
+			<dd className="min-w-0 wrap-anywhere">{children}</dd>
 		</div>
 	);
 }

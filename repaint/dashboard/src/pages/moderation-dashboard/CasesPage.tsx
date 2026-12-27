@@ -12,7 +12,18 @@ import {
 import { useState, useEffect, useMemo, useRef } from "react";
 import { RefreshCw } from "lucide-react";
 import { flagToFlow, loadCases } from "@/server/ModerationDashboard";
-import { Empty, Field, INPUT, ListSkeleton, Select, Section, Fold, IdFilter } from "./Controls";
+import {
+	DateRange,
+	Empty,
+	Field,
+	FILTERS,
+	INPUT,
+	ListSkeleton,
+	Select,
+	Section,
+	Fold,
+	IdFilter
+} from "./Controls";
 import { ActionDialog } from "./ReviewDialogs";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -250,7 +261,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 					onClose={() => setFlagging(false)}
 				/>
 			) : null}
-			<div className="mb-3 flex flex-wrap items-center gap-2">
+			<div className={FILTERS}>
 				{isQueue ? (
 					<Select
 						label="Show"
@@ -339,7 +350,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 				</p>
 			) : isQueue ? (
 				// Holds the line's place until the queue loads, so the list doesn't move down.
-				<Skeleton className="ml-1 h-[22.5px] w-80 rounded-sm bg-card" />
+				<Skeleton className="ml-1 h-[22.5px] w-80 max-w-full rounded-sm bg-card" />
 			) : null}
 			<Fold>
 				{error ? (
@@ -352,7 +363,7 @@ export function CasesPage({ guildId, view, search }: CasesPageProps) {
 				) : null}
 			</Fold>
 			<div
-				className="grid gap-2 transition-opacity duration-200 aria-busy:opacity-60"
+				className="grid grid-cols-[minmax(0,1fr)] gap-2 transition-opacity duration-200 aria-busy:opacity-60"
 				aria-busy={loading}
 			>
 				{!list && !error ? <ListSkeleton /> : null}
@@ -465,7 +476,7 @@ export function QueueRow({
 				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-md bg-secondary px-2 text-[14.5px] font-bold">
 					Report
 				</span>
-				<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
+				<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:wrap-anywhere [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:wrap-anywhere sm:[&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
 					<strong>{formatPerson(item.member)}</strong>
 					<span>
 						{[
@@ -489,7 +500,7 @@ export function QueueRow({
 				<span className="grid h-9 w-[68px] shrink-0 place-items-center rounded-md bg-secondary px-2 text-[14.5px] font-bold">
 					Ban
 				</span>
-				<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
+				<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:wrap-anywhere [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:wrap-anywhere sm:[&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
 					<strong>{formatPerson(item.member)}</strong>
 					<span>Ban request from {formatPerson(item.requestedBy)}</span>
 				</span>
@@ -505,7 +516,7 @@ export function QueueRow({
 			>
 				{item.score}
 			</span>
-			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
+			<span className="grid min-w-0 flex-1 gap-0.5 [&>span]:wrap-anywhere [&>span]:text-[15px] [&>span]:text-muted-foreground [&>strong]:wrap-anywhere sm:[&>strong]:truncate [&>strong]:text-[16.5px] [&>strong]:font-semibold">
 				<strong>{formatSubject(item.subject)}</strong>
 				<span>
 					{[
@@ -546,22 +557,12 @@ function HistoryFilters({
 				value={search.member}
 				onChange={member => onChange({ member })}
 			/>
-			<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-sm [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
-				<span>Opened from</span>
-				<input
-					type="date"
-					value={search.from ?? ""}
-					onChange={event => onChange({ from: event.target.value || undefined })}
-				/>
-			</label>
-			<label className="flex items-center gap-2 text-[15px] text-muted-foreground [&>input]:h-10 [&>input]:rounded-sm [&>input]:bg-secondary [&>input]:px-3 [&>input]:text-foreground [&>input]:[color-scheme:dark]">
-				<span>to</span>
-				<input
-					type="date"
-					value={search.to ?? ""}
-					onChange={event => onChange({ to: event.target.value || undefined })}
-				/>
-			</label>
+			<DateRange
+				label="Opened from"
+				from={search.from}
+				to={search.to}
+				onChange={onChange}
+			/>
 		</>
 	);
 }
