@@ -405,7 +405,7 @@ function RedeemDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-lg">
-				<DialogHeader className="gap-1 px-6 pt-6 pb-5">
+				<DialogHeader className="gap-1 px-6 pt-6 max-sm:px-4 max-sm:pt-5 pb-5">
 					<DialogTitle className="text-2xl font-bold tracking-tight">
 						{done ? "Key redeemed" : "Redeem a key"}
 					</DialogTitle>
@@ -415,7 +415,7 @@ function RedeemDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{done ? null : (
-					<div className="flex flex-col gap-3 px-6 pb-6">
+					<div className="flex flex-col gap-3 px-6 pb-6 max-sm:px-4">
 						<input
 							aria-label="Key"
 							value={code}
@@ -450,7 +450,7 @@ function RedeemDialog({
 						</Reveal>
 					</div>
 				)}
-				<div className="flex items-center gap-4 border-t border-border px-6 py-4">
+				<div className="flex items-center gap-4 border-t border-border px-6 py-4 max-sm:flex-wrap max-sm:justify-end max-sm:gap-x-2.5 max-sm:gap-y-3 max-sm:px-4 max-sm:py-3">
 					<p
 						role={error ? "alert" : undefined}
 						className="min-w-0 flex-1 text-[15px] text-destructive"
@@ -549,12 +549,12 @@ function StoreRow({ kind }: { readonly kind: StorageKind }) {
 				className="group grid gap-3 rounded-lg bg-card px-5 py-4 text-left transition-colors outline-none hover:bg-control-hover/40 focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => setOpen(true)}
 			>
-				<span className="flex items-center gap-3">
+				<span className="flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-1">
 					<store.icon aria-hidden="true" className="size-5 shrink-0 text-white" />
-					<span className="min-w-0 flex-1 text-lg font-semibold tracking-[-0.01em]">
+					<span className="min-w-0 flex-1 text-lg font-semibold tracking-[-0.01em] max-sm:basis-52">
 						{store.name}
 					</span>
-					<span className="text-[15.5px] tabular-nums">
+					<span className="text-[15.5px] tabular-nums max-sm:order-1 max-sm:basis-full">
 						{bytes === null ? (
 							<span className="text-muted-foreground">Unavailable</span>
 						) : (
@@ -669,11 +669,11 @@ function StoreDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent
-				className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
+				className="max-h-[calc(100dvh-min(4rem,8dvh))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 shadow-sheet sm:max-w-2xl"
 				onOpenAutoFocus={event => event.preventDefault()}
 				onKeyDown={undoKeys(history)}
 			>
-				<DialogHeader className="gap-1 px-6 pt-6 pb-5">
+				<DialogHeader className="gap-1 px-6 pt-6 max-sm:px-4 max-sm:pt-5 pb-5">
 					<DialogTitle className="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
 						<store.icon aria-hidden="true" className="size-6 text-white" />
 						{store.name}
@@ -683,7 +683,7 @@ function StoreDialog({
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-6 pb-6">
+				<div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-6 pb-6 max-sm:px-4">
 					<div className="grid gap-2.5 rounded-lg bg-card px-5 py-4">
 						<div className="flex items-baseline gap-2 tabular-nums">
 							<span className="text-[26px] font-bold tracking-[-0.02em]">
@@ -899,8 +899,8 @@ function StoreDialog({
 					</SettingsCard>
 				</div>
 
-				<div className="flex items-center gap-4 border-t border-border px-6 py-4">
-					<p className="min-w-0 flex-1 text-[15px] text-muted-foreground">
+				<div className="flex items-center gap-4 border-t border-border px-6 py-4 max-sm:flex-wrap max-sm:justify-end max-sm:gap-x-2.5 max-sm:gap-y-3 max-sm:px-4 max-sm:py-3">
+					<p className="min-w-0 flex-1 text-[15px] text-muted-foreground max-sm:basis-full max-sm:empty:hidden">
 						{isStopping
 							? kind === "messages"
 								? "New messages will stop being cached once storage is full."
@@ -1043,7 +1043,7 @@ function Callout({
 						<button
 							type="button"
 							aria-expanded={isOpen}
-							className="mt-1 flex w-fit items-center gap-1.5 rounded-sm text-[15px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="mt-1 flex w-fit items-center gap-1.5 rounded-sm text-left text-[15px] font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							onClick={() => setOpen(!isOpen)}
 						>
 							<ChevronRight

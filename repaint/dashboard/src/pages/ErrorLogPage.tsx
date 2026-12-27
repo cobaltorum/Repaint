@@ -277,7 +277,7 @@ export function ErrorLogPage() {
 
 			<section className="mb-7">
 				<div className="mb-3 flex flex-wrap items-end gap-3">
-					<div className="mr-auto grid gap-0.5">
+					<div className="mr-auto grid gap-0.5 max-sm:basis-full">
 						<h2 className="ml-1 text-[17px] font-bold tracking-[-0.01em] text-muted-foreground">
 							Errors
 						</h2>
@@ -289,7 +289,7 @@ export function ErrorLogPage() {
 									: `Nothing in the last ${retention} days.`}
 						</p>
 					</div>
-					<label className="flex h-10 w-64 items-center gap-2 rounded-sm bg-card px-3 focus-within:ring-2 focus-within:ring-ring">
+					<label className="flex h-10 w-64 min-w-0 items-center gap-2 rounded-sm bg-card px-3 max-sm:flex-1 focus-within:ring-2 focus-within:ring-ring">
 						<Search aria-hidden="true" className="size-4 shrink-0 text-subtle" />
 						<input
 							type="search"
@@ -341,7 +341,7 @@ export function ErrorLogPage() {
 										type="button"
 										role="radio"
 										aria-checked={kind === value}
-										className="flex h-8 items-center gap-2 rounded-sm px-3.5 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-secondary aria-checked:text-foreground"
+										className="flex h-8 items-center gap-2 rounded-sm px-3.5 pointer-coarse:h-10 text-[14.5px] font-medium text-muted-foreground transition-colors hover:text-foreground aria-checked:bg-secondary aria-checked:text-foreground"
 										onClick={() => setKind(value)}
 									>
 										{label}
@@ -468,7 +468,13 @@ export function ErrorLogPage() {
 									<span className="mr-auto text-[15px] text-muted-foreground">
 										{isFiltered
 											? `${shown.length} of ${total} shown`
-											: "Select errors to mark them fixed. Shift-click selects a range."}
+											: "Select errors to mark them fixed."}
+										{isFiltered ? null : (
+											<span className="pointer-coarse:hidden">
+												{" "}
+												Shift-click selects a range.
+											</span>
+										)}
 									</span>
 									{!isFiltered ? (
 										<Button
@@ -622,15 +628,21 @@ function ErrorRow({
 				className="group flex min-w-0 flex-1 items-center gap-3.5 py-3.5 pr-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 				onClick={onOpen}
 			>
-				<Icon aria-hidden="true" className="size-5 shrink-0 text-subtle" />
+				<Icon
+					aria-hidden="true"
+					className="size-5 shrink-0 text-subtle max-sm:hidden"
+				/>
 				<span className="grid min-w-0 flex-1 gap-0.5">
-					<span className="truncate text-[16px] font-medium">
+					<span className="line-clamp-2 text-[16px] font-medium wrap-anywhere sm:line-clamp-1">
 						{group.latest.title}
 					</span>
-					<span className="truncate text-[14.5px] text-muted-foreground">
+					<span className="line-clamp-2 text-[14.5px] wrap-anywhere text-muted-foreground sm:line-clamp-1">
 						{errorTask(group.latest)}
 						{first ? ` · ${channelName(first)}` : ""}
 						{others.length ? ` and ${others.length} more` : ""}
+					</span>
+					<span className="text-[14.5px] text-subtle sm:hidden">
+						{timeAgo(group.latest.lastSeenAt)}
 					</span>
 				</span>
 				{group.occurrences > 1 ? (
@@ -691,7 +703,7 @@ function ErrorDialog({
 
 	return (
 		<Dialog open={group !== null} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[calc(100dvh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 sm:max-w-xl">
+			<DialogContent className="max-h-[calc(100dvh-min(4rem,8dvh))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg border-0 bg-background p-0 sm:max-w-xl">
 				<div className="grid gap-1 border-b border-border px-5 py-4">
 					<DialogTitle className="text-[18px] font-semibold">
 						{latest.title}

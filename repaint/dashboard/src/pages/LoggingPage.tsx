@@ -177,7 +177,7 @@ function LogCard({
 					{!isDeleted && failure ? (
 						<button
 							type="button"
-							className="font-medium text-foreground underline-offset-4 hover:underline"
+							className="font-medium text-foreground underline-offset-4 hover:underline max-sm:py-1.5 max-sm:pl-[30px]"
 							onClick={() => go("errors")}
 						>
 							See what to check
@@ -191,7 +191,7 @@ function LogCard({
 					<button
 						type="button"
 						aria-expanded={isOpen}
-						className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-md px-2 py-2 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
+						className="flex w-full min-w-0 items-center gap-2 rounded-md pointer-coarse:min-h-11 px-2 py-2 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
 						onClick={() => setOpen(!isOpen)}
 					>
 						<ChevronRight
@@ -201,7 +201,7 @@ function LogCard({
 								isOpen && "rotate-90"
 							)}
 						/>
-						<span className="truncate">{summary}</span>
+						<span className="line-clamp-2 sm:line-clamp-1">{summary}</span>
 					</button>
 				</div>
 			) : null}
@@ -218,7 +218,7 @@ function LogCard({
 									{info.events.map(([event, label]) => (
 										<label
 											key={event}
-											className="flex h-10 cursor-pointer items-center gap-2.5 rounded-md bg-secondary px-3.5 text-[15px] transition-colors hover:bg-control-hover"
+											className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md bg-secondary px-3.5 py-1.5 text-[15px] transition-colors hover:bg-control-hover"
 										>
 											<Checkbox
 												checked={events.includes(event)}
