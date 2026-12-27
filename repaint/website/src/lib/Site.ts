@@ -40,6 +40,16 @@ export const getSiteLinks = createServerFn({ method: "GET" }).handler((): SiteLi
 });
 
 /**
+ * Whether a path is a transcript's page, which has its own look and stricter headers.
+ *
+ * @param pathname The path.
+ * @returns Whether it is.
+ */
+export function isTranscriptPath(pathname: string): boolean {
+	return /^\/t\/[^/]+\/?$/.test(pathname);
+}
+
+/**
  * Removes a trailing slash, so paths can be appended.
  *
  * @param url The URL.

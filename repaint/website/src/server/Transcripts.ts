@@ -1,8 +1,7 @@
-import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
-import { DB, normalizePostgresSslMode } from "@repaint/database";
+import { type DB, normalizePostgresSslMode } from "@repaint/database";
 import { R2Storage, r2FromEnv } from "@repaint/storage";
-import { MAX_ENCRYPTED_TRANSCRIPT_BYTES, TranscriptIdSchema } from "@repaint/transcripts";
+import { MAX_ENCRYPTED_TRANSCRIPT_BYTES } from "@repaint/transcripts";
 import { Kysely } from "kysely";
 import { PostgresJSDialect } from "kysely-postgres-js";
 
@@ -73,40 +72,37 @@ function admit(): boolean {
 }
 
 /**
- * Retrieves ciphertext only; the browser never submits its fragment key to this function.
+ * Retrieves ciphertext only; the browser never submits its fragment key.
  *
- * @param options - TanStack's server-function invocation options.
- * @param options.data - The validated 32-character transcript identifier, without its fragment key.
+ * @param id - The validated 32-character transcript identifier, without its fragment key.
  * @returns Base64 ciphertext when ready, or a busy, missing/expired, or unavailable status.
- * @remarks Storage failures are returned as unavailable; malformed identifiers fail input validation.
+ * @remarks Storage failures are returned as unavailable.
  */
-export const getTranscript = createServerFn({ method: "GET" })
-	.validator(TranscriptIdSchema)
-	.handler(async ({ data: id }) => {
-		if (active >= 8 || !admit()) return { status: "busy" as const };
-		active++;
+export async function readTranscript(id: string) {
+	if (active >= 8 || !admit()) return { status: "busy" as const };
+	active++;
 
-		try {
-			const transcript = await getDatabase()
-				.selectFrom("Transcript")
-				.select("payload")
-				.where("id", "=", id)
-				.where(eb =>
-					eb.or([eb("expires_at", "is", null), eb("expires_at", ">", new Date())])
-				)
-				.executeTakeFirst();
+	try {
+		const transcript = await getDatabase()
+			.selectFrom("Transcript")
+			.select("payload")
+			.where("id", "=", id)
+			.where(eb =>
+				eb.or([eb("expires_at", "is", null), eb("expires_at", ">", new Date())])
+			)
+			.executeTakeFirst();
 
-			if (!transcript) return { status: "missing" as const };
-			if (transcript.payload.byteLength > MAX_ENCRYPTED_TRANSCRIPT_BYTES)
-				return { status: "unavailable" as const };
-
-			return { status: "ready" as const, payload: transcript.payload.toString("base64") };
-		} catch {
+		if (!transcript) return { status: "missing" as const };
+		if (transcript.payload.byteLength > MAX_ENCRYPTED_TRANSCRIPT_BYTES)
 			return { status: "unavailable" as const };
-		} finally {
-			active--;
-		}
-	});
+
+		return { status: "ready" as const, payload: transcript.payload.toString("base64") };
+	} catch {
+		return { status: "unavailable" as const };
+	} finally {
+		active--;
+	}
+}
 
 /**
  * A saved attachment's link, and what was cut from it to fit the server's limit.
@@ -173,74 +169,64 @@ export function savedMediaNote(row: {
  * Creates short-lived links to a transcript's saved media. Anyone holding the transcript's ID can
  * see which media it shows, so the ID is the only check, as it is for the transcript itself.
  *
- * @param options - TanStack's server-function invocation options.
- * @param options.data - The validated transcript identifier.
+ * @param id - The validated transcript identifier.
  * @returns Each saved media ID's signed link, or unavailable when media can't be served. Media a
  * storage cleanup removed has no link.
  */
-export const getTranscriptMedia = createServerFn({ method: "GET" })
-	.validator(TranscriptIdSchema)
-	.handler(async ({ data: id }) => {
-		if (storage === undefined) storage = r2FromEnv(process.env);
-		if (!storage) return { status: "unavailable" as const };
+export async function readTranscriptMedia(id: string) {
+	if (storage === undefined) storage = r2FromEnv(process.env);
+	if (!storage) return { status: "unavailable" as const };
 
-		if (!admit()) return { status: "unavailable" as const };
+	if (!admit()) return { status: "unavailable" as const };
 
-		const bucket = storage;
+	const bucket = storage;
 
-		try {
-			const rows = await getDatabase()
-				.selectFrom("TranscriptMediaReference")
-				.innerJoin(
-					"TranscriptMedia",
-					"TranscriptMedia.id",
-					"TranscriptMediaReference.media_id"
-				)
-				.innerJoin(
-					"Transcript",
-					"Transcript.id",
-					"TranscriptMediaReference.transcript_id"
-				)
-				.select([
-					"TranscriptMedia.id",
-					"TranscriptMedia.r2_key",
-					"TranscriptMedia.original_size",
-					"TranscriptMedia.kept_seconds",
-					"TranscriptMedia.duration_seconds"
+	try {
+		const rows = await getDatabase()
+			.selectFrom("TranscriptMediaReference")
+			.innerJoin(
+				"TranscriptMedia",
+				"TranscriptMedia.id",
+				"TranscriptMediaReference.media_id"
+			)
+			.innerJoin("Transcript", "Transcript.id", "TranscriptMediaReference.transcript_id")
+			.select([
+				"TranscriptMedia.id",
+				"TranscriptMedia.r2_key",
+				"TranscriptMedia.original_size",
+				"TranscriptMedia.kept_seconds",
+				"TranscriptMedia.duration_seconds"
+			])
+			.where("TranscriptMediaReference.transcript_id", "=", id)
+			.where(eb =>
+				eb.or([
+					eb("Transcript.expires_at", "is", null),
+					eb("Transcript.expires_at", ">", new Date())
 				])
-				.where("TranscriptMediaReference.transcript_id", "=", id)
-				.where(eb =>
-					eb.or([
-						eb("Transcript.expires_at", "is", null),
-						eb("Transcript.expires_at", ">", new Date())
-					])
-				)
-				.limit(MAX_TRANSCRIPT_MEDIA)
-				.execute();
+			)
+			.limit(MAX_TRANSCRIPT_MEDIA)
+			.execute();
 
-			const urls = Object.fromEntries(
-				await Promise.all(
-					rows.map(
-						async row =>
-							[
-								row.id,
-								{
-									url: await bucket.signedUrl(
-										row.r2_key,
-										MEDIA_LINK_SECONDS
-									),
-									note: savedMediaNote(row)
-								} satisfies SavedMediaLink
-							] as const
-					)
+		const urls = Object.fromEntries(
+			await Promise.all(
+				rows.map(
+					async row =>
+						[
+							row.id,
+							{
+								url: await bucket.signedUrl(row.r2_key, MEDIA_LINK_SECONDS),
+								note: savedMediaNote(row)
+							} satisfies SavedMediaLink
+						] as const
 				)
-			);
+			)
+		);
 
-			return { status: "ready" as const, urls };
-		} catch {
-			return { status: "unavailable" as const };
-		}
-	});
+		return { status: "ready" as const, urls };
+	} catch {
+		return { status: "unavailable" as const };
+	}
+}
 
 /**
  * Gets the viewer's database connection, opening it on first use.

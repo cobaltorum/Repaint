@@ -1,7 +1,7 @@
 import {
 	MAX_ENCRYPTED_TRANSCRIPT_BYTES,
 	MAX_TRANSCRIPT_BYTES,
-	TranscriptDocument,
+	type TranscriptDocument,
 	TranscriptDocumentSchema
 } from "@repaint/transcripts";
 
@@ -28,7 +28,7 @@ export async function decryptTranscript(
 	if (bytes.length < 28 || bytes.length > MAX_ENCRYPTED_TRANSCRIPT_BYTES)
 		throw new Error("Invalid encrypted transcript.");
 	const keyBytes = Uint8Array.from(
-		atob(`${key.replaceAll("-", "+").replaceAll("_", "/")  }=`),
+		atob(`${key.replaceAll("-", "+").replaceAll("_", "/")}=`),
 		character => character.charCodeAt(0)
 	);
 	const imported = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);

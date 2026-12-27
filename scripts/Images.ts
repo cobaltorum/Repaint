@@ -25,7 +25,6 @@ export const IMAGES = {
 	"repaint-media": "repaint/media-ingestion/Dockerfile",
 	"repaint-dashboard": "repaint/dashboard/Dockerfile",
 	"repaint-devpanel": "repaint/devpanel/Dockerfile",
-	"repaint-transcripts": "repaint/transcripts/Dockerfile",
 	"repaint-website": "repaint/website/Dockerfile",
 	"repaint-api": "repaint/api/Dockerfile"
 } as const;

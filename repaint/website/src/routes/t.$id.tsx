@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { TranscriptDocument, TranscriptIdSchema } from "@repaint/transcripts";
-import { ReactElement, useEffect, useState } from "react";
+import { type TranscriptDocument, TranscriptIdSchema } from "@repaint/transcripts";
+import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 
-import { Notice, PaintLoader } from "../components/Notice";
-import { decryptTranscript } from "../Decrypt";
-import { getTranscript, getTranscriptMedia, type SavedMediaLink } from "../server/Transcripts";
+import { Notice, PaintLoader } from "@/components/transcript/Notice";
+import { decryptTranscript } from "@/components/transcript/Decrypt";
+import styles from "@/styles/transcript.css?url";
+import { getTranscript, getTranscriptMedia } from "@/lib/TranscriptRequests";
+import type { SavedMediaLink } from "@/server/Transcripts";
 
 /** The decrypted content and browser-only viewer, ready to display together. */
 interface OpenedTranscript {
@@ -13,10 +15,50 @@ interface OpenedTranscript {
 	/** Signed links to the transcript's saved media, by media ID, or null when none could be loaded. */
 	mediaUrls: Record<string, SavedMediaLink> | null;
 	/** The viewer imported after decryption, including Skyra's web components. */
-	View: typeof import("../components/TranscriptView").default;
+	View: typeof import("@/components/transcript/TranscriptView").default;
 }
 
-export const Route = createFileRoute("/t/$id")({ component: TranscriptRoute });
+export const Route = createFileRoute("/t/$id")({
+	head: () => ({
+		meta: [
+			{ name: "robots", content: "noindex, nofollow, noarchive" },
+			{ name: "theme-color", content: "#141620" },
+			{ title: "Repaint Transcripts" }
+		],
+		links: [{ rel: "stylesheet", href: styles }]
+	}),
+	component: TranscriptRoute,
+	errorComponent: () => (
+		<Page>
+			<Notice
+				title="This transcript didn't display"
+				body="Its saved data couldn't be shown. Reload the page to try again."
+				role="alert"
+			/>
+		</Page>
+	)
+});
+
+/**
+ * The viewer's own header over its page, in place of the site's.
+ *
+ * @param props - The page to frame.
+ * @param props.children - The transcript or a notice.
+ * @returns The framed page.
+ */
+function Page({ children }: { children: ReactNode }): ReactElement {
+	return (
+		<>
+			<header className="viewer-header" aria-label="Repaint">
+				<div className="viewer-brand">
+					<img src="/branding/drawn.svg" width="34" height="34" alt="" />
+					<span className="brand-name">Repaint</span>
+				</div>
+			</header>
+			{children}
+		</>
+	);
+}
 
 /**
  * Remounts private state when navigating to a different transcript.
@@ -25,7 +67,11 @@ export const Route = createFileRoute("/t/$id")({ component: TranscriptRoute });
  */
 function TranscriptRoute(): ReactElement {
 	const { id } = Route.useParams();
-	return <TranscriptPage key={id} id={id} />;
+	return (
+		<Page>
+			<TranscriptPage key={id} id={id} />
+		</Page>
+	);
 }
 
 /**
@@ -89,7 +135,7 @@ function TranscriptPage({ id }: { id: string }): ReactElement {
 					message.media?.some(entry => entry !== null && "id" in entry)
 				);
 				const [{ default: View }, media] = await Promise.all([
-					import("../components/TranscriptView"),
+					import("@/components/transcript/TranscriptView"),
 					hasMedia
 						? getTranscriptMedia({ data: id }).catch(() => null)
 						: Promise.resolve(null)

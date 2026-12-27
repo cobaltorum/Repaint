@@ -1,10 +1,10 @@
 import { safeTranscriptUrl } from "@repaint/transcripts";
-import { ReactElement } from "react";
-import { EmbedJSON } from "@repaint/discord-core";
+import type { ReactElement } from "react";
+import type { EmbedJSON } from "@repaint/discord-core";
 
-import { Markdown } from "./Markdown";
-import { Media, resolveMedia } from "./Media";
-import { safeLink } from "./Links";
+import { Markdown } from "@/components/transcript/Markdown";
+import { Media, resolveMedia } from "@/components/transcript/Media";
+import { safeLink } from "@/components/transcript/Links";
 
 /**
  * Displays captured embeds with separate Discord formatting rules for each text surface.

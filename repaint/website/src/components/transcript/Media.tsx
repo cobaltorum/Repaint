@@ -1,5 +1,5 @@
 import { safeTranscriptUrl } from "@repaint/transcripts";
-import { ReactElement, useState } from "react";
+import { type ReactElement, useState } from "react";
 import { DiscordSpoiler } from "@skyra/discord-components-react";
 
 /**

@@ -14,6 +14,9 @@ export function getRouter() {
 	return createRouter({
 		routeTree,
 		scrollRestoration: true,
+		// The default key is the whole address, which would save a transcript's key in the browser.
+		getScrollRestorationKey: location =>
+			location.state.__TSR_key ?? location.pathname + location.searchStr,
 		defaultPreload: "intent",
 		ssr: { nonce: startContext?.cspNonce }
 	});
