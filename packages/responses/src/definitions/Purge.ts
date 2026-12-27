@@ -28,7 +28,7 @@ const PurgeVariableDefinitions = {
 	},
 	purge_requested: {
 		type: "number",
-		description: "The requested number of matching messages to delete, from 1 to 1,000.",
+		description: "The requested number of matching messages to delete, from 1 to 100.",
 		example: 25
 	},
 	purge_scanned: {
@@ -65,7 +65,7 @@ export const PurgeResponseDefinitions = defineResponses({
 				card(
 					[
 						text(
-							"**Invalid Argument**\nProvide a whole number from 1 to 1,000: `purge <count> [-u @user] [-c #channel]`."
+							"**Invalid Argument**\nProvide a whole number from 1 to 100: `purge <count> [-u @user] [-c #channel]`."
 						),
 						...usage
 					],

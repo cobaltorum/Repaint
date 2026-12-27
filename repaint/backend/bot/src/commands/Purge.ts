@@ -28,7 +28,7 @@ import { Logging } from "@lib/Logging.js";
 import { TranscriptManager } from "@lib/Transcripts.js";
 import { BotErrorManager } from "@lib/BotErrors.js";
 
-const MAX_PURGE_COUNT = 1_000;
+const MAX_PURGE_COUNT = 100;
 
 // The most messages one message store search returns.
 const STORE_PAGE_SIZE = 1_000;
@@ -107,9 +107,9 @@ export default class Purge extends Command {
 	public constructor() {
 		super({
 			name: "purge",
-			examples: ["25", "50 --user @member --channel #general", "500 --user @member"],
+			examples: ["25", "50 --user @member --channel #general", "100 --user @member"],
 			description:
-				"Delete up to 1,000 messages. With a user and no channel, it deletes theirs in every channel.",
+				"Delete up to 100 messages. With a user and no channel, it deletes theirs in every channel.",
 			flags: [
 				{ keys: ["user", "u"], parseValue: true },
 				{ keys: ["channel", "c"], parseValue: true }
@@ -128,7 +128,7 @@ export default class Purge extends Command {
 			options: [
 				{
 					name: "count",
-					description: "The number of matching messages to delete, from 1 to 1,000.",
+					description: "The number of matching messages to delete, from 1 to 100.",
 					type: ApplicationCommandOptionType.Integer,
 					required: true,
 					min_value: 1,
@@ -664,7 +664,7 @@ export default class Purge extends Command {
 
 		return {
 			messages: messages.slice(0, count).filter(message => isBulkDeletable(message.id)),
-			hasMore: messages.length > count || messages.length >= STORE_PAGE_SIZE
+			hasMore: messages.length > count
 		};
 	}
 }
