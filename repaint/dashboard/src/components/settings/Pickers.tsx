@@ -78,7 +78,7 @@ export function ChannelSelect({
 	};
 
 	return (
-		<div className={cn("flex items-center gap-1.5", className)}>
+		<div className={cn("flex max-w-full items-center gap-1.5", className)}>
 			<Popover
 				open={isOpen}
 				onOpenChange={open => {
@@ -332,7 +332,7 @@ export function EntityPicker({
 						disabled={
 							disabled || isFull || (noun !== "user" && !available.length)
 						}
-						className="grid size-9 shrink-0 place-items-center rounded-sm bg-secondary text-foreground transition-colors hover:bg-control-hover disabled:pointer-events-none disabled:opacity-50"
+						className="grid size-9 shrink-0 place-items-center rounded-sm bg-secondary pointer-coarse:size-11 text-foreground transition-colors hover:bg-control-hover disabled:pointer-events-none disabled:opacity-50"
 					>
 						<Plus className="size-5" />
 					</button>
@@ -470,7 +470,8 @@ export function EntityPicker({
 				<span
 					key={id}
 					className={cn(
-						"inline-flex min-h-9 max-w-full min-w-0 items-center gap-2 rounded-sm bg-secondary py-1 pr-1 pl-3 text-[15px] duration-150 animate-in fade-in zoom-in-95",
+						// Leaves room for the +, so one long name doesn't push itself onto a line below it.
+						"inline-flex min-h-9 max-w-[calc(100%-3.25rem)] min-w-0 items-center gap-2 rounded-sm bg-secondary py-1 pr-1 pl-3 text-[15px] duration-150 animate-in fade-in zoom-in-95",
 						leaving.has(id) &&
 							"animate-out fade-out zoom-out-95 fill-mode-forwards"
 					)}
@@ -488,12 +489,12 @@ export function EntityPicker({
 					) : noun === "channel" && byId.has(id) ? (
 						<ChannelIcon type={byId.get(id)?.type} />
 					) : null}
-					<span className="min-w-0 break-words">{nameOf(id)}</span>
+					<span className="min-w-0 wrap-anywhere">{nameOf(id)}</span>
 					<button
 						type="button"
 						aria-label={`Remove ${nameOf(id)}`}
 						disabled={disabled || leaving.has(id)}
-						className="grid size-7 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
+						className="grid size-7 shrink-0 place-items-center rounded-sm pointer-coarse:size-9 text-muted-foreground transition-colors hover:bg-control-hover hover:text-foreground disabled:pointer-events-none"
 						onClick={() => setLeaving(current => new Set(current).add(id))}
 					>
 						<X className="size-4" />
