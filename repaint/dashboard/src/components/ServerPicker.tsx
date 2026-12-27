@@ -293,7 +293,7 @@ function Account() {
 			<button
 				type="button"
 				disabled={isPending}
-				className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-[15px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
+				className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-[15px] whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
 				onClick={async () => {
 					setPending(true);
 

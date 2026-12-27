@@ -40,7 +40,7 @@ function ServerLayout() {
 				key={`${workspace.server.id}:${workspace.revision}`}
 				workspace={workspace}
 			>
-				<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[304px_minmax(0,1fr)] max-md:grid-cols-1 lg:grid-cols-[max(344px,calc((100%-1400px)/2+344px))_minmax(0,1fr)]">
+				<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[minmax(0,1fr)] lg:grid-cols-[max(344px,calc((100%-1400px)/2+344px))_minmax(0,1fr)]">
 					<SidebarColumn title={(page && findPage(page)?.title) ?? "Home"}>
 						<SidebarPills
 							server={{
@@ -59,7 +59,7 @@ function ServerLayout() {
 							</ModerationLink>
 						)}
 					</SidebarColumn>
-					<main className="w-full max-w-[1060px] px-4 pt-8 pb-28 sm:px-8">
+					<main className="w-full max-w-[1060px] px-4 pt-8 pb-28 max-lg:pt-6 max-lg:pb-44 sm:px-8">
 						{workspace.isDeveloper ? (
 							<p
 								role="status"

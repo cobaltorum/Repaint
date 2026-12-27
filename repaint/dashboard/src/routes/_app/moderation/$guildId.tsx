@@ -197,7 +197,7 @@ function ModerationLayout() {
 
 	return (
 		<AgeConfirmationContext.Provider value={{ confirmedAt, setConfirmedAt }}>
-			<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[304px_minmax(0,1fr)] max-md:grid-cols-1 lg:grid-cols-[max(344px,calc((100%-1400px)/2+344px))_minmax(0,1fr)]">
+			<div className="grid min-h-[calc(100dvh-63px)] grid-cols-[minmax(0,1fr)] lg:grid-cols-[max(344px,calc((100%-1400px)/2+344px))_minmax(0,1fr)]">
 				<SidebarColumn title={page.title}>
 					<span className="mx-3 mb-1.5 text-[15px] font-bold text-subtle">
 						Moderation
@@ -226,7 +226,7 @@ function ModerationLayout() {
 						<Link
 							to="/$guildId"
 							params={{ guildId: server.id }}
-							className="group mx-3 mt-5 flex items-center gap-2 text-[15.5px] font-semibold text-lilac transition-colors duration-150 hover:text-[#c9cdfb]"
+							className="group mx-3 mt-5 flex items-center max-lg:py-2 gap-2 text-[15.5px] font-semibold text-lilac transition-colors duration-150 hover:text-[#c9cdfb]"
 						>
 							<ArrowLeft
 								className="size-[18px] transition-transform duration-150 group-hover:-translate-x-0.5"
@@ -240,13 +240,13 @@ function ModerationLayout() {
 							type="button"
 							disabled={isWithdrawing}
 							onClick={() => void withdrawConfirmation()}
-							className="mx-3 mt-4 text-left text-[14.5px] text-muted-foreground underline decoration-white/25 underline-offset-4 transition-colors duration-150 animate-in fade-in hover:text-foreground disabled:opacity-50"
+							className="mx-3 mt-4 text-left max-lg:py-2 text-[14.5px] text-muted-foreground underline decoration-white/25 underline-offset-4 transition-colors duration-150 animate-in fade-in hover:text-foreground disabled:opacity-50"
 						>
 							Withdraw age confirmation
 						</button>
 					) : null}
 				</SidebarColumn>
-				<main className="w-full max-w-[1060px] px-4 pt-8 pb-28 sm:px-8">
+				<main className="w-full max-w-[1060px] px-4 pt-8 pb-28 max-lg:pt-6 sm:px-8">
 					<ViewSwitch
 						view={page.slug || "overview"}
 						data={search}
