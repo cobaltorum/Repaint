@@ -187,6 +187,8 @@ services:
                # database user.
                TRANSCRIPTS_DATABASE_URL: ${TRANSCRIPTS_DATABASE_URL:-}
                TRANSCRIPTS_ADDRESS_HEADER: ${TRANSCRIPTS_ADDRESS_HEADER:-}
+               # Optional: the address transcripts used to have, whose links are sent here.
+               TRANSCRIPTS_OLD_ORIGIN: ${TRANSCRIPTS_OLD_ORIGIN:-}
                # Optional: serves saved transcript media through short-lived signed links.
                R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
                R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}

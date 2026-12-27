@@ -4,6 +4,28 @@ import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/r
 import { isTranscriptPath } from "@/lib/Site";
 
 /**
+ * Sends visitors of the address transcripts used to have to the same page here. Browsers carry the
+ * key after the # over to the new address themselves.
+ */
+const oldLinksMiddleware = createMiddleware().server(context => {
+	const old = process.env.TRANSCRIPTS_OLD_ORIGIN?.trim();
+	const url = new URL(context.request.url);
+
+	if (!old || url.host !== new URL(old).host) return context.next();
+
+	const origin = (process.env.WEBSITE_ORIGIN ?? "https://paint.blue").replace(/\/+$/, "");
+
+	return new Response(null, {
+		status: 307,
+		headers: {
+			Location: `${origin}${url.pathname}${url.search}`,
+			"Cache-Control": "no-store",
+			"Referrer-Policy": "no-referrer"
+		}
+	});
+});
+
+/**
  * Adds the browser security headers. Only the site's own scripts run: the router's carry a nonce
  * made for each request. Transcripts are private, so their pages and data are never cached, indexed
  * or named to other sites.
@@ -75,5 +97,5 @@ const csrfMiddleware = createCsrfMiddleware({
 
 /** The TanStack Start instance used by the website. */
 export const startInstance = createStart(() => ({
-	requestMiddleware: [securityMiddleware, csrfMiddleware]
+	requestMiddleware: [oldLinksMiddleware, securityMiddleware, csrfMiddleware]
 }));

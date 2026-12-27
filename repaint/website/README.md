@@ -31,6 +31,7 @@ It runs on `http://127.0.0.1:3005`.
 
 | `TRANSCRIPTS_DATABASE_URL` | A PostgreSQL role that can only `SELECT` from the transcript tables |
 | `TRANSCRIPTS_ADDRESS_HEADER` | Header with the visitor's address, for the limit on requests. Without it, the last entry of `X-Forwarded-For` |
+| `TRANSCRIPTS_OLD_ORIGIN` | The address transcripts used to have. Point its domain here too, and its links still open |
 | `R2_*` | The bucket with transcripts' saved attachments. Without it, they aren't shown |
 
 The erasure form's variables are in `.env.example`.
