@@ -28,7 +28,7 @@ const PurgeVariableDefinitions = {
 	},
 	purge_requested: {
 		type: "number",
-		description: "The requested number of matching messages to delete, from 1 to 100.",
+		description: "The requested number of matching messages to delete, from 1 to 1,000.",
 		example: 25
 	},
 	purge_scanned: {
@@ -65,7 +65,7 @@ export const PurgeResponseDefinitions = defineResponses({
 				card(
 					[
 						text(
-							"**Invalid Argument**\nProvide a whole number from 1 to 100: `purge <count> [-u @user] [-c #channel]`."
+							"**Invalid Argument**\nProvide a whole number from 1 to 1,000: `purge <count> [-u @user] [-c #channel]`."
 						),
 						...usage
 					],
@@ -293,6 +293,103 @@ export const PurgeResponseDefinitions = defineResponses({
 		},
 		default: {
 			content: "Delete **${purge_selected}** {{#if purge_selected == 1}}message{{else}}messages{{/if}}{{#if user_mention}} from ${user_mention}{{/if}} in ${channel_mention}? That's [this message](<${message_url}>) and everything {{#if user_mention}}they{{else}}anyone{{/if}} sent after it.{{#if purge_is_full}} One purge only goes this far, so newer messages may stay.{{/if}}",
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.confirm": {
+		label: "Purge Confirmation",
+		type: "normal",
+		variables: {
+			...ExecutorMemberVariableDefinitions,
+			channel_id: {
+				...PurgeVariableDefinitions.channel_id,
+				description:
+					"The channel to purge, or null for a user's messages in every channel.",
+				nullable: true
+			},
+			channel_mention: {
+				...PurgeVariableDefinitions.channel_mention,
+				description: "A mention of that channel, or null when there isn't one.",
+				nullable: true
+			},
+			user_id: PurgeVariableDefinitions.user_id,
+			user_mention: PurgeVariableDefinitions.user_mention,
+			purge_requested: PurgeVariableDefinitions.purge_requested,
+			purge_selected: {
+				type: "number",
+				description: "The number of messages found, which confirming deletes.",
+				example: 640
+			},
+			purge_channels: {
+				type: "number",
+				description: "The number of channels those messages are in.",
+				example: 6
+			}
+		},
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"Delete **${purge_selected}** {{#if purge_selected == 1}}message{{else}}messages{{/if}}{{#if user_mention}} from ${user_mention}{{/if}} {{#if channel_mention}}in ${channel_mention}{{else}}across **${purge_channels}** {{#if purge_channels == 1}}channel{{else}}channels{{/if}}{{/if}}?\n-# This can't be undone. It expires in a minute."
+						)
+					],
+					0xfee75c
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.not_allowed": {
+		label: "Purge Confirmation Not Allowed",
+		type: "error",
+		variables: ExecutorMemberVariableDefinitions,
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"**Invalid Permissions**\nOnly the moderator who ran this command can confirm or cancel it."
+						)
+					],
+					0xed4245
+				)
+			],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.cancelled": {
+		label: "Purge Cancelled",
+		type: "normal",
+		variables: ExecutorMemberVariableDefinitions,
+		default: {
+			flags: CARD_FLAGS,
+			components: [card([text("Cancelled. No messages were deleted.")], 0x23272a)],
+			allowed_mentions: { parse: [] }
+		}
+	},
+
+	"purge.expired": {
+		label: "Purge Expired",
+		type: "normal",
+		variables: ExecutorMemberVariableDefinitions,
+		default: {
+			flags: CARD_FLAGS,
+			components: [
+				card(
+					[
+						text(
+							"This confirmation expired, so no messages were deleted. Run the command again."
+						)
+					],
+					0x23272a
+				)
+			],
 			allowed_mentions: { parse: [] }
 		}
 	},

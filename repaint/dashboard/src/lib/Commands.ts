@@ -83,7 +83,8 @@ export const COMMAND_GUIDE: Readonly<
 	},
 	purge: {
 		group: "Channels and messages",
-		description: "Delete up to 100 messages, optionally filtering by user and channel."
+		description:
+			"Delete up to 1,000 messages. With a user and no channel, it deletes theirs in up to 10 channels."
 	},
 	"search-messages": {
 		group: "Channels and messages",

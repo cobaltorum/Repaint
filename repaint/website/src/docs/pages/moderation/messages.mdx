@@ -3,15 +3,17 @@ This page covers three commands: `/purge` deletes messages, `/search-messages` f
 ## Delete messages
 
 ```
-/purge count:50
+/purge count:1000
 /purge count:50 user:@sly.fox
 !purge 50 --user @sly.fox --channel #memes
-!purge 100 --user @sly.fox
+!purge 1000 --user @sly.fox
 ```
 
-This deletes the most recent messages in a channel, up to 100 at a time. If you choose a user, it only deletes their messages.
+This deletes the most recent messages in a channel, up to 1,000 at a time. If you choose a user, it only deletes their messages.
 
-If you choose a user but no channel, Repaint deletes their newest messages in **every** channel, which helps clean up after a raid. It skips channels where you or Repaint can't manage messages, and says how many it skipped.
+If you choose a user but no channel, Repaint deletes their newest messages across the server, which helps clean up after a raid. It takes them from the 10 channels they wrote in last, with up to 100 in each. It skips any of those channels where you or Repaint can't manage messages, and says how many it skipped.
+
+If you ask for more than 100 messages, Repaint shows how many it found and asks you to confirm first. Only you can answer, and you have a minute.
 
 Repaint saves the deleted messages as one [transcript](/docs/server/storage#transcripts), and links to it in the reply.
 
