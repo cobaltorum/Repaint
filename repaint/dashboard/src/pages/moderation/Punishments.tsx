@@ -303,11 +303,17 @@ function PunishmentCommands() {
 				details={
 					<Reveal isOpen={isOn}>
 						<div className="mt-4 grid gap-4 border-t border-border pt-4">
-							{(["Punishments", "Infractions"] as const).map(group => (
+							{(
+								["Punishments", "Infractions", "Right-click menus"] as const
+							).map(group => (
 								<div
 									key={group}
 									role="group"
-									aria-label={`${group} commands`}
+									aria-label={
+										group === "Right-click menus"
+											? group
+											: `${group} commands`
+									}
 									className="flex flex-wrap gap-2"
 								>
 									{commands
@@ -340,7 +346,9 @@ function PunishmentCommands() {
 														)
 													}
 												/>
-												/{command.name}
+												{command.menu
+													? command.name
+													: `/${command.name}`}
 											</label>
 										))}
 								</div>

@@ -15,6 +15,9 @@ export interface BuiltInCommandDefinition {
 	/** Whether servers have to turn the command on before they can use it. */
 	isOffByDefault?: boolean;
 
+	/** Whether the command punishes members or manages their infractions. */
+	isPunishment?: boolean;
+
 	/** The feature that has to be on for the command to exist. */
 	feature?: CommandFeature;
 
@@ -29,11 +32,11 @@ export interface BuiltInCommandDefinition {
  * validation cannot silently drift from the runtime command surface.
  */
 export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
-	{ name: "ban", aliases: ["b", "banish"], isOffByDefault: true },
+	{ name: "ban", aliases: ["b", "banish"], isPunishment: true },
 	{
 		name: "clear-infractions",
 		aliases: ["clear-cases", "clear-warns", "ci"],
-		isOffByDefault: true
+		isPunishment: true
 	},
 	{ name: "clear-reports", aliases: [], feature: "message_reports" },
 	{ name: "clear-ban-requests", aliases: [], feature: "ban_requests" },
@@ -47,9 +50,9 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 			"del-case",
 			"di"
 		],
-		isOffByDefault: true
+		isPunishment: true
 	},
-	{ name: "evidence", aliases: ["proof"], isOffByDefault: true },
+	{ name: "evidence", aliases: ["proof"], isPunishment: true },
 	{ name: "help", aliases: [] },
 	{ name: "highlights", aliases: [] },
 	{
@@ -62,15 +65,15 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 			"infraction-info",
 			"ii"
 		],
-		isOffByDefault: true
+		isPunishment: true
 	},
-	{ name: "kick", aliases: ["k", "boot"], isOffByDefault: true },
+	{ name: "kick", aliases: ["k", "boot"], isPunishment: true },
 	{
 		name: "list-infractions",
 		aliases: ["list-warnings", "infractions", "warnings", "warns", "cases", "case-history"],
-		isOffByDefault: true
+		isPunishment: true
 	},
-	{ name: "mute", aliases: ["timeout", "t"], isOffByDefault: true },
+	{ name: "mute", aliases: ["timeout", "t"], isPunishment: true },
 	{ name: "ping", aliases: [] },
 	{ name: "purge", aliases: [] },
 	{ name: "quick", aliases: [], feature: "quick_actions" },
@@ -78,8 +81,8 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 	{ name: "reports", aliases: [], feature: "message_reports" },
 	{ name: "request", aliases: [], feature: "ban_requests" },
 	{ name: "search-messages", aliases: ["search", "find-messages"] },
-	{ name: "unban", aliases: ["ub", "unbanish"], isOffByDefault: true },
-	{ name: "unmute", aliases: ["untimeout", "um", "ut"], isOffByDefault: true },
+	{ name: "unban", aliases: ["ub", "unbanish"], isPunishment: true },
+	{ name: "unmute", aliases: ["untimeout", "um", "ut"], isPunishment: true },
 	{
 		name: "update-infraction-expiration",
 		aliases: [
@@ -90,20 +93,20 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 			"update-expiration",
 			"ue"
 		],
-		isOffByDefault: true
+		isPunishment: true
 	},
 	{
 		name: "update-infraction-reason",
 		aliases: ["infraction-reason", "update-case-reason", "case-reason", "reason", "ur"],
-		isOffByDefault: true
+		isPunishment: true
 	},
-	{ name: "warn", aliases: ["w"], isOffByDefault: true },
-	{ name: "massban", aliases: [], isOffByDefault: true },
-	{ name: "masskick", aliases: [], isOffByDefault: true },
-	{ name: "massmute", aliases: [], isOffByDefault: true },
-	{ name: "masswarn", aliases: [], isOffByDefault: true },
-	{ name: "massunban", aliases: [], isOffByDefault: true },
-	{ name: "massunmute", aliases: [], isOffByDefault: true },
+	{ name: "warn", aliases: ["w"], isPunishment: true },
+	{ name: "massban", aliases: [], isPunishment: true },
+	{ name: "masskick", aliases: [], isPunishment: true },
+	{ name: "massmute", aliases: [], isPunishment: true },
+	{ name: "masswarn", aliases: [], isPunishment: true },
+	{ name: "massunban", aliases: [], isPunishment: true },
+	{ name: "massunmute", aliases: [], isPunishment: true },
 	{ name: "slowmode", aliases: ["sm"] },
 	{ name: "lock", aliases: [] },
 	{ name: "unlock", aliases: [] },
@@ -115,7 +118,7 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 	{
 		name: "Punish Author",
 		aliases: [],
-		isOffByDefault: true,
+		isPunishment: true,
 		menu: "message"
 	},
 	{
@@ -133,19 +136,19 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 	{
 		name: "Add as Evidence",
 		aliases: [],
-		isOffByDefault: true,
+		isPunishment: true,
 		menu: "message"
 	},
 	{
 		name: "Punish",
 		aliases: [],
-		isOffByDefault: true,
+		isPunishment: true,
 		menu: "user"
 	},
 	{
 		name: "View Infractions",
 		aliases: [],
-		isOffByDefault: true,
+		isPunishment: true,
 		menu: "user"
 	},
 	{

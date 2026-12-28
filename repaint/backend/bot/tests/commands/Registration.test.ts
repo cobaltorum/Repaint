@@ -80,12 +80,12 @@ function evidenceOptions(): string[] {
 }
 
 describe("which commands are on", () => {
-	test("punishments and feature commands start off, the rest start on", () => {
+	test("feature commands start off, punishments and the rest start on", () => {
 		const defaults = config();
 
-		for (const name of ["ban", "warn", "evidence", "request", "Report Message", "quick"])
+		for (const name of ["request", "Report Message", "quick", "User Info"])
 			expect(defaults.isCommandEnabled(name), name).toBe(false);
-		for (const name of ["purge", "note", "lock", "help"])
+		for (const name of ["ban", "warn", "evidence", "massban", "Punish", "purge", "help"])
 			expect(defaults.isCommandEnabled(name), name).toBe(true);
 	});
 

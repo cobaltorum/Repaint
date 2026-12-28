@@ -211,8 +211,8 @@ export function changeCommand(
 }
 
 /**
- * Lists the commands that punish members or manage their infractions, which servers turn on from
- * the Punishments page, in the order they're described in.
+ * Lists the commands that punish members or manage their infractions, which the Punishments page
+ * turns on and off, in the order they're described in.
  *
  * @param commands Repaint's built-in commands.
  * @returns The commands.
@@ -221,7 +221,7 @@ export function punishmentCommands(commands: readonly BuiltInCommand[]): BuiltIn
 	const order = Object.keys(COMMAND_GUIDE);
 
 	return commands
-		.filter(command => command.isOffByDefault && !command.menu)
+		.filter(command => command.isPunishment)
 		.sort((left, right) => order.indexOf(left.name) - order.indexOf(right.name));
 }
 
