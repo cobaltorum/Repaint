@@ -113,6 +113,12 @@ export abstract class Command {
 	public readonly flags: readonly CommandFlagOption[];
 
 	/**
+	 * What follows the name of a message command whose arguments aren't its slash command's
+	 * options, as usage shows it.
+	 */
+	public readonly messageUsage: string | null;
+
+	/**
 	 * How the manager should acknowledge an interaction before or after execution.
 	 */
 	public readonly acknowledgement: InteractionAcknowledgement;
@@ -147,6 +153,7 @@ export abstract class Command {
 		this.category = options.category ?? "Utility";
 		this.examples = options.examples ?? [""];
 		this.flags = options.flags ?? [];
+		this.messageUsage = options.messageUsage ?? null;
 		this.acknowledgement = options.acknowledgement ?? "defer";
 		this.isDeveloper = options.isDeveloper ?? false;
 
@@ -277,6 +284,12 @@ export interface CommandOptions {
 	 * The flags for the command.
 	 */
 	flags?: CommandFlagOption[];
+
+	/**
+	 * What follows a message command's name in usage, when its slash command's options don't say.
+	 */
+	messageUsage?: string;
+
 	/**
 	 * How interaction invocations should be acknowledged.
 	 */

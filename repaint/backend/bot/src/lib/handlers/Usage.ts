@@ -115,6 +115,7 @@ export function formatUsage(data: {
 
 	if (!command.executeMessage) return [];
 	if (command.name === "help") return [`${prefix}help [command]`];
+	if (command.messageUsage) return [`${prefix}${command.name} ${command.messageUsage}`];
 
 	return usageLines({ command, path: `${prefix}${command.name}`, options, message });
 }

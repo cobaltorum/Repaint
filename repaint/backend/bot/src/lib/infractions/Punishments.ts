@@ -11,7 +11,9 @@ import {
 } from "@repaint/database";
 import { Member } from "@repaint/discord-core";
 import {
+	GuildResponseKey,
 	ResponseRenderResult,
+	ResponseRenderVariables,
 	createEvidenceListVariables,
 	createExecutorMemberVariables,
 	createInfractionVariables,
@@ -523,16 +525,25 @@ export interface PunishmentResult {
 
 	/** The stored infraction, or null when the punishment did not happen. */
 	readonly infraction: Infraction | null;
+
+	/** The failure response's key, such as `ban.immune`, when the punishment did not happen. */
+	readonly refusal?: GuildResponseKey;
 }
 
 /**
- * Wraps a failure response, since no infraction was stored.
+ * Renders a refused punishment's response, since no infraction was stored.
  *
- * @param response The rendered failure response.
+ * @param config The server's configuration.
+ * @param key The response saying why.
+ * @param variables The response's variables.
  * @returns The failed result.
  */
-function failed(response: ResponseRenderResult): PunishmentResult {
-	return { response, infraction: null };
+function failed<Key extends GuildResponseKey>(
+	config: GuildConfig,
+	key: Key,
+	variables: ResponseRenderVariables<Key>
+): PunishmentResult {
+	return { response: config.render(key, variables), infraction: null, refusal: key };
 }
 
 /**
@@ -583,14 +594,14 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 		...createTargetMemberVariables(target)
 	};
 
-	if (target.id === executor.id) return failed(config.render("ban.self", variables));
-	if (target.id === client.user.id) return failed(config.render("ban.bot", variables));
+	if (target.id === executor.id) return failed(config, "ban.self", variables);
+	if (target.id === client.user.id) return failed(config, "ban.bot", variables);
 
 	if (member && isImmune(member, InfractionAction.Ban, config))
-		return failed(config.render("ban.immune", variables));
+		return failed(config, "ban.immune", variables);
 
 	if (member && !hasRoleHierarchy(executor, member))
-		return failed(config.render("ban.hierarchy", variables));
+		return failed(config, "ban.hierarchy", variables);
 
 	const clientMember = await client.fetchGuildMember(executor.guildId, client.user.id);
 
@@ -601,7 +612,7 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not ban the target: role hierarchy."
 		});
-		return failed(config.render("ban.bot_hierarchy", variables));
+		return failed(config, "ban.bot_hierarchy", variables);
 	}
 
 	if (!clientMember.permissions.has(PermissionFlagsBits.BanMembers)) {
@@ -611,26 +622,23 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not ban the target: missing permissions."
 		});
-		return failed(
-			config.render("ban.bot_permission", {
-				...variables,
-				permission_name: "Ban Members"
-			})
-		);
+		return failed(config, "ban.bot_permission", {
+			...variables,
+			permission_name: "Ban Members"
+		});
 	}
 
 	try {
 		await client.fetchGuildBan(executor.guildId, target.id);
-		return failed(config.render("ban.already_banned", variables));
+		return failed(config, "ban.already_banned", variables);
 	} catch (error) {
 		if (!isDiscordNotFoundError(error)) throw error;
 	}
 
-	if (reason && reason.length > 1_024)
-		return failed(config.render("ban.reason_too_long", variables));
+	if (reason && reason.length > 1_024) return failed(config, "ban.reason_too_long", variables);
 
 	if (config.requiresReason(InfractionAction.Ban) && !reason)
-		return failed(config.render("ban.reason_required", variables));
+		return failed(config, "ban.reason_required", variables);
 
 	const effectiveExpiration = expiration ?? config.defaultExpirationFor(InfractionAction.Ban);
 	let expirationMs: number | null;
@@ -644,13 +652,13 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 		expirationMs = parseDuration(effectiveExpiration);
 
 		if (expirationMs === null || expirationMs <= 0)
-			return failed(config.render("ban.invalid_expiration", variables));
+			return failed(config, "ban.invalid_expiration", variables);
 	}
 
 	const expiresAt = expirationMs === null ? null : new Date(Date.now() + expirationMs);
 
 	if (expiresAt && Number.isNaN(expiresAt.getTime()))
-		return failed(config.render("ban.invalid_expiration", variables));
+		return failed(config, "ban.invalid_expiration", variables);
 
 	const infraction = await InfractionManager.storeInfraction({
 		action: InfractionAction.Ban,
@@ -702,7 +710,7 @@ export async function ban(data: BanOptions): Promise<PunishmentResult> {
 			InfractionManager.deleteInfraction(infraction),
 			deleteRemovalJobs(executor.guildId, target.id, InfractionAction.Ban)
 		]);
-		return failed(config.render("ban.failed", variables));
+		return failed(config, "ban.failed", variables);
 	}
 
 	void AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
@@ -740,14 +748,13 @@ export async function kick(data: KickOptions): Promise<PunishmentResult> {
 		...createTargetMemberVariables(target)
 	};
 
-	if (target.id === executor.id) return failed(config.render("kick.self", variables));
-	if (target.id === client.user.id) return failed(config.render("kick.bot", variables));
+	if (target.id === executor.id) return failed(config, "kick.self", variables);
+	if (target.id === client.user.id) return failed(config, "kick.bot", variables);
 
 	if (isImmune(target, InfractionAction.Kick, config))
-		return failed(config.render("kick.immune", variables));
+		return failed(config, "kick.immune", variables);
 
-	if (!hasRoleHierarchy(executor, target))
-		return failed(config.render("kick.hierarchy", variables));
+	if (!hasRoleHierarchy(executor, target)) return failed(config, "kick.hierarchy", variables);
 
 	const clientMember = await client.fetchGuildMember(target.guildId, client.user.id);
 
@@ -758,7 +765,7 @@ export async function kick(data: KickOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not kick the target: role hierarchy."
 		});
-		return failed(config.render("kick.bot_hierarchy", variables));
+		return failed(config, "kick.bot_hierarchy", variables);
 	}
 
 	if (!clientMember.permissions.has(PermissionFlagsBits.KickMembers)) {
@@ -768,19 +775,16 @@ export async function kick(data: KickOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not kick the target: missing permissions."
 		});
-		return failed(
-			config.render("kick.bot_permission", {
-				...variables,
-				permission_name: "Kick Members"
-			})
-		);
+		return failed(config, "kick.bot_permission", {
+			...variables,
+			permission_name: "Kick Members"
+		});
 	}
 
-	if (reason && reason.length > 1_024)
-		return failed(config.render("kick.reason_too_long", variables));
+	if (reason && reason.length > 1_024) return failed(config, "kick.reason_too_long", variables);
 
 	if (config.requiresReason(InfractionAction.Kick) && !reason)
-		return failed(config.render("kick.reason_required", variables));
+		return failed(config, "kick.reason_required", variables);
 
 	const infraction = await InfractionManager.storeInfraction({
 		action: InfractionAction.Kick,
@@ -816,7 +820,7 @@ export async function kick(data: KickOptions): Promise<PunishmentResult> {
 			targetId: target.id
 		});
 		await InfractionManager.deleteInfraction(infraction);
-		return failed(config.render("kick.failed", variables));
+		return failed(config, "kick.failed", variables);
 	}
 
 	AutomaticInfractions.processInfractionThresholds({ target, infraction, config });
@@ -855,16 +859,15 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 		...createTargetMemberVariables(target)
 	};
 
-	if (target.id === executor.id) return failed(config.render("mute.self", variables));
-	if (target.id === client.user.id) return failed(config.render("mute.bot", variables));
+	if (target.id === executor.id) return failed(config, "mute.self", variables);
+	if (target.id === client.user.id) return failed(config, "mute.bot", variables);
 	if (target.permissions.has(PermissionFlagsBits.Administrator))
-		return failed(config.render("mute.admin", variables));
+		return failed(config, "mute.admin", variables);
 
 	if (isImmune(target, InfractionAction.Mute, config))
-		return failed(config.render("mute.immune", variables));
+		return failed(config, "mute.immune", variables);
 
-	if (!hasRoleHierarchy(executor, target))
-		return failed(config.render("mute.hierarchy", variables));
+	if (!hasRoleHierarchy(executor, target)) return failed(config, "mute.hierarchy", variables);
 
 	const clientMember = await client.fetchGuildMember(target.guildId, client.user.id);
 
@@ -875,7 +878,7 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not mute the target: role hierarchy."
 		});
-		return failed(config.render("mute.bot_hierarchy", variables));
+		return failed(config, "mute.bot_hierarchy", variables);
 	}
 
 	if (!clientMember.permissions.has(PermissionFlagsBits.ModerateMembers)) {
@@ -885,24 +888,20 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not mute the target: missing permissions."
 		});
-		return failed(
-			config.render("mute.bot_permission", {
-				...variables,
-				permission_name: "Moderate Members"
-			})
-		);
+		return failed(config, "mute.bot_permission", {
+			...variables,
+			permission_name: "Moderate Members"
+		});
 	}
 
-	if (reason && reason.length > 1_024)
-		return failed(config.render("mute.reason_too_long", variables));
+	if (reason && reason.length > 1_024) return failed(config, "mute.reason_too_long", variables);
 
 	if (config.requiresReason(InfractionAction.Mute) && !reason)
-		return failed(config.render("mute.reason_required", variables));
+		return failed(config, "mute.reason_required", variables);
 
 	const effectiveExpiration = expiration ?? config.defaultExpirationFor(InfractionAction.Mute);
 
-	if (effectiveExpiration === null)
-		return failed(config.render("mute.expiration_required", variables));
+	if (effectiveExpiration === null) return failed(config, "mute.expiration_required", variables);
 
 	const expirationMs = PermanentExpirationRegex.test(effectiveExpiration.trim())
 		? null
@@ -913,7 +912,7 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 		expirationMs < MinimumMuteDuration ||
 		expirationMs > MaximumMuteDuration
 	)
-		return failed(config.render("mute.invalid_expiration", variables));
+		return failed(config, "mute.invalid_expiration", variables);
 
 	const expiresAt = new Date(Date.now() + expirationMs);
 	const infraction = await InfractionManager.storeInfraction({
@@ -938,7 +937,7 @@ export async function mute(data: MuteOptions): Promise<PunishmentResult> {
 			targetId: target.id
 		});
 		await InfractionManager.deleteInfraction(infraction);
-		return failed(config.render("mute.failed", variables));
+		return failed(config, "mute.failed", variables);
 	}
 
 	const evidence = await EvidenceManager.store({
@@ -1000,12 +999,10 @@ export async function unban(data: UnbanOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not unban the target: missing permissions."
 		});
-		return failed(
-			config.render("unban.bot_permission", {
-				...variables,
-				permission_name: "Ban Members"
-			})
-		);
+		return failed(config, "unban.bot_permission", {
+			...variables,
+			permission_name: "Ban Members"
+		});
 	}
 
 	try {
@@ -1013,14 +1010,13 @@ export async function unban(data: UnbanOptions): Promise<PunishmentResult> {
 	} catch (error) {
 		if (!isDiscordNotFoundError(error)) throw error;
 
-		return failed(config.render("unban.not_banned", variables));
+		return failed(config, "unban.not_banned", variables);
 	}
 
-	if (reason && reason.length > 1_024)
-		return failed(config.render("unban.reason_too_long", variables));
+	if (reason && reason.length > 1_024) return failed(config, "unban.reason_too_long", variables);
 
 	if (config.requiresReason(InfractionAction.Unban) && !reason)
-		return failed(config.render("unban.reason_required", variables));
+		return failed(config, "unban.reason_required", variables);
 
 	const infraction = await InfractionManager.storeInfraction({
 		action: InfractionAction.Unban,
@@ -1041,7 +1037,7 @@ export async function unban(data: UnbanOptions): Promise<PunishmentResult> {
 			targetId: target.id
 		});
 		await InfractionManager.deleteInfraction(infraction);
-		return failed(config.render("unban.failed", variables));
+		return failed(config, "unban.failed", variables);
 	}
 
 	await deleteRemovalJobs(executor.guildId, target.id, InfractionAction.Ban);
@@ -1087,11 +1083,10 @@ export async function unmute(data: UnmuteOptions): Promise<PunishmentResult> {
 		...createTargetMemberVariables(target)
 	};
 
-	if (target.id === executor.id) return failed(config.render("unmute.self", variables));
-	if (target.id === client.user.id) return failed(config.render("unmute.bot", variables));
+	if (target.id === executor.id) return failed(config, "unmute.self", variables);
+	if (target.id === client.user.id) return failed(config, "unmute.bot", variables);
 
-	if (!hasRoleHierarchy(executor, target))
-		return failed(config.render("unmute.hierarchy", variables));
+	if (!hasRoleHierarchy(executor, target)) return failed(config, "unmute.hierarchy", variables);
 
 	const clientMember = await client.fetchGuildMember(target.guildId, client.user.id);
 
@@ -1102,7 +1097,7 @@ export async function unmute(data: UnmuteOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not unmute the target: role hierarchy."
 		});
-		return failed(config.render("unmute.bot_hierarchy", variables));
+		return failed(config, "unmute.bot_hierarchy", variables);
 	}
 
 	if (!clientMember.permissions.has(PermissionFlagsBits.ModerateMembers)) {
@@ -1112,25 +1107,23 @@ export async function unmute(data: UnmuteOptions): Promise<PunishmentResult> {
 			targetId: target.id,
 			operation: "Could not unmute the target: missing permissions."
 		});
-		return failed(
-			config.render("unmute.bot_permission", {
-				...variables,
-				permission_name: "Moderate Members"
-			})
-		);
+		return failed(config, "unmute.bot_permission", {
+			...variables,
+			permission_name: "Moderate Members"
+		});
 	}
 
 	if (
 		!target.communicationDisabledUntil ||
 		target.communicationDisabledUntil.getTime() <= Date.now()
 	)
-		return failed(config.render("unmute.not_muted", variables));
+		return failed(config, "unmute.not_muted", variables);
 
 	if (reason && reason.length > 1_024)
-		return failed(config.render("unmute.reason_too_long", variables));
+		return failed(config, "unmute.reason_too_long", variables);
 
 	if (config.requiresReason(InfractionAction.Unmute) && !reason)
-		return failed(config.render("unmute.reason_required", variables));
+		return failed(config, "unmute.reason_required", variables);
 
 	const infraction = await InfractionManager.storeInfraction({
 		action: InfractionAction.Unmute,
@@ -1154,7 +1147,7 @@ export async function unmute(data: UnmuteOptions): Promise<PunishmentResult> {
 			targetId: target.id
 		});
 		await InfractionManager.deleteInfraction(infraction);
-		return failed(config.render("unmute.failed", variables));
+		return failed(config, "unmute.failed", variables);
 	}
 
 	const evidence = await EvidenceManager.store({
@@ -1202,20 +1195,18 @@ export async function warn(data: WarnOptions): Promise<PunishmentResult> {
 		...createTargetMemberVariables(target)
 	};
 
-	if (target.id === executor.id) return failed(config.render("warn.self", variables));
-	if (target.id === client.user.id) return failed(config.render("warn.bot", variables));
+	if (target.id === executor.id) return failed(config, "warn.self", variables);
+	if (target.id === client.user.id) return failed(config, "warn.bot", variables);
 
 	if (isImmune(target, InfractionAction.Warn, config))
-		return failed(config.render("warn.immune", variables));
+		return failed(config, "warn.immune", variables);
 
-	if (!hasRoleHierarchy(executor, target))
-		return failed(config.render("warn.hierarchy", variables));
+	if (!hasRoleHierarchy(executor, target)) return failed(config, "warn.hierarchy", variables);
 
-	if (reason && reason.length > 1_024)
-		return failed(config.render("warn.reason_too_long", variables));
+	if (reason && reason.length > 1_024) return failed(config, "warn.reason_too_long", variables);
 
 	if (config.requiresReason(InfractionAction.Warn) && !reason)
-		return failed(config.render("warn.reason_required", variables));
+		return failed(config, "warn.reason_required", variables);
 
 	const effectiveExpiration = expiration ?? config.defaultExpirationFor(InfractionAction.Warn);
 	let expirationMs: number | null = null;
@@ -1226,8 +1217,7 @@ export async function warn(data: WarnOptions): Promise<PunishmentResult> {
 	) {
 		expirationMs = parseDuration(effectiveExpiration);
 
-		if (expirationMs === null)
-			return failed(config.render("warn.invalid_expiration", variables));
+		if (expirationMs === null) return failed(config, "warn.invalid_expiration", variables);
 	}
 
 	const expiresAt = expirationMs === null ? null : new Date(Date.now() + expirationMs);

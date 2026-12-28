@@ -266,7 +266,8 @@ export class CommandManager {
 		}
 
 		const trimmed = content.trim();
-		const spaceIdx = trimmed.indexOf(" ");
+		// A line break counts too: a mass punishment's list can start on the next line.
+		const spaceIdx = trimmed.search(/\s/);
 
 		const commandName = spaceIdx === -1 ? trimmed : trimmed.slice(0, spaceIdx);
 		if (!commandName.length) return;

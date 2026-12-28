@@ -31,6 +31,30 @@ export const COMMAND_GUIDE: Readonly<
 	kick: { group: "Punishments", description: "Remove a member from the server." },
 	ban: { group: "Punishments", description: "Ban a user from the server." },
 	unban: { group: "Punishments", description: "Remove a user's server ban." },
+	masswarn: {
+		group: "Punishments",
+		description: "Warn up to 10 members at once, each with their own reason."
+	},
+	massmute: {
+		group: "Punishments",
+		description: "Mute up to 10 members at once, each with their own length and reason."
+	},
+	massunmute: {
+		group: "Punishments",
+		description: "Unmute up to 10 members at once."
+	},
+	masskick: {
+		group: "Punishments",
+		description: "Kick up to 10 members at once, each with their own reason."
+	},
+	massban: {
+		group: "Punishments",
+		description: "Ban up to 10 users at once, each with their own length and reason."
+	},
+	massunban: {
+		group: "Punishments",
+		description: "Unban up to 10 users at once."
+	},
 	"list-infractions": {
 		group: "Infractions",
 		description: "View your infractions or search another user's history."

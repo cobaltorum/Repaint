@@ -48,6 +48,10 @@ export const COMMAND_GROUPS: readonly {
 }[] = [
 	{ title: "Punishments", commands: ["warn", "mute", "unmute", "kick", "ban", "unban"] },
 	{
+		title: "Mass punishments",
+		commands: ["masswarn", "massmute", "massunmute", "masskick", "massban", "massunban"]
+	},
+	{
 		title: "Infractions",
 		commands: [
 			"list-infractions",
@@ -149,6 +153,58 @@ export const COMMAND_NOTES: Readonly<
 		turnOn: "Moderation › Punishments",
 		notes: [
 			"The person doesn't get a DM, because Repaint can't message people outside your server."
+		]
+	},
+	masswarn: {
+		guide: "moderation/punishments",
+		turnOn: "Moderation › Punishments",
+		notes: [
+			"Takes up to 10 people. Each line is one reason, for everyone at its start.",
+			"Each line can have a length after the people it's for. Without one, warnings use your server's default.",
+			"You also need access to /warn."
+		]
+	},
+	massmute: {
+		guide: "moderation/punishments",
+		turnOn: "Moderation › Punishments",
+		notes: [
+			"Takes up to 10 people. Each line is one reason, for everyone at its start.",
+			"Every line needs a length, unless your server has a default.",
+			"You also need access to /mute."
+		]
+	},
+	massunmute: {
+		guide: "moderation/punishments",
+		turnOn: "Moderation › Punishments",
+		notes: [
+			"Takes up to 10 people. Each line is one reason, for everyone at its start.",
+			"You also need access to /unmute."
+		]
+	},
+	masskick: {
+		guide: "moderation/punishments",
+		turnOn: "Moderation › Punishments",
+		notes: [
+			"Takes up to 10 people. Each line is one reason, for everyone at its start.",
+			"You also need access to /kick."
+		]
+	},
+	massban: {
+		guide: "moderation/punishments",
+		turnOn: "Moderation › Punishments",
+		notes: [
+			"Takes up to 10 people. Each line is one reason, for everyone at its start.",
+			"Use user IDs for people who aren't in your server.",
+			"You also need access to /ban."
+		]
+	},
+	massunban: {
+		guide: "moderation/punishments",
+		turnOn: "Moderation › Punishments",
+		notes: [
+			"Takes up to 10 people. Each line is one reason, for everyone at its start.",
+			"Use user IDs, one or more on each line.",
+			"You also need access to /unban."
 		]
 	},
 	"list-infractions": {

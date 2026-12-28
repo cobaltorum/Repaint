@@ -73,6 +73,30 @@ Right-click a message and choose **Apps › Punish Author**, or right-click a me
 
 To delete messages too, enter a number from 1 to 100 under **Purge their last messages**. It works in the channel you're in, and takes **Manage Messages** there. If you opened the form from a message, that message counts as the first, so `1` deletes only that one.
 
+## Punish several people at once
+
+`!masswarn`, `!massmute`, `!masskick`, and `!massban` take a list of up to 10 people. Write one line for each reason:
+
+```
+!masswarn @toast Spamming emotes
+@sly.fox @mira 7d Advertising
+123456789012345678 Slurs in general
+```
+
+Each line starts with one or more people, then an optional length, then the reason. Kicks don't have a length. This example gives four warnings, for three reasons.
+
+`!massunmute` and `!massunban` lift punishments the same way, without a length.
+
+The slash commands, such as `/masswarn`, open a form where you write the same list with user IDs.
+
+- Everyone gets their own infraction, DM, and log entry, and each one counts toward [escalation](/docs/moderation/escalation).
+- If someone can't be punished, the others still are. The answer lists who was left out, and why.
+- If a line doesn't start with a person, or you list more than 10 people, nobody is punished.
+- You need access to the command for one person too. For example, only people who can use `/ban` can use `/massban`.
+- You can't add evidence, files, or a purge. [Add evidence](/docs/moderation/evidence) to an infraction afterwards instead.
+
+These commands are off at first. Turn them on under <Where path="Moderation › Punishments" />.
+
 ## Lift a punishment
 
 - `/unmute` ends a mute.

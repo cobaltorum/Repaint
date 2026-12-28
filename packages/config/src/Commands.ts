@@ -98,6 +98,12 @@ export const BuiltInCommandDefinitions: readonly BuiltInCommandDefinition[] = [
 		isOffByDefault: true
 	},
 	{ name: "warn", aliases: ["w"], isOffByDefault: true },
+	{ name: "massban", aliases: [], isOffByDefault: true },
+	{ name: "masskick", aliases: [], isOffByDefault: true },
+	{ name: "massmute", aliases: [], isOffByDefault: true },
+	{ name: "masswarn", aliases: [], isOffByDefault: true },
+	{ name: "massunban", aliases: [], isOffByDefault: true },
+	{ name: "massunmute", aliases: [], isOffByDefault: true },
 	{ name: "slowmode", aliases: ["sm"] },
 	{ name: "lock", aliases: [] },
 	{ name: "unlock", aliases: [] },

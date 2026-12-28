@@ -32,6 +32,7 @@ import { MessageReportResponseDefinitions } from "../definitions/Reports.js";
 import { SearchMessagesResponseDefinitions } from "../definitions/SearchMessages.js";
 import { UnbanResponseDefinitions } from "../definitions/Unban.js";
 import { UnmuteResponseDefinitions } from "../definitions/Unmute.js";
+import { MassPunishmentResponseDefinitions } from "../definitions/MassPunishments.js";
 import { UpdateInfractionExpirationResponseDefinitions } from "../definitions/UpdateInfractionExpiration.js";
 import { UpdateInfractionReasonResponseDefinitions } from "../definitions/UpdateInfractionReason.js";
 import { UserInfoResponseDefinitions } from "../definitions/UserInfo.js";
@@ -79,6 +80,7 @@ export type ResponseDefinitions = typeof HelpResponseDefinitions &
 	typeof KickResponseDefinitions &
 	typeof BanResponseDefinitions &
 	typeof UnmuteResponseDefinitions &
+	typeof MassPunishmentResponseDefinitions &
 	typeof UnbanResponseDefinitions;
 
 /** The built-in configurable responses known to Repaint. */
@@ -116,6 +118,7 @@ export const RESPONSE_DEFINITIONS: ResponseDefinitions = {
 	...KickResponseDefinitions,
 	...BanResponseDefinitions,
 	...UnmuteResponseDefinitions,
+	...MassPunishmentResponseDefinitions,
 	...UnbanResponseDefinitions,
 	...AuditLogResponseDefinitions
 };
