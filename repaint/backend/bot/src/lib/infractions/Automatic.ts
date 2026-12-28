@@ -547,10 +547,9 @@ export class AutomaticInfractions {
 						if (response?.status !== "ready") break;
 
 						if (action.type === "DirectMessage") {
-							// oxlint-disable-next-line no-empty-function
 							await client
 								.createDMMessage(target.id, response.body)
-								.catch(() => {});
+								.catch(() => null);
 							break;
 						}
 
