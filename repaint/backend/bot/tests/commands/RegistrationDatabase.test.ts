@@ -146,28 +146,4 @@ describe.skipIf(!TEST_DATABASE_URL)("registering a server's commands", () => {
 			[]
 		]);
 	});
-
-	test("v1's global commands stay until the migrator saved their permissions", async () => {
-		discord.answer(RequestMethod.Get, GLOBAL_ROUTE, () => [
-			{
-				id: "600000000000000001",
-				application_id: APPLICATION_ID,
-				name: "config",
-				description: "Configure the bot.",
-				type: 1,
-				version: "1",
-				default_member_permissions: null
-			}
-		]);
-
-		await expect(GuildCommandManager["_removeGlobalCommands"]()).rejects.toThrow("migrator");
-		expect(discord.sent(RequestMethod.Put, GLOBAL_ROUTE)).toHaveLength(0);
-
-		await database.database
-			.insertInto("ServerMigration")
-			.values({ guild_id: GUILD_ID, permissions: [], locked: false })
-			.execute();
-		await GuildCommandManager["_removeGlobalCommands"]();
-		expect(discord.sent(RequestMethod.Put, GLOBAL_ROUTE)).toHaveLength(1);
-	});
 });

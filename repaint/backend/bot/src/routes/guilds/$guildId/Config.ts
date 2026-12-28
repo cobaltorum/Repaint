@@ -7,7 +7,6 @@ import { getConfig, saveConfig } from "@lib/Settings.js";
  */
 export const GET = createRoute({
 	access: "settings",
-	shouldAllowLocked: true,
 	handler: ({ context }) => getConfig(context)
 });
 

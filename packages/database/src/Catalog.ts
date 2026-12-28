@@ -359,51 +359,6 @@ export const Catalog = {
 			}
 		}
 	},
-	ServerMigration: {
-		doc: "A server moved from Rhenium, with the command permissions it had there. Discord deletes those with\nRhenium's commands, and only someone in the server can set them again.",
-		key: ["guild_id"],
-		columns: {
-			guild_id: {
-				kind: "text",
-				isList: false,
-				isNullable: false,
-				hasDefault: false
-			},
-			permissions: {
-				kind: "json",
-				isList: false,
-				isNullable: false,
-				hasDefault: false,
-				doc: "Every permission override the server had, with each command's name. A null name is for the whole app."
-			},
-			locked: {
-				kind: "bool",
-				isList: false,
-				isNullable: false,
-				hasDefault: false,
-				doc: "Whether Repaint ignores the server until its permissions are set again."
-			},
-			imported_at: {
-				kind: "timestamp",
-				isList: false,
-				isNullable: false,
-				hasDefault: true
-			},
-			synced_by: {
-				kind: "text",
-				isList: false,
-				isNullable: true,
-				hasDefault: false,
-				doc: "Who set the permissions again."
-			},
-			synced_at: {
-				kind: "timestamp",
-				isList: false,
-				isNullable: true,
-				hasDefault: false
-			}
-		}
-	},
 	Transcript: {
 		key: ["id"],
 		columns: {

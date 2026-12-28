@@ -6,6 +6,5 @@ import { getGuildState } from "@lib/Dashboard.js";
  */
 export const GET = createRoute({
 	access: "settings",
-	shouldAllowLocked: true,
 	handler: ({ context }) => getGuildState(context)
 });

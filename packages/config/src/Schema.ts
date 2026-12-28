@@ -1,6 +1,6 @@
-import { LoggingConfigSchema, migrateLogChannels } from "./Logging.js";
+import { LoggingConfigSchema } from "./Logging.js";
 import { InfractionActionsConfigSchema } from "./InfractionActions.js";
-import { InfractionThresholdSchema, migrateThresholds } from "./Thresholds.js";
+import { InfractionThresholdSchema } from "./Thresholds.js";
 import { InfractionAction } from "@repaint/database";
 import {
 	RESPONSE_DEFINITIONS,
@@ -22,8 +22,6 @@ import { DisguiseSwitches } from "./Disguises.js";
 import { DetectionConfigSchema, PluginAppIdSchema } from "./detection/Settings.js";
 import { ReportBlockSchema } from "./ReportBlocks.js";
 import { DictionariesSchema, DictionaryReferencesSchema } from "./dictionaries/Dictionaries.js";
-import { migrateConfigDictionaries } from "./dictionaries/Migration.js";
-import { migrateFlowLevels } from "./detection/Migration.js";
 import { limitCeiling } from "./Tiers.js";
 import { AutomodConfigSchema } from "./automod/Schema.js";
 import { DashboardConfigSchema } from "./Dashboard.js";
@@ -1515,12 +1513,9 @@ export const StorageConfigSchema = z.object({
 export type StorageConfig = z.infer<typeof StorageConfigSchema>;
 
 /**
- * The schema for the guild configuration.
+ * A server's configuration.
  */
-/**
- * A server's configuration, as its fields are checked.
- */
-const GuildConfigObjectSchema = z.object({
+export const GuildConfigSchema = z.object({
 	/**
 	 * Log destinations and category-specific exclusions.
 	 */
@@ -1588,20 +1583,6 @@ const GuildConfigObjectSchema = z.object({
 	/** The server's lists of words, patterns, and domains, which other settings choose from. */
 	dictionaries: DictionariesSchema
 });
-
-/**
- * A server's configuration. Lists that older settings held inline are moved into dictionaries,
- * older flow levels' actions into steps, older log channels into lists, and older thresholds'
- * punishments into actions, as it's read, so every
- * place that reads a stored config gets the current shape.
- */
-export const GuildConfigSchema = z.preprocess(
-	config =>
-		migrateThresholds(
-			migrateLogChannels(migrateFlowLevels(migrateConfigDictionaries(config)))
-		),
-	GuildConfigObjectSchema
-);
 
 export type RawGuildConfig = z.infer<typeof GuildConfigSchema>;
 

@@ -1,11 +1,4 @@
-import {
-	Outlet,
-	createFileRoute,
-	redirect,
-	useLocation,
-	useMatch,
-	useParams
-} from "@tanstack/react-router";
+import { Outlet, createFileRoute, redirect, useLocation, useParams } from "@tanstack/react-router";
 import { PaintRoller } from "@/components/Paint";
 import { TopBar } from "@/components/Shell";
 import { rememberReturnPath, loadServers } from "@/server/Auth";
@@ -41,12 +34,6 @@ function SignedInLayout() {
 		select: location => location.pathname.startsWith("/moderation")
 	});
 
-	const isLocked = useMatch({
-		from: "/_app/$guildId",
-		shouldThrow: false,
-		select: match => Boolean(match.loaderData?.lockedCommands)
-	});
-
 	// The server list has the old dashboard's frame of its own; the top bar is for a server's pages.
 	// The roller sits outside the page, so it's there on both sides of the server opening.
 	return (
@@ -57,7 +44,6 @@ function SignedInLayout() {
 					servers={data.servers}
 					current={current}
 					isModeration={isModeration}
-					isLocked={isLocked ?? false}
 				/>
 			) : null}
 			<Outlet />

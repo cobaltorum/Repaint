@@ -175,11 +175,19 @@ describe.skipIf(!TEST_DATABASE_URL)("infraction records", () => {
 	});
 
 	describe("thresholds", () => {
+		const punishment = (choice: Record<string, unknown>) => ({
+			type: "CreateInfractions",
+			warn: null,
+			mute: null,
+			kick: null,
+			ban: null,
+			...choice
+		});
 		const THREE_WARNINGS_MUTE = {
 			action: InfractionAction.Warn,
 			count: 3,
-			punishment_action: InfractionAction.Mute,
-			punishment_duration: "1h"
+			id: "mute",
+			actions: [punishment({ mute: { reason: "Three warnings", duration: "1h" } })]
 		};
 
 		test("reached on the infraction that makes the count", async () => {
@@ -236,8 +244,10 @@ describe.skipIf(!TEST_DATABASE_URL)("infraction records", () => {
 				{ ...THREE_WARNINGS_MUTE, count: 2 },
 				{
 					...THREE_WARNINGS_MUTE,
-					punishment_action: InfractionAction.Ban,
-					punishment_duration: null
+					id: "ban",
+					actions: [
+						punishment({ ban: { reason: "Three warnings", duration: null } })
+					]
 				}
 			);
 

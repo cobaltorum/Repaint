@@ -11,7 +11,6 @@ import { captureError, isDiscordNotFoundError } from "@lib/Utils.js";
 import { client, log, shardIds } from "@root/Runtime.js";
 import { env } from "@root/Env.js";
 import { DashboardWorkers } from "@root/Workers.js";
-import { MigrationLock } from "@lib/MigrationLock.js";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { isDeveloperModeOn } from "@lib/DeveloperMode.js";
 
@@ -171,11 +170,6 @@ interface GuildOptions<P extends Schema, I extends Schema, O> extends BaseOption
 	 */
 	shouldAllowDenied?: boolean;
 
-	/**
-	 * Answers while the server waits for its v1 command permissions too.
-	 */
-	shouldAllowLocked?: boolean;
-
 	handler(request: GuildRequest<P, I>): O | Promise<O>;
 }
 
@@ -243,7 +237,7 @@ const routes: LoadedRoute[] = [];
 /**
  * Turns a route file's place under `src/routes` into its URL path.
  *
- * @param parts The folders and file name, such as `["guilds", "$guildId", "SavedPermissions.ts"]`.
+ * @param parts The folders and file name, such as `["guilds", "$guildId", "AutomodRules.ts"]`.
  * @returns The path, such as `/guilds/:guildId/saved-permissions`.
  */
 export function routePath(parts: readonly string[]): string {
@@ -463,10 +457,6 @@ async function authorize(
 			options.access === "settings"
 				? "You do not have access to this server's settings."
 				: "You do not have access to this server's moderation dashboard."
-		);
-	if (!options.shouldAllowLocked && MigrationLock.isLocked(guild.id))
-		throw new DashboardError(
-			"This server is locked. Sync its command permissions from v1 on the Commands page to unlock it."
 		);
 	if (deadline <= Date.now())
 		throw new DashboardError("This dashboard request expired. Reload before retrying.");

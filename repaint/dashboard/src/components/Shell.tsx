@@ -64,7 +64,7 @@ import { logout } from "@/server/Auth";
 export const REFRESH_COOLDOWN_MS = 15_000;
 
 /** The slow spin a refresh button's icon shows while its data loads. */
-export const SLOW_SPIN = "animate-[spin_1.4s_linear_infinite]";
+const SLOW_SPIN = "animate-[spin_1.4s_linear_infinite]";
 
 /**
  * Disables something for a while after it's used.
@@ -264,14 +264,7 @@ export function SidebarColumn({
  * The settings pages, in groups. A module with pages inside it folds open when it's opened, or with
  * its plus, and folds away whichever was open before.
  */
-export function SettingsNavigation({
-	guildId,
-	isLocked
-}: {
-	readonly guildId: string;
-	/** Whether only the Commands page opens, since v1's permissions aren't synced yet. */
-	readonly isLocked: boolean;
-}) {
+export function SettingsNavigation({ guildId }: { readonly guildId: string }) {
 	const { page: current = "", _splat = "" } = useParams({ strict: false });
 	const [opened, setOpened] = useState(current);
 	const [subpage] = _splat.split("/");
@@ -292,7 +285,6 @@ export function SettingsNavigation({
 							key={page.slug}
 							guildId={guildId}
 							page={page}
-							isLocked={isLocked}
 							isCurrent={page.slug === current}
 							subpage={page.slug === current ? subpage : undefined}
 							isOpen={page.slug === opened}
@@ -313,7 +305,6 @@ export function SettingsNavigation({
 function NavigationItem({
 	guildId,
 	page,
-	isLocked,
 	isCurrent,
 	subpage,
 	isOpen,
@@ -321,7 +312,6 @@ function NavigationItem({
 }: {
 	readonly guildId: string;
 	readonly page: SettingsPage;
-	readonly isLocked: boolean;
 	/** Whether the page or one inside it is open. */
 	readonly isCurrent: boolean;
 	/** The open page inside this one, if any. */
@@ -330,7 +320,7 @@ function NavigationItem({
 	readonly isOpen: boolean;
 	readonly onToggle: () => void;
 }) {
-	const sections = isLocked ? [] : (PAGE_SECTIONS[page.slug] ?? []);
+	const sections = PAGE_SECTIONS[page.slug] ?? [];
 	const Sign = isOpen ? Minus : Plus;
 
 	return (
@@ -341,10 +331,9 @@ function NavigationItem({
 					params={{ guildId, page: page.slug }}
 					state={{ fromSidebar: true }}
 					resetScroll={false}
-					disabled={isLocked && page.slug !== "commands"}
 					activeOptions={{ exact: true, includeSearch: false }}
 					className={cn(
-						"flex h-[46px] items-center gap-3 rounded-lg px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40",
+						"flex h-[46px] items-center gap-3 rounded-lg px-3 text-[16.5px] font-medium text-sidebar-foreground transition-colors duration-150 hover:text-foreground",
 						RULER_TICK,
 						isCurrent ? "font-semibold !text-white" : "hover:bg-white/[0.04]",
 						// While the open page is folded away, its module stands in for it.
@@ -353,12 +342,6 @@ function NavigationItem({
 				>
 					<page.icon className="size-[21px] text-white" aria-hidden="true" />
 					{page.title}
-					{isLocked && page.slug === "commands" ? (
-						<span className="ml-auto grid size-[22px] place-items-center rounded-full bg-red-600 text-[13px] font-bold text-white">
-							<span aria-hidden="true">1</span>
-							<span className="sr-only">needs your attention</span>
-						</span>
-					) : null}
 				</Link>
 				{sections.length ? (
 					<button
@@ -447,12 +430,9 @@ function PillLabel({
  * server's home page, Refresh data on its settings pages.
  */
 export function SidebarPills({
-	server,
-	isLocked
+	server
 }: {
 	readonly server: { readonly id: string; readonly csrfToken: string };
-	/** Whether Home is closed too, since v1's permissions aren't synced yet. */
-	readonly isLocked: boolean;
 }) {
 	const isHome = !useParams({ strict: false }).page;
 	const router = useRouter();
@@ -468,13 +448,9 @@ export function SidebarPills({
 				to="/$guildId"
 				params={{ guildId: server.id }}
 				resetScroll={false}
-				disabled={isLocked}
 				aria-label="Home"
 				aria-current={isHome ? "page" : undefined}
-				className={cn(
-					pillClass(isHome, isHome),
-					"aria-disabled:pointer-events-none aria-disabled:opacity-40"
-				)}
+				className={pillClass(isHome, isHome)}
 			>
 				<House className="size-[17px]" />
 				<PillLabel isOpen={isHome}>Home</PillLabel>
@@ -784,8 +760,7 @@ export function TopBar({
 	signedIn,
 	servers,
 	current,
-	isModeration,
-	isLocked
+	isModeration
 }: {
 	readonly signedIn: SignedIn;
 	readonly servers: readonly Server[];
@@ -793,8 +768,6 @@ export function TopBar({
 	readonly current: Server | null;
 	/** Whether the moderation dashboard is open, rather than the settings. */
 	readonly isModeration: boolean;
-	/** Whether only the Commands page opens, so there's nothing to search. */
-	readonly isLocked: boolean;
 }) {
 	return (
 		<header
@@ -816,7 +789,7 @@ export function TopBar({
 					isModeration={isModeration}
 				/>
 				{/* Search finds settings, which the moderation dashboard doesn't have. */}
-				{isModeration || isLocked ? (
+				{isModeration ? (
 					<div className="mx-auto" />
 				) : (
 					<SearchCommand current={current} servers={servers} />

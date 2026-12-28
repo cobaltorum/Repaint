@@ -224,7 +224,7 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 			log.warn({ err: error }, "Couldn't check developer mode.");
 			return { isDeveloper: false, isOn: false };
 		});
-		const installed = new Map<string, { available: boolean; isFromV1: boolean }>();
+		const installed = new Map<string, { available: boolean }>();
 
 		for (let offset = 0; offset < guilds.length; offset += 250) {
 			// A bot that can't answer leaves the servers listed as not installed.
@@ -273,7 +273,6 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 						installed: installed.has(guild.id),
 						available,
 						canEditSettings,
-						isFromV1: installed.get(guild.id)?.isFromV1 ?? false,
 						isDeveloperOnly: false
 					};
 				})
@@ -305,7 +304,6 @@ export const loadServers = createServerFn({ method: "GET" }).handler(
 						installed: true,
 						available,
 						canEditSettings: true,
-						isFromV1: false,
 						isDeveloperOnly: true
 					});
 		}

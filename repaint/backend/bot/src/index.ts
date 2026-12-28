@@ -8,7 +8,6 @@ import { client, plugins, postgresConnection, database, r2 } from "./Runtime.js"
 import { loadRoutes } from "@lib/DashboardApi.js";
 import { ConfigManager } from "@config/ConfigManager.js";
 import { MessageManager } from "@lib/Messages.js";
-import { MigrationLock } from "@lib/MigrationLock.js";
 import { PluginManager } from "@lib/plugins/Plugins.js";
 import { CommandManager } from "@handlers/CommandManager.js";
 import { ComponentManager } from "@handlers/Components.js";
@@ -50,9 +49,6 @@ async function main(): Promise<void> {
 	// Attempt to connect to the database.
 	// We run a simple test query to ensure the connection is valid.
 	await sql`select 1`.execute(database).then(() => log.info("Database connection established."));
-
-	// Before any event arrives, so nothing runs in a locked server.
-	await MigrationLock.load();
 
 	// Connect to the message store service.
 	await MessageManager.open().then(() => log.info("Message store connected."));

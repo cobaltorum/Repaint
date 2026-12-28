@@ -14,8 +14,6 @@ export interface Server {
 	readonly available: boolean;
 	/** Whether the user can change its settings, not only moderate it. */
 	readonly canEditSettings: boolean;
-	/** Whether it moved from v1. */
-	readonly isFromV1: boolean;
 	/** Whether it's only listed because developer mode is on. */
 	readonly isDeveloperOnly: boolean;
 }
@@ -71,18 +69,13 @@ export type BuiltInCommand = Readonly<BuiltInCommandDefinition>;
  * One server's settings, open for editing.
  */
 export interface Workspace extends SignedIn {
-	readonly server: Omit<Server, "isFromV1" | "isDeveloperOnly">;
+	readonly server: Omit<Server, "isDeveloperOnly">;
 	/** Whether the user can change who has dashboard access. */
 	readonly canManageAccess: boolean;
 	/** Whether the user can open the moderation dashboard, which developer mode doesn't give. */
 	readonly canModerate: boolean;
 	/** Whether developer mode is on, so Discord permissions aren't checked. */
 	readonly isDeveloper: boolean;
-	/**
-	 * The commands whose v1 permissions must be synced before Repaint does anything, or null when
-	 * the server isn't locked.
-	 */
-	readonly lockedCommands: readonly string[] | null;
 	readonly config: RawGuildConfig;
 	/** The saved settings' version, so a save can't overwrite someone else's. */
 	readonly revision: string;

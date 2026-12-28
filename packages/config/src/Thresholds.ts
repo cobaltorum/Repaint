@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { InfractionAction } from "@repaint/database";
 import {
 	compileResponse,
@@ -9,7 +8,6 @@ import {
 	ResponseTemplateSchema,
 	ResponseTemplateCompilationError
 } from "@repaint/responses";
-import { PermanentExpirationRegex } from "@repaint/utils";
 import { z } from "zod";
 
 import {
@@ -238,132 +236,3 @@ export const InfractionThresholdSchema = z
  * An infraction threshold.
  */
 export type InfractionThreshold = z.infer<typeof InfractionThresholdSchema>;
-
-/**
- * Moves thresholds saved with one punishment to a list of actions. The id is the key the bot
- * stored on that punishment's infractions, so the history it already has still counts.
- *
- * @param config A stored config, in any shape.
- * @returns The config with its thresholds in the current shape.
- */
-export function migrateThresholds(config: unknown): unknown {
-	const infractions = (config as { infractions?: { thresholds?: unknown } } | null)?.infractions;
-	if (!Array.isArray(infractions?.thresholds)) return config;
-
-	const thresholds = infractions.thresholds as Record<string, unknown>[];
-	if (!thresholds.some(threshold => "punishment_action" in threshold)) return config;
-
-	return {
-		...(config as object),
-		infractions: {
-			...infractions,
-			thresholds: thresholds.map(threshold =>
-				"punishment_action" in threshold ? migrateThreshold(threshold) : threshold
-			)
-		}
-	};
-}
-
-/**
- * Moves one threshold saved with one punishment to a list of actions.
- *
- * @param threshold The stored threshold.
- * @returns The threshold with an id and actions.
- */
-function migrateThreshold(threshold: Record<string, unknown>): Record<string, unknown> {
-	const { punishment_action: punishment, punishment_duration: duration, ...rest } = threshold;
-	const action = String(punishment);
-	const window = typeof threshold.time_window === "number" ? threshold.time_window : null;
-	const type = threshold.type ?? "Manual";
-	const within = window ? ` within ${formatWindow(window)}` : "";
-	const reason = `Reaching or exceeding ${String(threshold.count)} ${String(type).toLowerCase()} ${PluralNames[String(threshold.action)]?.toLowerCase()}${within}.`;
-	const timed =
-		duration == null || PermanentExpirationRegex.test(String(duration)) ? null : duration;
-	const entry =
-		action === "Kick"
-			? { reason, notify_target: null, run_actions: true }
-			: action === "Mute"
-				? { reason, duration, notify_target: null, run_actions: true }
-				: { reason, duration: timed, notify_target: null, run_actions: true };
-
-	return {
-		...rest,
-		id: legacyThresholdKey({
-			action: threshold.action,
-			type,
-			count: threshold.count,
-			window,
-			punishment,
-			duration: duration ?? null
-		}),
-		actions: [
-			{
-				type: "CreateInfractions",
-				warn: null,
-				mute: null,
-				kick: null,
-				ban: null,
-				[action.toLowerCase()]: entry
-			}
-		]
-	};
-}
-
-/**
- * The plural names the bot used in threshold reasons.
- */
-const PluralNames: Readonly<Record<string, string>> = {
-	Warn: "Warnings",
-	Mute: "Mutes",
-	Kick: "Kicks",
-	Ban: "Bans"
-};
-
-/**
- * Formats a window the way the bot's reasons did, as the `ms` package's long format.
- *
- * @param window The window in milliseconds.
- * @returns Such as "7 days" or "1 hour".
- */
-function formatWindow(window: number): string {
-	const units: [number, string][] = [
-		[86_400_000, "day"],
-		[3_600_000, "hour"],
-		[60_000, "minute"],
-		[1_000, "second"]
-	];
-
-	for (const [size, name] of units)
-		if (window >= size)
-			return `${Math.round(window / size)} ${name}${window >= size * 1.5 ? "s" : ""}`;
-
-	return `${window} ms`;
-}
-
-/**
- * Computes the key the bot stored on a threshold's punishments before thresholds had ids.
- *
- * @param values The threshold's old behavior-defining values.
- * @returns The SHA-256 hex digest.
- */
-function legacyThresholdKey(values: {
-	action: unknown;
-	type: unknown;
-	count: unknown;
-	window: number | null;
-	punishment: unknown;
-	duration: unknown;
-}): string {
-	return createHash("sha256")
-		.update(
-			JSON.stringify([
-				values.action,
-				values.type,
-				values.count,
-				values.window,
-				values.punishment,
-				values.duration
-			])
-		)
-		.digest("hex");
-}

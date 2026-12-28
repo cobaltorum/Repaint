@@ -21,6 +21,5 @@ export const GET = createRoute({
 	fresh: input => input.fresh === true,
 	grantsOnly: input => input.grantsOnly === true,
 	shouldAllowDenied: true,
-	shouldAllowLocked: true,
 	handler: ({ context }) => getGuildAccess(context)
 });

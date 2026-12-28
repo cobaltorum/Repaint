@@ -1,4 +1,4 @@
-import { Navigate, Outlet, createFileRoute, getRouteApi, useParams } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useParams } from "@tanstack/react-router";
 import { Wrench } from "lucide-react";
 import { SaveBar, ModerationLink } from "@/components/settings/Layout";
 import {
@@ -10,7 +10,6 @@ import {
 } from "@/components/Shell";
 import { DraftProvider } from "@/lib/Draft";
 import { findPage } from "@/lib/Pages";
-import { Welcome } from "@/pages/Welcome";
 import { loadWorkspace } from "@/server/Settings";
 
 /**
@@ -21,20 +20,13 @@ export const Route = createFileRoute("/_app/$guildId")({
 	component: ServerLayout
 });
 
-const signedIn = getRouteApi("/_app");
-
 function ServerLayout() {
 	const workspace = Route.useLoaderData();
 	const isCrossing = useDashboardCrossing("settings");
-	const { page, _splat } = useParams({ strict: false });
-	const isLocked = workspace.lockedCommands !== null;
-	const server = signedIn.useLoaderData({
-		select: data => data.servers.find(({ id }) => id === workspace.server.id)
-	});
+	const { page } = useParams({ strict: false });
 
 	return (
 		<>
-			{server ? <Welcome key={server.id} server={server} isLocked={isLocked} /> : null}
 			{/* A new key per server and save revision starts the draft afresh. */}
 			<DraftProvider
 				key={`${workspace.server.id}:${workspace.revision}`}
@@ -47,17 +39,11 @@ function ServerLayout() {
 								id: workspace.server.id,
 								csrfToken: workspace.csrfToken
 							}}
-							isLocked={isLocked}
 						/>
-						<SettingsNavigation
-							guildId={workspace.server.id}
-							isLocked={isLocked}
-						/>
-						{isLocked ? null : (
-							<ModerationLink page="overview" className="mx-3 mt-5">
-								Open moderation dashboard
-							</ModerationLink>
-						)}
+						<SettingsNavigation guildId={workspace.server.id} />
+						<ModerationLink page="overview" className="mx-3 mt-5">
+							Open moderation dashboard
+						</ModerationLink>
 					</SidebarColumn>
 					<main className="w-full max-w-[1060px] px-4 pt-8 pb-28 max-lg:pt-6 max-lg:pb-44 sm:px-8">
 						{workspace.isDeveloper ? (
@@ -73,16 +59,7 @@ function ServerLayout() {
 								aren't checked, and saving changes it for real.
 							</p>
 						) : null}
-						{/* A locked server only has the Commands page, whatever address was opened. */}
-						{isLocked && (page !== "commands" || _splat) ? (
-							<Navigate
-								to="/$guildId/$page"
-								params={{ guildId: workspace.server.id, page: "commands" }}
-								replace
-							/>
-						) : (
-							<PageView isStill={isCrossing} />
-						)}
+						<PageView isStill={isCrossing} />
 						{/* Only an unknown page's not-found shows here; the routes draw nothing. */}
 						<Outlet />
 					</main>

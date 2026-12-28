@@ -391,7 +391,6 @@ export async function authorize(
 		canManageAccess: access.canManageAccess,
 		canEditSettings: access.allowed,
 		canModerate: access.canModerate,
-		isDeveloper: developer !== null,
-		lockedCommands: access.lockedCommands
+		isDeveloper: developer !== null
 	};
 }

@@ -14,7 +14,6 @@ import { DB } from "@repaint/database";
 import { Kysely } from "kysely";
 import { GuildConfig } from "@config/GuildConfig.js";
 import { gatewayRedis, client } from "@root/Runtime.js";
-import { MigrationLock } from "@lib/MigrationLock.js";
 import { isHiddenChannel } from "@lib/Utils.js";
 
 export interface DashboardAccessRequest {
@@ -304,14 +303,12 @@ export async function withdrawAgeConfirmation(database: Kysely<DB>, userId: stri
  * to build the server selector.
  *
  * @param request The guilds to look for.
- * @returns The guilds this worker has, whether each is available, and whether it moved from v1.
+ * @returns The guilds this worker has, and whether each is available.
  */
 export function getGuilds(request: { guildIds: readonly string[] }): DashboardGuildAvailability[] {
 	return request.guildIds.flatMap(id => {
 		const retained = client.state.guilds.peek(id);
-		return retained
-			? [{ id, available: !retained.unavailable, isFromV1: MigrationLock.isFromV1(id) }]
-			: [];
+		return retained ? [{ id, available: !retained.unavailable }] : [];
 	});
 }
 
@@ -323,11 +320,10 @@ export function getGuilds(request: { guildIds: readonly string[] }): DashboardGu
  * @returns The user's access.
  */
 export function getGuildAccess(context: DashboardContext): DashboardGuildAccess {
-	const { access, config, guild } = context;
+	const { access, guild } = context;
 
 	return {
 		...access,
-		lockedCommands: MigrationLock.commands(config)?.map(command => command.name) ?? null,
 		developer: access.isDeveloper ? { name: guild.name, icon: guild.icon ?? null } : null
 	};
 }

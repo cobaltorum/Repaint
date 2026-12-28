@@ -32,7 +32,6 @@ import type {
 	DashboardReportDetail,
 	DashboardReviewPlan,
 	DashboardReviewReply,
-	DashboardSavedCommand,
 	DashboardStatistics,
 	DashboardWebhook,
 	GuildState,
@@ -208,11 +207,6 @@ export interface BotRoutes {
 		input: Record<string, never>;
 		output: DashboardPlugins;
 	};
-	"GET /guilds/:guildId/saved-permissions": {
-		params: { guildId: string };
-		input: Record<string, never>;
-		output: DashboardSavedCommand[];
-	};
 	"GET /guilds/:guildId/state": {
 		params: { guildId: string };
 		input: Record<string, never>;
@@ -222,11 +216,6 @@ export interface BotRoutes {
 		params: { guildId: string };
 		input: { days: 7 | 30 | 90 | 365 };
 		output: DashboardStatistics;
-	};
-	"POST /guilds/:guildId/unlock": {
-		params: { guildId: string };
-		input: { shouldSkipSync?: boolean | undefined };
-		output: true;
 	};
 	"POST /guilds/:guildId/webhooks": {
 		params: { guildId: string };

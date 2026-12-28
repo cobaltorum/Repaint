@@ -1,7 +1,6 @@
 import { ClientEvents } from "@repaint/discord-core";
 import { client, log } from "@root/Runtime.js";
 import { loadHandlers } from "@handlers/Commands.js";
-import { MigrationLock } from "@lib/MigrationLock.js";
 
 export abstract class EventListener<Event extends keyof ClientEvents> {
 	/**
@@ -51,12 +50,7 @@ export class EventListenerManager {
 		for (const listener of listeners) {
 			if (listener.once)
 				client.once(listener.event, (...args: unknown[]) => listener.execute(...args));
-			else
-				client.on(listener.event, (...args: unknown[]) =>
-					MigrationLock.ignores(listener.event, args)
-						? null
-						: listener.execute(...args)
-				);
+			else client.on(listener.event, (...args: unknown[]) => listener.execute(...args));
 		}
 
 		log.info({ count: listeners.length }, "Successfully mounted event listeners.");

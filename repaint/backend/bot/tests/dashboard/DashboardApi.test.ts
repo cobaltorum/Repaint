@@ -50,9 +50,7 @@ describe("the dashboard API", () => {
 		});
 
 		expect(response.status).toBe(200);
-		expect(await response.json()).toEqual([
-			{ id: GUILD_ID, available: true, isFromV1: false }
-		]);
+		expect(await response.json()).toEqual([{ id: GUILD_ID, available: true }]);
 	});
 
 	it("rejects a request that fails its schema", async () => {
@@ -112,8 +110,8 @@ describe("route files", () => {
 		const { routePath } = await import("@lib/DashboardApi.js");
 
 		expect(routePath(["Guilds.ts"])).toBe("/guilds");
-		expect(routePath(["guilds", "$guildId", "SavedPermissions.js"])).toBe(
-			"/guilds/:guildId/saved-permissions"
+		expect(routePath(["guilds", "$guildId", "AutomodRules.js"])).toBe(
+			"/guilds/:guildId/automod-rules"
 		);
 		expect(routePath(["guilds", "$guildId", "cases", "$caseId.ts"])).toBe(
 			"/guilds/:guildId/cases/:caseId"

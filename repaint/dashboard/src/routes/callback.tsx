@@ -1,6 +1,5 @@
-import { Navigate, createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { syncedServer } from "@/lib/PermissionSync";
 import { completeDiscordOAuth } from "../server/Auth";
 
 /**
@@ -18,8 +17,7 @@ interface CallbackSearch {
 }
 
 /**
- * Completes Discord authentication and returns to the editor, or goes on with syncing a server's
- * command permissions from v1.
+ * Completes Discord authentication and returns to the editor.
  */
 export const Route = createFileRoute("/callback")({
 	validateSearch,
@@ -27,18 +25,6 @@ export const Route = createFileRoute("/callback")({
 	// A code works once, so it's never sent again.
 	staleTime: Infinity,
 	loader: async ({ deps }) => {
-		const guildId = syncedServer(deps.state);
-
-		if (guildId && deps.state) {
-			if (deps.denied || !deps.code)
-				throw redirect({
-					to: "/$guildId/$page",
-					params: { guildId, page: "commands" }
-				});
-
-			return { guildId, code: deps.code, state: deps.state };
-		}
-
 		if (deps.denied || !deps.code || !deps.state) {
 			throw redirect({ to: "/login", search: { error: "discord" } });
 		}
@@ -57,27 +43,8 @@ export const Route = createFileRoute("/callback")({
 		if (returnPath === null) throw redirect({ to: "/login", search: { error: "expired" } });
 
 		throw redirect({ href: returnPath });
-	},
-	component: AuthenticationCallback
+	}
 });
-
-/**
- * Goes on to the Commands page, which finishes the sync and shows how far it is. Discord's code goes
- * along in the history entry's state, out of the address. A sign-in never shows this: it goes on to
- * its page.
- */
-function AuthenticationCallback() {
-	const { guildId, code, state } = Route.useLoaderData();
-
-	return (
-		<Navigate
-			to="/$guildId/$page"
-			params={{ guildId, page: "commands" }}
-			state={{ permissionSync: { code, state } }}
-			replace
-		/>
-	);
-}
 
 /**
  * Validates the OAuth2 callback search parameters.
