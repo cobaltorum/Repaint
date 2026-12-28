@@ -1,68 +1,53 @@
-Evidence is proof that you attach to an infraction. It can be a link, some text, or a file. Other moderators see it when they look up the infraction.
+Screenshots or it didn't happen. Evidence can be a link, some text, or a file, and it stays with the infraction for whoever looks next.
+
+<Short>
+
+Add `-e` to a punishment, or use `!evidence` afterwards:
+
+```
+!ban @sly.fox Scam links -e https://discord.com/channels/…
+!evidence 128 Admitted it in ticket 41
+```
+
+</Short>
 
 ## Add evidence
 
-### When you punish someone
-
-Use the `evidence` option, or add `-e` at the end of a message command:
-
-```
-/ban target:@sly.fox reason:Scam links evidence:https://discord.com/channels/…
-!ban @sly.fox Scam links -e https://discord.com/channels/…
-```
-
-### To an existing infraction
-
-```
-!evidence 128 https://discord.com/channels/…
-/evidence add evidence:Admitted it in ticket 41 infraction:128
-```
-
-If you leave out the infraction's ID, Repaint adds the evidence to your own latest infraction.
-
-You can add several items at once, up to 25. Repaint saves each link as its own item, and saves the text between links as text. Text can be up to 1,000 characters long, and a link up to 2,048.
+In a slash command, use the `evidence` option, or `/evidence add`. Leave out the infraction's ID, and it goes on your own latest one. Anyone who can punish can add evidence.
 
 ### From a message
 
-A link to a message stops working when the message is deleted. To keep a copy instead, right-click the message and choose **Apps › Add as Evidence**, if your server [turned it on](/docs/commands/using-commands#right-click-menus).
+A message link dies with the message. To keep a copy, right-click the message and choose **Apps › Add as Evidence**.
 
-Repaint saves a [transcript](/docs/server/storage#transcripts) of the author's last 5 messages in that channel, up to the one you chose, including deleted ones. It adds the transcript to your own latest infraction. **Punish Author** does the same for the new infraction.
-
-To save between 1 and 25 messages, change **Messages in an evidence transcript** under <Where path="Moderation › Punishments" />.
+Repaint saves a [transcript](/docs/server/storage#transcripts) of the author's last 5 messages in that channel, up to the one you picked, deleted ones included. **Punish Author** does this for you.
 
 <Note>
 	Transcripts are deleted after the time under **Keep transcripts for**, even when they're
-	evidence. If transcripts are off or their storage is full, Repaint adds the message's link.
+	evidence. If transcripts are off or their storage is full, you get a plain message link
+	instead.
 </Note>
 
-Everyone who can punish members can add evidence.
+## See evidence
 
-## View evidence
-
-`/inspect-infraction` lists an infraction's evidence, with an ID for each item. The infraction's log entry shows it too. On the [moderation dashboard](/docs/moderation/dashboard), the **Evidence** page lists all evidence in your server.
+`/inspect-infraction` lists it, with an ID for each item. The infraction's log entry shows it too, and the [moderation dashboard](/docs/moderation/dashboard) has an **Evidence** page with everything in your server.
 
 ## Save files as evidence
 
-Links to images stop working when the original message is deleted. Repaint can copy images and other files to a channel in your server, so they stay available.
+Image links stop working once the message is gone. Repaint can keep its own copy in a channel of yours.
 
-### Turn on saved files
+1. Make a channel only staff can see, and mark it **age-restricted** in Discord.
+2. Give Repaint **View Channel**, **Manage Webhooks**, and **Manage Messages** there.
+3. Open <Where path="Moderation › Punishments" /> and turn on **Save files as evidence**.
+4. Read and accept the warning, choose the channel, and save.
 
-1. Create a channel that only staff can see.
-2. In the channel's Discord settings, mark it as **age-restricted**.
-3. Give Repaint **View Channel**, **Manage Webhooks**, and **Manage Messages** in that channel.
-4. In the dashboard, open <Where path="Moderation › Punishments" /> and turn on **Save files as evidence**.
-5. Read and accept the warning, choose the channel, and save.
-
-The warning explains that your server is responsible for the files it stores. Repaint records who accepted it.
+The warning says your server is responsible for the files it stores. Repaint records who accepted it.
 
 <Warning>
 	**Never save sexual content involving minors**, even as evidence. Having a copy is a crime in
 	most countries. Report the message to Discord, then ban the account and delete the message.
 </Warning>
 
-### Save a file
-
-Attach the file to your command, or reply to the message that contains it. In this example, the moderator replies to a scam message:
+Now attach a file to your command, or reply to the message that has it:
 
 <Chat channel="general">
 	<Says who="sly.fox">free nitro, scan this qr code [image]</Says>
@@ -76,42 +61,9 @@ Attach the file to your command, or reply to the message that contains it. In th
 	/>
 </Chat>
 
-This bans the author, saves the image, and deletes their last 20 messages. Repaint saves the deleted messages as a transcript.
+One line, and sly.fox is gone, the image is saved, and their last 20 messages are deleted and kept as a transcript.
 
-| Command                                    | How many files you can attach |
-| ------------------------------------------ | ----------------------------- |
-| A message command, such as `!ban`          | 10                            |
-| `/evidence add`                            | 5                             |
-| A slash punishment command, such as `/ban` | 1                             |
-
-To choose for a single command, add `--files` to save the files from the message you replied to, or `--no-files` to skip them.
-
-### File size limits
-
-A file can be up to 20 MB, or up to 50 MB if your server has boost level 2. One command can save up to 100 MB in total.
-
-If a file can't be saved, the punishment still happens. Repaint tells you which file wasn't saved and why.
-
-### File settings
-
-<Options>
-	<Option name="Save files from replied messages" initial="On">
-		When you reply to a message with a punishment command, saves the files from that message.
-		When this is off, Repaint only saves files you attach yourself.
-	</Option>
-	<Option name="Delete files with their evidence" initial="On">
-		When you delete evidence or its infraction, also deletes the file from the channel.
-	</Option>
-	<Option name="Delete evidence with its message" initial="Off">
-		When someone deletes a message in the evidence channel, also deletes the evidence. Anyone
-		with **Manage Messages** in that channel can then delete evidence.
-	</Option>
-	<Option name="Post files as spoilers" initial="On">
-		Blurs files until someone clicks them.
-	</Option>
-</Options>
-
-If you choose a different channel later, keep the old one. Files that were already saved stay there.
+For a single command, `--files` saves the files from the message you replied to, and `--no-files` skips them.
 
 ## Delete evidence
 
@@ -119,6 +71,38 @@ If you choose a different channel later, keep the old one. Files that were alrea
 /evidence delete ids:301 302
 ```
 
-Use the evidence IDs from `/inspect-infraction`. You need one of the roles under **Can delete evidence**, or **Manage Server**, or **Administrator**.
+The IDs come from `/inspect-infraction`. You need a role under **Can delete evidence**, **Manage Server**, or **Administrator**. Deleting an infraction deletes its evidence too.
 
-Deleting an infraction also deletes its evidence.
+<More title="Limits on links, text, and files">
+
+- Up to 25 items at once. Each link becomes its own item, and the text between links is saved as text.
+- Text can be up to 1,000 characters, and a link up to 2,048.
+- A file can be up to 20 MB, or 50 MB with boost level 2. One command can save up to 100 MB.
+- You can attach 10 files to a message command, 5 to `/evidence add`, and 1 to a slash punishment such as `/ban`.
+
+If a file can't be saved, the punishment still happens, and Repaint says which file and why.
+
+</More>
+
+<More title="File settings">
+
+<Options>
+	<Option name="Save files from replied messages" initial="On">
+		Saves the files from a message you reply to with a punishment. When this is off, only
+		files you attach yourself are saved.
+	</Option>
+	<Option name="Delete files with their evidence" initial="On">
+		Deletes the file from the channel when you delete the evidence or its infraction.
+	</Option>
+	<Option name="Delete evidence with its message" initial="Off">
+		Deletes the evidence when someone deletes its message in the evidence channel. Anyone with
+		**Manage Messages** there can then delete evidence.
+	</Option>
+	<Option name="Post files as spoilers" initial="On">
+		Blurs files until someone clicks them.
+	</Option>
+</Options>
+
+If you change the channel later, keep the old one. Files already saved stay there.
+
+</More>

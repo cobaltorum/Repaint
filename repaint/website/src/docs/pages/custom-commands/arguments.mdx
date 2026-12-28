@@ -1,8 +1,8 @@
-Arguments are the values members fill in when they run your command. For example, `/award` can ask for a member, a number of points, and a reason. A command can have up to 25 arguments.
+`/award` might ask for a member, some points, and a reason. A command can have up to 25, though your members will stop reading after three.
 
 ## Types
 
-The type decides what members can enter. In a slash command, Discord shows a matching field, such as a list of members.
+The type decides what fits in the blank, and Discord shows the right kind of field for it.
 
 | Type                | What members enter      | Extra variables                                                                             |
 | ------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
@@ -29,11 +29,9 @@ Without an ending such as `.mention`, a user, member, channel, or role argument 
 
 ## Required and optional arguments
 
-Members must fill in a **required** argument. They can leave out an optional one. You can give an optional argument a **default**, which is used when it's left out.
+**Required** arguments come first and have to be filled in. An optional one can have a **default** for when it isn't.
 
-Required arguments must come before optional ones.
-
-If an optional argument has no default, it can be empty. Use one of these functions in a condition or value:
+Without a default it can be empty, so check before you use it:
 
 | Expression                                 | Result                                         |
 | ------------------------------------------ | ---------------------------------------------- |
@@ -67,6 +65,8 @@ You can also choose a one-letter short name, such as `-s` for `--silent`. Named 
 
 ## Limit what members can enter
 
+Because someone will try to award a billion points.
+
 <Options>
 	<Option name="Range">The lowest and highest number allowed.</Option>
 	<Option name="Length">The fewest and most characters allowed.</Option>
@@ -83,7 +83,7 @@ Use **Choices** for a short list that rarely changes. Use a table for a long lis
 
 ## Write your own error messages
 
-For each argument, you can write what Repaint says when it's missing or not valid. Tell members what to enter:
+You can write what Repaint says when an argument is missing or wrong. Say what to do, and be nice about it:
 
 | Unclear           | Better                                                          |
 | ----------------- | --------------------------------------------------------------- |

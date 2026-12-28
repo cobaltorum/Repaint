@@ -1,6 +1,6 @@
-This page lists every step you can use in a custom command. If you haven't made one yet, start with [Build your first command](/docs/custom-commands/first-command).
+You don't need to read this page top to bottom: skim, find the step you need, and get back to building. Never made a command? [Start with a hug](/docs/custom-commands/first-command).
 
-Some steps have **results** that later steps can use. To use them, give the step a name. For example, if a Recall step is named `points`, its result `value` is `steps.points.value`. In text, write `${steps.points.value}`.
+Some steps have **results** for later steps to use. Name the step to get at them: if a Recall step is named `points`, its `value` is `steps.points.value`, or `${steps.points.value}` in text.
 
 ## Message steps
 
@@ -71,7 +71,7 @@ See [Tables and memory](/docs/custom-commands/tables-and-memory).
 
 ## When a step fails
 
-A step can fail, for example because a member has DMs turned off. **If it fails** decides what happens next:
+Steps fail. Members close their DMs, roles move, Discord has a day. **If it fails** decides what happens next:
 
 - **Stop the command** (the default). The member sees the error.
 - **Continue.** The next steps run. They can use the results `ok` and `error` to see what happened.
@@ -86,7 +86,7 @@ If  steps.dm.ok
     Reply: I couldn't send the DM: ${steps.dm.error}
 ```
 
-## Limits
+<More title="Limits">
 
 Each time a command runs, it can do at most this much:
 
@@ -100,6 +100,8 @@ Each time a command runs, it can do at most this much:
 Scheduled steps and button presses each start a new run with new limits.
 
 A command can have up to 100 steps, nested up to 8 levels deep. A server can save up to 5,000 values with **Remember**. These limits are the same on every plan.
+
+</More>
 
 ## Find a problem
 

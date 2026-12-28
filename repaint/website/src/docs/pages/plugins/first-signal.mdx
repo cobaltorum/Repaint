@@ -1,6 +1,6 @@
-In this tutorial, you'll send a signal from your own code and see it open a case. The examples use `curl` and JavaScript, but you can use any language that can send HTTP requests.
+The examples use `curl` and JavaScript, but any language that can send an HTTP request will do, which is all of them.
 
-Before you start, [connect an app](/docs/plugins/connect) with the ID `game_guard` in a test server, and create a key. The examples read the key from an environment variable named `REPAINT_KEY`.
+First, [connect an app](/docs/plugins/connect) with the ID `game_guard` in a test server, and create a key. The examples read the key from an environment variable named `REPAINT_KEY`.
 
 <Warning>
 	Only use the key on a server. If you put it in a website or a game, anyone can copy it.
@@ -116,7 +116,7 @@ Because the weight is 100, a case opens and your alert channel gets a message:
 	/>
 </Chat>
 
-## Send a signal with JavaScript
+<More title="The same thing in JavaScript">
 
 ```ts
 async function reportCheater(member: string, matchId: string, tool: string, count: number) {
@@ -146,7 +146,9 @@ async function reportCheater(member: string, matchId: string, tool: string, coun
 }
 ```
 
-## Before you use it in production
+</More>
+
+## Before it goes live
 
 **Use a stable `key`.** The key identifies what you observed, not the request. If a request times out, send it again with the same key, and Repaint only counts it once. Use something you already have, such as the match ID and the player ID. Don't use a random value.
 

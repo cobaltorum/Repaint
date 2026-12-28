@@ -1,4 +1,4 @@
-Custom commands can store information in two ways:
+Two ways for a command to know things. **Tables** are what you tell it. **Memory** is what it picks up along the way.
 
 |                    | Tables                         | Memory                                                |
 | ------------------ | ------------------------------ | ----------------------------------------------------- |
@@ -80,7 +80,7 @@ To show the list, [repeat a line for each entry](/docs/messages/templates#repeat
 
 ## Example: a daily reward
 
-This command gives a member 50 points once a day. It saves the time of the last reward, and checks it the next time:
+The classic: 50 points a day, and a reason to come back tomorrow. It saves the time of the last reward, and checks it next time:
 
 ```
 Recall    member value "daily", named "last"

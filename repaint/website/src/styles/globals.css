@@ -464,6 +464,53 @@
 	}
 }
 
+/* The short version at the top of a guide sits close to its title. */
+.docs-body .docs-short {
+	&:not(:first-child) {
+		margin-top: 1.75rem;
+	}
+	& > p {
+		margin-top: 0;
+	}
+	& > div > :first-child {
+		margin-top: 0.5rem;
+	}
+}
+
+/* A fold in a guide. Folds in a row share the line between them. */
+.docs-more {
+	interpolate-size: allow-keywords;
+	margin-top: 2rem;
+	border-block: 1px solid var(--border);
+
+	& + & {
+		margin-top: 0;
+		border-top: 0;
+	}
+	& > summary {
+		list-style: none;
+	}
+	& > summary::-webkit-details-marker {
+		display: none;
+	}
+	& > div > :first-child {
+		margin-top: 0;
+	}
+	&::details-content {
+		height: 0;
+		overflow: clip;
+		opacity: 0;
+		transition:
+			height 200ms var(--ease-out-quint),
+			opacity 150ms ease-out,
+			content-visibility 200ms allow-discrete;
+	}
+	&[open]::details-content {
+		height: auto;
+		opacity: 1;
+	}
+}
+
 /* Discord examples and tables keep their own text. */
 .docs-body .discord :is(p, ul, ol) {
 	margin: 0;

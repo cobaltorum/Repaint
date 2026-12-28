@@ -32,8 +32,8 @@ function DocsHome() {
 					Repaint Docs
 				</h1>
 				<p className="mt-4 text-[20px] leading-[1.55] text-pretty text-muted-foreground">
-					Learn how to set up Repaint, moderate your server, and build your own
-					commands.
+					Everything Repaint can do for your server, explained by the people who made
+					it. No coat of jargon.
 				</p>
 				<SearchButton isLarge className="mt-8" />
 			</div>
@@ -41,12 +41,12 @@ function DocsHome() {
 			<section className="mt-14 grid items-center gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
 				<div>
 					<h2 className="text-[28px] font-bold tracking-[-0.025em]">
-						New to Repaint?
+						Watching paint dry? Start here
 					</h2>
 					<p className="mt-3 max-w-[520px] text-[17.5px] leading-[1.65] text-muted-foreground">
-						Add Repaint to your server first. Then follow the recommended setup,
-						which covers logs, punishments, spam, raids, and reports. It takes
-						about twenty minutes.
+						Adding Repaint takes three minutes. The recommended setup takes about
+						twenty more, and covers logs, punishments, spam, raids, and reports.
+						After that, it mostly runs itself.
 					</p>
 					<div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-[17px] font-semibold">
 						<Link

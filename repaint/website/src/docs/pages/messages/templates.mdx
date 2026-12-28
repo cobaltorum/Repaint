@@ -1,4 +1,4 @@
-A template is a message with variables in it. Repaint replaces the variables when it sends the message. You can use templates in [responses](/docs/messages/responses), Auto Moderation messages, extra steps, and [custom commands](/docs/custom-commands/first-command).
+A template is a message with blanks in it, and Repaint fills them in. They work in [responses](/docs/messages/responses), Auto Moderation messages, extra steps, and [custom commands](/docs/custom-commands/first-command).
 
 ## Use a variable
 
@@ -25,9 +25,9 @@ Add a filter after the name, separated by `|`. These examples use the username `
 | `${target_username\|capitalize}` | `Sly.fox`                 |
 | `${target_username\|truncate:5}` | Shortened to 5 characters |
 
-You can use several filters, such as `${target_username|upper|truncate:20}`.
+Stack them if you like: `${target_username|upper|truncate:20}`.
 
-Use `truncate` for text that members write, such as message content. Discord limits how long a message can be.
+Use `truncate` on anything members write. Discord limits how long a message can be, and members don't.
 
 ## Show a date
 
@@ -41,7 +41,7 @@ Variables that end in `_timestamp` work with Discord's date format. Each member 
 
 ## Show text only when a value exists
 
-Some values can be empty. For example, a permanent ban has no end date. Use an if block to show a text only when there's a value:
+A permanent ban has no end date, and "Ends never" looks silly. An if block shows text only when there's a value:
 
 ```
 {{#if infraction_expires_timestamp}}Ends <t:${infraction_expires_timestamp}:R>{{/if}}
@@ -101,7 +101,7 @@ Some items have lists of their own, such as each infraction's log messages in `e
 
 ## Conditions and lists in JSON
 
-In the **Raw** tab, you can use a condition in place of any value:
+For the **Raw** tab, and people who like curly braces. You can use a condition in place of any value:
 
 ```json
 {

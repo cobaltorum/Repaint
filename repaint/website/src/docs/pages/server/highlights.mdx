@@ -1,24 +1,10 @@
-Highlights send a member a DM when someone says a word they follow. For example, an artist can follow "commissions" and get a message whenever someone asks about them.
+Follow a word, and get a DM when someone says it. Artists follow "commissions". Everyone else follows their own name.
 
 ## Turn on highlights
 
-1. Open <Where path="Highlights" />.
-2. Turn on **Let members use highlights**.
-3. Save your changes.
+Open <Where path="Highlights" />, turn on **Let members use highlights**, and save.
 
-<Options>
-	<Option name="Words per member" initial="15">
-		How many words each member can follow.
-	</Option>
-	<Option name="Cooldown" initial="15 seconds">
-		After a message from someone notifies a member, more messages from the same person don't
-		notify that member until this time has passed.
-	</Option>
-</Options>
-
-<Limits only="highlight_patterns" />
-
-By default, you need **Manage Messages** to use `/highlights`. To choose who else can, change its access in Discord, under **Server Settings › Integrations**.
+By default, `/highlights` needs **Manage Messages**. To let everyone in on it, change its access in Discord under **Server Settings › Integrations**.
 
 ## Follow a word
 
@@ -27,8 +13,6 @@ By default, you need **Manage Messages** to use `/highlights`. To choose who els
 /highlights list
 /highlights pattern remove pattern:commissions
 ```
-
-When someone says the word, you get a DM:
 
 <Chat>
 	<Repaint color="blue" title="Message from @juno">
@@ -41,25 +25,41 @@ When someone says the word, you get a DM:
 	</Repaint>
 </Chat>
 
-You only get messages from channels you can see. Your server's staff can't see your list. Make sure your DMs are open, or Repaint can't reach you.
+You only hear about channels you can see, and your server's staff can't see your list. Keep your DMs open, or Repaint is talking to a wall.
 
 ## Follow a whole word only
 
-By default, a highlight also matches inside longer words. For example, `art` matches _party_. To match only the whole word, put `\b` on both sides:
+Follow `art`, and you'll also hear about every _party_. Put `\b` on both sides to match only the word:
 
 ```
 /highlights pattern add pattern:\bart\b
 ```
 
-Highlights can use other [patterns](/docs/automod/dictionaries#write-patterns) too. For example, `colou?r` matches both _color_ and _colour_. Capitals don't matter.
+Other [patterns](/docs/automod/dictionaries#write-patterns) work too: `colou?r` settles _color_ and _colour_. Capitals don't matter.
 
 ## Get fewer messages
 
-| What you want                      | Command                                              |
-| ---------------------------------- | ---------------------------------------------------- |
-| Only get messages from one channel | `/highlights channel add channel:#art type:Include`  |
-| Skip a channel                     | `/highlights channel add channel:#bots type:Exclude` |
-| Skip messages from one person      | `/highlights user add user:@toast`                   |
-| Delete all your highlights         | `/highlights clear`                                  |
+| What you want              | Command                                              |
+| -------------------------- | ---------------------------------------------------- |
+| Only hear from one channel | `/highlights channel add channel:#art type:Include`  |
+| Skip a channel             | `/highlights channel add channel:#bots type:Exclude` |
+| Skip one person            | `/highlights user add user:@toast`                   |
+| Forget the whole thing     | `/highlights clear`                                  |
 
-If you choose a category, all its channels are included.
+A category includes its channels.
+
+<Limits only="highlight_patterns" />
+
+<More title="Settings">
+
+<Options>
+	<Option name="Words per member" initial="15">
+		How many words each member can follow.
+	</Option>
+	<Option name="Cooldown" initial="15 seconds">
+		After someone's message sets off a DM, how long until the same person's messages can set
+		off another for that member.
+	</Option>
+</Options>
+
+</More>

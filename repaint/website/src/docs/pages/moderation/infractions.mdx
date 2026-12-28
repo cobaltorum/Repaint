@@ -1,57 +1,40 @@
-An infraction is the record of a punishment. It stores who was punished, who punished them, the reason, and when the punishment ends. Infractions are numbered from 1 in each server, and you use that number as the ID in commands.
+Repaint remembers so you don't have to. Every punishment becomes a numbered record with who, why, and until when.
 
-## Look up infractions
-
-List a member's infractions:
+<Short>
 
 ```
 /list-infractions user:@toast
-```
-
-Members can run `/list-infractions` without a user to see their own. To see someone else's, you need access to `/inspect-infraction`.
-
-You can filter the list, and use several filters together:
-
-| Option      | What it shows                                                                             |
-| ----------- | ----------------------------------------------------------------------------------------- |
-| `action`    | One type of punishment, such as mutes                                                     |
-| `source`    | Infractions from a command, from Repaint, from a quick action, or from Discord's own menu |
-| `moderator` | Infractions given by one moderator                                                        |
-
-To see the details and evidence of one infraction:
-
-```
 /inspect-infraction id:128
 ```
 
-You can also open the member's page on the [moderation dashboard](/docs/moderation/dashboard), which shows their infractions, notes, and cases together.
+The first shows someone's whole record. The second shows one infraction with its evidence.
 
-## Change an infraction
+</Short>
 
-### Change the reason
+## Look someone up
+
+You can narrow the list by `action` (only mutes, say), by `moderator`, or by `source`, and combine them.
+
+Members can run `/list-infractions` without a user to see their own. To see anyone else's, you need access to `/inspect-infraction`.
+
+The [moderation dashboard](/docs/moderation/dashboard) shows the same record, with notes and cases on one page.
+
+## Fix an infraction
 
 ```
 !update-infraction-reason 128 Posted the same invite in four channels
-```
-
-### Change when it ends
-
-```
 !update-infraction-expiration 128 3d
 ```
 
-This also changes the mute or ban in Discord. The time counts from now, so this punishment ends 3 days from today.
-
-If you leave out the ID in either command, Repaint changes your own latest infraction. The member gets a DM about the change, unless you've turned that off.
+A new end date also changes the mute or ban in Discord, and counts from now. Leave out the ID, and Repaint changes your own latest one. The member gets a DM about it, unless you've turned that off.
 
 ## Delete infractions
 
 <Warning>
-	You can't restore a deleted infraction. To end a punishment but keep the record, use `/unmute`
-	or `/unban` instead.
+	Deleted means deleted. To end a punishment and keep the record, use `/unmute` or `/unban`.
 </Warning>
 
-You need **Manage Server** to delete infractions, unless you change who can use these commands.
+You need **Manage Server**, unless you've changed who can use these commands.
 
 ### Delete one infraction
 
@@ -59,9 +42,7 @@ You need **Manage Server** to delete infractions, unless you change who can use 
 /delete-infraction id:128
 ```
 
-This only deletes the record. If the member is muted or banned, they stay muted or banned. To lift the punishment too, add `undo-punishment:True`, or `--undo-punishment` in a message command.
-
-Deleted infractions don't count toward [escalation](/docs/moderation/escalation).
+This removes the record and nothing else, so a banned member stays banned. Add `undo-punishment:True` to lift that too (`--undo-punishment` in a message command). Deleted infractions don't count toward [escalation](/docs/moderation/escalation).
 
 ### Delete several infractions
 
@@ -70,13 +51,11 @@ Deleted infractions don't count toward [escalation](/docs/moderation/escalation)
 /clear-infractions target:@toast count:5 order:Oldest
 ```
 
-Without a count, this deletes all of the member's infractions. Repaint asks you to confirm within a minute.
-
-If you add `undo-punishment`, Repaint also lifts the latest mute or ban that's still active.
+Without a count, all of them go. You get a minute to confirm or come to your senses. With `undo-punishment`, the latest mute or ban that's still active is lifted as well.
 
 ## Notes
 
-Use notes to share information with other moderators that isn't a punishment, such as "Warned verbally in voice chat".
+For things worth remembering that aren't a punishment. Members can't see notes, aren't told about them, and they don't count toward anything.
 
 ```
 /note add user:@toast content:Warned verbally in voice chat
@@ -85,11 +64,9 @@ Use notes to share information with other moderators that isn't a punishment, su
 /note remove id:12
 ```
 
-Members can't see notes, and aren't told about them. Notes don't count toward escalation. A note can be up to 1,000 characters long.
+A note can be up to 1,000 characters.
 
-## Where infractions come from
-
-Each infraction has a source:
+<More title="What the source of an infraction means">
 
 | Source        | Meaning                                                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -98,4 +75,4 @@ Each infraction has a source:
 | **Quick**     | A moderator used a [quick action](/docs/moderation/quick-actions).                                                             |
 | **Native**    | A moderator used Discord's own menu.                                                                                           |
 
-To see new infractions as they happen, send **Infractions** to a [log channel](/docs/server/logging).
+</More>

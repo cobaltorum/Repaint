@@ -1,54 +1,51 @@
-This page covers three commands: `/purge` deletes messages, `/search-messages` finds them, and `/slowmode` limits how often members can write. They're on by default.
+<Short>
+
+```
+!purge 50
+!search-messages 100 @toast
+!slowmode 10s
+```
+
+</Short>
 
 ## Delete messages
 
 ```
 /purge count:1000
-/purge count:50 user:@sly.fox
 !purge 50 --user @sly.fox --channel #memes
 !purge 1000 --user @sly.fox
 ```
 
-This deletes the most recent messages in a channel, up to 1,000 at a time. If you choose a user, it only deletes their messages.
+That's up to 1,000 of the newest messages in a channel. Name a user, and only theirs go.
 
-If you choose a user but no channel, Repaint deletes their newest messages across the server, which helps clean up after a raid. It takes them from the 10 channels they wrote in last, with up to 100 in each. It skips any of those channels where you or Repaint can't manage messages, and says how many it skipped.
+Name a user but no channel, and Repaint follows them around: up to 100 messages in each of the 10 channels they wrote in last. Handy after a raid.
 
-If you ask for more than 100 messages, Repaint shows how many it found and asks you to confirm first. Only you can answer, and you have a minute.
+Above 100 messages, Repaint shows what it found and asks if you're sure. You have a minute, and only you can answer.
 
-Repaint saves the deleted messages as one [transcript](/docs/server/storage#transcripts), and links to it in the reply.
+Everything deleted is saved as a [transcript](/docs/server/storage#transcripts), linked in the reply.
 
-- You and Repaint both need **View Channel**, **Read Message History**, and **Manage Messages** in each channel.
-- Repaint can't delete messages older than 14 days, because Discord doesn't let bots delete them in bulk.
-- Purges find messages in the [message cache](/docs/server/storage), so messages Repaint didn't save stay, such as ones sent before it joined or while your storage was full.
+**From one message on:** right-click the **oldest** message you want gone, choose **Apps**, then **Purge From Here** for everything after it, or **Purge User From Here** for only its author's. Up to 100, once you confirm. [Turn these on](/docs/commands/using-commands#right-click-menus) first.
 
-To punish a member and delete their messages with one command, add `-m` to the punishment: `!mute @toast 1h Flooding -m 50`.
+**While punishing:** add `-m`, as in `!mute @toast 1h Flooding -m 50`.
 
-You can also purge from one message on. Right-click the **oldest** message you want to delete, choose **Apps**, then:
+<More title="Why some messages survive a purge">
 
-- **Purge From Here** deletes it and everything anyone sent after it.
-- **Purge User From Here** deletes it and everything its author sent after it.
+- **They're older than 14 days.** Discord doesn't let bots bulk delete those.
+- **Repaint never saved them.** Purges look in the [message cache](/docs/server/storage), so messages from before Repaint joined, or sent while your storage was full, stay.
+- **Someone's missing permissions.** You and Repaint both need **View Channel**, **Read Message History**, and **Manage Messages** in each channel. In a server-wide purge, the others are skipped, and Repaint says how many.
 
-Each deletes up to 100 messages, once you confirm. Your server has to [turn them on](/docs/commands/using-commands#right-click-menus) first.
+</More>
 
 ## Find messages
 
 ```
-/search-messages count:100 user:@toast
 /search-messages count:200 user:@toast user-2:@juno channel:#general
 !search-messages 100 @toast --after https://discord.com/channels/…
 ```
 
-Repaint replies with a transcript of up to 500 messages, including messages that were edited or deleted.
+You get a transcript of up to 500 messages, edited and deleted ones included. Use `before` or `after` with a message link or ID to look around a certain moment.
 
-To search before or after a certain message, use `before` or `after` with the message's link or ID.
-
-The search doesn't include:
-
-- Channels you can't read.
-- Messages older than your server keeps them. This is up to 7 days on the Swatch plan and 14 days on the Paintbrush plan.
-- Messages from before Repaint joined, or from channels it couldn't see.
-
-In busy servers, Repaint looks through the latest 5,000 saved messages. If you don't find what you need, choose a channel or use `before`.
+It goes back up to 7 days on Swatch and 14 on Paintbrush, and skips channels you can't read or Repaint couldn't see. In busy servers it looks through the latest 5,000 saved messages, so if someone's missing, name a channel or use `before`.
 
 ## Change slowmode
 
@@ -59,8 +56,6 @@ In busy servers, Repaint looks through the latest 5,000 saved messages. If you d
 !slowmode 0
 ```
 
-Use `+` or `-` to raise or lower the current slowmode, and `0` to turn it off. Run `/slowmode` without a time to see the current one. The maximum is 6 hours.
+`+` and `-` nudge it, `0` turns it off, and no time at all shows what it's at. The maximum is 6 hours, for conversations by post. You and Repaint both need **Manage Channels**.
 
-You and Repaint both need **Manage Channels** in the channel.
-
-To have slowmode turn on automatically when a channel gets busy, use [Adaptive slowmode](/docs/automod/adaptive-slowmode).
+To have it happen by itself, use [Adaptive slowmode](/docs/automod/adaptive-slowmode).

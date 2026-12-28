@@ -1,8 +1,8 @@
-A **Prompt** step shows buttons, a menu, or a form, and continues when someone answers. **Loops** run the same steps several times. With them you can build confirmations, applications, votes, and small games.
+A **Prompt** asks a question with buttons, a menu, or a form, and waits. A **loop** does the same thing several times. Together they make applications, votes, and a surprisingly decent tic-tac-toe.
 
 ## Ask for confirmation
 
-This example asks before it gives a role to many members.
+Say you're about to give a role to a lot of people. Ask first.
 
 1. Add a **Prompt** step with the text _Give everyone the Winner role?_
 2. Add a button named **Yes**. Under it, add the steps that give the role.
@@ -19,7 +19,7 @@ You can also use the answer in a later step. If the prompt is named `sure`, the 
 
 If members can choose several options, `steps.<name>.choices` is the list of what they chose.
 
-## Prompt settings
+<More title="Prompt settings">
 
 <Options>
 	<Option name="Who can press" initial="The member who ran it">
@@ -49,6 +49,8 @@ If members can choose several options, `steps.<name>.choices` is the list of wha
 </Warning>
 
 If a reply is ephemeral, Discord only lets Repaint change it for 15 minutes. After that, the buttons of an expired prompt stay visible, but they no longer work.
+
+</More>
 
 ## Ask questions with a form
 
@@ -96,7 +98,7 @@ If you only want to show a list in a message, you don't need a loop. A message c
 
 **Repeat** checks its condition before each round, and stops when it's no longer true. You also set the maximum number of rounds, up to 50.
 
-This example is the main part of a tic-tac-toe game. The board is a text with 9 characters, one for each square:
+Here's the heart of that tic-tac-toe. The board is a text with 9 characters, one per square:
 
 ```
 Set variable  board = "---------"

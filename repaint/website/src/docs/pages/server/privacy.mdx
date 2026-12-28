@@ -1,8 +1,8 @@
-As a server owner, you choose which features to use, and some of them process your members' messages. This page explains what to tell your members and how to limit what's processed. It isn't legal advice. For the full details, see the [privacy policy](/privacy).
+You choose the features, and some of them read your members' messages. Here's what to tell people, and how to share less. It isn't legal advice, and the full details are in the [privacy policy](/privacy).
 
 ## Tell your members
 
-Add a text like this to your rules. Remove the parts that don't apply to your server.
+Put something like this in your rules, minus the parts that don't apply:
 
 > We use **Repaint** to moderate this server. It keeps recent messages for a short time, so moderators can look into problems, and it keeps a record of warnings and punishments.
 >
@@ -10,7 +10,7 @@ Add a text like this to your rules. Remove the parts that don't apply to your se
 >
 > To learn more, or to have your data deleted, see https://paint.blue/privacy
 
-If you let AI Auto Moderation [act automatically](/docs/ai/flows#let-a-level-act-automatically), don't say that moderators make the final decision.
+If you let AI Auto Moderation [act automatically](/docs/ai/flows#let-a-level-act-automatically), take out the sentence about moderators making the final decision.
 
 ## Where data goes
 
@@ -24,26 +24,24 @@ If you let AI Auto Moderation [act automatically](/docs/ai/flows#let-a-level-act
 
 All AI features are off by default. Your server's data isn't sold or used to train AI.
 
-## Process less data
+## Share less
 
-- **Exclude private channels** from content scanning, such as vent channels, support tickets, and staff chats. Use **Never in**.
-- **Let members opt out.** Create a role for it, and add it under **Never members with**. Messages from members with this role aren't scanned or sent as context.
-- **Send fewer earlier messages** with each scan. Lower **Earlier messages in the channel**.
-- **Turn off checks you don't use.**
+- **Skip private channels**, such as vent channels, tickets, and staff chats, with **Never in**.
+- **Let members opt out.** Make a role for it and add it under **Never members with**. Their messages aren't scanned, or sent as context.
+- **Send less context.** Lower **Earlier messages in the channel**.
 - **Keep name history for less time**, or turn it off.
+- **Turn off checks you don't use.**
 
-## Transcripts and evidence
+[Transcript](/docs/server/storage#transcripts) links work for anyone who has them, so keep them among staff. [Saved evidence files](/docs/moderation/evidence#save-files-as-evidence) live in your own server, where you decide who sees them and when they go.
 
-Anyone with a [transcript](/docs/server/storage#transcripts) link can read it, so only share links with your staff. [Saved evidence files](/docs/moderation/evidence#save-files-as-evidence) are stored in a channel in your own server. You decide who can see them and when to delete them.
+## When a member asks
 
-## Answer requests from members
+**"Delete my data."** Send them to the [erasure form](/privacy#rights). They sign in with Discord to prove it's them. Repaint can keep moderation records if a server has a good reason for them, such as keeping out someone who was banned.
 
-**"Delete my data."** Send them to the [erasure form](/privacy#rights). They sign in with Discord to confirm it's their account. Repaint can keep moderation records if a server has a good reason for them, such as keeping out someone who was banned.
+**"Why was I banned?"** That was your server's decision, so it's your answer to give. See [Handle an appeal](/docs/guides/appeals).
 
-**"Why was I banned?"** Your server made this decision, so you need to answer it. See [Handle an appeal](/docs/guides/appeals).
-
-**"What data do you have about me?"** They can email privacy@paint.blue. If `/list-infractions` is on in your server, members can use it to see their own infractions.
+**"What do you have about me?"** They can email privacy@paint.blue. Members who can use `/list-infractions` can also see their own infractions.
 
 ## Age restrictions
 
-Discord requires members to be at least 13, and older in some countries. Mark channels with adult content as **age-restricted** in Discord. This includes your AI alert channel and your evidence channel.
+Discord requires members to be at least 13, and older in some countries. Mark channels with adult content as **age-restricted**, including your AI alert channel and your evidence channel.

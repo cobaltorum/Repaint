@@ -139,6 +139,40 @@ function aside(kind: keyof typeof ASIDES) {
 }
 
 /**
+ * The whole page in a few lines, for whoever only came for the command.
+ */
+function Short({ children }: { readonly children: ReactNode }) {
+	return (
+		<section
+			aria-label="The short version"
+			className="docs-short rounded-lg bg-card px-5 pt-4 pb-5 sm:px-6"
+		>
+			<p className="text-[15.5px] font-bold text-lilac">The short version</p>
+			<div>{children}</div>
+		</section>
+	);
+}
+
+/**
+ * Details most readers can skip, folded away until they're wanted. The browser's own find still
+ * looks inside, and opens it.
+ */
+function More({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+	return (
+		<details className="docs-more group/more">
+			<summary className="flex cursor-pointer items-center justify-between gap-4 py-3.5 text-[17.5px] font-semibold text-foreground transition-colors hover:text-mist">
+				{title}
+				<ChevronRight
+					aria-hidden="true"
+					className="size-[18px] shrink-0 text-subtle transition-transform duration-200 ease-out-quint group-open/more:rotate-90"
+				/>
+			</summary>
+			<div className="pb-6">{children}</div>
+		</details>
+	);
+}
+
+/**
  * Where a setting is in the dashboard, such as `Moderation › Punishments`.
  */
 function Where({ path }: { readonly path: string }) {
@@ -211,6 +245,7 @@ export const PROSE: MDXComponents = {
 	MessageReport,
 	MessageVariables,
 	MissingArgument,
+	More,
 	Note: aside("Note"),
 	Option,
 	Options,
@@ -219,6 +254,7 @@ export const PROSE: MDXComponents = {
 	Repaint,
 	Says,
 	ScoreDemo,
+	Short,
 	Signals,
 	Tip: aside("Tip"),
 	Variables,

@@ -1,8 +1,8 @@
-You can change every message Repaint sends, including replies, error messages, DMs, and logs. Open <Where path="Responses" /> to see them all.
+Don't like how Repaint talks? Rewrite it. Every reply, error, DM, and log is under <Where path="Responses" />, waiting for your opinion.
 
 ## Edit a message
 
-This example adds appeal information to the DM that members get when they're banned.
+Let's tell banned members where to appeal, since they'll ask anyway.
 
 1. Open <Where path="Responses" /> and search for `ban`.
 2. Choose the message that's sent to the member.
@@ -26,12 +26,14 @@ To go back to Repaint's own message, press **Use default**. To reset every messa
 
 [Templates](/docs/messages/templates) explains how to use variables, and how to show a text only sometimes.
 
-## Choose a message type
+<More title="Classic messages and Components V2">
 
 - **Classic messages** have text and embeds.
 - **Components V2** messages are made of blocks, such as text, images, separators, and buttons. You can arrange the blocks in any order. Repaint's default messages use this type.
 
 To switch, use the **Components V2** toggle. Repaint converts your content, and you can undo it.
+
+</More>
 
 ## Choose who gets pinged
 
@@ -41,17 +43,21 @@ Under **Pings**, choose whether the message can ping members, roles, or @everyon
 
 Turn off **Send this message**. Repaint then never sends it. The action itself still happens. For example, if you turn off the reply to `/ban`, the member is still banned.
 
-## Audit log reasons
+<More title="Reasons in Discord's audit log">
 
 The **Audit log** group holds the reason Repaint writes in Discord's audit log when it bans, kicks, mutes, unbans or unmutes someone, and when a ban request bans or times out a member. Each one is plain text, up to 512 characters, and uses the same variables as the matching messages. If you leave one empty, Discord shows no reason.
+
+</More>
 
 ## Error messages
 
 Use **Delete error messages after** at the top of the page to delete error messages automatically, after up to 20 seconds. It applies to the errors of every command.
 
-## Edit as JSON
+<More title="Edit as JSON">
 
 The **Raw** tab shows the message as JSON. You can use it to copy a message to another server, or to use features that the visual editor doesn't have. See [Conditions and lists in JSON](/docs/messages/templates#conditions-and-lists-in-json).
+
+</More>
 
 ## If a message looks wrong
 

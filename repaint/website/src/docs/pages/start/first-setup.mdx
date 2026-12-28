@@ -1,78 +1,59 @@
-This guide sets up the five features that most servers need. Each step works without the others, so you can stop at any point and come back later. Everything together takes about twenty minutes.
+This takes about twenty minutes. Each step works without the others, so stop whenever your coffee does.
 
-Before you start, [add Repaint and move its role up](/docs/start/add-repaint).
+[Add Repaint and move its role up](/docs/start/add-repaint) first.
 
-## 1. Choose a log channel
+## 1. Give Repaint somewhere to talk
 
-Logs show you what Repaint does, so set them up first.
+Logs show you what Repaint is up to, so start there.
 
-1. In Discord, create a channel that only staff can see, such as `#mod-logs`.
-2. In the dashboard, open <Where path="Logging" />.
-3. Choose that channel for **Infractions**, **Messages**, and **Auto Moderation alerts**.
-4. Save your changes.
+1. In Discord, make a channel only staff can see, such as `#mod-logs`.
+2. Open <Where path="Logging" /> and choose it for **Infractions**, **Messages**, and **Auto Moderation alerts**.
+3. Save.
 
-Repaint now logs every punishment, every deleted or edited message, and every alert from your filters. You can log more later. See [Logging](/docs/server/logging).
+You'll now see every punishment, every deleted or edited message, and every alert.
 
-## 2. Turn on punishments
+## 2. Check your punishments
 
-1. Open <Where path="Moderation › Punishments" />.
-2. Turn on **Punishment commands**.
-3. Check the three settings below, then save.
+`/warn`, `/mute`, `/kick`, and `/ban` already work. Out of the box, moderators have to give a reason, and the member gets a DM saying what they did.
 
-<Options>
-	<Option name="Mutes last" initial="Ask every time">
-		How long a mute lasts when a moderator doesn't say. If you choose a default, such as 1
-		hour, moderators can run `/mute` without typing a length.
-	</Option>
-	<Option name="Needs a reason" initial="On for every punishment">
-		Moderators have to give a reason. We recommend leaving this on.
-	</Option>
-	<Option name="DMs the member" initial="On for every punishment">
-		The member gets a DM that says what happened and why. We recommend leaving this on.
-	</Option>
-</Options>
+The one thing worth changing is under <Where path="Moderation › Punishments" />: set **Mutes last** to something like 1 hour, and nobody has to type a length for every mute.
 
-## 3. Block spam
-
-This step creates a rule that deletes spam and mutes the person who sent it.
+## 3. Stop the spam
 
 1. Open <Where path="Auto Moderation › Advanced Auto Moderation" /> and add a message rule.
-2. Add the trigger **Message spam**, and set it to 6 messages in 5 seconds.
-3. Add three actions: **Delete the message**, **Punish them** with a 10 minute mute, and **Alert moderators**.
-4. Save your changes.
+2. Add the trigger **Message spam**, at 6 messages in 5 seconds.
+3. Add the actions **Delete the message**, **Punish them** with a 10 minute mute, and **Alert moderators**.
+4. Save.
 
 <Tip>
-	To test a rule safely, start with only the **Alert moderators** action. You'll see which
-	messages it catches, and nothing is deleted. Add the other actions when you're happy with the
-	results.
+	Nervous? Start with only **Alert moderators**. You'll see what the rule would catch, and nobody
+	gets muted for being excited.
 </Tip>
 
-[Block scams and spam](/docs/guides/block-scams-and-spam) has more rules to copy, including ones for scam links and server invites.
+Scam links and server invites have [recipes of their own](/docs/guides/block-scams-and-spam).
 
-## 4. Prepare for raids
+## 4. Find the panic button before you need it
 
-A raid is when many accounts join at once to disrupt your server.
+A raid is when a crowd of accounts joins at once to wreck the place. `/lockdown` closes your channels while you deal with it, but it has to know which ones.
 
-1. Open <Where path="Moderation › Lockdown" /> and choose your public channels. The `/lockdown` command locks these channels, and does nothing until you choose some.
-2. To stop brand-new accounts, open <Where path="Auto Moderation › Join Protection" />, turn on **Screen new members**, and set the youngest account allowed.
-3. Save your changes.
+1. Open <Where path="Moderation › Lockdown" /> and choose your public channels.
+2. To turn away brand-new accounts, open <Where path="Auto Moderation › Join Protection" />, turn on **Screen new members**, and set the youngest account allowed.
+3. Save.
 
-[Stop a raid](/docs/guides/stop-a-raid) explains what to do when one happens.
+Then read [Stop a raid](/docs/guides/stop-a-raid) once, calmly, today.
 
-## 5. Let members report messages
-
-Message reports let a member send a message to your moderators for review.
+## 5. Let members tell on each other
 
 1. Open <Where path="Moderation › Message reports" /> and turn on **Let members report messages**.
-2. Choose a **Review channel** that only staff can see.
-3. Choose at least one role under **Reviewers**. Only these roles can answer reports. Administrators can't, unless they have one of the roles.
-4. Save your changes.
+2. Choose a **Review channel** only staff can see.
+3. Choose at least one role under **Reviewers**. Only these roles can answer reports, and that includes administrators, who need one too.
+4. Save.
 
-Members can now right-click a message and choose **Apps › Report Message**. See [Message reports](/docs/moderation/reports).
+Members can now right-click a message and choose **Apps › Report Message**.
 
-## What to set up later
+## Still have coffee?
 
-- [Automatic punishments for repeat offenders](/docs/guides/repeat-offenders): for example, mute a member after three warnings.
-- [AI Auto Moderation](/docs/ai/overview): find messages that break your rules even when no word list would catch them.
-- [Custom commands](/docs/custom-commands/first-command): build commands that Repaint doesn't have.
-- [Custom messages](/docs/messages/responses): change the text of anything Repaint sends.
+- [Punish repeat offenders](/docs/guides/repeat-offenders) without counting on your fingers.
+- [AI Auto Moderation](/docs/ai/overview) for the nasty messages no word list would catch.
+- [Build your own command](/docs/custom-commands/first-command). It starts with hugs.
+- [Rewrite anything Repaint says](/docs/messages/responses).

@@ -1,35 +1,23 @@
-Join protection checks each new account when it joins your server, such as how old it is. Find it under <Where path="Auto Moderation › Join Protection" />.
-
-It checks accounts one at a time, so it doesn't notice when many join at once. If you're being raided right now, see [Stop a raid](/docs/guides/stop-a-raid).
+Join protection looks at each account when it joins, and decides what to do with the ones that look dodgy.
 
 ## Screening
 
-Turn on **Screen new members**, then choose which accounts fail:
+1. Open <Where path="Auto Moderation › Join Protection" /> and turn on **Screen new members**.
+2. Choose who fails:
+     - **Youngest account allowed.** One day stops most accounts made to cause trouble. A week also stops some real people.
+     - **Require a profile picture.** Default pictures fail.
+     - **Blocked name patterns** from a [Patterns dictionary](/docs/automod/dictionaries).
+3. Choose what happens **When a member fails**, then save.
 
-<Options>
-	<Option name="Youngest account allowed" initial="Any age">
-		Accounts newer than this fail. One day stops most accounts that were created to cause
-		trouble. A week also stops some real people.
-	</Option>
-	<Option name="Require a profile picture" initial="Off">
-		Accounts with Discord's default picture fail.
-	</Option>
-	<Option name="Blocked name patterns" initial="None">
-		Accounts fail when their username or display name matches a [Patterns
-		dictionary](/docs/automod/dictionaries).
-	</Option>
-</Options>
-
-Then choose what happens under **When a member fails**:
-
-- **Kick them** (the default). They can try again later, for example when their account is old enough.
-- **Ban them.**
-- **Give them roles.** For example, give a quarantine role that can only see one channel, and let your moderators decide.
-- **Only log them.**
-
-Screening doesn't apply to bots.
+**Kick them** is the default, and lets them try again once their account is old enough. You can also **ban them**, **give them roles** (such as a quarantine role that only sees one channel), or **only log them**.
 
 <Tip>
-	Start with **Only log them**. After a week, check the **Join protection** log to see who would
-	have been stopped. If you see real members there, make the checks less strict.
+	Start with **Only log them** for a week, then read the **Join protection** log. If you spot
+	people you'd have liked to keep, loosen it.
 </Tip>
+
+Bots are never screened.
+
+## What it doesn't do
+
+It checks accounts one at a time, so it won't notice fifty arriving together. If that's happening to you right now, go to [Stop a raid](/docs/guides/stop-a-raid).

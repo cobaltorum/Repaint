@@ -1,47 +1,39 @@
-This page explains who can use Repaint's commands, who can be punished, and who can open the dashboard.
+<Short>
 
-## What Repaint checks before a punishment
+Repaint uses the Discord permissions you already have: people with **Ban Members** can use `/ban`, and nobody can punish someone at or above their own role. To give a command to someone else, use **Server Settings › Integrations › Repaint** in Discord.
 
-When a moderator punishes a member, Repaint makes four checks. If one fails, nothing happens, and Repaint tells the moderator why.
-
-1. **The moderator can use the command.** Discord decides this from their roles and permissions.
-2. **The moderator is above the member.** The moderator's highest role must be above the member's highest role.
-3. **The member isn't protected.** You can [protect roles from punishment](#protect-members-from-punishment).
-4. **Repaint is allowed to do it.** Repaint needs the right permission, and its highest role must be above the member's.
+</Short>
 
 ## Choose who can use a command
 
-Each command needs a Discord permission by default. For example, `/ban` needs **Ban Members**, while `/warn` and `/mute` need **Timeout Members**. The [command list](/docs/commands) shows the permission for each one.
+Each command starts with the permission you'd expect. `/ban` needs **Ban Members**, and `/warn` and `/mute` need **Timeout Members**. The [command list](/docs/commands) has the rest.
 
-You can also allow or block a command for specific roles, members, or channels:
-
-1. In Discord, open **Server Settings › Integrations › Repaint**.
-2. Choose a command.
-3. Add the roles, members, or channels that can use it or can't use it.
-
-These settings also apply to message commands, such as `!ban`.
+To change it, open **Server Settings › Integrations › Repaint** in Discord, choose a command, and add the roles, members, or channels that can or can't use it. This covers `!ban` as well as `/ban`.
 
 <Tip>
-	You can give a role access to `/ban` without giving it the **Ban Members** permission. Its
-	members can then only ban through Repaint, so every ban has a record.
+	You can give a role `/ban` without giving it **Ban Members**. Its members can then only ban
+	through Repaint, so every ban leaves a paper trail.
 </Tip>
 
-## Role order
+## When Repaint says no
 
-Moderators can only punish members whose highest role is below their own. Two moderators with the same highest role can't punish each other. Nobody can punish the server owner.
+Before every punishment, Repaint checks four things:
 
-People who aren't in your server have no roles, so this check doesn't apply when you ban them.
+1. **You can use the command.**
+2. **You outrank them.** Your highest role has to be above theirs. Two moderators with the same top role can't punish each other, however tempting. Nobody can punish the server owner.
+3. **They're not protected.** See below.
+4. **Repaint can do it.** It needs the Discord permission, and its role has to be above theirs.
+
+If one fails, nothing happens and Repaint tells you which. People who aren't in your server have no roles, so you can always ban them by ID.
 
 ## Protect members from punishment
 
-You can choose roles that nobody can punish through Repaint, including senior moderators and Repaint itself.
-
 Under <Where path="Moderation › Punishments" />:
 
-- **Can't be punished** protects a role from warns, mutes, kicks, and bans.
-- **Immune to one kind** protects a role from one type of punishment. For example, members with the role can be muted but not banned.
+- **Can't be punished** makes a role untouchable: no warns, mutes, kicks, or bans, from anyone or from Repaint itself.
+- **Immune to one kind** blocks a single punishment. For example, a role that can be muted but never banned.
 
-Other features have their own lists:
+<More title="Other features have their own protected lists">
 
 | Feature               | Members with a protected role        |
 | --------------------- | ------------------------------------ |
@@ -50,40 +42,39 @@ Other features have their own lists:
 | Auto Moderation rules | Aren't checked by that rule          |
 | Content scanning      | Don't have their messages read by AI |
 
+</More>
+
 ## Choose who can open the dashboard
 
-Repaint has two dashboards, and each has its own access list under <Where path="General settings" />.
+There are two dashboards, with two guest lists, both under <Where path="General settings" />:
 
-| Access                          | What it's for                                   | Who always has it                                |
+| Access                          | What it's for                                   | Who's always in                                  |
 | ------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
 | **Dashboard access**            | Changing Repaint's settings                     | The owner, administrators, and **Manage Server** |
 | **Moderation dashboard access** | Reviewing cases and reports, looking up history | Everyone with access to the settings             |
 
-You can add more roles and users to each list. Only the owner and administrators can change these lists.
-
-### Permission checks when saving
-
-Someone with dashboard access could create a rule or a command that bans members, even if they can't ban members themselves. To prevent this, Repaint checks their Discord permissions when they save.
-
-For example, to add an action that bans, they need **Ban Members**. To add an action that gives a role, they need **Manage Roles**, and their highest role must be above that role.
-
-This applies only to the parts they add or change, and never to the owner. You can turn it off with **Check native permissions before saving** under <Where path="General settings" />. We recommend leaving it on.
+You can add roles and users to each. Only the owner and administrators can change the lists.
 
 ## Reviewers
 
-Reviewers answer message reports, ban requests, and AI cases. You choose the reviewer roles for each feature separately.
+Reviewers answer reports, ban requests, and AI cases. You pick their roles for each feature.
 
-| Feature         | Who can review                                                                     |
-| --------------- | ---------------------------------------------------------------------------------- |
-| Message reports | Only the reviewer roles. Administrators can't review unless they have one of them. |
-| Ban requests    | Only the reviewer roles. Administrators can't review unless they have one of them. |
-| AI cases        | The reviewer roles and administrators.                                             |
+<Warning>
+	For reports and ban requests, **only** the reviewer roles can answer. Administrators can't,
+	unless they have one of those roles. For AI cases, administrators always can.
+</Warning>
 
-By default, a reviewer can accept a ban request without having **Ban Members**, because Repaint does the banning. To require the Discord permission too, turn on **Reviewers also need Discord permissions** in the settings for reports or ban requests.
+A reviewer can accept a ban request without having **Ban Members**, because Repaint does the banning. To require it anyway, turn on **Reviewers also need Discord permissions**.
 
-## Permissions Repaint needs
+## Permission checks when saving
 
-Repaint only needs the permissions for the features you use. The **Administrator** permission covers all of them.
+Someone with dashboard access could build a rule that bans people, even if they can't ban anyone themselves. We thought of that. When they save, Repaint checks they have the Discord permissions for whatever they added or changed.
+
+The owner skips the check. You can turn it off with **Check native permissions before saving** under <Where path="General settings" />, but we'd leave it on.
+
+<More title="Permissions Repaint needs">
+
+Only the ones for the features you use. **Administrator** covers them all, though even then Repaint can't act on anyone above its role.
 
 | Feature                                     | Permissions                                         |
 | ------------------------------------------- | --------------------------------------------------- |
@@ -98,4 +89,4 @@ Repaint only needs the permissions for the features you use. The **Administrator
 | Adding actions to Discord's AutoMod rules   | Manage Server                                       |
 | Showing who deleted a reported message      | View Audit Log                                      |
 
-Even with Administrator, Repaint can't act on members whose highest role is above its own.
+</More>

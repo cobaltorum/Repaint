@@ -1,19 +1,18 @@
-A custom signal tells the AI what to look for. You describe it in plain language, and the AI checks messages or profiles against your description.
+Write it like you'd brief a new moderator. The AI checks messages or profiles against what you wrote.
 
-You need [content scanning](/docs/ai/content-scanning) turned on.
+You need [content scanning](/docs/ai/content-scanning) on.
 
 ## Create a signal
 
-1. Open <Where path="AI Auto Moderation › Custom signals" />.
-2. Add a signal and fill it in. For example:
-     - **Name:** Insults
-     - **Look for:** _Insults or put-downs aimed at another member. Not jokes between friends, and not complaints about a game or a company._
-     - **Reads:** Messages
-     - **Signal at:** 2
-     - **Weight:** 100
-3. Save your changes.
+Open <Where path="AI Auto Moderation › Custom signals" />, add one, and fill it in:
 
-With a weight of 100, one match is enough to open a case in a default flow:
+- **Name:** Insults
+- **Look for:** _Insults or put-downs aimed at another member. Not jokes between friends, and not complaints about a game or a company._
+- **Reads:** Messages
+- **Signal at:** 2
+- **Weight:** 100
+
+Save. At a weight of 100, one match opens a case in a default flow:
 
 <Chat channel="ai-alerts">
 	<CaseAlert
@@ -27,9 +26,9 @@ With a weight of 100, one match is enough to open a case in a default flow:
 
 ## Write a good description
 
-Two or three sentences usually work best. The limit is 1,000 characters.
+Two or three sentences, in any language, up to 1,000 characters.
 
-**Say what to look for, and what to ignore.** The second part prevents most mistakes. Think of messages that your moderators would allow, and mention them.
+**Say what to ignore.** This half prevents most mistakes. Think of messages your moderators would shrug at, and mention them.
 
 | Too vague | Better                                                                                                                                         |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,43 +37,13 @@ Two or three sentences usually work best. The limit is 1,000 characters.
 | Politics  | Arguments about current parties, elections or politicians. Not mentions in passing, and not history.                                           |
 | Self harm | A member saying they're hurting themselves or thinking about it. Not song lyrics, and not figures of speech such as "this game is killing me". |
 
-**Describe one thing per signal.** Instead of one signal for "insults, spam, and ads", create three. You can then give each its own weight.
+**One thing per signal.** Split "insults, spam, and ads" into three, and each gets its own weight.
 
-**Explain things the AI can't know.** It doesn't know your server's jokes or habits. If something looks bad but is normal in your server, say so. For example: _Members call each other "goblin" as a friendly joke._
-
-You can write the description in any language.
-
-## Settings
-
-<Options>
-	<Option name="Reads" initial="Messages">
-		Whether the signal checks messages, [member profiles](/docs/ai/member-profiles), or both.
-	</Option>
-	<Option name="Signal at" initial="2">
-		How well the description must fit, from 0 to 4. Raise it if you get too many false alarms.
-	</Option>
-	<Option name="Weight" initial="100">
-		How many points the signal adds to the member's score.
-	</Option>
-	<Option name="Counts for" initial="24 hours">
-		How long the signal counts toward the score, from 1 minute to 90 days.
-	</Option>
-	<Option name="Lowest confidence" initial="0">
-		Ignores results that the AI is less sure about than this.
-	</Option>
-	<Option name="Only ask when" initial="Always">
-		A [condition](/docs/ai/content-scanning#conditions). Repaint only checks this signal when
-		the condition is true.
-	</Option>
-	<Option name="Only when a flow asks" initial="Off">
-		Skips this signal in normal scans. A flow can still use it with the [Ask
-		Jev](/docs/ai/flow-steps#ask-jev) step.
-	</Option>
-</Options>
+**Explain the in-jokes.** The AI is new here. If something looks bad but is normal in your server, say so: _Members call each other "goblin" as a friendly joke._
 
 ## Fix false alarms
 
-When a case is wrong, mark it as a **False positive**. If the same mistake happens often, change the signal:
+Mark wrong cases as a **False positive**. If the same mistake keeps coming back, change one thing at a time:
 
 | Problem                                        | What to change                                                |
 | ---------------------------------------------- | ------------------------------------------------------------- |
@@ -83,6 +52,36 @@ When a case is wrong, mark it as a **False positive**. If the same mistake happe
 | It's only wrong in some channels               | Exclude those channels with **Only ask when**                 |
 | It's right, but one message isn't worth a case | Lower the **Weight** to 40 or 50                              |
 
-Change one thing at a time, so you can see what helped. The **Statistics** page on the [moderation dashboard](/docs/moderation/dashboard) shows how often each signal was confirmed or wrong.
+**Statistics** on the [moderation dashboard](/docs/moderation/dashboard) shows how often each signal was right.
 
 <Limits only="custom_signals" />
+
+<More title="Every signal setting">
+
+<Options>
+	<Option name="Reads" initial="Messages">
+		Messages, [member profiles](/docs/ai/member-profiles), or both.
+	</Option>
+	<Option name="Signal at" initial="2">
+		How well the description must fit, from 0 to 4. Raise it if you get too many false alarms.
+	</Option>
+	<Option name="Weight" initial="100">
+		How many points it adds to the member's score.
+	</Option>
+	<Option name="Counts for" initial="24 hours">
+		How long it counts, from 1 minute to 90 days.
+	</Option>
+	<Option name="Lowest confidence" initial="0">
+		Ignores results the AI is less sure about than this.
+	</Option>
+	<Option name="Only ask when" initial="Always">
+		A [condition](/docs/ai/content-scanning#conditions). The signal is only checked when it's
+		true.
+	</Option>
+	<Option name="Only when a flow asks" initial="Off">
+		Skips this signal in normal scans. A flow can still use it with the [Ask
+		Jev](/docs/ai/flow-steps#ask-jev) step.
+	</Option>
+</Options>
+
+</More>

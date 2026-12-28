@@ -1,31 +1,20 @@
-Adaptive slowmode turns on slowmode when a channel gets busy, and turns it off when the channel calms down.
+And off again once everyone's calmed down, so no moderator has to remember.
 
 ## Set it up
 
-1. Open <Where path="Auto Moderation › Adaptive Slowmode" />.
-2. Add a group and choose its channels.
-3. Choose **Automatic** or **Thresholds**. Both are explained below.
-4. Save your changes.
-
-Repaint needs **Manage Channels** in every channel you choose.
+1. Open <Where path="Auto Moderation › Adaptive Slowmode" />, add a group, and choose its channels.
+2. Leave it on **Automatic**, unless you enjoy numbers.
+3. Save. Repaint needs **Manage Channels** in each channel.
 
 ## Automatic
 
-Repaint learns how busy each channel normally is, and turns on slowmode when it's much busier. This is the easiest option, and works well for most servers.
+Repaint learns how busy each channel usually is, and steps in when it's far above that: 4 times busier on **Low** sensitivity, 3 times on **Normal**, and 2 times on **High**.
 
-| Sensitivity | Slowmode starts when the channel is |
-| ----------- | ----------------------------------- |
-| Low         | 4 times busier than normal          |
-| Normal      | 3 times busier than normal          |
-| High        | 2 times busier than normal          |
-
-You also choose the longest slowmode Repaint can set. The default is 30 seconds.
-
-Repaint needs about 10 minutes to learn how busy a channel is. It never starts slowmode below 15 messages in 10 seconds, so a short chat in a quiet channel doesn't trigger it.
+You choose the longest slowmode it may set, which is 30 seconds by default. It needs about 10 minutes to learn a channel, and never starts below 15 messages in 10 seconds, so three friends chatting won't set it off.
 
 ## Thresholds
 
-With thresholds, you decide exactly when slowmode starts. For example:
+For people who do enjoy numbers. You decide exactly when it starts:
 
 | Messages | From at least | Within     | Slowmode   |
 | -------- | ------------- | ---------- | ---------- |
@@ -33,18 +22,17 @@ With thresholds, you decide exactly when slowmode starts. For example:
 | 30       | 5 people      | 10 seconds | 15 seconds |
 | 60       | 10 people     | 10 seconds | 1 minute   |
 
-A group can have up to 10 thresholds. If several match, Repaint uses the longest slowmode.
+A group can have up to 10. If several match, the longest slowmode wins. Counting people means one person can't slow everyone down by themselves. For that person, there's a [message spam rule](/docs/guides/block-scams-and-spam#stop-floods-and-repeated-messages).
 
-The number of people makes sure that one person can't cause slowmode by sending many messages. To stop one person, use a [message spam rule](/docs/guides/block-scams-and-spam#stop-floods-and-repeated-messages).
+## Calming down
 
-## When slowmode ends
+Once the channel has been calm for the **calm period** (2 minutes by default), slowmode drops one step at a time, back to where it started.
 
-After the channel has been calm for the **calm period** (2 minutes by default), Repaint lowers slowmode by one step. It continues until the channel is back to its original slowmode. If the channel gets busy again, slowmode goes back up.
+<More title="Limits">
 
-## Limits
-
-- A channel can only be in one group.
-- You can have up to 25 groups, with up to 100 channels in total.
+- A channel can only be in one group. You can have 25 groups, with 100 channels in total.
 - Messages from members with **Manage Messages** or **Manage Channels** don't count, because Discord's slowmode doesn't apply to them.
 
-To change slowmode yourself, use [`/slowmode`](/docs/commands/slowmode).
+</More>
+
+To do it by hand, use [`/slowmode`](/docs/commands/slowmode).

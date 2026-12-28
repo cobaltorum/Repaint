@@ -1,87 +1,83 @@
-Risk analysis checks how accounts and channels behave, not what people write. It can notice new accounts, banned members who return, and sudden waves of joins or messages. Most of the checks don't use AI.
+This part doesn't care what people say. It watches how accounts and channels _behave_: new accounts, banned members in a fake mustache, sudden crowds. Most of it doesn't use AI.
 
 ## Set it up
 
-1. Open <Where path="AI Auto Moderation › Risk analysis" />.
-2. Turn on the checks you want.
-3. Save your changes.
-
-When you turn on your first check, Repaint creates a **Risk Analysis** flow. It opens a case at 60 points, and waits for a moderator.
-
-These are the checks with their default weights:
+Open <Where path="AI Auto Moderation › Risk analysis" />, turn on the checks you want, and save. With the first one, Repaint makes a **Risk Analysis** flow that opens a case at 60 points and waits for a moderator.
 
 <Signals source="Risk" />
 
-Most checks have a low weight on purpose. For example, a new account isn't a problem by itself, but a new account with a banned member's name is.
+Most weights are low on purpose. A new account is just a new account. A new account with a banned member's name is a conversation.
 
-## Checks for new members
+## New members
 
 <Options>
 	<Option name="Young account" initial="Under 14 days">
-		The Discord account was created recently.
+		The Discord account was made recently.
 	</Option>
 	<Option name="Name like a banned member" initial="80% alike, banned in the last 30 days">
-		The member's name is close to the name of someone you banned recently. This check can also
-		compare profile pictures.
+		Their name is close to someone's you banned recently. It can compare profile pictures too.
 	</Option>
 	<Option name="Back soon after a kick or ban" initial="7 days">
-		The member rejoined shortly after they were kicked, or after their ban ended.
+		They rejoined shortly after a kick, or after their ban ended.
 	</Option>
 	<Option name="Linked to a banned account">
-		The account is linked to an account that's banned in your server. This check has the
-		highest weight, and can open a case by itself.
+		The account is linked to one that's banned here. The heaviest check, and enough to open a
+		case alone.
 	</Option>
 	<Option name="Join wave" initial="10 joins in 60 seconds">
-		Many people joined in a short time. This check only tells your moderators. See [Stop a
-		raid](/docs/guides/stop-a-raid) for what to do next.
+		Many people joined at once. It only tells your moderators, who should then read [Stop a
+		raid](/docs/guides/stop-a-raid).
 	</Option>
 </Options>
 
-A linked account means that two accounts **may** belong to the same person. You can see why they're linked in the case and on the member's page. A link isn't proof, because family members and friends can share computers or pictures. You can remove a wrong link in the case.
+<Note>
+	A link means two accounts **may** be the same person. Siblings share computers, and friends
+	share pictures. The case shows why they're linked, and you can remove a wrong link there.
+</Note>
 
-## Checks for what members do
+## What members do
 
 <Options>
 	<Option
 		name="Copied messages from new members"
 		initial="3 members who joined in the last 24 hours"
 	>
-		Several new members posted nearly the same message. This finds slow raids and groups of
-		scammers.
+		Several newcomers posted nearly the same thing. Finds slow raids and scammers who share a
+		script.
 	</Option>
 	<Option name="Mass mention" initial="8 in one message">
 		A message mentioned many members or roles.
 	</Option>
 	<Option name="Name filter match">
-		A member's name matched one of your [name rules](/docs/automod/rules#name-rules). The
-		rule's own actions still run.
+		Their name matched one of your [name rules](/docs/automod/rules#name-rules). The rule's
+		own actions still run.
 	</Option>
 	<Option name="Join protection catch">
-		A new member failed [screening](/docs/automod/join-protection#screening). This is useful
-		when screening only logs members or gives them a role.
+		They failed [screening](/docs/automod/join-protection#screening). Useful when screening
+		only logs people or gives them a role.
 	</Option>
 </Options>
 
-## Checks for channels
+## Channels
 
-These checks open a case about a channel, not about a member.
+These open a case about a channel, since sometimes it's not one person.
 
 <Options>
 	<Option name="Channel spike" initial="20 messages a minute, and 4 times its usual">
 		A channel is much busier than normal.
 	</Option>
 	<Option name="Flag surge" initial="5 signals in 5 minutes">
-		Many signals came from one channel in a short time, for example during an argument.
+		Many signals from one channel in a short time, as in a proper argument.
 	</Option>
 	<Option name="Channel turning hostile" initial="An average of 0.4 over 20 messages">
-		The messages in a channel are getting more hostile. This check sends a sample of messages
-		to OpenAI's moderation service, and needs content scanning turned on.
+		The mood is getting worse. This one sends a sample of messages to OpenAI's moderation
+		service, and needs content scanning on.
 	</Option>
 </Options>
 
-To get a message when a channel is unusually busy, choose a **Peak channel**. Repaint posts one message and updates it until the channel calms down. The message doesn't show what members wrote.
+Choose a **Peak channel** to get one message when a channel is unusually busy, updated until it calms down. It doesn't show what anyone wrote.
 
-## Get fewer alerts
+## Too many alerts?
 
-- Change the numbers of a check to fit your server. For example, if you get many new accounts, set **Young account** to 2 days.
-- Raise **Wait before repeating**, which is how long a check waits before it reports the same member or channel again. The default is 10 minutes.
+- Change the numbers. If your server attracts new accounts, set **Young account** to 2 days.
+- Raise **Wait before repeating**, which is 10 minutes by default. It's how long a check waits before it brings up the same member or channel again.

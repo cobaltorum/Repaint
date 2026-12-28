@@ -1,76 +1,72 @@
-Find your problem on this page, and try the solutions in order.
+Something's broken. Take a breath, find it below, and try the fixes in order.
 
-## Check the Error log
-
-When Repaint can't do something, it adds an entry to the <Where path="Error log" />. Each entry shows what Repaint tried, what went wrong, and what to check.
-
-After you fix a problem, press **Mark as fixed**. If it happens again, the entry comes back.
+**Look at the <Where path="Error log" /> first.** When Repaint can't do something, it writes down what it tried, what went wrong, and what to check. Press **Mark as fixed** when you're done. If you were wrong, it'll be back.
 
 ## Commands don't appear
 
-1. **Check that the command is on.** Punishments, ban requests, message reports, and quick actions are [off by default](/docs/commands/using-commands#commands-that-are-off-by-default).
-2. **Restart Discord.** Press Ctrl R on a computer, or close and open the app on a phone.
-3. **Check who can use it.** In Discord, open **Server Settings › Integrations › Repaint**. Discord hides commands you can't use.
-4. **Invite Repaint again.** If no commands appear at all, use the same invite link again. You don't have to remove Repaint first, and you won't lose your settings.
+1. **Restart Discord.** Ctrl R on a computer, or close and open the app on a phone.
+2. **Check that the command is on**, under <Where path="Commands › Built-in" />. Ban requests, message reports, and quick actions are [off by default](/docs/commands/using-commands#commands-that-are-off-by-default). In servers that added Repaint before 2027, `/ban` and the other [punishment commands](/docs/moderation/punishments#change-how-it-works) can be off too.
+3. **Check who can use it.** Discord hides commands you can't use. See **Server Settings › Integrations › Repaint**.
+4. **Invite Repaint again** if there are none at all, with the same link. You don't have to remove it first, and you keep your settings.
 
 ## Message commands don't work
 
-1. Check that you're using the right prefix. You can find it under <Where path="Commands" />.
-2. Check that Repaint has **View Channel** and **Send Messages** in that channel.
-3. If only one command doesn't work, check that it's turned on.
+1. Check your prefix, under <Where path="Commands" />. If there's none, message commands are off.
+2. Repaint needs **View Channel** and **Send Messages** in that channel.
+3. Only one command? Check that it's turned on.
 
 ## Repaint is missing permissions
 
-1. **Check the role order.** Repaint's role must be above the member's highest role. See [Move Repaint's role up](/docs/start/add-repaint#move-repaints-role-up).
-2. **Check the channel's permissions.** A channel can block something that Repaint's role allows.
-3. **Check who you're punishing.** Nobody can mute an administrator, or punish the server owner.
+1. **Its role is too low.** This is almost always it. [Move Repaint's role](/docs/start/add-repaint#2-move-repaints-role-up) above the member's highest role.
+2. **The channel says no.** A channel can block something the role allows.
+3. **It's an administrator or the owner.** Nobody can mute the first, or punish the second.
 
 ## Members can still write in a locked channel
 
-One of their roles is allowed to write in that channel. Add the role to **Locked roles**. See [Members can still talk in a locked channel](/docs/moderation/lockdown#members-can-still-talk-in-a-locked-channel).
+One of their roles is allowed to. Add it to **Locked roles**. [Here's why](/docs/moderation/lockdown#members-can-still-talk-in-a-locked-channel).
 
 ## An Auto Moderation rule doesn't work
 
-1. Check that the rule is on, and that **Run rules** is on at the top of the page.
-2. Check that the rule isn't marked **Paused**. This means you have more rules than your plan allows.
-3. Test with an account that isn't an administrator. Rules skip administrators by default.
-4. Check that the rule covers the channel, and doesn't exclude the member's roles.
-5. Check the rules above it. If one of them matches first and has **Stop here** on, Repaint doesn't check the rules below it.
-6. If the trigger uses **whole words only**, check that the word isn't part of a longer word.
+1. Are you testing as an administrator? Rules skip those. It gets everyone once.
+2. Is the rule on, and **Run rules** at the top of the page too?
+3. Is it marked **Paused**? You have more rules than your plan allows.
+4. Does it cover that channel, and not exclude the member's roles?
+5. Does a rule above it match first, with **Stop here** on?
+6. With **whole words only**, is the word part of a longer one?
 
 ## An Auto Moderation rule catches too much
 
 1. Change the word trigger from **anywhere in the text** to **whole words only**.
 2. Turn off **Leetspeak** and **Spaced-out letters**.
-3. To see which word matched, add `${automod_matched_keyword}` to your alert message.
+3. Add `${automod_matched_keyword}` to your alert message, to see which word did it.
 
 ## AI Auto Moderation doesn't open cases
 
-1. Check that **Run AI Auto Moderation** is on.
-2. Check that a [flow](/docs/ai/flows#choose-the-signals) uses the signals you turned on.
-3. Open **Live** on the [moderation dashboard](/docs/moderation/dashboard). If you see signals there, but no cases open, the [score that opens a case](/docs/ai/flows#choose-the-score-that-opens-a-case) is too high.
-4. For images and videos, check that you have an age-restricted alert channel.
-5. Check whether you've used all your scans for today.
+1. Is **Run AI Auto Moderation** on?
+2. Does a [flow](/docs/ai/flows#choose-the-signals) use the signals you turned on?
+3. Open **Live** on the [moderation dashboard](/docs/moderation/dashboard). Signals but no cases means the [score that opens a case](/docs/ai/flows#choose-the-score-that-opens-a-case) is too high.
+4. For images and videos, you need an age-restricted alert channel.
+5. You may have used today's scans.
 
 ## Logs are missing or have no text
 
-- **No logs appear.** Open <Where path="Logging" />, choose the channel again, and save.
-- **A log doesn't show the message's text.** Repaint didn't save that message. See [When storage is full](/docs/server/storage#when-storage-is-full).
+- **No logs?** Open <Where path="Logging" />, choose the channel again, and save.
+- **No text?** Repaint didn't save that message. See [When storage is full](/docs/server/storage#when-storage-is-full).
 
 ## A member didn't get a DM
 
-The member has turned off DMs from your server, or has blocked Repaint. You can't change this. The punishment still applies.
+They've closed their DMs, or blocked Repaint. There's nothing you can do, but the punishment still counts.
 
 ## Repaint is slow or offline
 
-Run `/ping`. If Repaint replies, it's online, and the problem is with one feature. If it doesn't, wait a minute and try again. Repaint sometimes restarts for an update. Anything that should have happened during the restart, such as the end of a temporary ban, happens afterwards.
+Run `/ping`. If it answers, it's one feature, not the bot. If not, give it a minute, since it restarts for updates. Anything that came due meanwhile, such as the end of a ban, happens afterwards.
 
 ## The dashboard doesn't save
 
-The dashboard shows which setting has a problem. If it says you don't have permission, the setting makes Repaint do something that you can't do yourself in Discord. See [Permission checks when saving](/docs/start/permissions#permission-checks-when-saving). The server owner can always save.
+It shows which setting is the problem. If it says you don't have permission, you're asking Repaint to do something you can't do yourself in Discord. [That's on purpose](/docs/start/permissions#permission-checks-when-saving). The owner can always save.
 
-## Get more help
+## Still stuck?
 
-Open an issue on [GitHub](https://github.com/cobaltorum/Repaint/issues). Describe what you did, what you expected, and what happened instead. If the Error log shows a **Reference** for the problem, include it.
+Open an issue on [GitHub](https://github.com/cobaltorum/Repaint/issues). Tell us what you did, what you expected, and what you got. If the Error log shows a **Reference**, include it.
 
 <Warning>Never share a plugin key, a webhook address, or a transcript link in an issue.</Warning>

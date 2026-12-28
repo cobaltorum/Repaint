@@ -1,18 +1,20 @@
-Discord has its own AutoMod, under **Server Settings › AutoMod**. It can block a message before anyone sees it, but it can't warn, kick, or ban the member. Repaint can add those actions to your Discord rules.
+Discord's own AutoMod can block a message before anyone sees it. Then it does nothing about the person who wrote it. That's where Repaint comes in.
 
 ## Add actions to a Discord rule
 
-1. Give Repaint the **Manage Server** permission, so it can see your AutoMod rules.
-2. Open <Where path="Auto Moderation › Discord Native Auto Moderation" />.
-3. Choose a rule.
-4. Add [actions](/docs/automod/rules#actions), such as punishing the member or alerting your moderators.
-5. Save your changes.
+1. Give Repaint **Manage Server**, so it can see your AutoMod rules.
+2. Open <Where path="Auto Moderation › Discord Native Auto Moderation" /> and choose a rule.
+3. Add [actions](/docs/automod/rules#actions), such as a mute or an alert.
+4. Set the **Cooldown** to about a minute, so someone who tries the same word five times gets one punishment. It's 1 second by default.
+5. Save.
 
-When Discord's rule blocks a message, Repaint runs your actions.
+Missing a rule you just made? Press **Reload Discord's rules**. Ones you deleted in Discord stay listed until you remove them here.
 
-If you don't see a rule you just created, press **Reload Discord's rules**. Rules that you deleted in Discord stay in the list until you remove them there.
+## Which one for what?
 
-## Compare Discord's AutoMod and Repaint's rules
+**Discord's AutoMod** for words nobody should ever see, with a mute from Repaint on top. **Repaint's rules** for everything else.
+
+<More title="The full comparison">
 
 |                                              | Discord's AutoMod    | Repaint's message rules                          |
 | -------------------------------------------- | -------------------- | ------------------------------------------------ |
@@ -22,12 +24,9 @@ If you don't see a rule you just created, press **Reload Discord's rules**. Rule
 | Blocks or allows domains                     | By keyword           | Yes                                              |
 | Warns, kicks, bans, changes roles, sends DMs | No                   | Yes                                              |
 
-We recommend using Discord's AutoMod for words nobody should ever see, with a Repaint action that mutes the member. Use Repaint's rules for everything else.
+</More>
 
-## Set the cooldown
-
-**Cooldown** is how long Repaint waits before it acts on the same member again for the same rule. The default is 1 second. We recommend 1 minute, so a member who tries a blocked word several times only gets one punishment.
-
-## Blocked messages can't be saved
-
-Discord blocks the message before it reaches your channel. Because of this, Repaint can't delete it, reply to it, or add it to a transcript. Your alert can still show the text, with the variable `${automod_matched_content}`.
+<Note>
+	A blocked message never reaches your channel, so Repaint can't delete it, reply to it, or save
+	it in a transcript. Your alert can still quote it with `${automod_matched_content}`.
+</Note>

@@ -1,10 +1,20 @@
-This guide makes moderators give a reason for every punishment, and saves proof that stays available after the original message is deleted. Both help when a member appeals months later.
+Sooner or later, someone will appeal a ban whose only reason is "lol". This guide is for that day.
 
-## Require a reason
+<Short>
 
-Open <Where path="Moderation › Punishments" />, find **Reasons and DMs**, and tick **Needs a reason** for each punishment. All of them are ticked by default.
+Reasons are required by default. For proof, reply to the bad message with this, and the reason, the messages, and the files are all kept:
 
-Moderators then can't use the command without a reason:
+```
+!ban Scam links -m 20
+```
+
+Saving files needs [one setting](/docs/moderation/evidence#save-files-as-evidence) first.
+
+</Short>
+
+## Get a real reason
+
+Moderators can't punish without a reason:
 
 <Chat channel="mod-chat">
 	<Says who="toast">!ban @sly.fox</Says>
@@ -13,50 +23,36 @@ Moderators then can't use the command without a reason:
 	</MissingArgument>
 </Chat>
 
-Ask your moderators to write specific reasons. For example, write "Posted the same invite in 4 channels after a warning" instead of "Spam". The member sees the reason too.
+You can change this per punishment with **Needs a reason**, under <Where path="Moderation › Punishments" />.
 
-## Add proof to a punishment
+We can make them write _something_. Making it useful is up to you: "Posted the same invite in 4 channels after a warning" beats "Spam". The member reads it too.
 
-You can add links and text as evidence when you punish someone:
+Too late for this one? `/update-infraction-reason` fixes a vague reason afterwards.
+
+## Attach the proof
+
+Put links or text after `-e`:
 
 ```
-/ban target:@sly.fox reason:Scam links evidence:https://discord.com/channels/…
 !ban @sly.fox Scam links -e https://discord.com/channels/…
 ```
 
-In a message command, put `-e` after the reason. Everything after `-e` is saved as evidence.
-
-You can also add evidence later. If you leave out the infraction's ID, Repaint adds it to your own latest infraction:
+Or add it later. Without an ID, it goes on your own latest infraction:
 
 ```
 !evidence https://discord.com/channels/…
 !evidence 128 Admitted it in a ticket
 ```
 
-## Keep proof after a message is deleted
+## Keep it after the message is gone
 
-A message link stops working when the message is deleted. There are two ways to keep the content.
+A link to a deleted message proves very little. Keep the content instead:
 
-**Save the text.** Add `-m` and a number to delete that many of the member's messages. Repaint saves them as a [transcript](/docs/server/storage#transcripts) and adds the link to the evidence:
+- **Text:** add `-m 20` to delete their last 20 messages and save them as a [transcript](/docs/server/storage#transcripts) on the infraction.
+- **Images and files:** turn on [Save files as evidence](/docs/moderation/evidence#save-files-as-evidence), and Repaint copies them to a private channel.
 
-```
-!ban @sly.fox Scam links -m 20
-```
+## Keep each other honest
 
-**Save images and files.** Turn on **Save files as evidence** under <Where path="Moderation › Punishments" /> and choose a private channel. Repaint then copies the files to that channel. See [Save files as evidence](/docs/moderation/evidence#save-files-as-evidence) before you turn it on.
-
-The fastest way to do this is to reply to the message with `!ban Scam links`. Repaint bans the author and saves the files from their message.
-
-## Let staff check each other's work
-
-- **Log infractions.** Under <Where path="Logging" />, send **Infractions** to a channel all your staff can read. Each entry shows the reason and the evidence.
-- **Limit who can delete evidence.** Only roles you choose under **Can delete evidence**, and people with Manage Server or Administrator, can delete it.
-- **Use the audit log.** The [moderation dashboard](/docs/moderation/dashboard) lists who punished whom and who deleted what. Nobody can edit it.
-
-## Fix a vague reason
-
-`/update-infraction-reason` changes the reason of an infraction. To review one moderator's punishments of a member, use a filter:
-
-```
-/list-infractions user:@sly.fox moderator:@toast
-```
+- Send **Infractions** to a [log channel](/docs/server/logging) all your staff can read.
+- Under **Can delete evidence**, choose who may. People with Manage Server or Administrator always can.
+- Read the audit log on the [moderation dashboard](/docs/moderation/dashboard). It says who did what, and nobody can edit it. Not even you.

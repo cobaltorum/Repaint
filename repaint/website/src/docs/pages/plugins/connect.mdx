@@ -1,6 +1,6 @@
-A plugin lets another bot or service send signals to [AI Auto Moderation](/docs/ai/overview). For example, your game's anti-cheat system can tell Repaint when it catches someone cheating. The signal then adds to that member's score.
+Your game's anti-cheat knows who cheats. Your Discord moderators would love to. A plugin lets another bot or service send signals to [AI Auto Moderation](/docs/ai/overview), where they add to that member's score.
 
-A plugin can only send signals and see what happened to its own cases. It can't punish members, read messages, or see your settings.
+That's all it can do. A plugin sees what happened to its own cases, but can't punish anyone, read messages, or see your settings.
 
 ## Connect an app
 
@@ -11,13 +11,13 @@ A plugin can only send signals and see what happened to its own cases. It can't 
 5. Press **Make a key** and copy it. You only see the key once.
 6. Enter the key in the app's settings.
 
-The app now sends Repaint a list of its signals. They're all off by default.
+The app now tells Repaint which signals it has. They're all off until you say so.
 
 ## Turn on its signals
 
 1. Reload the page and open the app.
 2. Turn on the signals you want to count.
-3. Set the **weight** of each signal, and how long it counts. The app suggests values, and you can change them. We recommend starting with a low weight, such as 30 or 40.
+3. Set the **weight** of each signal, and how long it counts. The app suggests values, and you can change them. Start low, at 30 or 40, until you trust it.
 4. Save your changes.
 5. Make sure a [flow](/docs/ai/flows#choose-the-signals) uses **Plugins**, or the app's signals.
 
