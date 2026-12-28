@@ -20,7 +20,7 @@ export default class GuildMemberAdd extends EventListener<typeof Events.GuildMem
 		AltLinkManager.memberJoined(member);
 		AccountManager.memberJoined(member);
 
-		// Join protection must act fast during a raid, so it doesn't wait on the join log's webhook.
+		// Join protection must act fast, so it doesn't wait on the join log's webhook.
 		const logging = Logging.member({
 			event: "Join",
 			guildId: member.guildId,

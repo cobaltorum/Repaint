@@ -586,7 +586,7 @@ export interface SweepDependencies {
 	takeRequest(): Promise<boolean>;
 
 	/**
-	 * Checks whether a server should wait, as during a raid.
+	 * Checks whether a server should wait, as during a join wave.
 	 *
 	 * @param guildId The server.
 	 * @returns Whether it should.

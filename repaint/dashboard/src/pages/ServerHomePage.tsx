@@ -36,7 +36,7 @@ const LABELS: readonly {
 				automod.native_rules.length > 0 &&
 					count(automod.native_rules.length, "Discord rule"),
 				detection.enabled && "AI Auto Moderation",
-				(joins.screen_joins || joins.detect_raids) && "Join Protection",
+				joins.screen_joins && "Join Protection",
 				adaptive_slowmode.groups.length > 0 && "Adaptive Slowmode"
 			];
 		}

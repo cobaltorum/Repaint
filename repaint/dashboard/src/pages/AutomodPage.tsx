@@ -115,13 +115,9 @@ function AutomodHub() {
 					icon={UserCheck}
 					title="Join Protection"
 					status={
-						joins.screen_joins && joins.detect_raids
-							? "Screening new members and watching for raids"
-							: joins.screen_joins
-								? "Screening new members"
-								: joins.detect_raids
-									? "Watching for raids"
-									: "Off: new members aren't screened and raids aren't watched for"
+						joins.screen_joins
+							? "Screening new members"
+							: "Off: new members aren't screened"
 					}
 				/>
 				<FeatureRow

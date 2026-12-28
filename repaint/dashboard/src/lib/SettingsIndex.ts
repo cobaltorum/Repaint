@@ -172,14 +172,6 @@ export const SETTINGS_INDEX: readonly {
 		occurrence: 0
 	},
 	{
-		title: "Detect raids",
-		description: "Start raid mode when many members join at once.",
-		page: "automod",
-		path: "join-protection",
-		where: "Join Protection",
-		occurrence: 0
-	},
-	{
 		title: "Calm period",
 		description:
 			"How long a channel must stay calm before Repaint lowers its slowmode by one step.",

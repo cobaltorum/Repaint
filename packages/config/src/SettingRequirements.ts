@@ -119,20 +119,6 @@ export function getSettingRequirements(config: RawGuildConfig): SettingRequireme
 			findJoinActionNeeds(joins.screening_action, joins.screening_roles)
 		);
 
-	if (joins.detect_raids) {
-		const raidNeeds = findJoinActionNeeds(joins.raid_action, joins.raid_roles);
-
-		// Locking down changes what roles may do in channels.
-		if (joins.raid_lockdown) raidNeeds.push(permission("Manage Roles"));
-
-		add(
-			"raid",
-			"raid protection",
-			[joins.raid_action, joins.raid_roles, joins.raid_lockdown],
-			raidNeeds
-		);
-	}
-
 	if (
 		config.message_reports.enabled &&
 		config.message_reports.automation.delete_message_on_resolve

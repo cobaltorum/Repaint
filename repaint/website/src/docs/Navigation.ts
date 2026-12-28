@@ -37,7 +37,7 @@ export const SECTIONS: readonly DocsSection[] = [
 				slug: "start/first-setup",
 				title: "Recommended setup",
 				description:
-					"Set up logs, punishments, spam protection, raid protection, and message reports in about twenty minutes.",
+					"Set up logs, punishments, spam protection, lockdown channels, and message reports in about twenty minutes.",
 				keywords: "quickstart getting started recommended beginner"
 			},
 			{
@@ -61,8 +61,7 @@ export const SECTIONS: readonly DocsSection[] = [
 			{
 				slug: "guides/stop-a-raid",
 				title: "Stop a raid",
-				description:
-					"What to do during a raid, and how to have Repaint stop the next one automatically.",
+				description: "What to do during a raid, and how to make the next one harder.",
 				keywords: "raid attack join flood emergency lockdown mass ban"
 			},
 			{
@@ -197,8 +196,8 @@ export const SECTIONS: readonly DocsSection[] = [
 			{
 				slug: "automod/join-protection",
 				title: "Join protection",
-				description: "Check new accounts when they join, and detect raids.",
-				keywords: "raid mode screening account age avatar quarantine"
+				description: "Check new accounts when they join.",
+				keywords: "screening raid account age avatar quarantine"
 			},
 			{
 				slug: "automod/adaptive-slowmode",

@@ -1,4 +1,4 @@
-A raid is when many accounts join your server at once to spam or harass members. This page explains how to stop a raid that's happening now, and how to have Repaint stop the next one automatically.
+A raid is when many accounts join your server at once to spam or harass members. This page explains how to stop a raid that's happening now, and how to make the next one harder.
 
 ## Stop a raid that's happening now
 
@@ -22,27 +22,13 @@ If you add a duration, such as `30m`, the lockdown ends by itself after that tim
 
 To ban someone who has already left, use their user ID: `/ban target:123456789012345678 reason:Raid`.
 
-## Detect raids automatically
+## Get ready for the next one
 
-Join protection counts how many people join within a short time. When too many join at once, Repaint starts **raid mode** and acts on everyone who joins until it ends.
-
-1. Open <Where path="Auto Moderation › Join Protection" /> and turn on **Detect raids**.
-2. Choose how many joins count as a raid. The default is 10 joins in 10 seconds. Use a higher number if your server sometimes gets many new members at once.
-3. Under **What happens to raiders**, choose **Kick them** or **Ban them**.
-4. Turn on **Start a lockdown** if you also want to lock your channels during a raid.
-5. Open <Where path="Moderation › Lockdown" /> and choose the channels to lock. Pick the channels your members can write in.
-6. Save your changes.
-
-<Warning>
-	Raid mode treats everyone who joins as a raider, including real people who join at that moment.
-	**Kick them** is safer than **Ban them**, because they can join again after the raid.
-</Warning>
-
-See [Join protection](/docs/automod/join-protection) for every setting.
+Repaint doesn't stop raids by itself, so set up your lockdown before you need it. Open <Where path="Moderation › Lockdown" /> and choose the channels your members can write in. Then `/lockdown start` locks all of them at once.
 
 ## Make raids harder
 
-Most raids use new accounts. On the same page, turn on **Screen new members** and choose which accounts to stop:
+Most raids use new accounts. Open <Where path="Auto Moderation › Join Protection" />, turn on **Screen new members** and choose which accounts to stop:
 
 - **Youngest account allowed:** one or two days stops most accounts that were created for a raid.
 - **Require a profile picture:** stops accounts without one. Some real members don't have a picture either.
@@ -50,12 +36,12 @@ Most raids use new accounts. On the same page, turn on **Screen new members** an
 
 Also add a [message spam rule](/docs/guides/block-scams-and-spam#stop-floods-and-repeated-messages), which mutes accounts that send many messages quickly.
 
-## Detect slow raids
+## Get alerts about raids
 
-In a slow raid, the accounts join over an hour or more, so raid detection doesn't notice them. Two checks in [Risk analysis](/docs/ai/risk-analysis) can find them:
+Two checks in [Risk analysis](/docs/ai/risk-analysis) can point out a raid:
 
-- **Join wave** counts joins over a longer time.
-- **Copied messages from new members** notices when several new members post nearly the same message.
+- **Join wave** notices when many people join in a short time.
+- **Copied messages from new members** notices when several new members post nearly the same message. This also finds slow raids, where the accounts join over an hour or more.
 
 Both alert your moderators, and don't punish anyone by default.
 

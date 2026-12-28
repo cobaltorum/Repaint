@@ -247,36 +247,6 @@ export default class Lockdown extends Command {
 	}
 
 	/**
-	 * Starts a timed lockdown on Repaint's behalf, such as when a raid is detected.
-	 *
-	 * @param guildId The guild to lock down.
-	 * @param startingChannelId The channel that receives the lockdown announcement.
-	 * @param reason The reason shown in the notifications and the audit log.
-	 * @param expiresAt When the lockdown ends.
-	 * @returns A promise that resolves once the lockdown has started, or was skipped because
-	 * another lockdown is in progress.
-	 */
-	public static async startAutomatic(
-		guildId: Snowflake,
-		startingChannelId: Snowflake,
-		reason: string,
-		expiresAt: Date
-	): Promise<void> {
-		if (Lockdown._activeLockdowns.has(guildId)) return;
-
-		const [config, executor] = await Promise.all([
-			ConfigManager.getGuildConfig(guildId),
-			client.fetchGuildMember(guildId, client.user.id)
-		]);
-
-		await Lockdown._run(
-			{ action: "start", startingChannelId, isSilent: false, isAnnouncementSilent: false },
-			{ executor, config, reason, expiresAt },
-			null
-		);
-	}
-
-	/**
 	 * Ends the timed lockdowns that are due in guilds this process serves.
 	 *
 	 * @remarks Each schedule is claimed before the lockdown ends, so two ticks cannot end the

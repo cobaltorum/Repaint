@@ -39,7 +39,6 @@ import {
 } from "@lib/detection/managers/ContentAnalysisManager.js";
 import { DetectionManager } from "@lib/detection/managers/DetectionManager.js";
 import { PeakManager } from "@lib/detection/managers/RiskManager.js";
-import { JoinProtectionManager } from "@lib/JoinProtection.js";
 
 /**
  * The most fingerprints held in memory, so a bot handing out roles isn't a read for each member.
@@ -492,17 +491,13 @@ export class AccountManager {
 	}
 
 	/**
-	 * Checks whether a server's account work should wait, while a join wave peaks or join
-	 * protection is in raid mode.
+	 * Checks whether a server's account work should wait, while a join wave peaks.
 	 *
 	 * @param guildId The server.
 	 * @returns Whether it should.
 	 */
 	public static isBusy(guildId: string): boolean {
-		return (
-			JoinProtectionManager.isRaiding(guildId) ||
-			PeakManager.active(guildId).some(peak => peak.kind === "join_wave")
-		);
+		return PeakManager.active(guildId).some(peak => peak.kind === "join_wave");
 	}
 
 	/**

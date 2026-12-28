@@ -1,6 +1,6 @@
 import type { JoinProtectionAction, JoinProtectionConfig } from "@repaint/config";
 import { Reveal } from "@/components/message-editor/Parts";
-import { CountInput, DelayInput } from "@/components/settings/Inputs";
+import { DelayInput } from "@/components/settings/Inputs";
 import { EntityPicker } from "@/components/settings/Pickers";
 import { SettingBox, SettingSection, SubpageHeader } from "@/components/settings/Layout";
 import { Switch } from "@/components/ui/Switch";
@@ -11,7 +11,7 @@ import { DisguiseRows, Row, useDictionaries } from "./Shared";
 
 type Change = (edit: (settings: JoinProtectionConfig) => void) => void;
 
-/** What can happen to a member who fails screening or joins in a raid. */
+/** What can happen to a member who fails screening. */
 const ACTIONS: readonly { readonly value: JoinProtectionAction; readonly label: string }[] = [
 	{ value: "None", label: "Only log them" },
 	{ value: "AddRoles", label: "Give them roles" },
@@ -22,7 +22,7 @@ const ACTIONS: readonly { readonly value: JoinProtectionAction; readonly label: 
 const DAY = 86_400_000;
 
 /**
- * Auto Moderation › Join Protection: screening new members, and acting on raids.
+ * Auto Moderation › Join Protection: screening new members.
  */
 export function JoinProtection() {
 	const { draft, update } = useDraft();
@@ -33,8 +33,8 @@ export function JoinProtection() {
 		<>
 			<SubpageHeader title="Join Protection">
 				<p className="text-[17px] text-muted-foreground">
-					Check new members as they join, and act when many join at once. What it
-					does is logged in the Join protection log.
+					Check new members as they join. Anyone who fails is logged in the Join
+					protection log.
 				</p>
 			</SubpageHeader>
 
@@ -54,27 +54,6 @@ export function JoinProtection() {
 					details={
 						<Reveal isOpen={settings.screen_joins}>
 							<Screening change={change} />
-						</Reveal>
-					}
-				/>
-			</SettingSection>
-
-			<SettingSection label="Raids">
-				<SettingBox
-					title="Detect raids"
-					description="Start raid mode when many members join at once."
-					control={
-						<Switch
-							checked={settings.detect_raids}
-							aria-label="Detect raids"
-							onCheckedChange={checked =>
-								change(joins => void (joins.detect_raids = checked))
-							}
-						/>
-					}
-					details={
-						<Reveal isOpen={settings.detect_raids}>
-							<Raids change={change} />
 						</Reveal>
 					}
 				/>
@@ -162,83 +141,6 @@ function Screening({ change }: { readonly change: Change }) {
 				onAction={value => change(joins => void (joins.screening_action = value))}
 				onRoles={roles => change(joins => void (joins.screening_roles = roles))}
 			/>
-		</div>
-	);
-}
-
-/**
- * When raid mode starts, how long it lasts, and what happens to raiders.
- */
-function Raids({ change }: { readonly change: Change }) {
-	const { draft } = useDraft();
-	const settings = draft.join_protection;
-	const lockdownChannels = draft.lockdown.lockdown_channels.length;
-
-	return (
-		<div className="mt-4 grid gap-5 border-t border-border pt-4">
-			<Row
-				title="Joins that start a raid"
-				description="How many members must join at once."
-			>
-				<CountInput
-					label="Joins that start a raid"
-					value={settings.raid_join_threshold}
-					minimum={2}
-					maximum={1_000}
-					onChange={value =>
-						change(joins => void (joins.raid_join_threshold = value))
-					}
-				/>
-			</Row>
-			<Row title="Within" description="How far back joins are counted, up to 10 minutes.">
-				<DelayInput
-					label="Joins counted within"
-					value={settings.raid_join_window_ms}
-					maximum={600_000}
-					onChange={value =>
-						value !== null &&
-						change(joins => void (joins.raid_join_window_ms = value))
-					}
-				/>
-			</Row>
-			<Row
-				title="Raid mode lasts"
-				description="Everyone who joins during it is treated as part of the raid."
-			>
-				<DelayInput
-					label="Raid mode lasts"
-					value={settings.raid_mode_duration_ms}
-					minimum={60_000}
-					maximum={DAY}
-					onChange={value =>
-						value !== null &&
-						change(joins => void (joins.raid_mode_duration_ms = value))
-					}
-				/>
-			</Row>
-			<Outcome
-				title="What happens to raiders"
-				action={settings.raid_action}
-				roles={settings.raid_roles}
-				onAction={value => change(joins => void (joins.raid_action = value))}
-				onRoles={roles => change(joins => void (joins.raid_roles = roles))}
-			/>
-			<Row
-				title="Start a lockdown"
-				description={
-					lockdownChannels
-						? `Lock the ${lockdownChannels === 1 ? "lockdown channel" : `${lockdownChannels} lockdown channels`} when raid mode starts, and unlock them when it ends.`
-						: "Lock the lockdown channels when raid mode starts. None are set yet: pick them under Moderation › Lockdown."
-				}
-			>
-				<Switch
-					checked={settings.raid_lockdown}
-					aria-label="Start a lockdown"
-					onCheckedChange={checked =>
-						change(joins => void (joins.raid_lockdown = checked))
-					}
-				/>
-			</Row>
 		</div>
 	);
 }

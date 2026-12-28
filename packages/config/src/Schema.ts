@@ -1143,15 +1143,15 @@ export type LockdownConfig = z.infer<typeof LockdownConfigSchema>;
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
 /**
- * What happens to a member who fails join screening or joins during a raid. Every member is
- * logged either way, so None only logs them.
+ * What happens to a member who fails join screening. Every member who fails is logged either way,
+ * so None only logs them.
  */
 export const JOIN_PROTECTION_ACTIONS = ["None", "AddRoles", "Kick", "Ban"] as const;
 
-/** What happens to a member who fails join screening or joins during a raid. */
+/** What happens to a member who fails join screening. */
 export type JoinProtectionAction = (typeof JOIN_PROTECTION_ACTIONS)[number];
 
-/** The schema for screening new members and detecting raids. */
+/** The schema for screening new members. */
 export const JoinProtectionConfigSchema = z.object({
 	/** Whether new members are checked against the screening rules. */
 	screen_joins: z.boolean().default(false),
@@ -1184,34 +1184,10 @@ export const JoinProtectionConfigSchema = z.object({
 	screening_roles: z
 		.array(z.string().regex(/^\d{17,20}$/))
 		.max(10)
-		.default([]),
-
-	/** Whether bursts of joins start raid mode. */
-	detect_raids: z.boolean().default(false),
-
-	/** How many joins within the window start raid mode. */
-	raid_join_threshold: z.number().int().min(2).max(1_000).default(10),
-
-	/** How far back joins are counted, in milliseconds. */
-	raid_join_window_ms: z.number().int().min(1_000).max(600_000).default(10_000),
-
-	/** How long raid mode lasts once it starts, in milliseconds. */
-	raid_mode_duration_ms: z.number().int().min(60_000).max(DAY_MS).default(600_000),
-
-	/** What happens to members who joined in the burst and to everyone who joins during raid mode. */
-	raid_action: z.enum(JOIN_PROTECTION_ACTIONS).default("None"),
-
-	/** The roles given to raid members, when the action adds roles. */
-	raid_roles: z
-		.array(z.string().regex(/^\d{17,20}$/))
-		.max(10)
-		.default([]),
-
-	/** Whether raid mode also starts a lockdown that ends with it. */
-	raid_lockdown: z.boolean().default(false)
+		.default([])
 });
 
-/** Guild settings for screening new members and detecting raids. */
+/** Guild settings for screening new members. */
 export type JoinProtectionConfig = z.infer<typeof JoinProtectionConfigSchema>;
 
 /**
@@ -1562,7 +1538,7 @@ export const GuildConfigSchema = z.object({
 	/** Channel lock and server lockdown settings. */
 	lockdown: LockdownConfigSchema.prefault({}),
 
-	/** New member screening and raid detection settings. */
+	/** New member screening settings. */
 	join_protection: JoinProtectionConfigSchema.prefault({}),
 
 	/** Slowmode raised automatically when channels get busy. */

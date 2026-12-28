@@ -118,7 +118,7 @@ export const BUILT_IN_RISK_KINDS: readonly RiskKindDefinition[] = [
 		subject: Member,
 		weight: 25,
 		hours: 24,
-		evidence: z.object({ why: z.enum(["screening", "raid"]) })
+		evidence: z.object({ why: z.literal("screening") })
 	})
 ];
 

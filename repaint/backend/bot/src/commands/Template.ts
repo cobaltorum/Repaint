@@ -614,9 +614,7 @@ async function buildSettings(
 		hidden_characters: true,
 		leetspeak: true,
 		spaced_letters: true,
-		screening_action: "None",
-		detect_raids: true,
-		raid_action: "None"
+		screening_action: "None"
 	});
 
 	config.adaptive_slowmode.groups = [
@@ -849,7 +847,7 @@ function describeTemplate(developerId: Snowflake, problems: readonly string[]): 
 		"Every feature is on and points here:",
 		'- **#automod**: swears are deleted with a warning, spam and mass mentions get a 5 minute mute, and all-caps messages are deleted. AI Auto Moderation scans it for swears spelled to dodge the filter, and for **Dolphin Shaming**, a test-only rule (try "dolphins are stupid").',
 		"- **#slowmode**: Adaptive Slowmode turns on when it gets busy. **#quick-actions**: Moderator can mute and purge with reactions.",
-		'- Names with swears are renamed, and joins whose name starts with "blockme" fail screening. Screening and raids only log, so test accounts can still join.',
+		'- Names with swears are renamed, and joins whose name starts with "blockme" fail screening. Screening only logs, so test accounts can still join.',
 		"- AutoMod and AI Auto Moderation skip Administrators and Immunity Role, so test them from an account without either."
 	];
 

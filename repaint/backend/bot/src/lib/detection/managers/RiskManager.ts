@@ -557,10 +557,9 @@ export class RiskManager {
 	 * Tells of a joiner join protection caught.
 	 *
 	 * @param member The member.
-	 * @param why Which part caught them.
 	 */
-	public static joinCaught(member: Member, why: "screening" | "raid"): void {
-		RiskManager._member(member, "join_screen", { why });
+	public static joinCaught(member: Member): void {
+		RiskManager._member(member, "join_screen", { why: "screening" });
 	}
 
 	/**

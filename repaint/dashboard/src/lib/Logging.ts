@@ -223,14 +223,10 @@ export const LOG_SECTIONS: readonly {
 			{
 				key: "join_protection",
 				title: "Join protection",
-				description: "Members screened as they join, and raids starting and ending.",
+				description: "Members who failed screening as they joined.",
 				events: [],
 				ignores: [],
-				messages: [
-					["logging.join_screened", "Member screened"],
-					["logging.raid_detected", "Raid started"],
-					["logging.raid_ended", "Raid ended"]
-				]
+				messages: [["logging.join_screened", "Member screened"]]
 			},
 			{
 				key: "name_filter",
