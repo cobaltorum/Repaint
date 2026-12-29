@@ -1,6 +1,4 @@
-Let's build `/hug`. At the end, your server is measurably nicer.
-
-A custom command is a list of steps that run from top to bottom. We start with one step, then teach it new tricks.
+Let's build `/hug`. A [custom command](/docs/custom-commands/overview) is a list of steps that run from top to bottom. We start with one step, and add an argument, a condition, and a counter.
 
 ## 1. Create the command
 
@@ -19,7 +17,7 @@ After a few seconds, you can run `/hug` in your server:
 
 ## 2. Add an argument
 
-A hug needs somebody to land on. An argument is something members fill in when they run the command.
+An argument is something members fill in when they run the command. Here, it's who gets the hug.
 
 1. Under **Arguments**, add an argument named `friend`.
 2. Choose the type **Member**, and make it **required**.
@@ -38,7 +36,7 @@ The parts in `${…}` are variables, which Repaint fills in: `${executor_mention
 
 ## 3. Add a condition
 
-Members can still hug themselves. It's a bit sad, so let's stop it with a condition.
+Members can still hug themselves, which is a bit sad. A condition stops that.
 
 1. Add an **If** step and move it above the reply.
 2. Enter this condition:
@@ -58,7 +56,7 @@ Members can still hug themselves. It's a bit sad, so let's stop it with a condit
 
 ## 4. Count the hugs
 
-Now the important part: a scoreboard. Repaint can remember values between runs.
+Repaint can remember values between runs, so it can count how many hugs each member got.
 
 1. Above the reply, add a **Remember** step. Choose that the value belongs to **a member**, and enter `args.friend` as the member. Use the key `hugs`, and choose to **add** `1`.
 2. Below it, add a **Recall** step with the same member and key. Give the step the **name** `hugs`.
@@ -77,7 +75,7 @@ A step with a name can be used by later steps. Ours is called `hugs`, so its val
 
 ## Copy the finished command
 
-Skipped to the end? Create a blank command, open its menu, choose **Edit as JSON**, and paste this:
+To skip the building, create a blank command, open its menu, choose **Edit as JSON**, and paste this:
 
 <More title="The finished /hug">
 
@@ -140,25 +138,8 @@ Everyone can use a new command. To limit it, choose a permission under **Default
 	can run it can ban. Choose the permissions before you save.
 </Warning>
 
-<More title="Other settings">
+## What next
 
-<Options>
-	<Option name="Cooldown">
-		How long to wait between uses, up to a day. It can apply to each member, each channel, or
-		the whole server. You can choose roles that skip it.
-	</Option>
-	<Option name="Aliases">Other names for the message command.</Option>
-	<Option name="Messages">
-		What Repaint says when someone is on cooldown, isn't allowed to use the command, or when
-		something goes wrong.
-	</Option>
-	<Option name="Reply ephemerally">Only the person who ran the command sees the reply.</Option>
-</Options>
-
-</More>
-
-## What next?
-
-[Recipes](/docs/custom-commands/recipes) has whole commands to copy, and **New command** has presets such as warn, mute, and ban.
-
-<Limits only="custom_commands custom_command_tables" />
+- [About custom commands](/docs/custom-commands/overview) lists every setting, such as cooldowns and aliases.
+- [Command recipes](/docs/guides/recipes) has whole commands to copy.
+- [Steps](/docs/custom-commands/steps) lists everything a command can do.

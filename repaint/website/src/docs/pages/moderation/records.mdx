@@ -1,0 +1,40 @@
+These three pages of the [moderation dashboard](/docs/moderation/dashboard) show what has happened: to one member, in one infraction, or in the whole server.
+
+## Members
+
+Search for a member by name, ID, or mention. For someone who has left, use their ID. The page doesn't change anything about the member. It shows:
+
+| Section             | What's in it                                                                          | What you need                                                        |
+| ------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Cases**           | AI cases about them                                                                   |                                                                      |
+| **Signals**         | What [AI Auto Moderation](/docs/ai/overview) noticed, and how many points still count |                                                                      |
+| **Infractions**     | Their [punishments](/docs/moderation/infractions)                                     | Access to `/inspect-infraction`                                      |
+| **Notes**           | Your staff's private notes                                                            | Access to `/note`                                                    |
+| **Names**           | Names they used before, if [Member profiles](/docs/ai/member-profiles) keeps them     | The [age confirmation](/docs/moderation/dashboard#sensitive-content) |
+| **Linked accounts** | Accounts that may belong to the same person                                           |                                                                      |
+
+## Evidence
+
+All [evidence](/docs/moderation/evidence) on your server's infractions, newest first. You can filter it by member, by who added it, or by infraction ID.
+
+Links open in a new tab and never show a preview, because they can lead anywhere. You can delete evidence here if you have a role under **Can delete evidence** or **Manage Server**.
+
+## Audit log
+
+The audit log lists every action taken through Repaint, newest first. Nobody can change it or delete entries.
+
+| Type                 | What's in it                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| **Punishments**      | Warnings, mutes, kicks, bans, unmutes, unbans, and changes to infractions            |
+| **Deleted messages** | Purges, and messages deleted by Repaint                                              |
+| **Reviews**          | Answers to cases, reports, and ban requests                                          |
+| **Locks**            | Locked and unlocked channels, and lockdowns                                          |
+| **Changes**          | Changes to [plugins](/docs/plugins/connect): their apps, signals, keys, and webhooks |
+
+Changes to other settings aren't in the audit log.
+
+**Taken by** filters by who did it: a moderator, an AI Auto Moderation flow, an Auto Moderation rule, an [escalation rule](/docs/moderation/escalation) (listed as a punishment threshold), join protection, or Repaint itself. You can also filter by moderator, by member, and by date.
+
+**Export CSV** downloads the entries that match your filters.
+
+<Limits only="audit_log_retention_days" />

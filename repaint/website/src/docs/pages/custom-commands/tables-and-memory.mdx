@@ -1,4 +1,4 @@
-Two ways for a command to know things. **Tables** are what you tell it. **Memory** is what it picks up along the way.
+A [custom command](/docs/custom-commands/overview) can use values from two places. **Tables** are lists you fill in on the dashboard. **Memory** is what your commands save while they run.
 
 |                    | Tables                         | Memory                                                |
 | ------------------ | ------------------------------ | ----------------------------------------------------- |
@@ -18,9 +18,7 @@ A table is a list of keys and values. This table, named `rules`, uses the rule's
 
 ### Create a table
 
-1. Open <Where path="Commands › Custom" /> and scroll to the tables below your commands.
-2. Add a table, give it a name, and fill in the keys and values.
-3. Save your changes.
+Tables are below your commands under <Where path="Commands › Custom" />. A table has a name, a description, and entries. A key can be up to 100 characters, and a value up to 4,000. You can fill a table from a CSV file with **Import**, and save it as one with **Export as CSV**.
 
 ### Use a table in a command
 
@@ -32,7 +30,7 @@ Add a **Look up** step, choose the table, and enter a key, such as `${args.rule}
 
 Capitals don't matter in keys. To show members the available keys while they type a slash command, turn on **Suggest from a table** for the argument.
 
-To get a random entry, turn on **Pick at random**. You can use this for trivia questions or a magic 8-ball.
+To get a random entry, turn on **Pick at random**. You can use this for trivia questions.
 
 <Limits only="custom_command_tables custom_command_table_entries" />
 
@@ -74,13 +72,13 @@ A key can be up to 100 characters long. Your server can save up to 5,000 values.
 
 ## Show a leaderboard
 
-The **Leaderboard** step lists up to 25 members with the highest number for a key. Its results are `count` and `entries`.
+The **Leaderboard** step lists up to 25 members by their number for a key, highest or lowest first. Its results are `count` and `entries`.
 
-To show the list, [repeat a line for each entry](/docs/messages/templates#repeat-a-line-for-each-item). For a complete command, see [Points and a leaderboard](/docs/custom-commands/recipes#points-and-a-leaderboard).
+To show the list, [repeat a line for each entry](/docs/messages/templates#repeat-a-line-for-each-item). For a complete command, see [Points and a leaderboard](/docs/guides/recipes#points-and-a-leaderboard).
 
 ## Example: a daily reward
 
-The classic: 50 points a day, and a reason to come back tomorrow. It saves the time of the last reward, and checks it next time:
+This command gives 50 points a day. It saves the time of the last reward, and checks it the next time:
 
 ```
 Recall    member value "daily", named "last"

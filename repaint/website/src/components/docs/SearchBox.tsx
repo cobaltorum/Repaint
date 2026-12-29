@@ -17,11 +17,11 @@ import { cn } from "@/lib/Utils";
 
 /** What's offered before anything is typed: where most people are headed. */
 const SUGGESTED = [
-	"start/first-setup",
+	"guides/first-setup",
 	"guides/stop-a-raid",
 	"guides/block-scams-and-spam",
 	"moderation/punishments",
-	"custom-commands/first-command",
+	"guides/first-command",
 	"server/troubleshooting"
 ];
 

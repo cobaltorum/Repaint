@@ -1,23 +1,41 @@
-Join protection looks at each account when it joins, and decides what to do with the ones that look dodgy.
+Join protection checks each account when it joins your server. If it fails one of your checks, Repaint can log it, give it a role, kick it, or ban it.
 
-## Screening
+It's off by default, and is under <Where path="Auto Moderation › Join Protection" />. Bots are never checked.
 
-1. Open <Where path="Auto Moderation › Join Protection" /> and turn on **Screen new members**.
-2. Choose who fails:
-     - **Youngest account allowed.** One day stops most accounts made to cause trouble. A week also stops some real people.
-     - **Require a profile picture.** Default pictures fail.
-     - **Blocked name patterns** from a [Patterns dictionary](/docs/automod/dictionaries).
-3. Choose what happens **When a member fails**, then save.
+## How it works
 
-**Kick them** is the default, and lets them try again once their account is old enough. You can also **ban them**, **give them roles** (such as a quarantine role that only sees one channel), or **only log them**.
+You choose the checks, and one of them is enough to fail. Every member who fails is listed in the **Join protection** [log](/docs/server/logging), with the reason.
+
+It checks one account at a time. It doesn't notice many accounts joining together, so for a raid, see [Stop a raid](/docs/guides/stop-a-raid).
+
+## Settings
+
+<Options>
+	<Option name="Screen new members" initial="Off">
+		Turns join protection on.
+	</Option>
+	<Option name="Youngest account allowed" initial="Any age">
+		Accounts newer than this fail. One day stops most accounts that were only made to cause
+		trouble. A week also stops some real people who are new to Discord.
+	</Option>
+	<Option name="Require a profile picture" initial="Off">
+		Accounts with one of Discord's default pictures fail.
+	</Option>
+	<Option name="Blocked name patterns" initial="None">
+		Accounts whose name matches a [Patterns dictionary](/docs/automod/dictionaries) fail. The
+		switches for [disguised words](/docs/automod/rules#catch-disguised-words) work here too.
+	</Option>
+	<Option name="When a member fails" initial="Kick them">
+		**Only log them**, **Give them roles** (up to 10), **Kick them**, or **Ban them**. Someone
+		who was kicked can try again, for example when their account is old enough.
+	</Option>
+</Options>
 
 <Tip>
-	Start with **Only log them** for a week, then read the **Join protection** log. If you spot
-	people you'd have liked to keep, loosen it.
+	To see who your checks would catch, choose **Only log them** for a week, and read the log
+	before you choose something stronger.
 </Tip>
 
-Bots are never screened.
+## With AI Auto Moderation
 
-## What it doesn't do
-
-It checks accounts one at a time, so it won't notice fifty arriving together. If that's happening to you right now, go to [Stop a raid](/docs/guides/stop-a-raid).
+The risk check [Join protection catch](/docs/ai/risk-analysis#what-members-do) adds points to the score of a member who failed. That's useful when join protection only logs members or gives them a role.

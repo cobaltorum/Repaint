@@ -1,62 +1,74 @@
-So you can answer "who deleted that?" without starting an argument. Nothing is logged until you choose a channel.
+Repaint can log what happens in your server: punishments, deleted messages, joins, role changes, and more. Nothing is logged until you choose a channel for it.
 
-## Set up logging
+Logs are under <Where path="Logging" />. Press **+** next to a type to choose a channel. Each type can go to up to 5 channels, and Repaint needs **Manage Webhooks** in each. [Set up logging](/docs/guides/logging) has a layout to copy.
 
-1. In Discord, make a channel only staff can see, and give Repaint **Manage Webhooks** in it.
-2. Open <Where path="Logging" />, press **+** next to each type you want, and choose the channel.
-3. Save.
-
-We'd use two channels:
-
-- **`#mod-logs`**, for things people should read: **Infractions**, **Evidence**, **Join protection**, and **Auto Moderation alerts**.
-- **`#server-logs`**, for things nobody reads until the day they really need to: **Messages**, **Members**, **Channels**, and **Roles**.
-
-Each type can go to up to 5 channels. They all get the same entry, moderator's name included, so look before you point one at a public channel.
-
-## Too noisy?
-
-- **What gets logged** turns off parts of a type, such as joins but not leaves.
-- **Ignore bots** skips bots in **Messages** and **Members**.
-- The ignore lists skip channels, members, or roles. A category takes its channels and threads with it.
+<Warning>
+	Every channel gets the same entry, with the moderator's name in it. Use channels that only
+	staff can see.
+</Warning>
 
 ## Types of logs
 
-**Moderation**
+### Moderation
 
-| Type                | What it logs                                                                                        |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| **Infractions**     | Every punishment, and changes to infractions                                                        |
-| **Evidence**        | Evidence added or deleted. Without a channel, new evidence only shows in the infraction's own entry |
-| **Quick mutes**     | Mutes from a reaction                                                                               |
-| **Quick purges**    | Purges from a reaction                                                                              |
-| **Message reports** | Reports that were answered or closed automatically, with the message                                |
-| **Ban requests**    | Requests that were answered or closed automatically                                                 |
+| Type                | What it logs                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Infractions**     | Every punishment, and changes to infractions                                                           |
+| **Evidence**        | Evidence that's added or deleted. Without a channel, new evidence only shows in the infraction's entry |
+| **Quick mutes**     | Mutes from a [reaction](/docs/moderation/quick-actions)                                                |
+| **Quick purges**    | Purges from a reaction                                                                                 |
+| **Message reports** | [Reports](/docs/moderation/reports) that were answered or closed by themselves, with the message       |
+| **Ban requests**    | [Requests](/docs/moderation/ban-requests) that were answered or closed by themselves                   |
 
-**Server activity**
+### Server activity
 
-| Type         | What it logs                                               |
-| ------------ | ---------------------------------------------------------- |
-| **Messages** | Deleted and edited messages                                |
-| **Members**  | Members who join, leave, or change their nickname or roles |
-| **Channels** | Created, changed, and deleted channels                     |
-| **Roles**    | Created, changed, and deleted roles                        |
+| Type         | What it logs                                                        |
+| ------------ | ------------------------------------------------------------------- |
+| **Messages** | Deleted and edited messages, and bulk deletes                       |
+| **Members**  | Members who join, leave, or change, such as their nickname or roles |
+| **Channels** | Created, changed, and deleted channels                              |
+| **Roles**    | Created, changed, and deleted roles                                 |
 
-**Protection**
+### Protection
 
-| Type                       | What it logs                                      |
-| -------------------------- | ------------------------------------------------- |
-| **Auto Moderation alerts** | Alerts from your rules and from Discord's AutoMod |
-| **Join protection**        | Members who failed screening                      |
-| **Name filter**            | Names that Repaint changed                        |
-| **Detection cases**        | Cases that your AI Auto Moderation flows log      |
+| Type                       | What it logs                                                             |
+| -------------------------- | ------------------------------------------------------------------------ |
+| **Auto Moderation alerts** | Alerts from your [rules](/docs/automod/rules) and from Discord's AutoMod |
+| **Join protection**        | Members who failed [join protection](/docs/automod/join-protection)      |
+| **Name filter**            | Names that Repaint changed                                               |
+| **Detection cases**        | What your [flows](/docs/ai/flow-steps) log with **Log it**               |
 
-To change how an entry looks, press **Edit the message for…** next to its type.
+To change how an entry looks, press **Edit the message for…** next to its type. That opens its [response](/docs/messages/responses).
 
-## What message logs can't tell you
+## Choose what's logged
 
-- **Who deleted a message.** Discord doesn't tell bots. If a moderator deleted someone else's, it's in Discord's own audit log.
-- **What an old message said.** Repaint can only show text it saved, so nothing from before it joined, or from longer ago than your server [keeps messages](/docs/server/storage).
+<Options>
+	<Option name="What gets logged" initial="Everything">
+		For messages, members, channels, and roles, you can turn off single events. For example,
+		log members who join, but not members who leave.
+	</Option>
+	<Option name="Ignore bots" initial="Off">
+		For messages and members. Bulk deletes still list messages from bots.
+	</Option>
+	<Option name="Always log evidence" initial="Off">
+		Sends an evidence entry even when the infraction's own log entry was updated to show it.
+	</Option>
+</Options>
+
+The ignore lists leave out channels, members, or roles. A category covers its channels and their threads.
+
+| Type                                            | What you can ignore          |
+| ----------------------------------------------- | ---------------------------- |
+| **Infractions**, **Members**                    | Members and roles            |
+| **Messages**, **Quick mutes**, **Quick purges** | Channels, members, and roles |
+| **Channels**                                    | Channels                     |
+| **Roles**                                       | Roles                        |
+
+## What message logs can't show
+
+- **Who deleted a message.** Discord doesn't tell bots. If a moderator deleted someone else's message, it's in Discord's own audit log.
+- **The text of a message Repaint hasn't saved.** That includes messages from before it joined, and messages older than your server [keeps them](/docs/server/storage).
 
 ## If logs stop
 
-The Logging page shows a warning next to the channel and says what's wrong. Choosing the channel again and saving usually fixes it, because Repaint makes a new webhook.
+The Logging page shows a warning next to the channel and says what's wrong. In most cases, the webhook was deleted. Choose the channel again and save, and Repaint makes a new one.

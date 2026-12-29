@@ -1,8 +1,8 @@
-`/award` might ask for a member, some points, and a reason. A command can have up to 25, though your members will stop reading after three.
+Arguments are what members fill in when they run a [custom command](/docs/custom-commands/overview). A command `/award` could ask for a member, some points, and a reason. A command can have up to 25.
 
 ## Types
 
-The type decides what fits in the blank, and Discord shows the right kind of field for it.
+The type decides what members can enter. In a slash command, Discord shows a matching field.
 
 | Type                | What members enter      | Extra variables                                                                             |
 | ------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
@@ -65,8 +65,6 @@ You can also choose a one-letter short name, such as `-s` for `--silent`. Named 
 
 ## Limit what members can enter
 
-Because someone will try to award a billion points.
-
 <Options>
 	<Option name="Range">The lowest and highest number allowed.</Option>
 	<Option name="Length">The fewest and most characters allowed.</Option>
@@ -83,9 +81,35 @@ Use **Choices** for a short list that rarely changes. Use a table for a long lis
 
 ## Write your own error messages
 
-You can write what Repaint says when an argument is missing or wrong. Say what to do, and be nice about it:
+**When it's missing** and **When it can't be used** are what Repaint says when an argument is left out or wrong. A good message says what to do:
 
 | Unclear           | Better                                                          |
 | ----------------- | --------------------------------------------------------------- |
 | Invalid argument. | Enter a number from 1 to 100, such as `!award @toast 50`.       |
 | Member not found. | This person isn't in the server. Check the mention or their ID. |
+
+## Settings
+
+<Options>
+	<Option name="Name">
+		What members see, and what your steps use after `args.`. Up to 32 characters.
+	</Option>
+	<Option name="Description">Shown in Discord while a member fills in the command.</Option>
+	<Option name="Type">[What members can enter](#types).</Option>
+	<Option name="Required" initial="Off">
+		Whether it has to be filled in.
+	</Option>
+	<Option name="Default" initial="Empty">
+		The value of an optional argument that isn't filled in.
+	</Option>
+	<Option name="Named" initial="Off">
+		In a message command, members write `--name` in front of it. **Short name** adds a
+		one-letter version, such as `-s`.
+	</Option>
+	<Option name="Range, length, choices, and suggestions">
+		[Limits on what members can enter](#limit-what-members-can-enter).
+	</Option>
+	<Option name="When it's missing, When it can't be used">
+		[Your own error messages](#write-your-own-error-messages).
+	</Option>
+</Options>

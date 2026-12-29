@@ -1,0 +1,62 @@
+This takes about twenty minutes. Each step works without the others, so you can stop whenever your coffee is ready.
+
+[Add Repaint and move its role up](/docs/guides/add-repaint) first.
+
+## 1. Choose a log channel
+
+Logs show you what Repaint does, so start with them.
+
+1. In Discord, make a channel that only staff can see, such as `#mod-logs`.
+2. Open <Where path="Logging" /> and choose it for **Infractions**, **Messages**, and **Auto Moderation alerts**.
+3. Save.
+
+You now see every punishment, every deleted or edited message, and every alert. For more, see [Set up logging](/docs/guides/logging).
+
+## 2. Check your punishments
+
+`/warn`, `/mute`, `/kick`, and `/ban` already work. Moderators have to give a reason, and the member gets a DM with it.
+
+One setting is worth changing. Under <Where path="Moderation › Punishments" />, set **Mutes last** to 1 hour, so nobody has to type a length for every mute.
+
+## 3. Stop spam
+
+1. Open <Where path="Auto Moderation › Advanced Auto Moderation" /> and add a message rule.
+2. Add the trigger **Message spam**, with 6 messages in 5 seconds.
+3. Add the actions **Delete the message**, **Punish them** with a 10 minute mute, and **Alert moderators**.
+4. Set the **Cooldown** to 30 seconds.
+5. Save.
+
+<Tip>
+	If you're not sure yet, start with only **Alert moderators**. You'll see what the rule would
+	catch, and nobody gets muted for being excited.
+</Tip>
+
+For scam links and server invites, see [Block scams and spam](/docs/guides/block-scams-and-spam).
+
+## 4. Prepare a lockdown
+
+In a raid, many accounts join at once to cause trouble. `/lockdown` closes your channels while you deal with it, but you have to choose the channels first.
+
+1. Open <Where path="Moderation › Lockdown" /> and choose your public channels.
+2. If a role other than @everyone can write in them, such as Verified, add it to **Locked roles**.
+3. To turn away new accounts, open <Where path="Auto Moderation › Join Protection" />, turn on **Screen new members**, and set the youngest account allowed to 1 day.
+4. Save.
+
+Then read [Stop a raid](/docs/guides/stop-a-raid) once, while nothing is on fire.
+
+## 5. Let members report messages
+
+1. Open <Where path="Moderation › Message reports" /> and turn on **Let members report messages**.
+2. Choose a **Review channel** that only staff can see.
+3. Choose at least one role under **Reviewers**. Only these roles can answer reports. Administrators need one too.
+4. Save.
+
+Members can now right-click a message and choose **Apps › Report Message**.
+
+## What next
+
+- [Punish repeat offenders automatically](/docs/guides/repeat-offenders)
+- [Set up trial moderators](/docs/guides/new-moderators)
+- [Set up AI Auto Moderation](/docs/guides/set-up-ai), for things a word list can't catch
+- [Build your first command](/docs/guides/first-command). It's a hug.
+- [Change the text of anything Repaint says](/docs/messages/responses)

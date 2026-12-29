@@ -1,20 +1,8 @@
-Sooner or later, someone will appeal a ban whose only reason is "lol". This guide is for that day.
+Sooner or later, someone will appeal a ban whose only reason is "lol". With this setup, you can still explain it.
 
-<Short>
+## 1. Require reasons
 
-Reasons are required by default. For proof, reply to the bad message with this, and the reason, the messages, and the files are all kept:
-
-```
-!ban Scam links -m 20
-```
-
-Saving files needs [one setting](/docs/moderation/evidence#save-files-as-evidence) first.
-
-</Short>
-
-## Get a real reason
-
-Moderators can't punish without a reason:
+Moderators already have to give a reason:
 
 <Chat channel="mod-chat">
 	<Says who="toast">!ban @sly.fox</Says>
@@ -23,36 +11,44 @@ Moderators can't punish without a reason:
 	</MissingArgument>
 </Chat>
 
-You can change this per punishment with **Needs a reason**, under <Where path="Moderation › Punishments" />.
+You can check this for each punishment with **Needs a reason**, under <Where path="Moderation › Punishments" />.
 
-We can make them write _something_. Making it useful is up to you: "Posted the same invite in 4 channels after a warning" beats "Spam". The member reads it too.
+Agree with your staff on what a good reason is. "Posted the same invite in 4 channels after a warning" is better than "Spam", and the member reads it too. To change a reason afterwards, use `/update-infraction-reason`.
 
-Too late for this one? `/update-infraction-reason` fixes a vague reason afterwards.
+## 2. Save the messages
 
-## Attach the proof
+A link to a deleted message doesn't prove much. Ask your moderators to save the messages instead. Any of these works:
 
-Put links or text after `-e`:
+- Right-click the message and choose **Apps › Punish Author**. This punishes the author, and saves their last messages as a transcript.
+- Add `-m 20` to a punishment. This deletes their last 20 messages in the channel, and saves them as a transcript.
+- After a punishment, right-click the message and choose **Apps › Add as Evidence**.
 
-```
-!ban @sly.fox Scam links -e https://discord.com/channels/…
-```
-
-Or add it later. Without an ID, it goes on your own latest infraction:
+Transcripts are deleted after 14 days on Swatch, or 30 on Paintbrush. For something that has to last longer, add a sentence with `-e`, because text doesn't expire:
 
 ```
-!evidence https://discord.com/channels/…
-!evidence 128 Admitted it in a ticket
+!ban @sly.fox Scam links -e Posted dlscord-gift.example in 6 channels within a minute
 ```
 
-## Keep it after the message is gone
+## 3. Save files
 
-A link to a deleted message proves very little. Keep the content instead:
+Links to images and files on Discord stop working after a while. To keep them:
 
-- **Text:** add `-m 20` to delete their last 20 messages and save them as a [transcript](/docs/server/storage#transcripts) on the infraction.
-- **Images and files:** turn on [Save files as evidence](/docs/moderation/evidence#save-files-as-evidence), and Repaint copies them to a private channel.
+1. Make a channel for them. Mark it as **age-restricted**, and let only staff see it.
+2. Give Repaint **View Channel**, **Manage Webhooks**, and **Manage Messages** there.
+3. Open <Where path="Moderation › Punishments" />, turn on **Save files as evidence** in the **Evidence** section, and read and accept the warning.
+4. Choose your channel, and save.
 
-## Keep each other honest
+Now, a moderator who replies to a bad message with this keeps the reason, the messages, and the files:
 
-- Send **Infractions** to a [log channel](/docs/server/logging) all your staff can read.
-- Under **Can delete evidence**, choose who may. People with Manage Server or Administrator always can.
-- Read the audit log on the [moderation dashboard](/docs/moderation/dashboard). It says who did what, and nobody can edit it. Not even you.
+```
+!ban Scam links -m 20
+```
+
+## 4. Decide who can delete it
+
+Under **Can delete evidence**, choose the roles that can. Members with **Manage Server** always can, so leave the list empty if that's enough.
+
+## 5. Let your staff see each other's work
+
+- Send **Infractions** and **Evidence** to a [log channel](/docs/guides/logging) that all of your staff can read.
+- The [audit log](/docs/moderation/records#audit-log) on the moderation dashboard shows who did what, and nobody can edit it. Not even you.

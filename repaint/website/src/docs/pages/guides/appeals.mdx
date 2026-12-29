@@ -1,4 +1,4 @@
-"I was banned for no reason." Sometimes that's even true. Here's how to find out, and what to do next.
+"I was banned for no reason." Sometimes that's even true. This is how to find out, and what to do then.
 
 ## 1. Find out what happened
 
@@ -7,31 +7,31 @@
 /inspect-infraction id:128
 ```
 
-The second one shows who punished them, why, when it ends, and the evidence. An ID works for people who are already gone.
+The second command shows who punished them, why, when it ends, and the evidence. A user ID also works for people who have left.
 
-To read what they wrote, deleted messages included, run `/search-messages`. It goes back up to 7 days on Swatch and 14 on Paintbrush.
+To read what they wrote, including deleted messages, use [`/search-messages`](/docs/moderation/messages#find-messages). It goes back up to 7 days on Swatch, and 14 on Paintbrush.
 
 ## 2. Decide
 
-**The punishment stands.** Tell them why, and leave a note so the next moderator doesn't start from zero:
+**The punishment was right.** Tell them why, and leave a note for the next moderator:
 
 ```
 /note add user:@sly.fox content:Appealed the ban on Dec 12. Upheld, see ticket 41.
 ```
 
-**It was too long.** Change when it ends. The time counts from now, so this ban ends 7 days from today:
+**It was too long.** Change when it ends. The time counts from now, so this ban ends in 7 days:
 
 ```
 /update-infraction-expiration id:128 expiration:7d
 ```
 
-**It was fair, but they get another chance.** Lift it and keep the record. For a mute, use `/unmute`:
+**It was right, but they get another chance.** Lift it and keep the record. For a mute, use `/unmute`:
 
 ```
 /unban target:123456789012345678 reason:Appeal accepted
 ```
 
-**It was a mistake.** Wrong person, wrong button. Delete it, and it no longer counts toward [escalation](/docs/guides/repeat-offenders):
+**It was a mistake.** Delete the infraction, so it no longer counts toward [escalation](/docs/moderation/escalation):
 
 ```
 /delete-infraction id:128 undo-punishment:True reason:Wrong person
@@ -39,14 +39,14 @@ To read what they wrote, deleted messages included, run `/search-messages`. It g
 
 <Warning>You can't restore a deleted infraction.</Warning>
 
-## If Repaint was the one who did it
+## If Repaint gave the punishment
 
-- **AI Auto Moderation:** open the case on the moderation dashboard and press **False positive**. The mute or ban is lifted and the infraction removed.
-- **An Auto Moderation rule:** the reason names the rule. Lift the punishment, then fix the rule before it does it again.
+- **AI Auto Moderation:** open the case on the [moderation dashboard](/docs/moderation/queue) and press **False positive**. This lifts the mute or ban, and removes the infraction.
+- **An Auto Moderation rule:** the reason names the rule. Lift the punishment, then change the rule, or you'll be back here tomorrow.
 
-## Wipe the slate
+## Clear an old record
 
-For good behavior, you can clear a member's record, or just the oldest part of it. Repaint asks you to confirm:
+You can clear a member's record, or only the oldest part of it. Repaint asks you to confirm:
 
 ```
 /clear-infractions target:@toast count:3 order:Oldest reason:Good behavior for a year

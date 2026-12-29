@@ -1,10 +1,8 @@
-Make all four under <Where path="Auto Moderation › Advanced Auto Moderation" />.
-
-A rule has **triggers** (what to look for) and **actions** (what to do about it). That's all the theory you need.
+These four [rules](/docs/automod/rules) stop most of what members complain about. Make them under <Where path="Auto Moderation › Advanced Auto Moderation" />. Each has **triggers**, which say what to look for, and **actions**, which say what to do about it.
 
 <Tip>
 	Give every new rule only the **Alert moderators** action for its first day. When the alerts
-	look right, let it off the leash.
+	look right, add the other actions.
 </Tip>
 
 ## Block scam links
@@ -21,7 +19,7 @@ Then the rule:
 3. Add a **Words** trigger for `scam-phrases`, with **Look-alike letters**, **Hidden characters**, and **Spaced-out letters** on.
 4. Add the actions **Delete the message**, **Punish them** with a 1 day mute, and **Alert moderators**.
 
-Those three switches are for scammers who think they're clever. All of these match `free nitro`:
+The three switches catch words that are written differently. All of these match `free nitro`:
 
 <Chat channel="general">
 	<Says who="sly.fox">frее nіtrо for everyone</Says>
@@ -48,7 +46,7 @@ Those three switches are for scammers who think they're clever. All of these mat
 
 ## Block mass mentions
 
-Add a rule with the trigger **Too many mentions**, allowing up to 5. Delete the message, and mute for an hour. Everyone who got pinged will thank you.
+Add a rule with the trigger **Too many mentions**, allowing up to 5. Delete the message, and mute for an hour.
 
 ## Stop floods and repeated messages
 
@@ -59,11 +57,11 @@ Add a rule with the trigger **Too many mentions**, allowing up to 5. Delete the 
 3. Set the **Cooldown** to 30 seconds, or one flood can earn someone several mutes.
 4. Under **Never in**, add your counting and bot channels, where flooding is the whole point.
 
-## Before you walk away
+## Before you finish
 
 - **Exclude your moderators** under **Never members with**. Rules skip administrators by default, but not moderators.
-- **Use whole words for short words.** Otherwise `ass` also catches `class`, and your study server falls silent.
-- **Be careful with Leetspeak.** It reads `4` as `a` and `5` as `s`, so part numbers start to look suspicious.
-- **Add a DM the member action**, so people who tripped a rule by accident know what happened.
+- **Use whole words for short words.** Otherwise `ass` also catches `class`, and a study server gets very quiet.
+- **Be careful with Leetspeak.** It reads `4` as `a` and `5` as `s`, so it also matches some codes and part numbers.
+- **Add a DM the member action**, so people who set off a rule by accident know what happened.
 
-A word list can't tell an insult from a joke, and can't read a picture. For that, there's [AI Auto Moderation](/docs/ai/overview).
+A word list can't tell an insult from a joke, and can't read a picture. For that, [set up AI Auto Moderation](/docs/guides/set-up-ai).

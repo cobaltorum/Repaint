@@ -48,7 +48,7 @@ Show email addresses with `<Mail />`: `contact@paint.blue` by default, and `to={
 
 ## Docs
 
-The docs at `/docs` are MDX files in `src/docs/pages`. To add a guide:
+The docs at `/docs` are MDX files in `src/docs/pages`. To add a page:
 
 1. Add it to `src/docs/Navigation.ts`, which holds its title, its description and its place in the sidebar.
 2. Write `src/docs/pages/<slug>.mdx`. The components it can use, such as `<Chat>`, `<Options>` and `<Limits>`, are listed in `src/components/docs/Prose.tsx`.
@@ -61,7 +61,7 @@ Commands, plan limits, variables, signals and default messages aren't written by
 bunx vitest run tests/docs -u
 ```
 
-Guides are written by hand, so a change to a feature or to a setting's name has to reach its guide too.
+The pages are written by hand, so a change to a feature or to a setting's name has to reach its page too.
 
 ## Transcripts
 

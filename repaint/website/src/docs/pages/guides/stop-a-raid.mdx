@@ -1,11 +1,11 @@
-Being raided right now? Do these four things in order. The reading can wait.
+If you're being raided right now, do these four things in order. You can read the rest later.
 
-## Stop a raid that's happening now
+## If it's happening now
 
-1. **Lock your channels.** Run `/lockdown start reason:Raid`. No lockdown channels set up? Run `/lock` in your busiest ones.
-2. **Pause invites.** In Discord, open **Server Settings › Safety Setup** and pause them, so the door is shut.
-3. **Ban the raiders.** Up to 10 at a time with [`!massban`](/docs/moderation/punishments#punish-several-people-at-once), or one at a time with `/ban target:@raider reason:Raid purge:100`, which also deletes their last 100 messages in the channel.
-4. **Open up again.** Run `/lockdown end`. Every channel gets its old permissions back.
+1. **Lock your channels.** Run `/lockdown start reason:Raid`. If you haven't set up lockdown channels, run `/lock` in your busiest ones.
+2. **Pause invites.** In Discord, open **Server Settings › Safety Setup** and pause them.
+3. **Ban the raiders.** Use [`!massban`](/docs/moderation/punishments#punish-several-people-at-once) for up to 10 at a time. Or use `/ban target:@raider reason:Raid purge:100`, which also deletes their last 100 messages in the channel.
+4. **Unlock again.** Run `/lockdown end`. Every channel gets its old permissions back.
 
 <Chat channel="mod-chat">
 	<Says who="mira">/lockdown start duration:30m reason:Raid</Says>
@@ -18,23 +18,25 @@ Being raided right now? Do these four things in order. The reading can wait.
 	</Repaint>
 </Chat>
 
-With a duration, the lockdown ends by itself. Raider already left? Ban them by ID: `/ban target:123456789012345678 reason:Raid`.
+With a duration, the lockdown ends by itself. If a raider has already left, ban them by ID: `/ban target:123456789012345678 reason:Raid`.
 
 ## After the raid
 
-Run `/search-messages` on one of the raiders to see where they posted, then check that each of those channels is in your lockdown list.
+1. Run `/search-messages` on one of the raiders to see where they posted.
+2. Check that each of those channels is in your lockdown list.
 
-## Get ready for the next one
+## Prepare for the next one
 
-Repaint doesn't stop raids by itself, so ten quiet minutes now are worth a lot later.
+Repaint doesn't stop raids by itself, so ten quiet minutes now help a lot later.
 
-- **Choose your lockdown channels** under <Where path="Moderation › Lockdown" />. Pick the ones members can write in.
-- **Screen new members** under <Where path="Auto Moderation › Join Protection" />. Most raiders use accounts made yesterday, so a minimum age of a day or two stops a lot of them. You can also turn away accounts without a picture, or with names like `raid-1` and `raid-2`.
-- **Add a [message spam rule](/docs/guides/block-scams-and-spam#stop-floods-and-repeated-messages)** that mutes anyone who floods a channel.
+1. **Choose your lockdown channels** under <Where path="Moderation › Lockdown" />: every channel that members can write in.
+2. **Check new members** under <Where path="Auto Moderation › Join Protection" />. Most raiders use new accounts, so a minimum age of a day or two stops many of them. You can also turn away accounts without a profile picture, or with names like `raid-1` and `raid-2`.
+3. **Add a [message spam rule](/docs/guides/block-scams-and-spam#stop-floods-and-repeated-messages)** that mutes anyone who floods a channel.
+4. **Practice once.** Run `/lockdown start` with a duration of 1 minute at a quiet time, and check with a second account that it can't write.
 
-## Get a heads-up
+## Get an alert early
 
-Two checks in [Risk analysis](/docs/ai/risk-analysis) can tip off your moderators. They don't punish anyone by default.
+Two checks in [Risk analysis](/docs/ai/risk-analysis) can alert your moderators. They don't punish anyone by default.
 
 - **Join wave:** many people join in a short time.
-- **Copied messages from new members:** several newcomers post nearly the same thing. This also finds slow raids, where the accounts trickle in over hours hoping you won't notice.
+- **Copied messages from new members:** several new members post nearly the same message. This also finds slow raids, where the accounts join over several hours.

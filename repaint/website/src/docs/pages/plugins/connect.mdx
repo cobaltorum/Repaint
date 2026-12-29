@@ -1,39 +1,53 @@
-Your game's anti-cheat knows who cheats. Your Discord moderators would love to. A plugin lets another bot or service send signals to [AI Auto Moderation](/docs/ai/overview), where they add to that member's score.
+A plugin lets another bot or service send signals to [AI Auto Moderation](/docs/ai/overview). For example, a game's anti-cheat could report a cheater, and the signal then adds to that member's score.
 
-That's all it can do. A plugin sees what happened to its own cases, but can't punish anyone, read messages, or see your settings.
+A plugin can only send signals and see what happened to its own cases. It can't punish anyone, read messages, or see your settings.
+
+Plugins are under <Where path="Auto Moderation › Plugins" />.
 
 ## Connect an app
 
-1. Make sure **Run AI Auto Moderation** is on. Repaint doesn't save signals while it's off.
-2. Open <Where path="Auto Moderation › Plugins" /> and press **Connect an app**.
-3. Choose your app from the list. If you're building your own, choose **Your own app** and enter an ID, such as `game_guard`.
-4. Save your changes.
-5. Press **Make a key** and copy it. You only see the key once.
-6. Enter the key in the app's settings.
+**Run AI Auto Moderation** has to be on. Repaint doesn't save signals while it's off.
 
-The app now tells Repaint which signals it has. They're all off until you say so.
+1. Press **Connect an app**.
+2. Choose your app from the list. If you're building your own, choose **Your own app** and enter an ID and a name. The ID has 2 to 32 lowercase letters, digits, or underscores, such as `game_guard`.
+3. Save your changes.
+4. Press **Make a key** and copy it. You only see it once.
+5. Enter the key in the app's settings.
 
-## Turn on its signals
+The app then tells Repaint which signals it has. Reload the page to see them.
 
-1. Reload the page and open the app.
-2. Turn on the signals you want to count.
-3. Set the **weight** of each signal, and how long it counts. The app suggests values, and you can change them. Start low, at 30 or 40, until you trust it.
-4. Save your changes.
-5. Make sure a [flow](/docs/ai/flows#choose-the-signals) uses **Plugins**, or the app's signals.
+## Signals
 
-## Manage keys
-
-An app can have up to 5 keys. If you use the app in several places, give each one its own key. You can then revoke one key without affecting the others.
+An app's signals are off until you turn them on. A [flow](/docs/ai/flows#signals-a-flow-takes) also has to take **Plugins**, or the single signals.
 
 <Options>
-	<Option name="Only these signals">Limits which signals the key can send.</Option>
-	<Option name="Own request limit">
-		Limits how many requests the key can make, so it can't use up your server's limit.
+	<Option name="Count this signal" initial="Off">
+		Whether the signal adds to a member's score.
+	</Option>
+	<Option name="Weight" initial="What the app suggests">
+		How many points it adds. Start with 30 or 40 until you know how reliable the app is.
+	</Option>
+	<Option name="Counts for" initial="What the app suggests">
+		How long it counts, from 1 minute to 90 days.
+	</Option>
+</Options>
+
+## Keys
+
+An app can have up to 5 keys. If you use the app in several places, give each one its own key, so you can revoke one without affecting the others. Making, replacing, and revoking a key happens right away, without saving.
+
+<Options>
+	<Option name="Name">For you, to tell keys apart.</Option>
+	<Option name="Only these signals" initial="All">
+		Which signals the key can send.
+	</Option>
+	<Option name="Own request limit" initial="Off">
+		Limits the key's **Requests a minute**, so it can't use up your server's limit.
 	</Option>
 	<Option name="Replace">
-		Creates a new key. The old key works for another 24 hours, so you have time to switch.
+		Makes a new key. The old one works for another 24 hours, so you have time to switch.
 	</Option>
-	<Option name="Revoke">Stops the key immediately. You can't undo this.</Option>
+	<Option name="Revoke">Stops the key right away. You can't undo this.</Option>
 </Options>
 
 <Warning>
@@ -41,12 +55,23 @@ An app can have up to 5 keys. If you use the app in several places, give each on
 	**revoke** it. Don't use **Replace**, because the old key keeps working for 24 hours.
 </Warning>
 
+## Webhook
+
+With a [webhook](/docs/plugins/webhooks), Repaint tells the app when one of its cases changes. You enter an `https` address and get a signing secret, which you only see once. The page shows whether the last delivery worked.
+
 ## Check that the app works
 
-The app's page shows when Repaint last heard from it, and how many signals were accepted or refused today.
+The app's page shows when Repaint last heard from it, and how many signals were accepted and refused today.
 
-**Call an app quiet after** is the time without contact after which Repaint treats the app as offline. The default is 15 minutes. Cases that open during that time show that the app couldn't check the member.
+<Options>
+	<Option name="Call an app quiet after" initial="15 minutes">
+		How long without contact until Repaint treats the app as offline, from 5 minutes to a day.
+		Cases that open during that time show that the app couldn't check the member.
+	</Option>
+</Options>
+
+Every change to apps, signals, keys, and webhooks is in the [audit log](/docs/moderation/records#audit-log).
 
 <Limits only="plugin_apps api_requests_per_minute" />
 
-To build your own app, continue with [Send your first signal](/docs/plugins/first-signal).
+To build an app of your own, follow [Send your first plugin signal](/docs/guides/first-signal).

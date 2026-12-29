@@ -1,30 +1,36 @@
-Repaint can watch the chat while you sleep. It has several ways to do it, so start from what's bothering you:
+Auto Moderation is everything Repaint does by itself to keep your server clean. It has several tools, and each one watches for something different:
 
-| Problem                                            | Tool                                                 |
-| -------------------------------------------------- | ---------------------------------------------------- |
-| Bad words, links, invites, or spam                 | [Message rules](/docs/automod/rules)                 |
-| Offensive or unreadable names                      | [Name rules](/docs/automod/rules#name-rules)         |
-| Accounts made five minutes ago                     | [Join protection](/docs/automod/join-protection)     |
-| A channel moving too fast to read                  | [Adaptive slowmode](/docs/automod/adaptive-slowmode) |
-| Insults, threats, and anything that needs judgment | [AI Auto Moderation](/docs/ai/overview)              |
-| Discord's AutoMod blocks things, then shrugs       | [Discord's AutoMod](/docs/automod/native)            |
-| Another bot knows something about your members     | [Plugins](/docs/plugins/connect)                     |
+| Tool                                                 | What it watches for                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| [Message rules](/docs/automod/rules)                 | Words, links, mentions, spam, and other things you can describe exactly   |
+| [Name rules](/docs/automod/rules#name-rules)         | Words and patterns in usernames, display names, and nicknames             |
+| [Discord's AutoMod](/docs/automod/native)            | Messages that Discord's own rules flag or block                           |
+| [Join protection](/docs/automod/join-protection)     | Accounts that are new, have no picture, or have a blocked name            |
+| [Adaptive slowmode](/docs/automod/adaptive-slowmode) | Channels that get too busy                                                |
+| [AI Auto Moderation](/docs/ai/overview)              | Things that depend on meaning or behavior, such as insults or ban evasion |
+| [Plugins](/docs/plugins/connect)                     | Whatever your own bot or service reports                                  |
 
-## Where to start
+They're all under <Where path="Auto Moderation" />, and they're off until you set them up. To start with message rules, follow [Block scams and spam](/docs/guides/block-scams-and-spam).
 
-1. [Log](/docs/server/logging) **Auto Moderation alerts**, **Join protection**, and **Infractions**, so you can see what Repaint does.
-2. Copy the [rules for scams and spam](/docs/guides/block-scams-and-spam).
-3. Turn on [join protection](/docs/automod/join-protection).
-4. After a few weeks, try [AI Auto Moderation](/docs/ai/overview) for whatever still gets through.
+## Rules or AI
 
-## Rules or AI?
+|                     | Rules                                          | AI Auto Moderation                                                              |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Good for**        | Things you can describe exactly                | Things that depend on what someone meant                                        |
+| **Example**         | A blocked link, or 6 messages in 5 seconds     | An insult without any swear words                                               |
+| **Mistakes**        | Matches exactly what you wrote, right or wrong | Usually right, but can be wrong                                                 |
+| **What it does**    | Acts right away                                | Waits for a moderator, unless you let it act by itself                          |
+| **Where data goes** | Stays in Repaint                               | [Some parts](/docs/ai/overview#which-parts-use-ai) send messages to AI services |
 
-**If you can describe exactly what to block, use a rule.** A word, a link, 6 messages in 5 seconds. Rules act at once and do the same thing every time.
-
-**If it depends on what someone meant, use AI.** It understands context, it's usually right, and it can be wrong, so it waits for a moderator by default.
-
-They get along fine, so use both.
+You can use both at the same time.
 
 ## Who gets checked
 
-Everyone except administrators and webhooks. **That includes your moderators**, so add their roles under **Never members with** on each rule. To shield a role from every punishment, [protect it](/docs/start/permissions#protect-members-from-punishment).
+Message rules, name rules, and content scanning check everyone, **including your moderators**. Administrators and webhooks are skipped by rules, unless you turn them on in a rule.
+
+- To leave a role out of one rule, add it under **Never members with** in that rule.
+- To protect a role from every punishment, add it under [Can't be punished](/docs/start/permissions#protect-members-from-punishment).
+
+## See what it does
+
+Punishments from Auto Moderation create [infractions](/docs/moderation/infractions) with the source **Automatic**, and are in the [audit log](/docs/moderation/records#audit-log). To follow along in Discord, choose channels for **Auto Moderation alerts**, **Join protection**, **Name filter**, and **Infractions** under [Logging](/docs/server/logging).

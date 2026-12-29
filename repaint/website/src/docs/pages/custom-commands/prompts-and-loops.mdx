@@ -1,25 +1,36 @@
-A **Prompt** asks a question with buttons, a menu, or a form, and waits. A **loop** does the same thing several times. Together they make applications, votes, and a surprisingly decent tic-tac-toe.
+A **Prompt** asks a question with buttons, a menu, or a form, and waits. A **loop** does the same thing several times. With them you can build applications, votes, and small games. They're steps in a [custom command](/docs/custom-commands/overview).
 
 ## Ask for confirmation
 
-Say you're about to give a role to a lot of people. Ask first.
+A prompt has a text and some buttons, and each button has its own steps. When someone presses one, Repaint runs the steps under that button, then continues with the steps below the prompt.
 
-1. Add a **Prompt** step with the text _Give everyone the Winner role?_
-2. Add a button named **Yes**. Under it, add the steps that give the role.
-3. Add a button named **Cancel**. Under it, add a **Reply** that says _Canceled_, and a **Stop** step.
-
-When someone presses a button, Repaint runs the steps under that button. Then it continues with the steps below the prompt. If nobody presses a button, the steps below don't run.
+For example, a prompt asks _Give everyone the Winner role?_ The button **Yes** has the steps that give the role. The button **Cancel** has a **Reply** that says _Canceled_, and a **Stop** step. If nobody presses a button, the steps below don't run.
 
 You can also use the answer in a later step. If the prompt is named `sure`, the value of the pressed button is `steps.sure.choice`.
 
 ## Buttons or a menu
 
-- Use **buttons** for a few short answers. You can have up to 5 rows.
-- Use a **menu** for a longer list. It can have up to 25 options with descriptions, and can let members choose several.
+- Use **buttons** for a few short answers. **Buttons per row** is up to 5, with up to 5 rows.
+- Use a **menu** for a longer list. It can have up to 25 options with descriptions, a **placeholder**, and a fewest and most number of options that members can choose.
 
 If members can choose several options, `steps.<name>.choices` is the list of what they chose.
 
-<More title="Prompt settings">
+### Buttons and options
+
+<Options>
+	<Option name="Label">What members see on the button or option.</Option>
+	<Option name="Value">What later steps get when it's chosen.</Option>
+	<Option name="Color">Blurple, gray, green, or red. Only for buttons.</Option>
+	<Option name="Description">A second line under the label. Only for menus.</Option>
+	<Option name="Greyed out when">
+		A condition. While it's true, nobody can press the button.
+	</Option>
+	<Option name="Asks with a form">
+		Opens [a form](#ask-questions-with-a-form) before the button's steps run.
+	</Option>
+</Options>
+
+## Prompt settings
 
 <Options>
 	<Option name="Who can press" initial="The member who ran it">
@@ -40,6 +51,9 @@ If members can choose several options, `steps.<name>.choices` is the list of wha
 	<Option name="Actions after a press" initial="The member who pressed">
 		Whose permissions Repaint checks for the steps after an answer.
 	</Option>
+	<Option name="Update in place each turn" initial="Off">
+		In a loop, changes the same message each round instead of posting a new one.
+	</Option>
 </Options>
 
 <Warning>
@@ -50,11 +64,9 @@ If members can choose several options, `steps.<name>.choices` is the list of wha
 
 If a reply is ephemeral, Discord only lets Repaint change it for 15 minutes. After that, the buttons of an expired prompt stay visible, but they no longer work.
 
-</More>
-
 ## Ask questions with a form
 
-A button can open a form with up to 5 fields. Each field has a label that members see, and a name that your steps use.
+A button can open a form with a title and up to 5 fields. Each field has a label that members see, a name that your steps use, and room for one line or a paragraph. A field can be required.
 
 For example, a prompt named `apply` has a button that opens a form with the fields `age` and `experience`. After a member sends the form, a **Send message** step can post the answers:
 
@@ -64,7 +76,7 @@ For example, a prompt named `apply` has a button that opens a form with the fiel
 ${steps.apply.form.experience}
 ```
 
-For a complete command, see [An application form](/docs/custom-commands/recipes#an-application-form).
+For a complete command, see [An application form](/docs/guides/recipes#an-application-form).
 
 ## Run a vote
 
@@ -76,7 +88,7 @@ For a vote, set **Presses** so that the prompt stays open, and count the answers
 
 Each press starts a separate run, so you can't count votes with a normal variable.
 
-For a complete command, see [A vote](/docs/custom-commands/recipes#a-vote).
+For a complete command, see [A vote](/docs/guides/recipes#a-vote).
 
 ## Run steps for each item in a list
 
@@ -98,7 +110,7 @@ If you only want to show a list in a message, you don't need a loop. A message c
 
 **Repeat** checks its condition before each round, and stops when it's no longer true. You also set the maximum number of rounds, up to 50.
 
-Here's the heart of that tic-tac-toe. The board is a text with 9 characters, one per square:
+This is the main part of a tic-tac-toe game. The board is a text with 9 characters, one for each square:
 
 ```
 Set variable  board = "---------"

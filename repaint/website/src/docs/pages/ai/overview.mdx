@@ -1,37 +1,15 @@
-Word lists catch words. This catches the rest: insults in polite clothing, scams in fresh wording, and banned members back with a new hat.
+AI Auto Moderation finds things a word list can't: insults without swear words, new kinds of scams, and banned members who come back. It collects hints about a member, adds them up, and tells your moderators when there are enough.
 
-It collects small hints about someone, adds them up, and tells your moderators when there are enough. **It doesn't punish anyone by default.** A person looks first.
+It doesn't punish anyone by default. A moderator looks at each case first. It's off until you turn on **Run AI Auto Moderation** under <Where path="Auto Moderation › AI Auto Moderation" />. For the steps, follow [Set up AI Auto Moderation](/docs/guides/set-up-ai).
 
 ## How it works
 
-Four words, and you know the whole system:
+1. A **signal** is one hint, such as "this account is two days old". Each signal is worth a number of points, its **weight**.
+2. The **score** is the sum of a member's recent signals.
+3. A **flow** says which signals count, and what happens at which score.
+4. When a member reaches a flow's score, a **case** opens, and your moderators get an alert.
 
-1. A **signal** is one hint, such as "this account is two days old". It's worth some points, its **weight**.
-2. The **score** is all of someone's recent points together.
-3. A **flow** says what happens at which score.
-4. A **case** opens when someone gets there, and a moderator decides if it's right.
-
-Say someone's account is two days old. That's 25 points, and means nothing. Their name is also a lot like someone you banned last week. That's 40 more, and now it means something. At 60, your moderators get an alert.
-
-## Try it
-
-Flip signals on and off and see when a case opens. This flow opens at 100 points, the default for flows you make. The Risk Analysis flow Repaint makes for you uses 60.
-
-<ScoreDemo />
-
-Points alone aren't always enough. A case also needs one **strong signal** (60 or more), or signals of **two different kinds**. That way one weak hint can't open a case by repeating itself.
-
-## Set it up
-
-Start with risk analysis. Its first checks don't send anything to an AI service.
-
-1. Open <Where path="Auto Moderation › AI Auto Moderation" /> and turn on **Run AI Auto Moderation**.
-2. Under **Alerts and review**, choose your reviewers and an [alert channel](/docs/ai/alerts-and-review) that's age-restricted and staff only.
-3. Under **Risk analysis**, turn on **Young account**, **Name like a banned member**, and **Back soon after a kick or ban**. Repaint makes a **Risk Analysis** flow for you.
-4. Save, and review what comes in for a week.
-5. Then, if you want messages checked too, set up [content scanning](/docs/ai/content-scanning).
-
-An alert looks like this:
+For example, a new account joins. That's 25 points, and nothing happens. Its name is also a lot like that of someone you banned last week, which is another 40. The score is now 65, and a flow that opens at 60 points opens a case:
 
 <Chat channel="ai-alerts">
 	<CaseAlert
@@ -43,24 +21,52 @@ An alert looks like this:
 	/>
 </Chat>
 
+### Try it
+
+Turn signals on and off to see when a case opens. This flow opens at 100 points, which is the default for flows you make. The Risk Analysis flow that Repaint makes opens at 60.
+
+<ScoreDemo />
+
+A score alone isn't always enough. A case also needs one **strong signal** of 60 points or more, or signals of **two different kinds**. That way, one weak signal can't open a case by repeating.
+
 ## Where signals come from
 
-- **[Content scanning](/docs/ai/content-scanning):** AI reads messages, images, and videos.
-- **[Risk analysis](/docs/ai/risk-analysis):** twelve checks on how accounts and channels behave.
-- **[Member profiles](/docs/ai/member-profiles):** AI reads names, pictures, and statuses.
-- **[Member reports](/docs/moderation/reports#turn-reports-into-ai-signals):** your members' reports add points.
-- **[Plugins](/docs/plugins/connect):** your own bot or service joins in.
+| Source                                                           | What it looks at                         |
+| ---------------------------------------------------------------- | ---------------------------------------- |
+| [Content scanning](/docs/ai/content-scanning)                    | Messages, images, and videos             |
+| [Member profiles](/docs/ai/member-profiles)                      | Names, pictures, and statuses            |
+| [Risk analysis](/docs/ai/risk-analysis)                          | How accounts and channels behave         |
+| [Member reports](/docs/moderation/reports#reports-as-ai-signals) | Messages your members report             |
+| [A moderator's flag](/docs/moderation/queue#flag-a-member)       | Members your moderators flag by hand     |
+| [Plugins](/docs/plugins/connect)                                 | Whatever your own bot or service reports |
+
+## How long signals count
+
+Each kind of signal counts for a certain time, from an hour for a join wave to a week for a link to a banned account. After that, it no longer adds to the score. Cases that are already open still show it.
+
+## Confidence
+
+Confidence, from 0 to 100 percent, is how sure a check was. It doesn't change the points: a signal with a weight of 40 always adds 40. Some settings, such as **Lowest confidence** and **Confidence needed to act**, ignore results below a minimum.
 
 ## Which parts use AI
 
-**Content scanning**, **member profiles**, and the risk check **Channel turning hostile** send data to TypeSafe (Jev) and OpenAI. Everything else is arithmetic inside Repaint.
+| Part                                                                      | Sends data to             |
+| ------------------------------------------------------------------------- | ------------------------- |
+| Content scanning                                                          | TypeSafe (Jev) and OpenAI |
+| Member profiles                                                           | TypeSafe (Jev) and OpenAI |
+| The risk check [Channel turning hostile](/docs/ai/risk-analysis#channels) | OpenAI                    |
+| All other risk checks, reports, plugins, flows, and scores                | Nobody                    |
 
-It's all off by default. Before you turn those parts on, tell your members. [Here's a text you can copy](/docs/server/privacy).
+All of them are off by default. Tell your members before you turn on a part that sends data. [Privacy for server owners](/docs/server/privacy#tell-your-members) has a text you can use.
 
-<More title="How long signals count, and what confidence means">
+## Pages in the dashboard
 
-Each kind of signal stops counting after a while: an hour for a join wave, a week for a link to a banned account. Cases that are already open still show it.
-
-**Confidence**, from 0 to 100 percent, is how sure the check was. It doesn't change the points: a weight of 40 always adds 40. Some settings ask for a minimum, and ignore anything below it.
-
-</More>
+| Page                                            | What you set there                                             |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| **Overview**                                    | Turns AI Auto Moderation on, and shows which parts are running |
+| [Content scanning](/docs/ai/content-scanning)   | What's scanned, and how                                        |
+| [Custom signals](/docs/ai/custom-signals)       | What the AI looks for                                          |
+| [Member profiles](/docs/ai/member-profiles)     | Which parts of a profile are checked                           |
+| [Risk analysis](/docs/ai/risk-analysis)         | Checks on accounts and channels                                |
+| [Flows](/docs/ai/flows)                         | When a case opens, and what happens then                       |
+| [Alerts and review](/docs/ai/alerts-and-review) | Where alerts go, and who can answer                            |

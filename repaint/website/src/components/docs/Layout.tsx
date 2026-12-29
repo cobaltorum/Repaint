@@ -8,11 +8,11 @@ import { Brand } from "@/components/Bar";
 import { cn } from "@/lib/Utils";
 import { DocsSearch, SearchButton } from "./SearchBox";
 
-/** Where the guides' sources are. */
+/** Where the pages' sources are. */
 const SOURCE = "https://github.com/cobaltorum/Repaint/blob/main/repaint/website/src/docs/pages";
 
 /**
- * The docs around a page: the guides on the left, or behind a button on a phone, and the search.
+ * The docs around a page: the pages on the left, or behind a button on a phone, and the search.
  */
 export function DocsLayout({ children }: { readonly children: ReactNode }) {
 	const slug = useSlug();
@@ -28,7 +28,7 @@ export function DocsLayout({ children }: { readonly children: ReactNode }) {
 				<Dialog.Root open={isMenuOpen} onOpenChange={setMenuOpen}>
 					<Dialog.Trigger className="flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg px-2 text-left font-semibold">
 						<Menu aria-hidden="true" className="size-5 shrink-0 text-subtle" />
-						<span className="truncate">{section?.title ?? "All guides"}</span>
+						<span className="truncate">{section?.title ?? "All docs"}</span>
 					</Dialog.Trigger>
 					<Dialog.Portal>
 						<Dialog.Overlay className="docs-overlay fixed inset-0 z-50 bg-black/60" />
@@ -38,7 +38,7 @@ export function DocsLayout({ children }: { readonly children: ReactNode }) {
 						>
 							<div className="flex items-center justify-between py-3 pr-3 pl-6">
 								<Dialog.Title className="text-[19px] font-bold">
-									Guides
+									Pages
 								</Dialog.Title>
 								<Dialog.Close
 									aria-label="Close"
@@ -48,7 +48,7 @@ export function DocsLayout({ children }: { readonly children: ReactNode }) {
 								</Dialog.Close>
 							</div>
 							<div className="min-h-0 flex-1 overflow-y-auto px-3 pb-8">
-								<Guides slug={slug} />
+								<PageList slug={slug} />
 							</div>
 						</Dialog.Content>
 					</Dialog.Portal>
@@ -61,7 +61,7 @@ export function DocsLayout({ children }: { readonly children: ReactNode }) {
 						<Brand className="mb-5 shrink-0" />
 						<SearchButton />
 						<div className="-mx-3 mt-5 min-h-0 flex-1 overflow-y-auto px-3 pb-10 [scrollbar-color:var(--secondary)_transparent] [scrollbar-width:thin]">
-							<Guides slug={slug} />
+							<PageList slug={slug} />
 						</div>
 					</div>
 				</aside>
@@ -83,9 +83,10 @@ function useSlug(): string {
 }
 
 /**
- * Every guide by section. The open page's section is unfolded, and others open on a press.
+ * Every page by section. The open page's section is unfolded, and others open on a
+ * press.
  */
-function Guides({ slug }: { readonly slug: string }) {
+function PageList({ slug }: { readonly slug: string }) {
 	const current = sectionOf(slug)?.title ?? SECTIONS[0]!.title;
 	const [open, setOpen] = useState<ReadonlySet<string>>(new Set([current]));
 
@@ -93,7 +94,7 @@ function Guides({ slug }: { readonly slug: string }) {
 	useEffect(() => setOpen(previous => new Set([...previous, current])), [current]);
 
 	return (
-		<nav aria-label="Guides" className="flex flex-col gap-1">
+		<nav aria-label="Pages" className="flex flex-col gap-1">
 			{SECTIONS.map(section => {
 				const isOpen = open.has(section.title);
 
@@ -216,7 +217,7 @@ export function Article({
 							Something wrong or unclear? Fix this page on GitHub
 						</a>
 						<nav
-							aria-label="Nearby guides"
+							aria-label="Nearby pages"
 							className="mt-6 flex flex-col justify-between gap-3 border-t pt-6 sm:flex-row"
 						>
 							{previous ? (
@@ -242,7 +243,7 @@ export function Article({
 }
 
 /**
- * A link to the guide before or after this one.
+ * A link to the page before or after this one.
  */
 function Neighbour({ page, isNext }: { readonly page: DocsPage; readonly isNext: boolean }) {
 	const Arrow = isNext ? ArrowRight : ArrowLeft;

@@ -1,10 +1,10 @@
 import { use, type ReactNode } from "react";
-import { Link, createFileRoute, notFound } from "@tanstack/react-router";
+import { Link, createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { Article } from "@/components/docs/Layout";
 import { PROSE } from "@/components/docs/Prose";
 import { CommandPage } from "@/components/docs/Reference";
 import { slugify, type Heading } from "@/docs/Headings";
-import { PAGES, sectionOf } from "@/docs/Navigation";
+import { MOVED, PAGES, sectionOf } from "@/docs/Navigation";
 import { hasGuide, headingsOf, loadGuide } from "@/docs/Pages";
 import { COMMAND_GROUPS, commandOf, commandTitle } from "@/docs/Reference";
 import { originOf } from "@/lib/Head";
@@ -14,6 +14,8 @@ import { MissingPage } from "./docs";
 export const Route = createFileRoute("/docs/$")({
 	loader: async ({ params }) => {
 		const slug = params._splat ?? "";
+		const moved = MOVED[slug];
+		if (moved) throw redirect({ to: "/docs/$", params: { _splat: moved }, statusCode: 301 });
 		if (commandOf(slug)) return;
 		if (!PAGES.some(page => page.slug === slug) || !hasGuide(slug)) throw notFound();
 
@@ -23,7 +25,7 @@ export const Route = createFileRoute("/docs/$")({
 		const slug = params._splat ?? "";
 		const command = commandOf(slug);
 		const page = PAGES.find(entry => entry.slug === slug);
-		const title = command ? commandTitle(command) : (page?.title ?? "No guide here");
+		const title = command ? commandTitle(command) : (page?.title ?? "No page here");
 
 		return pageHead({
 			title: `${title} | Repaint Docs`,
@@ -31,7 +33,7 @@ export const Route = createFileRoute("/docs/$")({
 				(command
 					? `${command.description} Usage, arguments, examples and who can run it.`
 					: page?.description) ??
-				"Guides for Repaint, the moderation bot for Discord.",
+				"Docs and guides for Repaint, the moderation bot for Discord.",
 			path: `/docs/${slug}`,
 			origin: originOf(matches)
 		});
@@ -41,7 +43,7 @@ export const Route = createFileRoute("/docs/$")({
 });
 
 /**
- * One guide, or one command's reference page.
+ * One page, or one command's reference page.
  */
 function Guide() {
 	const slug = Route.useParams()._splat ?? "";

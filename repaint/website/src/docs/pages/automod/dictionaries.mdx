@@ -1,44 +1,40 @@
-A dictionary is a list of words, patterns, or domains for your [rules](/docs/automod/rules) to look for. Several rules can share one, so when a new scam shows up you add it once.
+A dictionary is a list of words, patterns, or domains that your [rules](/docs/automod/rules) look for. Several rules can use the same dictionary, so you only have to change it in one place.
 
-Make them under <Where path="Auto Moderation › Dictionaries" />. On its own a dictionary does nothing, like any dictionary.
+Dictionaries are under <Where path="Auto Moderation › Dictionaries" />. A dictionary doesn't do anything until a rule uses it.
 
-## The three kinds
+## Types
 
-| Type         | What goes on each line                                                   | Used by                                                           |
-| ------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| **Words**    | A word or phrase. Capitals don't matter, unless the rule says so.        | Word triggers, filter bypass                                      |
-| **Patterns** | A regular expression.                                                    | Pattern triggers, blocked names in join protection, filter bypass |
-| **Domains**  | A domain such as `example.com`, without `https://` or anything after it. | Link triggers                                                     |
+| Type         | What goes on each line                                                  | Used by                                                                               |
+| ------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Words**    | A word or phrase                                                        | Word triggers, and [filter bypass](/docs/ai/content-scanning#filter-bypass)           |
+| **Patterns** | A [regular expression](#patterns)                                       | Pattern triggers, [join protection](/docs/automod/join-protection), and filter bypass |
+| **Domains**  | A domain such as `example.com`, without `https://` or anything after it | Link triggers                                                                         |
 
-Make one per topic, such as `slurs` and `scam-phrases`, so each can have its own punishment. A dictionary holds up to 5,000 entries, and a trigger can use up to 25 dictionaries.
+Capital letters don't matter, unless the rule has **Letter case matters** on.
+
+It helps to make one dictionary for each topic, such as `slurs` and `scam-phrases`, so that each can have its own punishment. A dictionary can have up to 5,000 entries, and a trigger can use up to 25 dictionaries. You can't delete a dictionary while something uses it.
 
 ## Allow only certain links
 
-Put the sites you like in a **Domains** dictionary. Add a **Links** trigger to a rule, and choose **The only ones allowed**. Everything else is now a match.
+Put the domains you allow in a **Domains** dictionary. In a rule with a **Links** trigger, choose **The only ones allowed**. Every link to another site then matches.
 
-## Write patterns
+## Patterns
 
-A pattern describes what text looks like, instead of listing every version of it. Nobody writes these from memory, so take one of ours:
+A pattern, also called a regular expression, describes what text looks like. Some you can use:
 
 | To match                        | Pattern                                   |
 | ------------------------------- | ----------------------------------------- |
 | Discord invites                 | `discord(?:app)?\.(?:com/invite\|gg)/\w+` |
 | Names such as raid-1 or raid-27 | `^raid-\d+$`                              |
-| Ten or more of the same letter  | `a{10,}`                                  |
+| The letter a, ten or more times | `a{10,}`                                  |
 | Phone numbers                   | `\b\d{3}[-. ]\d{3}[-. ]\d{4}\b`           |
 | Many stacked marks on a letter  | `\p{M}{4,}`                               |
 
-A pattern matches anywhere in the text. `^` pins it to the start, `$` to the end, and `\b` on both sides of a word keeps it whole.
+A pattern matches anywhere in the text. `^` means the start, `$` means the end, and `\b` on both sides of a word matches only the whole word.
 
 <Tip>
-	Patterns have a talent for matching things you didn't think of. Run a new one with only the
-	**Alert moderators** action for a day.
+	Patterns can match things you didn't expect. Try a new one in a rule that only alerts your
+	moderators first.
 </Tip>
 
-<More title="Patterns that don't work here">
-
-Lookarounds, such as `(?=…)` and `(?!…)`, and backreferences, such as `\1`. The editor tells you if you use one.
-
-To make an exception, add a second rule above the first. Give it a pattern for the exception, a harmless action such as an alert, and turn on **Stop here**.
-
-</More>
+Lookarounds, such as `(?=…)` and `(?!…)`, and backreferences, such as `\1`, don't work. The editor tells you if you use one. For an exception, add a rule above the first one: give it a pattern for the exception and a harmless action, such as an alert, and leave **Stop here** on.

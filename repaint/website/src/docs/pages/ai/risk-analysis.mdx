@@ -1,12 +1,14 @@
-This part doesn't care what people say. It watches how accounts and channels _behave_: new accounts, banned members in a fake mustache, sudden crowds. Most of it doesn't use AI.
+Risk analysis looks at how accounts and channels behave, such as a new account, a name like a banned member's, or a channel that suddenly gets busy. It doesn't look at what messages mean, and most of it doesn't use AI.
 
-## Set it up
+There are twelve checks under <Where path="AI Auto Moderation › Risk analysis" />, and each is off by default. When you turn on the first one, Repaint makes a **Risk Analysis** flow, which opens a case at 60 points and waits for a moderator.
 
-Open <Where path="AI Auto Moderation › Risk analysis" />, turn on the checks you want, and save. With the first one, Repaint makes a **Risk Analysis** flow that opens a case at 60 points and waits for a moderator.
+## Points
+
+This is how many points each check adds, and for how long:
 
 <Signals source="Risk" />
 
-Most weights are low on purpose. A new account is just a new account. A new account with a banned member's name is a conversation.
+Most weights are low, because one hint often means nothing. Several together are worth a look.
 
 ## New members
 
@@ -15,25 +17,22 @@ Most weights are low on purpose. A new account is just a new account. A new acco
 		The Discord account was made recently.
 	</Option>
 	<Option name="Name like a banned member" initial="80% alike, banned in the last 30 days">
-		Their name is close to someone's you banned recently. It can compare profile pictures too.
+		The name is close to that of someone you banned recently. **Compare avatars too** (off)
+		also compares profile pictures: pictures that are 90% alike count, and a match by picture
+		alone has a confidence of 45%.
 	</Option>
 	<Option name="Back soon after a kick or ban" initial="7 days">
-		They rejoined shortly after a kick, or after their ban ended.
+		The member rejoined shortly after a kick, or after their ban ended.
 	</Option>
 	<Option name="Linked to a banned account">
-		The account is linked to one that's banned here. The heaviest check, and enough to open a
-		case alone.
+		The account is [linked](#linked-accounts) to one that's banned in your server. This is
+		worth the most points, and opens a case by itself.
 	</Option>
 	<Option name="Join wave" initial="10 joins in 60 seconds">
-		Many people joined at once. It only tells your moderators, who should then read [Stop a
+		Many people joined in a short time. It only alerts your moderators. See [Stop a
 		raid](/docs/guides/stop-a-raid).
 	</Option>
 </Options>
-
-<Note>
-	A link means two accounts **may** be the same person. Siblings share computers, and friends
-	share pictures. The case shows why they're linked, and you can remove a wrong link there.
-</Note>
 
 ## What members do
 
@@ -42,42 +41,72 @@ Most weights are low on purpose. A new account is just a new account. A new acco
 		name="Copied messages from new members"
 		initial="3 members who joined in the last 24 hours"
 	>
-		Several newcomers posted nearly the same thing. Finds slow raids and scammers who share a
-		script.
+		Several new members posted nearly the same message. This finds slow raids, and scammers
+		who use the same text.
 	</Option>
 	<Option name="Mass mention" initial="8 in one message">
 		A message mentioned many members or roles.
 	</Option>
 	<Option name="Name filter match">
-		Their name matched one of your [name rules](/docs/automod/rules#name-rules). The rule's
-		own actions still run.
+		A name matched one of your [name rules](/docs/automod/rules#name-rules). The rule's own
+		actions still run.
 	</Option>
 	<Option name="Join protection catch">
-		They failed [screening](/docs/automod/join-protection#screening). Useful when screening
-		only logs people or gives them a role.
+		A member failed [join protection](/docs/automod/join-protection). Useful when it only logs
+		members or gives them a role.
 	</Option>
 </Options>
 
 ## Channels
 
-These open a case about a channel, since sometimes it's not one person.
+These open a case about a channel, not a member.
 
 <Options>
 	<Option name="Channel spike" initial="20 messages a minute, and 4 times its usual">
 		A channel is much busier than normal.
 	</Option>
 	<Option name="Flag surge" initial="5 signals in 5 minutes">
-		Many signals from one channel in a short time, as in a proper argument.
+		One channel had many signals in a short time.
 	</Option>
 	<Option name="Channel turning hostile" initial="An average of 0.4 over 20 messages">
-		The mood is getting worse. This one sends a sample of messages to OpenAI's moderation
-		service, and needs content scanning on.
+		The mood in a channel is getting worse. This check sends a sample of messages, up to 20 a
+		minute, to OpenAI's moderation service. It needs content scanning on.
 	</Option>
 </Options>
 
-Choose a **Peak channel** to get one message when a channel is unusually busy, updated until it calms down. It doesn't show what anyone wrote.
+## Repeats
 
-## Too many alerts?
+<Options>
+	<Option name="Wait before repeating" initial="10 minutes">
+		How long a check waits before it adds points for the same member or channel again.
+	</Option>
+</Options>
 
-- Change the numbers. If your server attracts new accounts, set **Young account** to 2 days.
-- Raise **Wait before repeating**, which is 10 minutes by default. It's how long a check waits before it brings up the same member or channel again.
+## Peak messages
+
+A peak message tells your staff that something is unusually busy: a channel, the number of signals, or joins, or that scanning is falling behind. Repaint posts one message for each peak, and updates it until things calm down. It never shows what members wrote.
+
+<Options>
+	<Option name="Peak channel" initial="None">
+		Where peak messages are posted.
+	</Option>
+	<Option name="Mention" initial="Nobody">
+		Roles that are mentioned, up to 10.
+	</Option>
+	<Option name="Post the same peak again after" initial="10 minutes">
+		How long to wait before the same peak gets a new message.
+	</Option>
+</Options>
+
+## Linked accounts
+
+A link means that two accounts may belong to the same person. Repaint makes one when a message from a verification bot, or from your reviewers, names two accounts as the same person, and the server has a message pattern for it.
+
+<Note>
+	The dashboard doesn't have a setting for these message patterns yet. Without them, Repaint
+	doesn't make any links, and **Linked to a banned account** never adds points.
+</Note>
+
+Linked accounts are shown in cases and on the member's page on the [moderation dashboard](/docs/moderation/records#members). **Remove link** in a case removes a wrong one.
+
+<Limits only="account_links" />

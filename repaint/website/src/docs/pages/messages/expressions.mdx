@@ -1,6 +1,6 @@
-A little math, a little logic. `args.points * 2` doubles a number, and `member.joined_hours < 24` is true for people who joined today. They work in custom commands, flows, and scan conditions.
+An expression calculates or compares values. `args.points * 2` doubles a number, and `member.joined_hours < 24` is true for people who joined less than a day ago. You can use them in [custom commands](/docs/custom-commands/overview), [flows](/docs/ai/flow-steps#conditions), and [scan conditions](/docs/ai/content-scanning#conditions).
 
-This is a page to look things up in. If you're here to learn, the [examples](#examples) are the fun part.
+To see some whole expressions first, go to the [examples](#examples).
 
 ## Write values
 
@@ -45,7 +45,7 @@ Use `+`, `-`, `*`, and `/`. `%` gives the remainder of a division. `+` also join
 | `7 % 3`        | `1`       |
 | `"Level " + 5` | `Level 5` |
 
-Dividing by zero causes an error, here as everywhere.
+Dividing by zero causes an error.
 
 ## Handle empty values
 
@@ -85,7 +85,7 @@ Optional arguments and values that aren't saved yet are empty. Use these functio
 
 Positions start at 1, so the first character is 1. `substring("hello", 2, 3)` starts at character 2 and takes 3 characters. `index_of` returns 0 when it doesn't find the text.
 
-`reveal` hides every character except the ones you list. Yes, that's for hangman.
+`reveal` hides every character except the ones you list, for example for a game of hangman.
 
 ## Number functions
 

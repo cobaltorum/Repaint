@@ -1,0 +1,34 @@
+With logs, you can answer "who deleted that?" without starting an argument. Two channels are enough for most servers, and this takes about five minutes.
+
+## 1. Make two channels
+
+Make both visible to staff only. Every entry names the moderator, so these don't belong in a public channel.
+
+- **`#mod-logs`** is for what your staff should read.
+- **`#server-logs`** is for what nobody reads until the day they really need it. Mute it.
+
+Repaint needs **Manage Webhooks** in both.
+
+## 2. Choose what goes where
+
+Open <Where path="Logging" />, press **+** next to each type, and choose a channel:
+
+| Channel        | Types                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `#mod-logs`    | **Infractions**, **Evidence**, **Join protection**, **Auto Moderation alerts**, **Message reports**, **Ban requests** |
+| `#server-logs` | **Messages**, **Members**, **Channels**, **Roles**                                                                    |
+
+If you use them, add **Quick mutes** and **Quick purges** to `#mod-logs`. Then save.
+
+## 3. Leave out the noise
+
+- Turn on **Ignore bots** for **Messages**. Bots edit their own messages all the time.
+- Under **Messages**, ignore your counting and bot channels.
+- In a big server, turn off **Joined** and **Left** under **Members**.
+
+## 4. Check that it works
+
+1. Write a message and delete it. It should appear in `#server-logs`.
+2. Warn a second account, then delete the infraction. Both should appear in `#mod-logs`.
+
+If nothing appears, the Logging page shows a warning next to the channel. [Logging](/docs/server/logging) explains every type, and what logs can't show.

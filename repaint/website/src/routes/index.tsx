@@ -318,7 +318,7 @@ const FEATURES = [
 	{
 		title: "Yes, you can build tic-tac-toe",
 		text: "Or applications, votes and leaderboards. Stack up to 100 steps into your own slash command, without writing any code.",
-		guide: ["Build your first command", "custom-commands/first-command"],
+		guide: ["Build your first command", "guides/first-command"],
 		Drawing: Game,
 		span: "xl:col-span-7"
 	}

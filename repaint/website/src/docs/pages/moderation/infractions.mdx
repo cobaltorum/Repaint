@@ -1,48 +1,65 @@
-Repaint remembers so you don't have to. Every punishment becomes a numbered record with who, why, and until when.
+An infraction is the record of one punishment. It has a number, and shows who was punished, by whom, why, and until when. Repaint creates one for every warning, mute, kick, ban, unmute, and unban.
 
-<Short>
+Infractions are kept until someone deletes them. An infraction that has expired stays on the member's record.
+
+## Look up infractions
 
 ```
 /list-infractions user:@toast
 /inspect-infraction id:128
 ```
 
-The first shows someone's whole record. The second shows one infraction with its evidence.
+`/list-infractions` shows a member's record. You can narrow it down with these options, and combine them:
 
-</Short>
+| Option      | What it shows                                              |
+| ----------- | ---------------------------------------------------------- |
+| `action`    | One type: warnings, mutes, kicks, bans, unmutes, or unbans |
+| `source`    | One [source](#sources)                                     |
+| `moderator` | Infractions given by one moderator                         |
 
-## Look someone up
+Without a user, it shows your own infractions, and every member can use it that way. To see someone else's, you need access to `/inspect-infraction`.
 
-You can narrow the list by `action` (only mutes, say), by `moderator`, or by `source`, and combine them.
+`/inspect-infraction` shows one infraction with its [evidence](/docs/moderation/evidence). You can also right-click a member and choose **Apps › View Infractions**, or open the member on the [moderation dashboard](/docs/moderation/records#members).
 
-Members can run `/list-infractions` without a user to see their own. To see anyone else's, you need access to `/inspect-infraction`.
+## Sources
 
-The [moderation dashboard](/docs/moderation/dashboard) shows the same record, with notes and cases on one page.
+The source says how an infraction was made:
 
-## Fix an infraction
+| Source        | Meaning                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Manual**    | A moderator used a command, a right-click menu, or a punish button on a report, request, or case.                                         |
+| **Automatic** | Repaint gave it, through Auto Moderation, join protection, or escalation. Includes the unmute or unban when a punishment runs out.        |
+| **Quick**     | A moderator used a [quick action](/docs/moderation/quick-actions).                                                                        |
+| **Native**    | Someone used Discord's own menu. Recorded unless you turn off [Record punishments done in Discord](/docs/moderation/punishments#records). |
+
+## Change an infraction
 
 ```
 !update-infraction-reason 128 Posted the same invite in four channels
 !update-infraction-expiration 128 3d
 ```
 
-A new end date also changes the mute or ban in Discord, and counts from now. Leave out the ID, and Repaint changes your own latest one. The member gets a DM about it, unless you've turned that off.
+- Without an ID, Repaint changes the latest infraction you gave.
+- A new expiry counts from now, and also changes when the mute or ban ends in Discord.
+- The member gets a DM about the change, unless you've [turned that off](/docs/moderation/punishments#reasons-and-dms).
 
 ## Delete infractions
 
 <Warning>
-	Deleted means deleted. To end a punishment and keep the record, use `/unmute` or `/unban`.
+	You can't restore a deleted infraction. To end a punishment and keep its record, use `/unmute`
+	or `/unban` instead.
 </Warning>
 
-You need **Manage Server**, unless you've changed who can use these commands.
+These commands need **Manage Server** by default. Deleted infractions no longer count toward [escalation](/docs/moderation/escalation), and their evidence is deleted too.
 
 ### Delete one infraction
 
 ```
 /delete-infraction id:128
+/delete-infraction id:128 undo-punishment:True reason:Wrong person
 ```
 
-This removes the record and nothing else, so a banned member stays banned. Add `undo-punishment:True` to lift that too (`--undo-punishment` in a message command). Deleted infractions don't count toward [escalation](/docs/moderation/escalation).
+This only removes the record, so a banned member stays banned. With `undo-punishment`, Repaint lifts the mute or ban first. In a message command, write `--undo-punishment`.
 
 ### Delete several infractions
 
@@ -51,28 +68,19 @@ This removes the record and nothing else, so a banned member stays banned. Add `
 /clear-infractions target:@toast count:5 order:Oldest
 ```
 
-Without a count, all of them go. You get a minute to confirm or come to your senses. With `undo-punishment`, the latest mute or ban that's still active is lifted as well.
+Without a `count`, all of the member's infractions are deleted. With one, Repaint deletes the latest, or the oldest if you choose that `order`. You have a minute to confirm.
+
+With `undo-punishment`, the latest mute or ban that's still active is lifted as well.
 
 ## Notes
 
-For things worth remembering that aren't a punishment. Members can't see notes, aren't told about them, and they don't count toward anything.
+A note is private text about a member, for things that aren't a punishment. Members can't see notes and aren't told about them, and notes don't count toward escalation.
 
 ```
 /note add user:@toast content:Warned verbally in voice chat
 /note list user:@toast
-/note edit id:12 content:…
+/note edit id:12 content:Warned verbally in voice chat, twice
 /note remove id:12
 ```
 
-A note can be up to 1,000 characters.
-
-<More title="What the source of an infraction means">
-
-| Source        | Meaning                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Manual**    | A moderator used a command, or a punish button on a report, request, or case.                                                  |
-| **Automatic** | Repaint gave it, through Auto Moderation, join protection, or escalation. This includes unmutes and unbans when time runs out. |
-| **Quick**     | A moderator used a [quick action](/docs/moderation/quick-actions).                                                             |
-| **Native**    | A moderator used Discord's own menu.                                                                                           |
-
-</More>
+A note can be up to 1,000 characters. By default, `/note` needs **Manage Messages**. There's also **Apps › Add Note** when you right-click a member, once you [turn it on](/docs/commands/using-commands#right-click-menus). Notes are also listed on the member's page on the moderation dashboard.

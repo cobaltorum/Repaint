@@ -1,18 +1,14 @@
-You can't read every channel. Your members can, and they have opinions. Message reports send a message to your moderators, with buttons to deal with it.
+Members can report a message to your staff. The report appears in a review channel, with a copy of the message and buttons to deal with it.
 
-## Set up reports
+Reports are off by default. Turn them on under <Where path="Moderation › Message reports" />. They need a review channel and at least one reviewer role. The guide [Set up reports and ban requests](/docs/guides/reports-and-requests) has the steps.
 
-1. Open <Where path="Moderation › Message reports" /> and turn on **Let members report messages**.
-2. Choose a **Review channel** only staff can see.
-3. Choose at least one role under **Reviewers**, then save.
+## Report a message
 
-<Warning>
-	Only the reviewer roles can answer reports. Administrators can't, unless they have one.
-</Warning>
+Right-click a message, or hold it on a phone, then choose **Apps › Report Message**. By default, a form asks for a reason. Only the person who reports sees that it was sent.
 
-Then tell your members. You can steal this:
+If several people report the same message, it becomes one report that lists all of them.
 
-> To report a message, right-click it (or hold it on a phone), choose **Apps**, then **Report Message**. Only staff can see your report.
+A message can't be reported when its author has a role under **Can't be reported**, when its author has left (unless you turn off **Only members' messages**), or when the reporter is blocked from reporting.
 
 ## Review a report
 
@@ -22,79 +18,122 @@ Then tell your members. You can steal this:
 	</MessageReport>
 </Chat>
 
-- **Resolve** means toast has a point. You can then punish the author, delete the message, or just close it.
-- **Disregard** means toast is being toast.
+The report shows the message, the message it replied to, who reported it, and why. It keeps its copy if the message is edited or deleted.
 
-The report keeps a copy of the message, so deleting it doesn't help anyone. Several reports of the same message become one.
+- **Resolve** closes the report as justified. You can punish the author and delete the message before or while you resolve it.
+- **Disregard** closes the report without action.
 
-They're also in the queue on the [moderation dashboard](/docs/moderation/dashboard).
+You can answer reports in the review channel, or in the queue on the [moderation dashboard](/docs/moderation/queue).
 
-## When someone cries wolf
-
-```
-/reports blacklist user:@toast duration:7d
-/reports unblacklist user:@toast
-```
-
-`/reports search` finds old reports, `/reports leaderboard` shows who reports and reviews the most, and `/clear-reports` closes all open ones, after you confirm.
-
-## Turn reports into AI signals
-
-With [AI Auto Moderation](/docs/ai/overview), a report can also add 40 points to the author's score. That's not enough to open a case alone, but it helps when other signs point the same way.
-
-1. Open <Where path="AI Auto Moderation › Alerts and review" /> and turn on **Count members' reports**.
-2. Make sure a [flow](/docs/ai/flows) uses the **Member reports** source.
+<Warning>
+	Only members with a role under **Reviewers** can answer reports. Administrators can't, unless
+	they have one of those roles.
+</Warning>
 
 <Limits only="open_message_reports" />
 
-<More title="When the message is deleted before you get there">
+At the limit, new reports are refused until you answer some.
 
-There's a setting for each case, because they mean different things:
+## Commands
 
-- **The author deleted it.** Perhaps keep the report open. They may have something to hide.
-- **A moderator deleted it.** Perhaps resolve it. Someone got there first.
-- **Repaint deleted it**, for example with an Auto Moderation rule.
+| Command                                          | What it does                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| [`/reports search`](/docs/commands/reports)      | Lists open reports, and can show only those about one member                               |
+| [`/reports blacklist`](/docs/commands/reports)   | Stops a member from reporting, for 1 minute to 1 year, or until you unblock them           |
+| [`/reports unblacklist`](/docs/commands/reports) | Lets them report again                                                                     |
+| [`/reports leaderboard`](/docs/commands/reports) | Shows the most accurate reporters, the most active reporters, or the most reported members |
+| [`/clear-reports`](/docs/commands/clear-reports) | Closes every open report, after you confirm                                                |
 
-Repaint needs **View Audit Log** to know who did it.
+By default, `/reports` needs **Manage Messages**, and `/clear-reports` needs **Manage Server**.
 
-</More>
+## Reports as AI signals
 
-<More title="Every report setting">
+With [AI Auto Moderation](/docs/ai/overview), each report can also add points to its author's score. Turn on **Count members' reports** under <Where path="AI Auto Moderation › Alerts and review" />, and make sure a [flow](/docs/ai/flows#signals-a-flow-takes) takes **Member reports**. A report is worth 40 points and counts for 24 hours, so by default one report isn't enough to open a case.
+
+## Settings
+
+### Who's involved
 
 <Options>
+	<Option name="Review channel">
+		Where new reports are posted. Without one, nothing can be reported.
+	</Option>
+	<Option name="Reviewers" initial="Nobody">
+		Roles whose members can answer reports.
+	</Option>
 	<Option name="Pinged for new reports" initial="Nobody">
-		Roles to mention for each report. For @here or @everyone, turn on **Also ping @here** or
-		**Also ping @everyone**.
+		Roles that are mentioned for each new report. **Also ping @here** and **Also ping
+		@everyone** add those.
 	</Option>
 	<Option name="Can't be reported" initial="Nobody">
-		Roles whose messages can't be reported.
+		Roles whose members' messages can't be reported.
 	</Option>
 	<Option name="Blocked from reporting" initial="Nobody">
-		Members who can't send reports, including ones you block from a report or with a command.
+		Members who can't report messages. This includes members blocked from a report or with
+		`/reports blacklist`, who keep their end date.
 	</Option>
 	<Option name="Reviewers also need Discord permissions" initial="Off">
-		Reviewers then need the matching permission too, such as **Ban Members** to ban from a
-		report.
-	</Option>
-	<Option name="Ask for a reason" initial="On">
-		Shows a short form when someone reports. You can change its title, question, and hint.
-		When this is off, every report has the same reason, which you choose.
-	</Option>
-	<Option name="Only members' messages" initial="On">
-		Messages from people who have left can't be reported.
-	</Option>
-	<Option name="Delete reviewed reports" initial="Off">
-		Deletes a report from the review channel once it's answered.
-	</Option>
-	<Option name="Resolving deletes the message" initial="Off">
-		Deletes the reported message when you resolve the report.
-	</Option>
-	<Option name="Disregard untouched reports after" initial="Never">
-		Closes reports nobody has answered after this time.
-	</Option>
-	<Option name="Remind reviewers" initial="Off">
-		Posts a reminder while reports are waiting: by default after 1 hour, then every 6 hours.
+		Acting on a report also needs what doing it yourself would, such as access to `/ban` and
+		**Ban Members** for a ban.
 	</Option>
 </Options>
 
-</More>
+### Reporting
+
+<Options>
+	<Option name="Ask for a reason" initial="On">
+		Reporters fill in a form before the report is sent.
+	</Option>
+	<Option name="Form title" initial="Report Message">
+		The title of the form, up to 45 characters.
+	</Option>
+	<Option name="Field name" initial="Reason">
+		What the form asks for, up to 45 characters.
+	</Option>
+	<Option name="Hint in the field" initial="None">
+		The grey text in the empty field, up to 100 characters.
+	</Option>
+	<Option name="Reason used instead" initial="No reason">
+		What a report says when you don't ask for a reason.
+	</Option>
+	<Option name="Only members' messages" initial="On">
+		Messages from people who have left the server can't be reported.
+	</Option>
+</Options>
+
+### After review
+
+<Options>
+	<Option name="Delete reviewed reports" initial="Off">
+		Deletes a report from the review channel once it's answered, instead of marking it.
+	</Option>
+	<Option name="Resolving deletes the message" initial="Off">
+		Also deletes the reported message when a report is resolved.
+	</Option>
+	<Option name="Disregard untouched reports after" initial="Never">
+		Closes reports that nobody has answered after this long.
+	</Option>
+	<Option name="When a reported message is deleted" initial="Leave it open">
+		What happens to the open report when its message is deleted: leave it open, mark it
+		resolved, or disregard it. You choose this separately for each way it can be deleted: by
+		its author, a moderator, a report reviewer, Repaint, another bot, or a ban's message
+		cleanup. Repaint needs **View Audit Log** to tell them apart.
+	</Option>
+</Options>
+
+### Reminders
+
+<Options>
+	<Option name="Remind reviewers" initial="Off">
+		Posts a reminder in the review channel while reports are waiting.
+	</Option>
+	<Option name="First reminder after" initial="1 hour">
+		How long the oldest report must have waited, from 5 minutes to 7 days.
+	</Option>
+	<Option name="Then every" initial="6 hours">
+		How often the reminder repeats, from 15 minutes to 7 days.
+	</Option>
+	<Option name="Ping these roles" initial="Nobody">
+		Roles the reminder mentions, up to 10.
+	</Option>
+</Options>

@@ -1,31 +1,38 @@
-For the member named "Repaint Support ✓", the one advertising in their status, and the one with _that_ profile picture. AI checks names, pictures, and statuses.
+With member profiles, AI also checks names, profile pictures, and statuses. It can find a member who pretends to be staff, someone who advertises in their status, or a picture that isn't allowed in your server.
 
-## Set it up
+It's under <Where path="AI Auto Moderation › Member profiles" />, and each part is off by default. It needs [content scanning](/docs/ai/content-scanning) on, and at least one [custom signal](/docs/ai/custom-signals) with **Reads** set to **Member profiles** or **Both**. For example:
 
-1. Turn on [content scanning](/docs/ai/content-scanning).
-2. Make a [custom signal](/docs/ai/custom-signals) with **Reads** set to **Member profiles** or **Both**. For example: _Pretends to be staff, support, or a well-known bot of this server. Not members who mention a job or a role in passing._
-3. For pictures, choose an age-restricted [alert channel](/docs/ai/alerts-and-review).
-4. Open <Where path="AI Auto Moderation › Member profiles" />, choose what to check, and save.
+> Pretends to be staff, support, or a well-known bot of this server. Not members who mention a job or a role in passing.
 
-Profiles are checked when someone joins and when they change something. Members who were already here are left alone until they do.
+## When profiles are checked
+
+A profile is checked when someone joins, and when they change something. Members who were already in your server aren't checked until they change something.
+
+If you only want to block certain words in names, a [name rule](/docs/automod/rules#name-rules) is faster and doesn't use scans.
 
 ## What to check
 
-- **Username, display name, nickname:** yes. Most trouble is here.
-- **Avatar, server avatar:** if pictures are a problem in your server.
-- **Custom status:** if people advertise in theirs.
-- **Server tag, banners:** only if you need them. Repaint can miss it when _only_ a banner changes.
-- **Avatar decoration:** hardly ever. Discord makes those.
+| Part                                         | Notes                                                                                        |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Username**, **Display name**, **Nickname** | Where most problems are                                                                      |
+| **Avatar**, **Server avatar**                | Need an age-restricted [alert channel](/docs/ai/alerts-and-review#alerts), like all pictures |
+| **Avatar decoration**                        | Made by Discord, so rarely worth checking                                                    |
+| **Banner**, **Server banner**                | Repaint can miss it when only a banner changes                                               |
+| **Server tag**                               | The tag next to a member's name                                                              |
+| **Custom status**                            | Useful when members advertise in theirs                                                      |
 
-If you only want to block certain words, a [name rule](/docs/automod/rules#name-rules) is faster and free of scans.
+## Settings
 
-## Save your scans
-
-Profiles and messages share your plan's scans.
-
-- **Share of scans for profiles** caps how much profiles can use, so a rush of joins doesn't leave your messages unread.
-- **Reuse answers for identical images** checks the same picture only once an hour.
-
-## Remember old names
-
-**Keep name history for** saves the names someone has used, for as many days as you like. They're under **Names** on their page on the moderation dashboard. A new name isn't a new start.
+<Options>
+	<Option name="Share of scans for profiles" initial="25%">
+		The most of your plan's scans that profiles can use, from 1 to 50 percent. This keeps
+		scans free for messages when many people join.
+	</Option>
+	<Option name="Reuse answers for identical images" initial="Off">
+		Checks the same picture only once an hour.
+	</Option>
+	<Option name="Keep name history for" initial="90 days">
+		Saves the names a member has used, from 1 to 365 days. They're under **Names** on the
+		member's page on the [moderation dashboard](/docs/moderation/records#members).
+	</Option>
+</Options>

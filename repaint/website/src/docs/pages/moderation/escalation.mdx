@@ -1,62 +1,93 @@
-Two things can happen after a punishment without anyone lifting a finger. **Escalation** hands out something stronger when infractions pile up. **Extra steps** give a role, take a role, or post a message.
+Repaint can do more by itself in two situations:
 
-Both are under <Where path="Moderation › Punishments" />. Want a ladder to copy? See [Punish repeat offenders](/docs/guides/repeat-offenders).
+- **Escalation** runs when a member collects a number of infractions, such as a mute after three warnings.
+- **Extra steps** run after every punishment of one kind, such as giving a role after each mute.
 
-## Escalation rules
+Both are under <Where path="Moderation › Punishments" />. For a set of rules to copy, see [Punish repeat offenders automatically](/docs/guides/repeat-offenders).
 
-A rule reads like a sentence: when a member collects **3 warnings** from **moderators** within **30 days**, **mute** them for **1 day**.
+## Escalation
 
-If someone reaches several rules at once, only one runs: the highest count, and then the shortest time.
+An escalation rule says what to count, over how long, and what to do. For example: when a member collects **3 warnings** from **moderators**, counted over **30 days**, then **mute** them for **1 day**.
+
+<Chat channel="mod-logs">
+	<Repaint color="mute" title="Mute - ID #131">
+		<b>Target:</b> <Person who="toast" />
+		<br />
+		<b>Reason:</b> Reaching or exceeding 3 manual warnings within 30 days.
+	</Repaint>
+</Chat>
+
+If a member reaches several rules at once, only the strongest runs: the one with the highest count, and then the one with the shortest time.
+
+### Rule settings
+
+<Options>
+	<Option name="How many" initial="3">
+		How many infractions reach the rule.
+	</Option>
+	<Option name="Which infractions it counts" initial="Warnings">
+		Warnings, mutes, kicks, or bans.
+	</Option>
+	<Option name="Who gave them" initial="Moderators">
+		Infractions from moderators, or from Repaint. One rule can't count both.
+	</Option>
+	<Option name="Counted over" initial="7 days">
+		How far back the rule counts, up to a year. With **all time**, it counts every infraction
+		on the member's record.
+	</Option>
+	<Option name="Run again for each one after" initial="Off">
+		Runs the actions again for every further infraction. When it's off, the rule runs once,
+		and only runs again after the older infractions stop counting.
+	</Option>
+	<Option name="Then Repaint will">What the rule does, up to 10 actions.</Option>
+</Options>
+
+Two rules can't count the same number of the same infractions over the same time.
+
+### Actions
+
+- **Punish them:** warn, mute, kick, or ban. For each punishment, you choose the reason, how long it lasts, and whether the member gets a DM. A mute needs a length, up to 28 days, and a ban can delete their messages from up to the last 7 days. You also choose whether the punishment's own [extra steps](#extra-steps) run.
+- **Create a message** in a channel. It can reply to a message, and be deleted after up to a minute.
+- **DM the member.**
+- **Give roles**, **Take roles**, or **Replace their roles.**
+
+Messages can use [variables](/docs/messages/variables) about the member and the infraction, and `${threshold_count}`, `${threshold_window}`, `${threshold_action}`, and `${threshold_type}` for the rule.
 
 ### What counts
 
-| Infraction                                                         | Does it count?                      |
-| ------------------------------------------------------------------ | ----------------------------------- |
-| From a command or a [quick action](/docs/moderation/quick-actions) | Yes, as given by a moderator        |
-| From Auto Moderation, or another escalation rule                   | Yes, as given by Repaint            |
-| From Discord's own menu                                            | No                                  |
-| Expired                                                            | Yes, if it's within the rule's time |
-| Deleted                                                            | No                                  |
+| Infraction                                                         | Does it count?                              |
+| ------------------------------------------------------------------ | ------------------------------------------- |
+| From a command or a [quick action](/docs/moderation/quick-actions) | Yes, as given by a moderator                |
+| From Auto Moderation, or another escalation rule                   | Yes, as given by Repaint                    |
+| From Discord's own menu                                            | No                                          |
+| Expired                                                            | Yes, if it was given within the rule's time |
+| Deleted                                                            | No                                          |
 
-<More title="Rule settings">
-
-<Options>
-	<Option name="Who gave them">
-		Infractions from moderators, or from Repaint. A rule can't count both.
-	</Option>
-	<Option name="Counted over">
-		How far back the rule counts. Without a time, it counts all of them.
-	</Option>
-	<Option name="Punishment lasts">
-		How long the warning, mute, or ban lasts. A mute must have a length.
-	</Option>
-	<Option name="Punish again for each one after" initial="Off">
-		Punishes again for each further infraction. When it's off, the punishment isn't repeated
-		until the rule's time has passed.
-	</Option>
-</Options>
-
-You can't save two rules that count the same infractions over the same time.
-
-</More>
-
-<More title="Odd cases">
-
-- **They left first.** A rule that bans still works. Rules that warn, mute, or kick don't.
-- **It was a false positive.** Mark the AI case as one, and Repaint removes its infractions. If that leaves a rule short, the mute or ban from that rule is lifted too.
-
-</More>
+- If the member has already left, a rule that bans still works. Rules that warn, mute, or kick don't.
+- If you mark an AI case as a [false positive](/docs/ai/alerts-and-review#answer-a-case), Repaint removes its infractions. If a rule no longer has enough infractions because of that, the mute or ban from the rule is lifted too.
 
 ## Extra steps
 
-These run after a moderator warns, mutes, kicks, bans, unmutes, or unbans someone. When a mute or temporary ban runs out, the unmute or unban steps run too. Each punishment can have up to 10.
+Extra steps run after a warning, mute, kick, ban, unmute, or unban. Each of these has its own list, with up to 10 steps.
 
-**A Muted role.** Under **Mute**, add **Give roles** and pick your Muted role. Under **Unmute**, add **Take roles** and pick it again.
+They run after punishments by moderators, including ones given in Discord itself, and when a mute or temporary ban runs out. They don't run after Auto Moderation, whose rules have [their own actions](/docs/automod/rules#actions). An escalation rule can run them too, if you choose that in the rule.
 
-**Tell the staff room.** Under **Ban**, add **Create a message**, choose a channel, and write it with [variables](/docs/messages/variables) such as `${target_mention}` and `${infraction_id}`.
+<Options>
+	<Option name="Give roles">
+		The member gets these roles. For example, a Muted role after each mute.
+	</Option>
+	<Option name="Take roles">
+		The member loses these roles. For example, the Muted role after each unmute.
+	</Option>
+	<Option name="Replace their roles">
+		The member's roles become exactly these. With none, they lose every role Repaint can take.
+	</Option>
+	<Option name="Create a message">
+		Posts a message in the channel you choose. **Reply to** takes a message ID or link to
+		reply to, and **Delete it after** removes the message again.
+	</Option>
+</Options>
 
-**Strip every role.** Under **Warn**, add **Replace their roles** and don't choose any. They lose every role Repaint can remove.
+After a kick, ban, or unban, the member isn't in the server, so only messages work there.
 
-The role steps work after warns, mutes, and unmutes. Messages work after everything.
-
-None of this runs after Auto Moderation, whose rules have [their own actions](/docs/automod/rules#actions). If you need an "only if", build a [custom command](/docs/custom-commands/first-command).
+Messages can use variables such as `${target_mention}` and `${infraction_id}`. For steps that only run in some cases, build a [custom command](/docs/custom-commands/overview) instead.

@@ -1,49 +1,76 @@
-Everything Repaint does is set up at [dashboard.paint.blue](https://dashboard.paint.blue). Sign in with Discord and pick a server.
+Repaint is set up at [dashboard.paint.blue](https://dashboard.paint.blue). Sign in with Discord, then choose a server. You see the servers where you can change Repaint's settings or open the moderation dashboard.
 
-## Find a setting
+There are two dashboards for each server:
 
-Press **Ctrl K** and type what you want, such as "mute" or "evidence". It takes you straight to the setting, which beats guessing which page we put it on.
+- **The dashboard** has Repaint's settings. This page is about that one.
+- **The [moderation dashboard](/docs/moderation/dashboard)** is where moderators review cases and look up members.
 
 In these docs, a label like <Where path="Moderation › Punishments" /> shows where to click.
 
-## Save
+## Pages
 
-Nothing changes until you save. You can edit ten settings and save them all at once. If one can't be saved, the dashboard says which and why, and keeps the rest of your changes.
+| Page                 | What's on it                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Home**             | An overview of your setup: what's on, what's off, and a link to each part                                                            |
+| **General settings** | [Who can open the dashboards](#who-can-open-it), and permission checks                                                               |
+| **Plan & storage**   | Your [plan](/docs/server/plans), and how much [storage](/docs/server/storage) you use                                                |
+| **Commands**         | Prefixes, [built-in commands](/docs/commands/using-commands), and [custom commands](/docs/custom-commands/overview)                  |
+| **Responses**        | The text of [every message](/docs/messages/responses) Repaint sends                                                                  |
+| **Error log**        | [What Repaint couldn't do](/docs/server/error-log), and why                                                                          |
+| **Auto Moderation**  | [Rules](/docs/automod/rules), join protection, slowmode, dictionaries, [AI](/docs/ai/overview), and [plugins](/docs/plugins/connect) |
+| **Moderation**       | [Punishments](/docs/moderation/punishments), reports, ban requests, quick actions, and lockdown                                      |
+| **Highlights**       | [DMs for members](/docs/server/highlights) when someone says a word they follow                                                      |
+| **Logging**          | [Which channel](/docs/server/logging) each type of log goes to                                                                       |
 
-Most changes work right away. Slash commands take a few seconds to show up in Discord.
+## Find a setting
 
-## Find out who did it
+Press **Ctrl K**, or use the search at the top. It searches pages, single settings, and your servers. Choosing a setting opens its page and highlights it.
 
-The audit log on the [moderation dashboard](/docs/moderation/dashboard) shows who punished whom, who reviewed what, and who deleted a record. It goes back 30 days on Swatch and 60 on Paintbrush.
+## Save changes
 
-<More title="What's on each page">
+Changes only take effect when you save them. You can change settings on several pages and save them together, or discard them all.
+
+If something can't be saved, the dashboard says which setting is the problem and why, and keeps your changes so you can fix it.
+
+Most changes work right away. Slash commands take a few seconds to appear or disappear in Discord.
+
+A few actions don't wait for a save. They happen as soon as you confirm them:
+
+- Making, replacing, and revoking plugin keys, and setting a plugin's webhook
+- Redeeming a plan key
+- Marking errors as fixed
+- Everything on the moderation dashboard
+
+If you've just made a channel or role in Discord and it isn't in a list yet, press **Refresh channels & roles**.
+
+## Paused items
+
+**Paused** means your server has more rules, flows, signals, or commands than its [plan](/docs/server/plans) allows. Paused items are kept, but don't run. The first ones in each list keep running, so move the ones you need to the top.
+
+## Who can open it
+
+These settings are under <Where path="General settings" />. Only the server owner and administrators can change them.
+
+The owner, administrators, and members with **Manage Server** can always open both dashboards.
 
 <Options>
-	<Option name="General settings">Who can open the dashboards.</Option>
-	<Option name="Plan & storage">Your plan, its limits, and how much storage you use.</Option>
-	<Option name="Commands">Prefixes, built-in commands, and custom commands.</Option>
-	<Option name="Responses">The text of every message Repaint sends.</Option>
-	<Option name="Error log">Things Repaint couldn't do, and how to fix them.</Option>
-	<Option name="Auto Moderation">
-		Message rules, join protection, adaptive slowmode, and AI Auto Moderation.
+	<Option name="Dashboard access: Allowed users" initial="Nobody">
+		Members who can change this server's settings, up to 100. They need to be in the server.
 	</Option>
-	<Option name="Moderation">
-		Punishments, reports, ban requests, quick actions, and lockdown.
+	<Option name="Dashboard access: Allowed roles" initial="Nobody">
+		Roles whose members can change this server's settings, up to 100. They can open the
+		moderation dashboard too.
 	</Option>
-	<Option name="Highlights">DMs for members when someone says a word they follow.</Option>
-	<Option name="Logging">Which channel each type of log goes to.</Option>
+	<Option name="Moderation dashboard access: Allowed users" initial="Nobody">
+		Members who can open the moderation dashboard, but not the settings.
+	</Option>
+	<Option name="Moderation dashboard access: Allowed roles" initial="Nobody">
+		Roles whose members can open the moderation dashboard, but not the settings.
+	</Option>
+	<Option name="Check native permissions before saving" initial="On">
+		Members can only save actions they could take themselves in Discord. See [Permission
+		checks when saving](/docs/start/permissions#permission-checks-when-saving).
+	</Option>
 </Options>
 
-</More>
-
-<More title="Things that don't wait for a save">
-
-A few actions happen the moment you press them: creating or revoking plugin keys, setting a plugin's webhook, redeeming a plan key, and everything on the moderation dashboard.
-
-</More>
-
-<More title="Something is marked Paused">
-
-You have more rules or commands than your plan allows. The extra ones are kept, but don't run. The ones at the top of the list go first, so drag your favorites up. See [Plans and limits](/docs/server/plans).
-
-</More>
+Opening the moderation dashboard doesn't let someone answer cases, reports, or ban requests. For that, they need a [reviewer role](/docs/start/permissions#reviewers).

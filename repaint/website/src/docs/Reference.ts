@@ -403,7 +403,7 @@ export const COMMAND_NOTES: Readonly<
 		turnOn: "Highlights",
 		notes: ["Only you can see your highlights."]
 	},
-	ping: { guide: "server/troubleshooting", notes: [] }
+	ping: { guide: "commands/using-commands", notes: [] }
 };
 
 /**

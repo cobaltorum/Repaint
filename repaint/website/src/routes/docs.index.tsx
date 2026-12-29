@@ -1,5 +1,4 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { Chat, Punished, Says } from "@/components/docs/Examples";
 import { SearchButton } from "@/components/docs/SearchBox";
 import { SECTIONS } from "@/docs/Navigation";
@@ -11,18 +10,21 @@ export const Route = createFileRoute("/docs/")({
 		pageHead({
 			title: "Repaint Docs",
 			description:
-				"Learn how to set up Repaint, moderate your server, and build your own commands.",
+				"What every Repaint feature does, how it works, and what each setting and command means.",
 			path: "/docs",
 			origin: originOf(matches)
 		}),
 	component: DocsHome
 });
 
-/** The guides for a task rather than a feature. */
-const GOALS = SECTIONS.find(section => section.title === "Common tasks")!;
+/** Where most people start in the guides. */
+const FIRST_GUIDES = [
+	["Add Repaint to your server", "guides/add-repaint"],
+	["Recommended setup", "guides/first-setup"]
+] as const;
 
 /**
- * The docs' front page: the search, where to begin, what people come to do, and every guide.
+ * The docs' front page: the search, where to start, and every page.
  */
 function DocsHome() {
 	return (
@@ -32,8 +34,8 @@ function DocsHome() {
 					Repaint Docs
 				</h1>
 				<p className="mt-4 text-[20px] leading-[1.55] text-pretty text-muted-foreground">
-					Everything Repaint can do for your server, explained by the people who made
-					it. No coat of jargon.
+					What every feature does, how it works, and what each setting and command
+					means.
 				</p>
 				<SearchButton isLarge className="mt-8" />
 			</div>
@@ -41,28 +43,24 @@ function DocsHome() {
 			<section className="mt-14 grid items-center gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
 				<div>
 					<h2 className="text-[28px] font-bold tracking-[-0.025em]">
-						Watching paint dry? Start here
+						New to Repaint?
 					</h2>
 					<p className="mt-3 max-w-[520px] text-[17.5px] leading-[1.65] text-muted-foreground">
-						Adding Repaint takes three minutes. The recommended setup takes about
-						twenty more, and covers logs, punishments, spam, raids, and reports.
-						After that, it mostly runs itself.
+						The guides take you through setting things up, one step at a time.
+						Adding Repaint takes about three minutes, and the recommended setup
+						about twenty more.
 					</p>
 					<div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-[17px] font-semibold">
-						<Link
-							to="/docs/$"
-							params={{ _splat: "start/add-repaint" }}
-							className="text-lilac underline-offset-4 hover:underline"
-						>
-							Add Repaint to your server
-						</Link>
-						<Link
-							to="/docs/$"
-							params={{ _splat: "start/first-setup" }}
-							className="text-lilac underline-offset-4 hover:underline"
-						>
-							Recommended setup
-						</Link>
+						{FIRST_GUIDES.map(([title, slug]) => (
+							<Link
+								key={slug}
+								to="/docs/$"
+								params={{ _splat: slug }}
+								className="text-lilac underline-offset-4 hover:underline"
+							>
+								{title}
+							</Link>
+						))}
 					</div>
 				</div>
 				<div className="[&_figure]:my-0">
@@ -79,35 +77,9 @@ function DocsHome() {
 			</section>
 
 			<section className="mt-16">
-				<h2 className="text-[28px] font-bold tracking-[-0.025em]">{GOALS.title}</h2>
-				<ul className="mt-5 divide-y border-y">
-					{GOALS.pages.map(page => (
-						<li key={page.slug}>
-							<Link
-								to="/docs/$"
-								params={{ _splat: page.slug }}
-								className="group grid items-center gap-x-8 gap-y-1 py-5 md:grid-cols-[minmax(0,330px)_1fr_24px]"
-							>
-								<span className="text-[20px] leading-[1.3] font-semibold transition-colors group-hover:text-mist">
-									{page.title}
-								</span>
-								<span className="text-[16.5px] leading-[1.55] text-muted-foreground">
-									{page.description}
-								</span>
-								<ArrowRight
-									aria-hidden="true"
-									className="size-5 text-subtle transition-transform duration-200 ease-out-quint group-hover:translate-x-1 max-md:hidden"
-								/>
-							</Link>
-						</li>
-					))}
-				</ul>
-			</section>
-
-			<section className="mt-16">
-				<h2 className="text-[28px] font-bold tracking-[-0.025em]">All guides</h2>
+				<h2 className="text-[28px] font-bold tracking-[-0.025em]">Every page</h2>
 				<div className="mt-7 gap-x-12 sm:columns-2 xl:columns-3">
-					{SECTIONS.filter(section => section !== GOALS).map(section => (
+					{SECTIONS.map(section => (
 						<div key={section.title} className="mb-9 break-inside-avoid">
 							<h3 className="text-[18px] font-bold">{section.title}</h3>
 							<ul className="mt-2">

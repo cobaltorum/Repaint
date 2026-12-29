@@ -1,55 +1,48 @@
-One place for your moderators to work through reports, ban requests, and AI cases, and to look people up. It's separate from Repaint's settings, so you can hand it out without worrying.
+The moderation dashboard is where your staff review AI cases, message reports, and ban requests, and look up members. It's separate from Repaint's settings, so moderators can use it without being able to change anything about the bot.
 
-## Give moderators access
+To open it, press **Open moderation dashboard** at the bottom of the dashboard's sidebar. If you can't change the settings, choose your server at [dashboard.paint.blue](https://dashboard.paint.blue).
 
-Open <Where path="General settings" />, add your moderator roles to **Moderation dashboard access**, and save. They'll find your server on [dashboard.paint.blue](https://dashboard.paint.blue).
+## Who can open it
 
-## Work through the queue
+- The server owner, administrators, and members with **Manage Server**
+- Everyone who can change Repaint's settings
+- The users and roles under **Moderation dashboard access** in <Where path="General settings" />
 
-The **Queue** holds everything that's waiting. Open a case to see what was flagged and why, then answer it:
+Opening it is one thing, and acting on it is another:
 
-| Button              | What it does                                                                   |
-| ------------------- | ------------------------------------------------------------------------------ |
-| **Confirm**         | The case is right. Runs any actions that were waiting for you.                 |
-| **False positive**  | The case is wrong. Lifts punishments from it, and its signals no longer count. |
-| **Delete messages** | Deletes the flagged messages. The case stays open.                             |
-| **Punish**          | Punishes the member your way. The case stays open.                             |
-| **Move**            | Sends the case to another flow.                                                |
+| To do this                            | A member needs                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Answer AI cases, reports, or requests | A [reviewer role](/docs/start/permissions#reviewers) for that kind                                  |
+| Punish someone from a case or report  | The same role, and to be above the member                                                           |
+| See a member's infractions            | Access to `/inspect-infraction`                                                                     |
+| See a member's notes                  | Access to `/note`                                                                                   |
+| Delete evidence                       | A role under [Can delete evidence](/docs/moderation/evidence#delete-evidence), or **Manage Server** |
 
-You need a [reviewer role](/docs/start/permissions#reviewers) for the kind you're answering. Flagged content can be sexual or violent, so it's hidden until you confirm you're old enough to see it.
+## Pages
 
-Something felt off, but nothing flagged it? **Flag a member** opens a case yourself, for another moderator to look at. Nothing happens to the member until then.
+| Page                                            | What it shows                                        |
+| ----------------------------------------------- | ---------------------------------------------------- |
+| [Overview](#overview)                           | Whether anything needs a moderator right now         |
+| [Queue](/docs/moderation/queue)                 | Open AI cases, message reports, and ban requests     |
+| [Live](/docs/moderation/live)                   | Messages, scans, and signals as they happen          |
+| [Cases](/docs/moderation/queue#find-a-case)     | Every AI case your server keeps, open or closed      |
+| [Members](/docs/moderation/records#members)     | Everything your server has about one member          |
+| [Evidence](/docs/moderation/records#evidence)   | All evidence on infractions                          |
+| [Statistics](/docs/moderation/live#statistics)  | How your flows, reports, and moderators do over time |
+| [Audit log](/docs/moderation/records#audit-log) | Everything done through Repaint, and who did it      |
 
-## Look up a member
+## Overview
 
-Search **Members** by name, or by ID for people who've left. You get their infractions, notes, cases, signals, and linked accounts, and earlier names if you use [Member profiles](/docs/ai/member-profiles).
+The overview updates every 15 seconds. It shows:
 
-You only see what your commands let you see. No `/note`, no notes.
+- **Waiting for review:** how many cases, member reports, and ban requests are open, and how many your plan allows.
+- **The last minute:** how many messages, scans, and signals there were.
+- **Content scanning:** whether [content scanning](/docs/ai/content-scanning) is running, and how much of your plan's scans is used.
+- **Plugins:** whether your connected [apps](/docs/plugins/connect) are sending signals.
+- **Recent automatic actions:** what Repaint did by itself.
 
-## Who did what
+## Sensitive content
 
-The **Audit log** lists every punishment, review, and deleted record. Filter it by person or type, or export it as a CSV. Nobody can edit it, which is rather the point.
+Flagged messages can be sexual or violent. The first time you open one, you have to confirm that you're 18 or older. Repaint saves your Discord ID and when you confirmed, and it counts in every server. You can withdraw it at the bottom of the sidebar.
 
-<Limits only="audit_log_retention_days" />
-
-## How it's going
-
-**Statistics** shows how often each flow is wrong. If a flow has many false positives, raise its score or change its signals. It also shows who reviews the most, in case someone's owed a cake.
-
-<More title="All the pages">
-
-<Options>
-	<Option name="Overview">What's waiting for review, and recent activity.</Option>
-	<Option name="Queue">All open AI cases, message reports, and ban requests.</Option>
-	<Option name="Live">New signals from AI Auto Moderation, and how busy each channel is.</Option>
-	<Option name="Members">The history of any member, including people who have left.</Option>
-	<Option name="Evidence">All evidence in your server, newest first.</Option>
-	<Option name="Audit log">Everything done through Repaint, and who did it.</Option>
-	<Option name="Statistics">
-		Numbers about cases, false positives, and your moderators' work. They're kept for a year,
-		unless you change **Keep daily figures for** under{" "}
-		<Where path="AI Auto Moderation › Alerts and review" />.
-	</Option>
-</Options>
-
-</More>
+What a flagged message said is also hidden when you can't see its channel in Discord, and when Repaint no longer has it.

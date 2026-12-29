@@ -1,4 +1,4 @@
-Storage isn't endless, sadly. Yours is under <Where path="Plan & storage" />.
+Repaint saves recent messages, transcripts, and AI signals for your server. How much, and for how long, depends on your [plan](/docs/server/plans). You can see what you use, and change these settings, under <Where path="Plan & storage" />.
 
 ## What Repaint saves
 
@@ -11,11 +11,11 @@ Storage isn't endless, sadly. Yours is under <Where path="Plan & storage" />.
 
 <Limits only="message_age_days message_storage_bytes transcript_retention_days transcript_storage_bytes media_storage_bytes media_file_bytes detection_storage_bytes signal_retention_days" />
 
-Infractions, notes, evidence, and settings are free of all this. They don't count toward a limit and don't expire.
+Infractions, notes, evidence, and settings don't count toward a limit and don't expire.
 
 ## Transcripts
 
-A transcript is a web page with messages as they looked in Discord. You get one when messages are purged or deleted in bulk, when you use `/search-messages`, and when you add a message as [evidence](/docs/moderation/evidence#from-a-message).
+A transcript is a web page with messages as they looked in Discord. Repaint makes one when messages are purged or deleted in bulk, when you use [`/search-messages`](/docs/moderation/messages#find-messages), and when you add a message as [evidence](/docs/moderation/evidence#from-a-message).
 
 <Warning>
 	Anyone with the link can read the transcript, without signing in. Only share it with your
@@ -24,22 +24,43 @@ A transcript is a web page with messages as they looked in Discord. You get one 
 
 The messages are encrypted, and the key is in the link. We can't read a transcript without its link, or find a link you've lost. Saved images and files aren't covered by this encryption.
 
-You can turn transcripts off with **Create transcripts**, or delete them sooner with **Keep transcripts for**. Without them, purged messages are gone for good.
+### Transcript settings
+
+<Options>
+	<Option name="Create transcripts" initial="On">
+		When it's off, purged messages can't be read afterwards.
+	</Option>
+	<Option name="Keep them for" initial="Your plan's limit">
+		How long transcripts are kept, from 7 days up to your plan's limit.
+	</Option>
+	<Option name="Largest saved file" initial="Your plan's limit">
+		Bigger files aren't saved. The transcript only has Discord's own link to them, which stops
+		working after a while.
+	</Option>
+</Options>
 
 ## When storage is full
 
 Repaint stops saving new data of that type, and keeps what it has.
 
-- **A full message cache** hurts the most. Logs can't show the text of new messages, `/search-messages` and purges can't find them, reports can't show what was replied to, and quick actions don't know who wrote what.
-- **Full AI Auto Moderation data** means no new signals, so no new cases.
+| What's full                 | What happens                                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Message cache**           | Logs can't show the text of new messages. Search and purges can't find them. Reports can't show the message that was replied to. Quick actions don't know who wrote them. |
+| **Transcripts**             | New transcripts aren't made.                                                                                                                                              |
+| **Transcript media**        | New transcripts only have Discord's own links to images and files.                                                                                                        |
+| **AI Auto Moderation data** | New signals aren't saved, so no new cases open, and open cases don't change.                                                                                              |
 
 ## Clean up automatically
 
-Cleanup deletes the oldest data before you hit the wall. It's on for the message cache and AI Auto Moderation data, and off for transcripts and their media. Open cases are never deleted.
-
-<More title="Cleanup settings">
+Cleanup deletes the oldest data before storage is full. Each type has its own settings. Open cases are never deleted.
 
 <Options>
+	<Option
+		name="Clean up automatically"
+		initial="On for messages and AI data, off for transcripts and media"
+	>
+		Turns cleanup on for this type.
+	</Option>
 	<Option name="Start cleanup at" initial="90% full">
 		When cleanup starts.
 	</Option>
@@ -50,16 +71,10 @@ Cleanup deletes the oldest data before you hit the wall. It's on for the message
 		name="Only remove things older than"
 		initial="Any age, or 30 days for transcripts and media"
 	>
-		Nothing newer than this is deleted.
+		Newer data than this isn't deleted.
 	</Option>
 	<Option name="Remove newer ones if that isn't enough" initial="Off">
-		Also deletes newer data when it can't free enough space otherwise. When it's off, storage
+		Also deletes newer data when there isn't enough old data to delete. When it's off, storage
 		can still fill up.
 	</Option>
 </Options>
-
-</More>
-
-## Keep data for less time
-
-You can always keep less than your plan allows. Your members get more privacy, and you can't look as far back. See [Privacy for server owners](/docs/server/privacy).
