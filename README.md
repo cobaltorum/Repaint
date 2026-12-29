@@ -1,31 +1,31 @@
-<div align="center">
-	<br />
-	<p>
-		<a href="https://paint.blue"><img src="repaint/website/public/branding/repaint.svg" width="140" alt="Repaint" /></a>
-	</p>
-	<h1>Repaint</h1>
-	<p><b>Servers get messy. Repaint yours.</b></p>
-	<p>
-		<a href="https://paint.blue">Website</a>
-		·
-		<a href="https://dashboard.paint.blue">Dashboard</a>
-		·
-		<a href="https://paint.blue/docs">Docs</a>
-		·
-		<a href="https://github.com/cobaltorum/Repaint/releases">Releases</a>
-		·
-		<a href="DEVELOPMENT.md">Developing</a>
-		·
-		<a href="CONTRIBUTING.md">Contributing</a>
-	</p>
-</div>
+# Repaint
 
-Repaint is a free, open-source moderation bot for Discord. It reads words people disguise to slip past filters, recognizes banned members who come back on new accounts, and runs commands you build yourself. Nearly everything it says can be rewritten from the dashboard, automod runs in a dedicated Rust engine, and purged messages turn into encrypted transcripts that only people with the link can read.
+The Go port of Repaint's Discord bot. It behaves the same as the TypeScript version; only the code inside is different.
 
-This repository holds all of it: the bot, the services around it, the dashboard, the website, and the shared packages they're built from. Each [release](https://github.com/cobaltorum/Repaint/releases) lists what changed and what to do when you update.
+## Layout
 
-To run it yourself or work on it, start with [DEVELOPMENT.md](DEVELOPMENT.md). [ARCHITECTURE.md](ARCHITECTURE.md) explains how the services fit together, and [SECURITY.md](SECURITY.md) covers reporting a vulnerability.
+```text
+applications/    Programs that run, one folder each
+└── bot/         The Discord bot
+packages/        Code shared by more than one application (added when first needed)
+```
 
-## License
+It's one Go module, so an application imports a shared package as `github.com/cobaltorum/repaint-go/packages/<name>`. Code only one application uses stays in that application's folder.
 
-Repaint is licensed under the [GNU Affero General Public License v3.0](LICENSE). If you run a modified version as a public service, you need to share your changes.
+## Running the bot
+
+You need the Go version in [go.mod](go.mod) or newer. From the repository root:
+
+```sh
+cp applications/bot/.env.example applications/bot/.env   # then fill it in
+go run ./applications/bot
+```
+
+## Commands
+
+```sh
+go build -o dist/ ./applications/...    # build every application
+go test ./...
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run    # lint and check formatting
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 fmt    # format
+```

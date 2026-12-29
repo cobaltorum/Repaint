@@ -1,0 +1,16 @@
+version: "2"
+
+linters:
+     # errcheck, govet, ineffassign, staticcheck and unused.
+     default: standard
+     enable:
+          - bodyclose
+          - errorlint
+
+formatters:
+     enable:
+          - goimports
+     settings:
+          goimports:
+               local-prefixes:
+                    - github.com/cobaltorum/repaint-go
