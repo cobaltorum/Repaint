@@ -9,3 +9,21 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+dotenvy.workspace = true
+futures-util = "0.3.34"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+redis.workspace = true
+reqwest.workspace = true
+rmp-serde.workspace = true
+rusty-s3 = "0.12.0"
+serde.workspace = true
+serde_bytes = "0.11.19"
+serde_json.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+url.workspace = true
+
+[target."cfg(target_os = \"linux\")".dependencies]
+libc = "0.2.191"
