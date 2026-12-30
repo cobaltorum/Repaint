@@ -1,31 +1,19 @@
-# Node modules.
-node_modules
-
-# Environment files.
-.env
-.env.local
-.env.development
-.env.test
-.env.production
-.env.backup
-
 # Build output.
-dist
 target
+dist
+node_modules
+.turbo
 *.node
 *tanstack
 
-# Config file.
+# Environment files. Examples are committed.
+.env
+.env.*
+!.env.example
+
+# The instance's settings.
 repaint.config.yml
 
-# Message store files.
-data
-
-# Turbo
-.turbo
-
-# Codex
-.codex
-
-# Claude
+# Agents.
 .claude
+.codex

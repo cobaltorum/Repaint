@@ -1,21 +1,15 @@
 .git
 .github
-.agents
+.claude
 .codex
 
-**/node_modules
-**/dist
 **/target
-**/*.node
-**/*.tsbuildinfo
-.turbo
+**/dist
+**/node_modules
+**/.turbo
 
 **/.env
 **/.env.*
-*.md
-LICENSE
-.gitignore
-.prettierrc
-.oxlintrc.json
-
 repaint.config.yml
+
+*.md

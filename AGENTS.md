@@ -1,55 +1,36 @@
 # Working on Repaint with an agent
 
-Read these before changing code:
+This branch ports Repaint's backend from TypeScript to Rust. **The TypeScript version on `main` decides what's correct**: read the code there before porting a feature, and match what it does, including its limits, permission checks, error handling and wording.
 
-- [DEVELOPMENT.md](DEVELOPMENT.md): how to run Repaint locally and the day-to-day commands.
-- [CONTRIBUTING.md](CONTRIBUTING.md): where things go, how errors are reported, what a good pull request looks like.
-- [CODE_STYLE.md](CODE_STYLE.md): the full code style. Follow it for every new or changed line.
-- [ARCHITECTURE.md](ARCHITECTURE.md): how the services fit together, when a change crosses more than one.
-- The README of the app you're changing, such as [repaint/backend/bot/README.md](repaint/backend/bot/README.md).
-
-## Where things are
-
-| Path                      | What's there                                                          |
-| ------------------------- | --------------------------------------------------------------------- |
-| `repaint/backend/bot`     | The Discord bot (`@repaint/repaint`)                                  |
-| `repaint/backend/gateway` | The Discord gateway                                                   |
-| `repaint/dashboard`       | The dashboard, dashboard.paint.blue (`@repaint/dashboard`)            |
-| `repaint/website`         | The public site, paint.blue, and the transcript viewer                |
-| `repaint/devpanel`        | The developer panel (`@repaint/devpanel`); read its README first      |
-| `repaint/api`             | The Plugin API                                                        |
-| `packages/*`              | Shared packages: config, database, responses, discord-core and others |
-
-Package names don't always match folder names. Check `package.json` before filtering a command.
+See the [README](README.md) for where things are.
 
 ## Commands
 
-Run them from the repository root.
-
 ```sh
-bun install
-bun run compile --filter=<package>          # builds it and the packages it depends on
-bun run --cwd <path> typecheck
-bun run --cwd <path> lint
-bun run --cwd <path> test
-bunx prettier --write <files>
+cargo build
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
 ```
 
-## Things that catch agents out
+## Where code goes
 
-- **Packages are used from their build.** Apps import `packages/*` from each package's `dist/`. After changing a package, compile it before typechecking anything that uses it, or you'll see its old types.
-- **The database schema is `packages/database/prisma/schema.prisma`.** Change it there and run `bun run prisma:generate`, which rewrites `Schema.ts`, `Enums.ts` and `Catalog.ts` and touches no database. Never edit those files by hand. A schema change also needs a migration: run `bun run prisma:migrate` against a **throwaway** database to write it into `prisma/migrations`, and commit it. Never run `prisma:migrate` or `prisma:deploy` against a real database unless you're asked to; the bot applies new migrations when it starts, but other services can deploy first, so a migration must work with the code already running.
-- **Record IDs count from 1 in each server.** Infractions, reports, cases and the rest use `@@id([guild_id, id])`, and get their ID from `nextId` in `@repaint/database`. Every query by one of these IDs must also filter by `guild_id`.
-- **Tests never touch a real database.** The detection tests read only `TEST_DATABASE_URL`, pointed at a throwaway server, and skip without it. Never point tests at `DATABASE_URL`.
-- **User-facing text goes through `packages/responses`**, so server owners can edit it. Don't hardcode messages. In default templates, write a user as `${target_mention} (\`${target_id}\`)`.
-- **The bot loads handlers from `dist/`**, and compiling doesn't clean it. If you rename or delete a handler, delete its old compiled file.
-- **AI features are configured under Auto Moderation > AI Auto Moderation** and are named that way in the UI.
-- **Calibrate before calling something off-style.** Count how the surrounding code does it first. Main uses brace-less single-statement `if` bodies, two-level ternaries and some PascalCase constants on purpose.
+- One folder per feature, holding its logic and its own `queries.rs`. No layer folders and no catch-all `types.rs`.
+- One file per command, component, event and route.
+- A crate only when more than one program uses the code.
 
-## How to work
+## Rules
 
-- Make the smallest change that fully solves the task, and finish every part it touches: callers, tests, docs. Don't reformat or rename code you weren't asked to change.
-- Keep limits, permission checks and error handling when you simplify or move code.
-- Only add tests when the task asks for them.
-- Before finishing, compile what you changed, then typecheck, lint and test the packages it affects.
-- Don't commit unless you're asked to. Commit messages are one line in the imperative, ending with a full stop ("Add evidence tracking.", "Fix bad webhook avatars."), with no body and no `Co-Authored-By` or other trailer.
+- **Only the relay touches stored messages.** Everything else asks it over its socket.
+- **Record IDs count from 1 in each server.** Every query by one also filters by `guild_id`.
+- **The main database's schema doesn't change**, so the TypeScript version can still be put back.
+- **Tests never use a real database.** They use throwaway containers, never `DATABASE_URL`.
+- **User-facing text goes through the responses crate**, so server owners can edit it. Users are written as mention (`id`).
+- **Tokens, keys and message content stay out of logs and crash reports.**
+- **Images flagged as sexual, or not screened yet, are never stored or reposted as our own copies.**
+- No `unwrap` on anything that can fail while running.
+- Names say what something is in plain words. Comments explain the why the code can't show.
+
+## Commits
+
+One line in the imperative, ending with a full stop. Commit only when asked to.

@@ -1,0 +1,11 @@
+[package]
+name = "repaint-relay"
+description = "The Discord connection, and everything about stored messages."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
