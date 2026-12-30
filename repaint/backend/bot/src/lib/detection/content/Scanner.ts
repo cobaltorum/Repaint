@@ -2,6 +2,8 @@ import {
 	CustomSignal,
 	FilterBypassSettings,
 	GapInput,
+	MAX_FILE_URL_LENGTH,
+	MAX_SIGNAL_FILES,
 	PickReason,
 	ScanConditionAnswer,
 	SignalInput,
@@ -29,8 +31,7 @@ import {
 	PreparedMedia,
 	CollectedMedia,
 	MediaReference,
-	hasAnyMedia,
-	mediaKey
+	hasAnyMedia
 } from "@lib/detection/content/Media.js";
 import { ModerationClient } from "@lib/detection/content/Moderation.js";
 import {
@@ -1265,10 +1266,11 @@ async function backUpImages(
 
 /**
  * Submits a scan's signals. A message whose content is withheld is never used as context again.
- * A flagged message's images are screened while its frames are still here, since an alert may
- * only link an image that passed and nothing downloads flagged media again to ask. A cleared
- * screen records which files it covered, and an alert links only those. What a flagged
- * message wasn't checked for goes on its signals, so its case shows it.
+ * A flagged message's images are screened while its frames are still here, since nothing downloads
+ * flagged media again to ask. Discord's links to its files are kept for its alert, since a flow may
+ * delete the message before anyone looks, but never when its text is withheld or its images were
+ * flagged as involving minors. What a flagged message wasn't checked for goes on its signals, so
+ * its case shows it.
  *
  * @param job The message.
  * @param findings What the scan found.
@@ -1307,14 +1309,20 @@ async function submitFindings(
 		// A profile picture flagged as sexual is never sent again.
 		if (job.target.account && (images === "sexual" || images === "sexual_minors"))
 			dependencies.refusePictures?.(job);
-		// Cleared means every file collected was read in full, so those are what it covers.
-		// Emojis are never linked.
-		const covered =
-			images === "cleared"
-				? job.media.media
-						.filter(reference => reference.source !== "emoji")
-						.map(reference => mediaKey(reference.url))
-				: [];
+		// An emoji is linked only when the images weren't cleared, since it may be why.
+		const linkable =
+			screened.textWithheld || images === "sexual_minors" || job.target.account
+				? []
+				: job.media.media.filter(
+						({ source }) => source !== "emoji" || images !== "cleared"
+					);
+		// One link too many or too long would have the whole signal refused.
+		const files = linkable
+			.map(({ url }) => url)
+			.filter(url => url.length <= MAX_FILE_URL_LENGTH)
+			.slice(0, MAX_SIGNAL_FILES);
+		const isLinked =
+			files.length > 0 && files.length === linkable.length && !job.media.unchecked;
 
 		signals = signals.map(signal => ({
 			...signal,
@@ -1323,8 +1331,11 @@ async function submitFindings(
 					? signal.evidence
 					: {}),
 				images,
-				...(covered.length ? { media: covered } : {})
-			}
+				...(isLinked ? { linked: true } : {})
+			},
+			...(files.length
+				? { content: { text: "", ...(signal.content as object | undefined), files } }
+				: {})
 		}));
 	}
 

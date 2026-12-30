@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { FormattingPatterns, ImageSize, StickerFormatType } from "@discordjs/core";
 import { CDN, StickerExtension } from "@discordjs/rest";
 import { Attachment, Embed, StickerItem } from "@repaint/discord-core";
@@ -404,32 +403,6 @@ export function collectMedia(message: MediaSource, limit: number): CollectedMedi
  */
 export function hasAnyMedia(media: CollectedMedia): boolean {
 	return media.media.length > 0 || media.unchecked > 0;
-}
-
-/**
- * Lists the files an alert may link: exactly what a scan of the message collects, from the same
- * places and in the same form, so their keys match. Custom emojis are left out.
- *
- * @param message The message as it is now.
- * @returns The files.
- */
-export function linkableMedia(message: ForwardingMediaSource): readonly MediaReference[] {
-	return collectMedia(withForwardedMedia(message), Number.POSITIVE_INFINITY).media.filter(
-		reference => reference.source !== "emoji"
-	);
-}
-
-/**
- * Names a file Discord hosts by where it is, leaving out the signature that changes each time
- * Discord hands out its link. Only a hash is kept, since the file's name is the member's own.
- *
- * @param url The file's URL.
- * @returns The key.
- */
-export function mediaKey(url: string): string {
-	const { origin, pathname } = new URL(url);
-
-	return createHash("sha256").update(`${origin}${pathname}`).digest("base64url").slice(0, 22);
 }
 
 /**

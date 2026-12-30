@@ -606,11 +606,7 @@ function SignalLine({
 			{signal.withheld.map(line => (
 				<small key={line}>{line}</small>
 			))}
-			{signal.hasCheckedImages ? (
-				<small>
-					Its images passed the image check. The alert in Discord links to them.
-				</small>
-			) : null}
+			{signal.hasLinkedFiles ? <small>The alert in Discord shows its files.</small> : null}
 			{signal.profile ? <small>{signal.profile}</small> : null}
 			{signal.readFor ? <small>{signal.readFor}</small> : null}
 			{signal.resembles ? (

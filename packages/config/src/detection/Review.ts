@@ -120,8 +120,8 @@ export function isReviewable(status: DetectionCaseStatus): boolean {
 }
 
 /**
- * Checks whether a signal holds anything its alert can't show: text it withheld, or images an
- * image check didn't clear. Nobody confirms a case without being shown its content, so one holding
+ * Checks whether a signal holds anything its alert can't show: text it withheld, or images that
+ * weren't cleared and aren't all linked. Nobody confirms a case without being shown its content, so one holding
  * any of this can only be confirmed by deleting.
  *
  * @param evidence The signal's evidence.
@@ -132,7 +132,9 @@ export function isWithheldEvidence(evidence: unknown): boolean {
 
 	const images = "images" in evidence ? evidence.images : undefined;
 
-	return "withheld" in evidence || (images !== undefined && images !== "cleared");
+	const isLinked = "linked" in evidence && evidence.linked === true;
+
+	return "withheld" in evidence || (images !== undefined && images !== "cleared" && !isLinked);
 }
 
 /**

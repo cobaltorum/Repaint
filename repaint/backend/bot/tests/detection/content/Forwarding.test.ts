@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { MessageReferenceType } from "@discordjs/core";
 
-import { collectMedia, linkableMedia, withForwardedMedia } from "@lib/detection/content/Media.js";
+import { collectMedia, withForwardedMedia } from "@lib/detection/content/Media.js";
 import {
 	FORWARDED_LABEL,
 	getMessageAttachmentURLs,
@@ -59,16 +59,6 @@ describe("forwarded media", () => {
 		expect(withForwardedMedia({ ...Forward, content: "look at this" }).content).toBe(
 			"look at this\nfree nitro here"
 		);
-	});
-
-	test("can be linked from a case, without custom emoji", () => {
-		const withEmoji = {
-			...Forward,
-			content: "<:pepe:123456789012345678>",
-			messageSnapshots: [snapshot("", [attachment("scam.png")])]
-		};
-
-		expect(linkableMedia(withEmoji).map(media => media.source)).toEqual(["attachment"]);
 	});
 });
 

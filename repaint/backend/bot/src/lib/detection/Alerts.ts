@@ -1,9 +1,4 @@
-import {
-	CoveredMediaSchema,
-	SignalTextContentSchema,
-	isReviewable,
-	isWithheldEvidence
-} from "@repaint/config";
+import { SignalTextContentSchema, isReviewable, isWithheldEvidence } from "@repaint/config";
 import {
 	DB,
 	DetectionActorType,
@@ -24,7 +19,7 @@ import {
 	OUTSIDE_DELETION,
 	readDeletedIds
 } from "@lib/detection/Cases.js";
-import { isDiscordMediaURL, MediaReference, mediaKey } from "@lib/detection/content/Media.js";
+import { isDiscordMediaURL } from "@lib/detection/content/Media.js";
 import { MESSAGE_TEXT_INPUT } from "@lib/detection/content/Scanner.js";
 import { skipReasons } from "@lib/detection/Skips.js";
 
@@ -264,6 +259,11 @@ const MAX_SIGNALS = 200;
 const MAX_MESSAGES = 3;
 
 /**
+ * The most files an alert previews, which is all a Discord media gallery holds.
+ */
+const MAX_PREVIEWED_FILES = 10;
+
+/**
  * The most characters of one message's text an alert quotes, so every shown one fits.
  */
 const MAX_QUOTED_TEXT = 300;
@@ -274,7 +274,7 @@ const MAX_QUOTED_TEXT = 300;
  */
 const PART_LENGTHS = {
 	content: 1_500,
-	media: 600,
+	media: 1_000,
 	signals: 500,
 	actions: 600,
 	deletions: 400,
@@ -307,20 +307,6 @@ export interface AlertSources {
 	 * @returns The name.
 	 */
 	kindLabel(guildId: string, kind: string): Promise<string>;
-
-	/**
-	 * Gets the files a flagged message holds now, with links Discord gave out just now.
-	 *
-	 * @param guildId The server.
-	 * @param channelId The message's channel.
-	 * @param messageId The message.
-	 * @returns The files, or null when the message can't be read.
-	 */
-	messageFiles(
-		guildId: string,
-		channelId: string,
-		messageId: string
-	): Promise<readonly MediaReference[] | null>;
 }
 
 /**
@@ -357,6 +343,7 @@ export interface AlertVariables {
 	readonly detection_target: string;
 	readonly detection_content: string | null;
 	readonly detection_media: string | null;
+	readonly detection_files: { url: string }[];
 	readonly detection_signals: string;
 	readonly detection_status: string;
 	readonly detection_score: number;
@@ -464,10 +451,9 @@ export async function buildAlert(
 		.orderBy("id")
 		.execute();
 	const messages = flaggedMessages(signals);
-	const media =
-		options.withoutContent === undefined
-			? await linkFiles(sources, guildId, messages.slice(0, MAX_MESSAGES))
-			: null;
+	const files =
+		options.withoutContent === undefined ? flaggedFiles(messages.slice(0, MAX_MESSAGES)) : [];
+	const media = linkFiles(files);
 	const content = describeContent(
 		guildId,
 		{ messages, profiles: flaggedProfiles(signals) },
@@ -488,6 +474,7 @@ export async function buildAlert(
 		detection_target: describeTarget(detectionCase),
 		detection_content: content,
 		detection_media: media,
+		detection_files: files.slice(0, MAX_PREVIEWED_FILES).map(url => ({ url })),
 		detection_signals:
 			limitLines(
 				await describeSignals(sources, guildId, signals),
@@ -689,56 +676,51 @@ function withheldReason(signal: AlertSignal): unknown {
 }
 
 /**
- * Links the files a cleared image screen covered, as each message holds them now, hidden until
- * clicked. A message with any file screened as sexual, or whose content is no longer kept, has
- * none linked, and a message that can't be read is left out, never the alert.
+ * Gets the flagged messages' files. They're the links Discord gave when each message was scanned,
+ * so they're there once it's deleted, for as long as Discord keeps the file. What any of a
+ * message's signals withheld is withheld from all of them.
  *
- * @param sources What to read from.
- * @param guildId The server.
  * @param messages The flagged messages shown.
+ * @returns The files' URLs.
+ */
+function flaggedFiles(messages: readonly FlaggedMessage[]): string[] {
+	const files = new Set(
+		messages
+			.filter(message =>
+				message.signals.every(
+					signal =>
+						!withheldReason(signal) &&
+						evidenceField(signal, "images") !== "sexual_minors"
+				)
+			)
+			.flatMap(message => message.signals)
+			.flatMap(signal => {
+				const content = SignalTextContentSchema.safeParse(signal.content);
+
+				return content.success ? (content.data.files ?? []) : [];
+			})
+			.filter(isDiscordMediaURL)
+	);
+
+	return [...files];
+}
+
+/**
+ * Links flagged files, hidden until clicked.
+ *
+ * @param files The files' URLs.
  * @returns The links, or null when there are none.
  */
-async function linkFiles(
-	sources: AlertSources,
-	guildId: string,
-	messages: readonly FlaggedMessage[]
-): Promise<string | null> {
-	const links: string[] = [];
-
-	for (const message of messages) {
-		const screens = message.signals.map(signal => evidenceField(signal, "images"));
-
-		if (screens.includes("sexual") || screens.includes("sexual_minors")) continue;
-		if (message.signals.some(signal => signal.content_removed_at)) continue;
-
-		const covered = new Set(
-			message.signals.flatMap(signal => {
-				const files = CoveredMediaSchema.safeParse(evidenceField(signal, "media"));
-
-				return evidenceField(signal, "images") === "cleared" && files.success
-					? files.data
-					: [];
-			})
+function linkFiles(files: readonly string[]): string | null {
+	const links = files.map((url, index) => {
+		// Kept inside the link's brackets and the spoiler, whatever the URL holds.
+		const safe = url.replace(
+			/[()|\s]/g,
+			character => `%${character.charCodeAt(0).toString(16).padStart(2, "0")}`
 		);
 
-		if (!covered.size) continue;
-
-		const files = await sources
-			.messageFiles(guildId, message.channelId, message.id)
-			.catch(() => null);
-
-		for (const { url } of files ?? []) {
-			if (!isDiscordMediaURL(url) || !covered.has(mediaKey(url))) continue;
-
-			// Kept inside the link's brackets and the spoiler, whatever the URL holds.
-			const safe = url.replace(
-				/[()|\s]/g,
-				character => `%${character.charCodeAt(0).toString(16).padStart(2, "0")}`
-			);
-
-			links.push(`||[File ${links.length + 1}](${safe})||`);
-		}
-	}
+		return `||[File ${index + 1}](${safe})||`;
+	});
 
 	return limitLines(links, " ", PART_LENGTHS.media) || null;
 }

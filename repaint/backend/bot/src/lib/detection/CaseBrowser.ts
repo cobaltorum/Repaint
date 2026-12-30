@@ -1,5 +1,4 @@
 import {
-	CoveredMediaSchema,
 	MODERATOR_FLAG_KIND,
 	coverageGaps,
 	readFlag,
@@ -568,7 +567,7 @@ async function describeSignal(
 			: null,
 		withheld: describeWithheld(signal.evidence),
 		hasText: signal.hasContent,
-		hasCheckedImages: hasCheckedImages(signal.evidence),
+		hasLinkedFiles: readData(signal.evidence).linked === true,
 		readFor: describeReadFor(signal.evidence),
 		...(line ? { line } : {}),
 		profile: describeProfile(signal.evidence),
@@ -630,18 +629,6 @@ async function describeFlag(
 		reason: isHidden ? null : flag.reason,
 		isReasonHidden: isHidden
 	};
-}
-
-/**
- * Checks whether a signal has images that passed their check, which its case's alert links.
- *
- * @param evidence The signal's evidence.
- * @returns Whether it does.
- */
-function hasCheckedImages(evidence: unknown): boolean {
-	const data = readData(evidence);
-
-	return data.images === "cleared" && CoveredMediaSchema.safeParse(data.media).success;
 }
 
 /**

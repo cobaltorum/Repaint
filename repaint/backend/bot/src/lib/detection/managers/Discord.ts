@@ -24,7 +24,6 @@ import {
 	PAUSE_REASONS
 } from "@lib/detection/AlertPublisher.js";
 import { CachedChannel } from "@lib/detection/Facts.js";
-import { MediaReference, linkableMedia } from "@lib/detection/content/Media.js";
 import { AutomaticInfractions } from "@lib/infractions/Automatic.js";
 import { undoInfractionPunishment, PUNISHMENT_PERMISSIONS } from "@lib/infractions/Punishments.js";
 import { MessageDeletionGuard, MessageDeletions } from "@lib/MessageDeletions.js";
@@ -172,38 +171,6 @@ export async function canAllDelete(
 	if (!channel.isGuildBased()) return false;
 
 	return members.every(member => member.permissionsIn(channel).has(DELETE_PERMISSIONS));
-}
-
-/**
- * Gets the files a flagged message holds now, for its alert to link. It's read from Discord, since
- * the links Discord gives out expire.
- *
- * @param guildId The server.
- * @param channelId The message's channel.
- * @param messageId The message.
- * @returns The files, or null when the message is gone or can't be read.
- */
-export async function fetchMessageFiles(
-	guildId: string,
-	channelId: string,
-	messageId: string
-): Promise<readonly MediaReference[] | null> {
-	try {
-		await fetchServerChannel(guildId, channelId);
-
-		return linkableMedia(
-			await client.fetchChannelMessage(channelId, messageId, { force: true })
-		);
-	} catch (error) {
-		const status = statusOf(error);
-
-		if (!(error instanceof ForeignChannelError) && status !== 403 && status !== 404)
-			captureError(error, "Could not read a flagged message for its alert.", {
-				guild_id: guildId
-			});
-
-		return null;
-	}
 }
 
 /**
@@ -463,8 +430,7 @@ export class DetectionDelivery {
 		this._dependencies = dependencies;
 		this._sources = {
 			database: detection.database,
-			kindLabel: (guildId, kind) => this._kindLabel(guildId, kind),
-			messageFiles: fetchMessageFiles
+			kindLabel: (guildId, kind) => this._kindLabel(guildId, kind)
 		};
 		this.publisher = new AlertPublisher({
 			...this._sources,

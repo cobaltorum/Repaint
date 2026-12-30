@@ -30,9 +30,22 @@ const AlertVariableDefinitions = {
 	},
 	detection_media: {
 		type: "string",
-		description: "Links to flagged files that passed the image check, hidden until clicked.",
+		description: "Links to the flagged messages' files, hidden until clicked.",
 		example: "||[File 1](https://cdn.discordapp.com/attachments/1/2/image.png)||",
 		nullable: true
+	},
+	detection_files: {
+		type: "collection",
+		description:
+			"The flagged messages' images and videos, up to 10, for a Media Gallery. Loop over them with `$each`. Empty when `detection_media` is.",
+		items: {
+			url: {
+				type: "string",
+				description: "The file's link on Discord.",
+				example: "https://cdn.discordapp.com/attachments/1/2/image.png"
+			}
+		},
+		example: [{ url: "https://cdn.discordapp.com/attachments/1/2/image.png" }]
 	},
 	detection_signals: {
 		type: "string",
@@ -219,6 +232,19 @@ function createAlert(label: string, title: string, accent: number) {
 			flags: CARD_FLAGS,
 			components: [
 				{ $if: "detection_mentions", $then: text("${detection_mentions}") },
+				{
+					$if: "detection_media",
+					$then: {
+						type: ComponentType.MediaGallery,
+						items: [
+							{
+								$each: "detection_files",
+								$as: "file",
+								$template: { media: { url: "${file.url}" }, spoiler: true }
+							}
+						]
+					}
+				},
 				card(
 					[
 						text(
@@ -229,10 +255,6 @@ function createAlert(label: string, title: string, accent: number) {
 						{
 							$if: "detection_content",
 							$then: text("**Flagged messages**\n${detection_content}")
-						},
-						{
-							$if: "detection_media",
-							$then: text("**Files**\n${detection_media}")
 						},
 						divider,
 						text(

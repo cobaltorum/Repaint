@@ -19,7 +19,7 @@ import {
 	scoreSignals,
 	isWithheldEvidence
 } from "@repaint/config";
-import { Kysely } from "kysely";
+import { Kysely, sql } from "kysely";
 import { GuildTransaction, json, isHeardChange } from "@lib/detection/Transaction.js";
 import { eventBytes, DetectionGuildContext } from "@lib/detection/Types.js";
 import { isVerdict, outcomeOf } from "@lib/detection/Totals.js";
@@ -195,7 +195,7 @@ export function describeWithheld(evidence: unknown): string[] {
 
 	const fields = new Map(Object.entries(evidence));
 	const withheld = fields.get("withheld");
-	const images = fields.get("images");
+	const images = fields.get("linked") === true ? undefined : fields.get("images");
 	const said: string[] = [];
 
 	if (withheld === "sexual_minors")
@@ -758,7 +758,13 @@ export async function readCaseCover(
 			"signal.id",
 			"signal.evidence",
 			"signal.content_removed_at",
-			eb("signal.content", "is not", null).as("has_content")
+			// A message with only files keeps empty text beside their links.
+			eb
+				.and([
+					eb("signal.content", "is not", null),
+					sql<boolean>`${eb.ref("signal.content")} ->> 'text' is distinct from ''`
+				])
+				.as("has_content")
 		])
 		.where("link.guild_id", "=", guildId)
 		.where("link.case_id", "=", caseId)

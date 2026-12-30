@@ -10,6 +10,17 @@ import type { SignalKindDefinition } from "./Kinds.js";
 export const MAX_SIGNAL_CONTENT_LENGTH = 8_000;
 
 /**
+ * The most file links a content signal keeps. With the longest text and links, it still fits in
+ * what a signal may hold.
+ */
+export const MAX_SIGNAL_FILES = 10;
+
+/**
+ * The longest file link a content signal keeps.
+ */
+export const MAX_FILE_URL_LENGTH = 512;
+
+/**
  * Why a signal was stored without its flagged content. `sexual_minors` content is never kept.
  * `unchecked` content couldn't be screened for that, so it's treated the same way.
  */
@@ -21,9 +32,9 @@ export const WithheldReasonSchema = z.enum(["sexual_minors", "unchecked"]);
 export type WithheldReason = z.infer<typeof WithheldReasonSchema>;
 
 /**
- * What the screen of a flagged message's images said, taken while its frames were at hand. Only
- * `cleared` lets an image be linked. Anything else withholds it, and `unchecked` is also what
- * media that was read only in part gets.
+ * What the screen of a flagged message's images said, taken while its frames were at hand.
+ * `unchecked` is also what media that was read only in part gets. An alert links the files whatever
+ * it said, except where the message's text is withheld.
  */
 export const ImageScreenSchema = z.enum(["cleared", "unchecked", "sexual", "sexual_minors"]);
 
@@ -31,12 +42,6 @@ export const ImageScreenSchema = z.enum(["cleared", "unchecked", "sexual", "sexu
  * What the screen of a message's images said.
  */
 export type ImageScreen = z.infer<typeof ImageScreenSchema>;
-
-/**
- * Which files a cleared image screen covered, each as a hash of where Discord hosts it, since a
- * file's name is the member's own. An alert links only these.
- */
-export const CoveredMediaSchema = z.array(z.string().regex(/^[A-Za-z0-9_-]{22}$/)).max(100);
 
 /**
  * What made a sampled message likelier to be scanned.
@@ -71,7 +76,11 @@ export const AccountSurfacesSchema = z.array(z.enum(ACCOUNT_SURFACES)).max(ACCOU
  * The flagged content a content signal keeps.
  */
 export const SignalTextContentSchema = z.object({
-	text: z.string().max(MAX_SIGNAL_CONTENT_LENGTH)
+	/** Its text, empty for a message with only files. */
+	text: z.string().max(MAX_SIGNAL_CONTENT_LENGTH),
+
+	/** Discord's links to its files, kept because the message may be gone before anyone looks. */
+	files: z.array(z.string().max(MAX_FILE_URL_LENGTH)).max(MAX_SIGNAL_FILES).optional()
 });
 
 /**
@@ -99,8 +108,8 @@ export const MODERATION_FALLBACK_KIND: SignalKindDefinition = {
 		/** The screen of the message's images, when it has any. */
 		images: ImageScreenSchema.optional(),
 
-		/** The files that screen covered, when it cleared them. */
-		media: CoveredMediaSchema.optional(),
+		/** Whether its alert links every file the message had. */
+		linked: z.boolean().optional(),
 
 		/** What made sampling likelier to pick the message. */
 		read_for: PickReasonsSchema.optional(),
@@ -140,8 +149,8 @@ export const FILTER_BYPASS_KIND: SignalKindDefinition = {
 		/** The screen of the message's images, when it has any. */
 		images: ImageScreenSchema.optional(),
 
-		/** The files that screen covered, when it cleared them. */
-		media: CoveredMediaSchema.optional(),
+		/** Whether its alert links every file the message had. */
+		linked: z.boolean().optional(),
 
 		/** What made sampling likelier to pick the message. */
 		read_for: PickReasonsSchema.optional(),
@@ -179,8 +188,8 @@ export const IMAGE_BACKUP_KIND: SignalKindDefinition = {
 		/** The screen of the message's images. */
 		images: ImageScreenSchema.optional(),
 
-		/** The files that screen covered, when it cleared them. */
-		media: CoveredMediaSchema.optional(),
+		/** Whether its alert links every file the message had. */
+		linked: z.boolean().optional(),
 
 		/** What made sampling likelier to pick the message. */
 		read_for: PickReasonsSchema.optional()
@@ -207,8 +216,8 @@ export const IMAGE_UNCHECKED_KIND: SignalKindDefinition = {
 		/** The screen of the message's images. */
 		images: ImageScreenSchema.optional(),
 
-		/** The files that screen covered, when it cleared them. */
-		media: CoveredMediaSchema.optional(),
+		/** Whether its alert links every file the message had. */
+		linked: z.boolean().optional(),
 
 		/** What made sampling likelier to pick the message. */
 		read_for: PickReasonsSchema.optional()

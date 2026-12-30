@@ -685,7 +685,14 @@ export default class DetectionStore {
 			signals: signals.map(signal => ({
 				...signal,
 				content: options.includeContent ? signal.content : null,
-				hasContent: signal.content !== null
+				// A message with only files keeps empty text beside their links.
+				hasContent:
+					signal.content !== null &&
+					!(
+						typeof signal.content === "object" &&
+						"text" in signal.content &&
+						signal.content.text === ""
+					)
 			})),
 			events,
 			actions,

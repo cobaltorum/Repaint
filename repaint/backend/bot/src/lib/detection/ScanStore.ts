@@ -329,7 +329,7 @@ export default class ScanStore {
 
 			const content = SignalTextContentSchema.safeParse(row.content);
 
-			if (messages.has(row.subject_id) || !row.member_id || !content.success) continue;
+			if (messages.has(row.subject_id) || !row.member_id || !content.data?.text) continue;
 			if (
 				data.isReadable &&
 				!(await data.isReadable({ authorId: row.member_id, channelId: row.channel_id }))
@@ -458,7 +458,7 @@ export default class ScanStore {
 		return rows.flatMap(row => {
 			const parsed = SignalTextContentSchema.safeParse(row.content);
 
-			return parsed.success && row.member_id && row.channel_id
+			return parsed.data?.text && row.member_id && row.channel_id
 				? [
 						{
 							id: row.subject_id,

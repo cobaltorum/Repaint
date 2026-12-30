@@ -4,7 +4,6 @@ import { z } from "zod";
 
 import {
 	AccountSurfacesSchema,
-	CoveredMediaSchema,
 	FILTER_BYPASS_KIND,
 	IMAGE_BACKUP_KINDS,
 	ImageScreenSchema,
@@ -58,8 +57,8 @@ const CustomSignalEvidenceSchema = z.object({
 	/** The screen of the message's images, when it has any. */
 	images: ImageScreenSchema.optional(),
 
-	/** The files that screen covered, when it cleared them. */
-	media: CoveredMediaSchema.optional(),
+	/** Whether its alert links every file the message had. */
+	linked: z.boolean().optional(),
 
 	/** What made sampling likelier to pick the message. */
 	read_for: PickReasonsSchema.optional(),

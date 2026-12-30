@@ -494,8 +494,8 @@ export interface DashboardCaseSignal {
 	/** Whether text is kept for it, which a viewer may be allowed to see. */
 	readonly hasText: boolean;
 
-	/** Whether it has images that passed their check, which the case's alert links. */
-	readonly hasCheckedImages: boolean;
+	/** Whether the case's alert links every file its message had. */
+	readonly hasLinkedFiles: boolean;
 
 	/** A plugin signal's line, its free text hidden. */
 	readonly line?: string;
