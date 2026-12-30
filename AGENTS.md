@@ -13,6 +13,13 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
+The media service's tests need ffmpeg and Linux, so elsewhere run them in Docker:
+
+```sh
+cargo test --workspace --exclude repaint-media
+docker build -f backend/media/Dockerfile --target test .
+```
+
 ## Where code goes
 
 - One folder per feature, holding its logic and its own `queries.rs`. No layer folders and no catch-all `types.rs`.
@@ -30,6 +37,14 @@ cargo fmt --check
 - **Images flagged as sexual, or not screened yet, are never stored or reposted as our own copies.**
 - No `unwrap` on anything that can fail while running.
 - Names say what something is in plain words. Comments explain the why the code can't show.
+
+## Matching the TypeScript version
+
+Where Rust has to answer exactly as TypeScript did, a crate's `tests/record.ts` runs the TypeScript code and saves its answers in `recorded.json`, and `tests/recorded.rs` compares. To record again, with the `main` branch checked out and installed in another folder:
+
+```sh
+bun crates/text/tests/record.ts <that folder>
+```
 
 ## Commits
 

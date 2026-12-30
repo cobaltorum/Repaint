@@ -1,0 +1,15 @@
+[package]
+name = "repaint-text"
+description = "Reads and writes text exactly as the dashboard's JavaScript does."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
