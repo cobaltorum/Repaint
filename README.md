@@ -15,7 +15,7 @@ This branch rebuilds Repaint's backend in Rust. The version that's live is on [`
 | `frontend`      | The dashboard, website and developer panel, still in TypeScript       |
 | `packages`      | TypeScript the frontends share, some of it generated from the crates  |
 
-`crates`, `frontend` and `packages` appear as their first pieces are ported.
+`frontend` and `packages` appear as their first pieces are ported.
 
 ## License
 

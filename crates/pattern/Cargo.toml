@@ -1,0 +1,19 @@
+[package]
+name = "repaint-pattern"
+description = "Finds words and regular expressions within safe limits."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aho-corasick.workspace = true
+regex-automata.workspace = true
+regex-syntax.workspace = true
+unicode-normalization.workspace = true
+unicode-script = "0.5.9"
+unicode-security = "0.1.3"

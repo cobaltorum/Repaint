@@ -10,6 +10,7 @@ WORKDIR /build
 
 COPY Cargo.toml Cargo.lock clippy.toml ./
 COPY backend ./backend
+COPY crates ./crates
 
 # docker build -f backend/media/Dockerfile --target test .
 # Runs the tests that need ffmpeg and Linux's process limits.
