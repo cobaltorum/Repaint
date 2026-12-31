@@ -18,6 +18,7 @@ use crate::{
     media::Media,
     messages::Messages,
     purge::Purging,
+    quick_actions::QuickActions,
     reports::Reports,
     reviews,
     settings::Settings,
@@ -49,6 +50,7 @@ pub struct App {
     pub pulse: Pulse,
     pub purging: Purging,
     pub registration: Arc<Registration>,
+    pub quick_actions: QuickActions,
     pub reports: Reports,
     pub settings: Arc<Settings>,
     /// What goes on after its command or event is done. Stopping waits for it.

@@ -17,7 +17,7 @@ const FETCH_TIMEOUT: Duration = Duration::from_secs(5);
 type Names = HashMap<UserId, String>;
 
 /// Describes what a message says and comes with.
-fn content(message: &Message) -> String {
+pub fn content(message: &Message) -> String {
     let text = message.content.iter().filter(|text| !text.is_empty());
     let mut parts: Vec<_> = text.cloned().collect();
     let urls = message.attachment_urls.iter();

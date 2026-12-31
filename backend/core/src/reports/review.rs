@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use repaint_database::tables::{InfractionAction, MessageDeletionSource, MessageReportStatus};
-use repaint_responses::{Kind, Object, Rendered, truncate};
+use repaint_responses::{Kind, Object, Rendered};
 use repaint_text::trim;
 use serde_json::{Value, json};
 use twilight_model::guild::Permissions;
@@ -21,6 +21,7 @@ use crate::{
     logging::names,
     permissions::Delegated,
     settings::GuildSettings,
+    text::cut,
     variables::{member_variables, object, user_variables},
 };
 
@@ -118,7 +119,7 @@ fn punish_form(settings: &GuildSettings, id: i32, action: InfractionAction) -> V
                 "style": 1,
                 "required": is_mute && default.is_none(),
                 "max_length": 32,
-                "placeholder": truncate(&placeholder, 100),
+                "placeholder": cut(&placeholder, 100),
             },
         }));
     }

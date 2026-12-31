@@ -30,6 +30,7 @@ mod punish_menu;
 mod purge;
 mod purge_from_here_menu;
 mod purge_user_from_here_menu;
+mod quick;
 mod report_message_menu;
 mod reports;
 mod request;
@@ -89,6 +90,7 @@ pub const ALL: &[&Command] = &[
     &purge::PURGE,
     &purge_from_here_menu::PURGE_FROM_HERE,
     &purge_user_from_here_menu::PURGE_USER_FROM_HERE,
+    &quick::QUICK,
     &report_message_menu::REPORT_MESSAGE,
     &reports::REPORTS,
     &request::REQUEST,

@@ -2,7 +2,6 @@
 
 use jiff::Timestamp;
 use repaint_config::reports::{MAX_BLOCK, MIN_BLOCK, ReportBlock};
-use repaint_responses::truncate;
 use repaint_text::parse_duration;
 
 use super::{MessageReport, queries, review::can_review};
@@ -12,6 +11,7 @@ use crate::{
     handling::{Failure, Reply},
     ids::UserId,
     settings::GuildSettings,
+    text::cut,
     variables::{member_variables, object, seconds, user_variables},
 };
 
@@ -64,7 +64,7 @@ fn result(report: &MessageReport) -> String {
             written.push(' ');
         }
     }
-    let reason = match truncate(&written, SHOWN_REASON) {
+    let reason = match cut(&written, SHOWN_REASON) {
         reason if reason.is_empty() => "No reason provided.".into(),
         reason => reason,
     };

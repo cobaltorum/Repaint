@@ -31,6 +31,7 @@ mod order;
 mod permissions;
 mod plans;
 mod purge;
+mod quick_actions;
 mod reports;
 mod reviews;
 mod search;
@@ -67,6 +68,7 @@ use locks::Locks;
 use media::Media;
 use messages::Messages;
 use purge::Purging;
+use quick_actions::QuickActions;
 use reports::Reports;
 use settings::Settings;
 use socket::RequestError;
@@ -202,6 +204,7 @@ async fn run() -> Result<(), String> {
         pulse: Pulse::default(),
         purging: Purging::default(),
         registration: Arc::clone(&registration),
+        quick_actions: QuickActions::default(),
         reports: Reports::default(),
         settings: everyones,
         tasks: tasks.clone(),

@@ -44,8 +44,14 @@ pub async fn scene(name: &str) -> Scene {
             "Report Message": on, "Request Ban": on,
         } },
         "infractions": { "enforce_reason_on": [] },
+        "quick_actions": {
+            "mutes": { "enabled": true, "allowed_roles": [MODERATORS], "purge_limit": 10 },
+            "purges": { "enabled": true, "allowed_roles": [MODERATORS] },
+        },
         "logging": {
             "infractions": { "webhooks": [webhook] },
+            "quick_mute_results": { "webhooks": [webhook] },
+            "quick_purge_results": { "webhooks": [webhook] },
             "messages": log(json!(["Delete", "Update", "BulkDelete"])),
             "members": log(json!(["Join", "Leave", "Update"])),
             "roles": log(every.clone()),

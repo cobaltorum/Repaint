@@ -279,7 +279,7 @@ impl App {
     }
 
     /// Fills in what Discord's audit log says about a punishment.
-    fn punishment_reason(
+    pub fn punishment_reason(
         &self,
         settings: &GuildSettings,
         executor: &Member,

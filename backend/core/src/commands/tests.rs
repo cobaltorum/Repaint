@@ -561,3 +561,68 @@ async fn takes_reports_and_follows_what_happens_to_them() {
     let asked = scene.types("!reports search").await;
     assert!(!asked.last().unwrap().raw.contains("**#2**"));
 }
+
+#[tokio::test]
+async fn mutes_and_purges_with_a_reaction() {
+    let scene = scene("quick_actions").await;
+    know_people(&scene);
+    let says = async |text: &str| scene.types(text).await.pop().unwrap().raw;
+    let add = "!quick mutes add 🔇 1h Too loud --purge_amount";
+    assert!(says(&format!("{add} 11")).await.contains("10"));
+    assert!(says(&format!("{add} 2")).await.contains("1 hour"));
+    says("!quick purges add 🧹 5").await;
+    assert!(says("!quick mutes list").await.contains("purge 2"));
+
+    let ids = [recent_id(3_000), recent_id(2_000), recent_id(1_000)];
+    for id in &ids {
+        scene.relay.store(stored(id, TARGET, "LA LA LA"));
+    }
+    let react = |emoji: &str, by: &str| {
+        json!({
+            "guild_id": GUILD, "channel_id": CHANNEL, "message_id": ids[0], "user_id": by,
+            "message_author_id": TARGET, "emoji": { "id": null, "name": emoji },
+            "member": { "user": { "id": by, "username": "ada" }, "roles": [MODERATORS] },
+        })
+    };
+    // Only whoever set it up can use it.
+    let other = react("🔇", "400000000000000005");
+    assert!(
+        scene
+            .happens("MESSAGE_REACTION_ADD", other)
+            .await
+            .is_empty()
+    );
+
+    let asked = scene
+        .happens("MESSAGE_REACTION_ADD", react("🔇", MODERATOR))
+        .await;
+    let mute = format!("PATCH guilds/{GUILD}/members/{TARGET}");
+    assert!(asked.iter().any(|asked| asked.what == mute));
+    let purge = format!("POST channels/{CHANNEL}/messages/bulk-delete");
+    let purged = asked.iter().find(|asked| asked.what == purge).unwrap();
+    assert_eq!(purged.body["messages"], json!([ids[0], ids[2]]));
+    let result = cards(&asked);
+    assert!(
+        result
+            .iter()
+            .any(|log| log.raw.contains("@ada") && log.raw.contains("LA LA LA"))
+    );
+    let infractions = scene.infractions().await;
+    assert_eq!(infractions[0].reason.as_deref(), Some("Too loud"));
+
+    let asked = scene
+        .happens("MESSAGE_REACTION_ADD", react("🧹", MODERATOR))
+        .await;
+    assert!(
+        asked.iter().any(|asked| asked.what.contains(&ids[1])),
+        "{asked:?}"
+    );
+    says("!quick purges remove 🧹").await;
+    let again = react("🧹", MODERATOR);
+    assert!(
+        scene
+            .happens("MESSAGE_REACTION_ADD", again)
+            .await
+            .is_empty()
+    );
+}

@@ -10,6 +10,7 @@ mod interaction_create;
 mod member;
 mod message_create;
 mod message_delete;
+mod message_reaction_add;
 mod message_update;
 mod role;
 #[cfg(test)]
@@ -63,6 +64,7 @@ fn is_handled(kind: &str) -> bool {
             | "MESSAGE_CREATE"
             | "MESSAGE_DELETE"
             | "MESSAGE_DELETE_BULK"
+            | "MESSAGE_REACTION_ADD"
             | "MESSAGE_UPDATE"
             | "THREAD_CREATE"
             | "THREAD_DELETE"
@@ -98,6 +100,7 @@ async fn handle(app: Arc<App>, event: Event) {
         "INTERACTION_CREATE" => interaction_create::handle(&app, data).await,
         "MESSAGE_CREATE" => message_create::handle(&app, data).await,
         "MESSAGE_DELETE" | "MESSAGE_DELETE_BULK" => message_delete::handle(&app, data).await,
+        "MESSAGE_REACTION_ADD" => message_reaction_add::handle(&app, data).await,
         "MESSAGE_UPDATE" => message_update::handle(&app, data).await,
         "THREAD_CREATE" => thread_create::handle(&app, data, change).await,
         _ => Ok(()),

@@ -4,7 +4,7 @@ use std::{cmp::Reverse, sync::Arc};
 
 use repaint_config::infractions::ManagementNotification;
 use repaint_database::tables::InfractionAction;
-use repaint_responses::{Object, Rendered, RenderedText};
+use repaint_responses::{Object, Rendered};
 use repaint_text::{format_duration, length};
 
 use super::{Infraction, MAX_AUDIT_REASON_LENGTH, Order, Person, Undone};
@@ -12,8 +12,6 @@ use crate::{
     app::App,
     audit_log::{Action, Actor, Event},
     cache::member::Member,
-    discord::File,
-    error_log::Problem,
     handling::{Asker, Failure, Interaction, Place, Prompts, Reply, confirm_row},
     ids::UserId,
     logging::Category,
@@ -213,7 +211,13 @@ impl App {
                 let key = "clear_infractions.user_notify";
                 app.notify_changed(&own, target_id, change, key, variables.clone())
                     .await;
-                let file = app.cleared_file(&own, target_id, variables.clone());
+                let file = app.text_file(
+                    &own,
+                    "logging.clear_infractions_file",
+                    variables.clone(),
+                    format!("cleared-infractions-{target_id}.txt"),
+                    "Render the file of a server log.",
+                );
                 let key = "logging.clear_infractions";
                 app.send_log(&own, Category::Infractions, key, variables, &file)
                     .await;
@@ -297,41 +301,6 @@ impl App {
             "duration": duration.map(format_duration),
         }));
         entry
-    }
-
-    fn cleared_file(
-        &self,
-        settings: &GuildSettings,
-        target_id: UserId,
-        variables: Object,
-    ) -> Vec<File> {
-        const KEY: &str = "logging.clear_infractions_file";
-        const OPERATION: &str = "Render the file of a server log.";
-        let place = Place {
-            response_key: Some(KEY),
-            ..Place::server(settings.id)
-        };
-        let text = match settings.render_text(KEY, variables) {
-            Ok(RenderedText::Ready(text)) => text,
-            Ok(RenderedText::Skipped(_)) => return Vec::new(),
-            Ok(RenderedText::Invalid(_)) => {
-                self.report(
-                    &Failure::Setting(Problem::InvalidResponse),
-                    OPERATION,
-                    place,
-                );
-                return Vec::new();
-            }
-            Err(error) => {
-                self.report(&error.into(), OPERATION, place);
-                return Vec::new();
-            }
-        };
-        vec![File {
-            name: format!("cleared-infractions-{target_id}.txt"),
-            data: text.into_bytes(),
-            content_type: Some("text/plain; charset=utf-8".to_owned()),
-        }]
     }
 }
 

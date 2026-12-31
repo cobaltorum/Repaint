@@ -9,7 +9,7 @@ mod roles;
 mod tests;
 
 use repaint_config::logging::{Logging, Webhook as SavedWebhook};
-use repaint_responses::{Object, Rendered};
+use repaint_responses::{Object, Rendered, RenderedText};
 
 use crate::{
     app::App,
@@ -133,6 +133,38 @@ impl Category {
 }
 
 impl App {
+    /// Writes one of a server's messages into a file. It's left out when that fails.
+    pub fn text_file(
+        &self,
+        settings: &GuildSettings,
+        key: &str,
+        variables: Object,
+        name: String,
+        operation: &str,
+    ) -> Vec<File> {
+        let place = Place {
+            response_key: Some(key),
+            ..Place::server(settings.id)
+        };
+        let text = match settings.render_text(key, variables) {
+            Ok(RenderedText::Ready(text)) => text,
+            Ok(RenderedText::Skipped(_)) => return Vec::new(),
+            Ok(RenderedText::Invalid(_)) => {
+                self.report_message(settings.id, place, operation);
+                return Vec::new();
+            }
+            Err(error) => {
+                self.report(&error.into(), operation, place);
+                return Vec::new();
+            }
+        };
+        vec![File {
+            name,
+            data: text.into_bytes(),
+            content_type: Some("text/plain; charset=utf-8".to_owned()),
+        }]
+    }
+
     /// Sends a log to every channel its server chose. What goes wrong is reported, and never
     /// stops what's being logged.
     ///

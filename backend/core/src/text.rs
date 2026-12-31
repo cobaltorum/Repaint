@@ -17,10 +17,15 @@ pub fn shorten(text: &str, limit: usize) -> String {
     format!("{text}…({} more characters)", full - kept)
 }
 
+/// Cuts text that's longer than a limit, without a note.
+pub fn cut(text: &str, limit: usize) -> String {
+    let units: Vec<u16> = text.encode_utf16().take(limit).collect();
+    String::from_utf16_lossy(&units)
+}
+
 /// Cuts text to what the title of a form can have.
 pub fn form_title(text: &str) -> String {
-    let units: Vec<u16> = text.encode_utf16().take(45).collect();
-    String::from_utf16_lossy(&units)
+    cut(text, 45)
 }
 
 #[cfg(test)]

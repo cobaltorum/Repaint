@@ -343,7 +343,7 @@ impl App {
     /// # Arguments
     ///
     /// * `delete_seconds` - How much of their latest messages a ban deletes.
-    pub(super) async fn apply(
+    pub async fn apply(
         &self,
         infraction: &Infraction,
         delete_seconds: i64,

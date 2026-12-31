@@ -20,6 +20,7 @@ use crate::{
     transcripts::NewTranscript,
     variables::{member_variables, object},
 };
+pub use text_file::content;
 
 pub const MAX_SEARCH_COUNT: i64 = 500;
 pub const MAX_SEARCH_USERS: usize = 5;

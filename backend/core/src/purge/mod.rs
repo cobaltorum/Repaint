@@ -39,6 +39,8 @@ pub struct Purge<'a> {
 pub enum PurgeCause {
     Command,
     Punishment,
+    QuickMute,
+    QuickPurge,
 }
 
 impl PurgeCause {
@@ -46,6 +48,8 @@ impl PurgeCause {
         match self {
             Self::Command => "Message purge",
             Self::Punishment => "Punishment purge",
+            Self::QuickMute => "Quick mute purge",
+            Self::QuickPurge => "Quick purge",
         }
     }
 }
@@ -224,6 +228,14 @@ impl App {
             PurgeCause::Punishment => (
                 "Create a transcript for a punishment purge.",
                 "Log a completed punishment purge.",
+            ),
+            PurgeCause::QuickMute => (
+                "Create a transcript for a quick mute purge.",
+                "Log a completed quick mute purge.",
+            ),
+            PurgeCause::QuickPurge => (
+                "Create a transcript for a quick purge.",
+                "Log a completed quick purge.",
             ),
         };
         let url = self.transcript(settings, new, making).await;

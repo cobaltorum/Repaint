@@ -236,7 +236,7 @@ impl App {
     }
 
     /// Saves evidence without telling anyone.
-    pub(super) async fn store_evidence(
+    pub async fn store_evidence(
         &self,
         infraction: &Infraction,
         author_id: UserId,
