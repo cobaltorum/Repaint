@@ -8,8 +8,11 @@ mod error_log;
 mod gateway;
 mod ids;
 mod images;
+mod media;
+mod messages;
 mod plans;
 mod settings;
+mod socket;
 
 use std::{io, process::ExitCode, sync::Arc, time::Duration};
 
@@ -22,7 +25,11 @@ use tokio::{
 
 use cache::Cache;
 use error_log::ErrorLog;
+use gateway::pulse::Pulse;
+use media::Media;
+use messages::Messages;
 use settings::Settings;
+use socket::RequestError;
 
 /// How many events may wait to be handled. The rest wait in Redis.
 const EVENT_CAPACITY: usize = 1_000;
@@ -32,6 +39,8 @@ const FORGET_EVERY: Duration = Duration::from_secs(60);
 
 /// How long shutting down may take before the process exits anyway.
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(15);
+
+const RELAY_RETRY_DELAY: Duration = Duration::from_secs(1);
 
 fn main() -> ExitCode {
     // Load the file before the runtime starts its threads, since setting variables isn't safe
@@ -55,6 +64,7 @@ fn main() -> ExitCode {
 
 async fn run() -> Result<(), String> {
     let settings = gateway::Settings::read()?;
+    let instance = settings::instance::load()?;
     let database_url = environment::text("DATABASE_URL").ok_or("DATABASE_URL is missing.")?;
     let logs_problems = environment::text("BOT_ERRORS_LOG_TO_CONSOLE").as_deref() == Some("true");
     let client = redis::Client::open(settings.redis_url.as_str())
@@ -115,6 +125,16 @@ async fn run() -> Result<(), String> {
         }
     });
 
+    let messages = Messages::new(everyones, instance.database.messages.ttl)?;
+    let _media = Media::new();
+    wait_for_relay(&messages).await?;
+
+    let pulse = Arc::new(Pulse::default());
+    let watching = tokio::spawn({
+        let (client, namespace) = (client.clone(), settings.namespace.clone());
+        async move { pulse.watch(&client, &namespace, settings.shard_count).await }
+    });
+
     let (stop, stopping) = watch::channel(false);
     let (events, mut arriving) = mpsc::channel(EVENT_CAPACITY);
     let mut shards = gateway::start(&client, &settings, &cache, &events, &stopping);
@@ -142,10 +162,23 @@ async fn run() -> Result<(), String> {
         task.abort();
     }
     listening.abort();
+    watching.abort();
 
     if stopped.is_err() {
         warning!("Stopped before everything was saved. The rest is rebuilt on the next start.");
     }
     info!("The core stopped.");
     result
+}
+
+/// Waits until the relay answers, since it may still be starting.
+async fn wait_for_relay(messages: &Messages) -> Result<(), String> {
+    loop {
+        match messages.connect().await {
+            Ok(()) => return Ok(()),
+            Err(error @ RequestError::WrongVersion { .. }) => return Err(format!("{error}.")),
+            // The socket logs what's wrong.
+            Err(_) => time::sleep(RELAY_RETRY_DELAY).await,
+        }
+    }
 }

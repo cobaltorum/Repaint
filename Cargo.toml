@@ -31,6 +31,7 @@ redis = { version = "1.8.3", default-features = false, features = ["tokio-rustls
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "stream"] }
 rmp-serde = "1.3.1"
 serde = { version = "1.0.230", features = ["derive", "rc"] }
+serde_bytes = "0.11.19"
 # Without float_roundtrip, numbers can differ from JavaScript in their last digit. preserve_order
 # keeps object keys as they were written, as JavaScript does.
 serde_json = { version = "1.0.157", features = ["float_roundtrip", "preserve_order", "raw_value"] }

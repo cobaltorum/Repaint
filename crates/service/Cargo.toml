@@ -17,4 +17,7 @@ testing = []
 [dependencies]
 dotenvy.workspace = true
 redis.workspace = true
+rmp-serde.workspace = true
+serde.workspace = true
+serde_bytes.workspace = true
 tokio.workspace = true

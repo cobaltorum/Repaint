@@ -23,6 +23,7 @@ repaint-service.workspace = true
 repaint-text.workspace = true
 rmp-serde.workspace = true
 serde.workspace = true
+serde-saphyr = { version = "3.2.0", default-features = false, features = ["deserialize"] }
 serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true

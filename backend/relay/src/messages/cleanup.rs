@@ -10,8 +10,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use repaint_service::{info, warning};
-use serde::Serialize;
+use repaint_service::{info, protocol::messages::CleanupResult, warning};
 
 use crate::messages::{
     shard::{RequestError, Requests},
@@ -22,16 +21,6 @@ use crate::messages::{
 pub struct Expiry {
     pub created_before: i64,
     pub except_guild_ids: Arc<[i64]>,
-}
-
-/// What a storage cleanup removed.
-#[derive(Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CleanupResult {
-    pub deleted_count: usize,
-    pub freed_bytes: i64,
-    pub remaining_bytes: i64,
-    pub is_target_reached: bool,
 }
 
 /// Removes expired messages from every shard.

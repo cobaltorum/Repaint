@@ -4,10 +4,13 @@
 //! open ones written here.
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
-use serde::Serialize;
 use std::{collections::HashSet, path::Path};
 
-use repaint_service::{info, stream::StreamId};
+use repaint_service::{
+    info,
+    protocol::messages::{StoredMessage, Usage},
+    stream::StreamId,
+};
 
 use crate::messages::events::{MessageEvent, NewMessage, created_at};
 
@@ -111,36 +114,6 @@ fn migrations() -> Vec<String> {
         "CREATE INDEX messages_by_channel ON messages (channel_id, id) WHERE deleted = 0;"
             .to_owned(),
     ]
-}
-
-/// A stored message as the core receives it.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct StoredMessage {
-    pub id: String,
-    pub guild_id: String,
-    pub author_id: String,
-    pub channel_id: String,
-    pub sticker_id: Option<String>,
-    pub created_at: i64,
-    pub reference_id: Option<String>,
-    pub attachment_urls: String,
-    pub embeds: String,
-    pub components: String,
-    pub content: Option<String>,
-    pub deleted: bool,
-    pub format: u8,
-    pub author_bot: bool,
-}
-
-/// A guild's message usage and storage events.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Usage {
-    pub bytes: i64,
-    pub oldest_created_at: Option<i64>,
-    pub cleanup_cutoff: Option<i64>,
-    pub full_since: Option<i64>,
-    pub full_until: Option<i64>,
 }
 
 /// An author search: which authors and channels, and the ID bounds of one page.

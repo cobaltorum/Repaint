@@ -140,6 +140,36 @@ impl Core {
 }
 
 #[tokio::test]
+async fn hears_how_long_discord_takes() {
+    let mut setup = Setup::new("pulse").await;
+    let pulse = Arc::new(pulse::Pulse::default());
+    assert_eq!(pulse.latency(), 0.0);
+    let watching = tokio::spawn({
+        let (pulse, client) = (Arc::clone(&pulse), setup.client.clone());
+        async move { pulse.watch(&client, "pulse", 2).await }
+    });
+
+    let hearing = async {
+        while pulse.latency() != 60.0 {
+            for (shard_id, latency) in [(0, 40.0), (1, 80.0), (7, 900.0)] {
+                let heartbeat = json!({
+                    "version": 1, "kind": "heartbeat", "shardId": shard_id, "epoch": "e",
+                    "sequence": 1, "latency": latency
+                });
+                let channel = format!("pulse:{{shard:{}}}:events", shard_id % 2);
+                let sent = setup.redis.publish(channel, heartbeat.to_string()).await;
+                let () = sent.unwrap();
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    timeout(PATIENCE, hearing)
+        .await
+        .expect("heartbeats are heard");
+    watching.abort();
+}
+
+#[tokio::test]
 async fn goes_on_after_a_restart_without_handling_what_it_missed() {
     let mut setup = Setup::new("restart").await;
     setup.begin("first").await;

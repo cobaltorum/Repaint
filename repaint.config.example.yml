@@ -1,0 +1,106 @@
+# The Plugin API. Apps registered here can be connected by name, and no server can claim to be one.
+# Uncomment to register them.
+# plugins:
+#      apps:
+#           - id: example_app
+#             name: Example App
+#      # How long a kind's older version is still accepted after a newer one.
+#      version_grace_days: 90
+
+# AI Auto Moderation. Everything here is optional, and these are the defaults. Messages are only
+# scanned in servers that turn scanning on, with JEV_API_KEY set.
+detection:
+     jev:
+          # The Jev model. Left out, the TypeSafe SDK picks its own default. Through a gateway set
+          # in JEV_BASE_URL, name one of its Jev models.
+          # model: jev-1.14
+
+          # The timeout for one Jev request attempt.
+          timeout: "10s"
+
+          # The most scans each bot process runs at once, across all servers.
+          max_concurrency: 16
+
+          # Your Jev account's request limit, shared by all servers and bot processes.
+          requests_per_minute: 1200
+
+          # The most characters of blocked terms one Filter bypass check holds. Terms that don't
+          # fit aren't checked, and the server's Error Log says so.
+          bypass_characters: 2000
+
+          # Whether Jev is sent images. Set to false for gateways that refuse them: OpenAI then
+          # checks frames instead, and cases show that Jev didn't see them.
+          images: true
+
+     # Media is read by the media service, only for servers with an age-restricted alert channel.
+     media:
+          # The largest download, in bytes (25 MiB).
+          max_bytes: 26214400
+
+          # Media items read from one message, besides custom emojis.
+          max_items: 4
+
+          # Frames taken from one animation or video.
+          max_frames: 3
+
+          # Frames sent in one scan.
+          max_frames_per_scan: 8
+
+          # Longest edge of a frame, in pixels.
+          max_edge: 1024
+
+          # How long downloading, and decoding, one item may each take.
+          timeout: "20s"
+
+     queue:
+          # How long a message may wait to be scanned before it's recorded as not checked.
+          max_wait: "2m"
+
+          # How many waiting messages make a server shed load: OpenAI then picks what Jev reads.
+          gate_depth: 25
+
+          # How long a server keeps shedding load after the pressure ends.
+          gate_cooldown: "2m"
+
+     # Answers reused for reposted media, in servers that turn reuse on. Each bot process keeps
+     # them in memory, so a restart forgets them.
+     reuse:
+          # How long an answer is reused after it was given.
+          lifetime: "1h"
+
+          # The most answers kept, across all servers.
+          max_entries: 5000
+
+     # Whether servers can have members' custom statuses read. It also needs GATEWAY_STATUSES=true
+     # on the gateway relay, and the privileged presence intent switched on in Discord's Developer
+     # Portal first.
+     statuses: false
+
+     # Servers can have OpenAI score a sample of messages, to tell whether a channel is turning
+     # hostile. This is the most such requests a minute, across all servers and bot processes.
+     # Scanning needs the rest of your OpenAI allowance. At 0 nothing is sampled.
+     sentiment:
+          requests_per_minute: 120
+
+database:
+     bot_errors:
+          # Delay between cleanup jobs for the dashboard's 14-day bot error history.
+          cleanup_interval: "1h"
+
+     messages:
+          # How long persisted messages are retained, in milliseconds (7 days here).
+          ttl: 604800000
+
+          # Delay between message storage checks, which run cleanup rules and record full servers.
+          insert_interval: "1h"
+
+          # Delay between expired message cleanup jobs.
+          delete_interval: "1d"
+
+     infractions:
+          # Delay between automatic infraction removal jobs.
+          removal_job_interval: "10m"
+
+     reports:
+          # Delay between automatic report expiration jobs.
+          expiration_job_interval: "5m"

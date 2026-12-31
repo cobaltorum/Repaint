@@ -1,10 +1,6 @@
-//! The bot's socket: framing, request checks, and the frame and print handlers.
+//! The core's socket: request checks, and the frame and print handlers.
 //!
-//! Frames use the messages service's layout: a 4-byte big-endian length, then a 1-byte opcode, a
-//! 4-byte request ID, and a MessagePack payload. Replies use the request's opcode plus 128; errors
-//! use 255 with `[code, message]`.
-//!
-//! The bot is trusted, but its requests carry URLs and limits taken from Discord messages, so every
+//! The core is trusted, but its requests carry URLs and limits taken from Discord messages, so every
 //! bound is checked again here.
 
 use std::{
@@ -16,41 +12,27 @@ use std::{
     time::Duration,
 };
 
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde::de::DeserializeOwned;
 use serde_bytes::ByteBuf;
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
+    io::{AsyncRead, AsyncWrite, AsyncWriteExt},
     sync::mpsc,
 };
 use url::Url;
 
-use repaint_service::{info, warning};
+use repaint_service::{
+    info,
+    protocol::{
+        ERROR_INTERNAL, ERROR_INVALID_REQUEST, ERROR_OVERLOADED, Frame, OP_PING, RESPONSE_ERROR,
+        RESPONSE_OFFSET, encode_frame, media::*, read_frame,
+    },
+    warning,
+};
 
 use crate::{
     fetch::is_discord_media_url,
     frames::{self, FrameDeps, Item, Limits, Source},
 };
-
-/// The protocol version the core checks when it connects.
-pub const PROTOCOL_VERSION: u8 = 1;
-
-const OP_PING: u8 = 1;
-const OP_FRAMES: u8 = 2;
-const OP_PRINT: u8 = 3;
-
-/// Replies use the request's opcode plus this.
-const RESPONSE_OFFSET: u8 = 128;
-const RESPONSE_ERROR: u8 = 255;
-
-const ERROR_INVALID_REQUEST: u16 = 1;
-const ERROR_OVERLOADED: u16 = 3;
-const ERROR_INTERNAL: u16 = 4;
-
-/// The largest frame either side sends.
-const MAXIMUM_FRAME_SIZE: usize = 32 * 1024 * 1024;
-
-/// The most media one frames request may name.
-const MAX_ITEMS: usize = 110;
 
 /// The longest URL accepted.
 const MAX_URL_LENGTH: usize = 2_048;
@@ -101,31 +83,16 @@ impl Failure {
     }
 }
 
-/// A frames request: the media, and `[maxBytes, maxFrames, maxFramesTotal, maxEdge, itemTimeoutMs]`.
-#[derive(Deserialize)]
-struct FramesRequest(
-    Vec<(String, String, Option<u64>)>,
-    (u64, usize, usize, u32, u64),
-);
-
-/// A frames reply: the JPEGs, and how many items weren't fully read.
-#[derive(Serialize)]
-struct FramesReply(Vec<ByteBuf>, u32);
-
-/// A print request: `[url, maxBytes, timeoutMs]`.
-#[derive(Deserialize)]
-struct PrintRequest(String, u64, u64);
-
-/// Serves one bot connection, logging when it opens and closes.
+/// Serves one core connection, logging when it opens and closes.
 pub async fn serve<Stream>(stream: Stream, context: Context)
 where
     Stream: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    info!("A bot connected.");
+    info!("The core connected.");
 
     match handle_connection(stream, context).await {
-        Ok(()) => info!("A bot disconnected."),
-        Err(error) => warning!("A bot connection closed with an error: {error}."),
+        Ok(()) => info!("The core disconnected."),
+        Err(error) => warning!("A connection from the core closed with an error: {error}."),
     }
 }
 
@@ -145,62 +112,33 @@ where
         Ok::<(), io::Error>(())
     });
 
-    loop {
-        let size = match reader.read_u32().await {
-            Ok(size) => size as usize,
-            Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => break,
-            Err(error) => return Err(error),
-        };
-
-        if !(5..=MAXIMUM_FRAME_SIZE).contains(&size) {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "received an invalid frame size",
-            ));
-        }
-
-        let mut frame = vec![0; size];
-        reader.read_exact(&mut frame).await?;
-
-        let opcode = frame[0];
-        let request_id =
-            u32::from_be_bytes(frame[1..5].try_into().expect("the frame has a request ID"));
+    while let Some(request) = read_frame(&mut reader).await? {
         let context = context.clone();
         let responses = responses.clone();
 
         tokio::spawn(async move {
-            let reply = answer(opcode, &frame[5..], &context).await;
+            let reply = answer(&request, &context).await;
+            let error = |code, message: &str| {
+                encode_frame(RESPONSE_ERROR, request.request_id, &(code, message))
+            };
+            // A reply too large to send still gets an answer, so the core doesn't wait it out.
             let frame = match reply {
-                Ok(payload) => {
-                    encode_frame(opcode.wrapping_add(RESPONSE_OFFSET), request_id, payload)
+                Ok(frame) => {
+                    frame.or_else(|_| error(ERROR_INTERNAL, "The reply couldn't be sent."))
                 }
                 Err(failure) => {
                     if failure.code != ERROR_OVERLOADED {
                         warning!(
                             "Refused a {} request: {}",
-                            operation_name(opcode),
+                            operation_name(request.opcode),
                             failure.message
                         );
                     }
-                    encode_frame(
-                        RESPONSE_ERROR,
-                        request_id,
-                        rmp_serde::to_vec(&(failure.code, failure.message)),
-                    )
+                    error(failure.code, &failure.message)
                 }
             };
 
-            // A reply too large to send still gets an answer, so the core doesn't wait it out.
-            let frame = frame.or_else(|| {
-                let message = "The reply couldn't be sent.";
-                encode_frame(
-                    RESPONSE_ERROR,
-                    request_id,
-                    rmp_serde::to_vec(&(ERROR_INTERNAL, message)),
-                )
-            });
-
-            if let Some(frame) = frame {
+            if let Ok(frame) = frame {
                 let _ = responses.send(frame).await;
             }
         });
@@ -211,21 +149,28 @@ where
     Ok(())
 }
 
-/// Answers one request with its encoded reply payload.
-async fn answer(
-    opcode: u8,
-    payload: &[u8],
-    context: &Context,
-) -> Result<Result<Vec<u8>, rmp_serde::encode::Error>, Failure> {
-    match opcode {
-        OP_PING => Ok(rmp_serde::to_vec(&(PROTOCOL_VERSION,))),
+/// Answers one request with its encoded reply.
+async fn answer(request: &Frame, context: &Context) -> Result<io::Result<Vec<u8>>, Failure> {
+    let Frame {
+        opcode,
+        request_id,
+        payload,
+    } = request;
+    let response = opcode.wrapping_add(RESPONSE_OFFSET);
+
+    match *opcode {
+        OP_PING => Ok(encode_frame(response, *request_id, &(VERSION,))),
         OP_FRAMES => {
             let (items, limits) = check_frames(decode(payload)?)?;
             let _slot = InFlight::take(context)?;
             let prepared = frames::prepare(items, limits, &context.deps).await;
             let frames = prepared.frames.into_iter().map(ByteBuf::from).collect();
 
-            Ok(rmp_serde::to_vec(&FramesReply(frames, prepared.unchecked)))
+            Ok(encode_frame(
+                response,
+                *request_id,
+                &FramesReply(frames, prepared.unchecked),
+            ))
         }
         OP_PRINT => {
             let PrintRequest(url, max_bytes, timeout_ms) = decode(payload)?;
@@ -246,9 +191,9 @@ async fn answer(
                 message,
             })?;
 
-            Ok(rmp_serde::to_vec(&print))
+            Ok(encode_frame(response, *request_id, &print))
         }
-        _ => Err(Failure::invalid(format!(
+        opcode => Err(Failure::invalid(format!(
             "Opcode {opcode} isn't one this service answers."
         ))),
     }
@@ -284,7 +229,7 @@ impl Drop for InFlight {
 fn check_frames(
     FramesRequest(items, limits): FramesRequest,
 ) -> Result<(Vec<Item>, Limits), Failure> {
-    let (max_bytes, max_frames, max_frames_total, max_edge, item_timeout_ms) = limits;
+    let FrameLimits(max_bytes, max_frames, max_frames_total, max_edge, item_timeout_ms) = limits;
 
     if items.is_empty() || items.len() > MAX_ITEMS {
         return Err(Failure::invalid(format!(
@@ -374,30 +319,13 @@ fn decode<Value: DeserializeOwned>(payload: &[u8]) -> Result<Value, Failure> {
         .map_err(|error| Failure::invalid(format!("The request is invalid: {error}")))
 }
 
-/// Frames an encoded payload, or None when it couldn't be encoded or is too large to send.
-fn encode_frame(
-    opcode: u8,
-    request_id: u32,
-    payload: Result<Vec<u8>, rmp_serde::encode::Error>,
-) -> Option<Vec<u8>> {
-    let payload = payload.ok()?;
-    let size = 5usize
-        .checked_add(payload.len())
-        .filter(|size| *size <= MAXIMUM_FRAME_SIZE)?;
-    let mut frame = Vec::with_capacity(size + 4);
-
-    frame.extend_from_slice(&(size as u32).to_be_bytes());
-    frame.push(opcode);
-    frame.extend_from_slice(&request_id.to_be_bytes());
-    frame.extend_from_slice(&payload);
-    Some(frame)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::frames::tests::deps;
+    use serde::Serialize;
     use serde::de::DeserializeOwned;
+    use tokio::io::AsyncReadExt;
     use tokio::io::DuplexStream;
 
     async fn connect() -> DuplexStream {
@@ -445,7 +373,7 @@ mod tests {
         let (opcode, (version,)): (u8, (u8,)) = call(&mut stream, OP_PING, &()).await;
 
         assert_eq!(opcode, OP_PING + RESPONSE_OFFSET);
-        assert_eq!(version, PROTOCOL_VERSION);
+        assert_eq!(version, VERSION);
     }
 
     async fn expect_invalid(request: impl Serialize) {

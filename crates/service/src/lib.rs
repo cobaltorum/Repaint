@@ -4,11 +4,12 @@
 pub mod environment;
 mod listen;
 pub mod log;
+pub mod protocol;
 pub mod stream;
 #[cfg(feature = "testing")]
 pub mod testing;
 
-pub use listen::{Address, Connection, listen};
+pub use listen::{Address, Connection, connect, listen};
 
 /// Waits for Ctrl+C or, on Unix, SIGTERM.
 pub async fn shutdown_signal() {

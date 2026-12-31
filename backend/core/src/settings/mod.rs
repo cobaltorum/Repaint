@@ -3,6 +3,7 @@
 
 mod common;
 mod guild;
+pub mod instance;
 mod kept;
 mod messages;
 mod queries;

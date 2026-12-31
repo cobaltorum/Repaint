@@ -1,7 +1,4 @@
 //! Answers the core's requests about messages over a socket.
-//!
-//! Each frame is a 4-byte big-endian length, then a 1-byte opcode, a 4-byte request ID, and a
-//! MessagePack payload. Replies use the request's opcode plus 128.
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -12,48 +9,27 @@ use std::{
 };
 
 use futures_util::future::try_join_all;
-use repaint_service::{error, info, log, warning};
+use repaint_service::{
+    error, info, log,
+    protocol::{
+        ERROR_INTERNAL, ERROR_INVALID_REQUEST, ERROR_OVERLOADED, OP_PING, RESPONSE_ERROR,
+        RESPONSE_OFFSET, encode_frame, messages::*, read_frame,
+    },
+    warning,
+};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
+    io::{AsyncRead, AsyncWrite, AsyncWriteExt},
     sync::mpsc,
 };
 
 use crate::messages::{
-    cleanup::{CleanupResult, Expiry, delete_expired as remove_expired, free_storage},
+    cleanup::{Expiry, delete_expired as remove_expired, free_storage},
     events::{NewMessage, parse_snowflake},
     shard::{RequestError, Requests},
     stats::Stats,
-    store::{AuthorSearch, ChannelSearch, StoredMessage, Usage, shard_of},
+    store::{AuthorSearch, ChannelSearch, shard_of},
 };
-
-/// The protocol version the core checks when it connects.
-pub const PROTOCOL_VERSION: u8 = 1;
-
-const OP_PING: u8 = 1;
-const OP_INSERT: u8 = 2;
-const OP_GET: u8 = 3;
-const OP_RECENT_BY_AUTHOR: u8 = 4;
-const OP_SEARCH_BY_AUTHOR: u8 = 5;
-const OP_UPDATE_CONTENT: u8 = 6;
-const OP_MARK_DELETED: u8 = 7;
-const OP_DELETE_EXPIRED: u8 = 8;
-const OP_USAGE: u8 = 9;
-const OP_CLEANUP: u8 = 10;
-const OP_SET_FULL: u8 = 11;
-const OP_TAKE_ACTIVE_GUILDS: u8 = 12;
-const OP_SEARCH_CHANNEL: u8 = 13;
-
-/// Replies use the request's opcode plus this.
-const RESPONSE_OFFSET: u8 = 128;
-const RESPONSE_ERROR: u8 = 255;
-
-const ERROR_INVALID_REQUEST: u16 = 1;
-const ERROR_OVERLOADED: u16 = 3;
-const ERROR_INTERNAL: u16 = 4;
-
-/// The largest frame either side sends.
-const MAXIMUM_FRAME_SIZE: usize = 32 * 1024 * 1024;
 
 /// The most IDs, messages, or guilds one request may name.
 const MAXIMUM_ITEMS: usize = 10_000;
@@ -182,36 +158,16 @@ where
         Ok::<(), io::Error>(())
     });
 
-    loop {
-        let size = match reader.read_u32().await {
-            Ok(size) => size as usize,
-            Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => break,
-            Err(error) => return Err(error),
-        };
-
-        if !(5..=MAXIMUM_FRAME_SIZE).contains(&size) {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "received an invalid message store frame size",
-            ));
-        }
-
-        let mut frame = vec![0; size];
-        reader.read_exact(&mut frame).await?;
-
-        let opcode = frame[0];
-        let request_id =
-            u32::from_be_bytes(frame[1..5].try_into().expect("the frame has a request ID"));
-
+    while let Some(frame) = read_frame(&mut reader).await? {
         let call = Call {
             context: &context,
             responses: &responses,
-            opcode,
-            request_id,
+            opcode: frame.opcode,
+            request_id: frame.request_id,
             received: Instant::now(),
         };
 
-        handle(&call, &frame[5..]);
+        handle(&call, &frame.payload);
     }
 
     drop(responses);
@@ -243,7 +199,7 @@ fn handle(call: &Call<'_>, payload: &[u8]) {
     }
 
     match call.opcode {
-        OP_PING => reply(call, Ok((PROTOCOL_VERSION,))),
+        OP_PING => reply(call, Ok((VERSION,))),
         OP_INSERT => {
             let (messages,) = decode!((Vec<InsertMessage>,));
             spawn_reply(call, insert(context, messages));
@@ -799,26 +755,6 @@ async fn send(responses: &Responses, request_id: u32, frame: io::Result<Vec<u8>>
     };
 
     let _ = responses.send(frame).await;
-}
-
-/// Encodes a frame. Structs become MessagePack maps so the core reads named fields.
-fn encode_frame<Value: Serialize>(
-    opcode: u8,
-    request_id: u32,
-    value: &Value,
-) -> io::Result<Vec<u8>> {
-    let payload = rmp_serde::to_vec_named(value).map_err(io::Error::other)?;
-    let size = 5usize
-        .checked_add(payload.len())
-        .filter(|size| *size <= MAXIMUM_FRAME_SIZE)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "the reply is too large"))?;
-    let mut frame = Vec::with_capacity(size + 4);
-
-    frame.extend_from_slice(&(size as u32).to_be_bytes());
-    frame.push(opcode);
-    frame.extend_from_slice(&request_id.to_be_bytes());
-    frame.extend_from_slice(&payload);
-    Ok(frame)
 }
 
 fn decode<Value: DeserializeOwned>(payload: &[u8]) -> Result<Value, Failure> {

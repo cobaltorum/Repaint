@@ -1,4 +1,4 @@
-//! Listens for the core: on a local socket, or over TCP for hosts where it can't share a socket
+//! Connects the core with the other services: over a local socket, or over TCP for hosts where it can't share a socket
 //! file with the service, such as Railway.
 //!
 //! Every TCP connection must open with the shared SERVICE_TOKEN: a 4-byte big-endian length, then
@@ -13,7 +13,7 @@ use std::{
 };
 
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWrite},
+    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     net::{TcpListener, TcpStream},
     time::timeout,
 };
@@ -53,6 +53,31 @@ impl Address {
     }
 }
 
+/// Connects to a service.
+///
+/// # Errors
+///
+/// Returns an error when the service isn't there, or SERVICE_TOKEN is missing for TCP.
+pub async fn connect(address: &Address) -> io::Result<Box<dyn Connection>> {
+    match address {
+        Address::Tcp(address) => {
+            let token = service_token()?;
+            let mut stream = TcpStream::connect(address).await?;
+            stream.set_nodelay(true)?;
+            stream.write_u32(token.len() as u32).await?;
+            stream.write_all(&token).await?;
+            Ok(Box::new(stream))
+        }
+        #[cfg(unix)]
+        Address::Local(path) => Ok(Box::new(tokio::net::UnixStream::connect(path).await?)),
+        #[cfg(windows)]
+        Address::Local(path) => {
+            let pipe = tokio::net::windows::named_pipe::ClientOptions::new().open(path)?;
+            Ok(Box::new(pipe))
+        }
+    }
+}
+
 /// Accepts connections and hands each one to `serve`, until listening fails.
 ///
 /// # Errors
@@ -81,7 +106,7 @@ fn service_token() -> io::Result<Arc<[u8]>> {
     if !(32..=1024).contains(&token.len()) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "listening over TCP needs SERVICE_TOKEN, 32 to 1024 bytes long",
+            "TCP between the services needs SERVICE_TOKEN, 32 to 1024 bytes long",
         ));
     }
 
@@ -201,7 +226,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio::io::AsyncWriteExt;
 
     async fn check(sent: &[u8], token: &[u8]) -> bool {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();

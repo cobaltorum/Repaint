@@ -1,6 +1,7 @@
 //! Discord's events, which the relay leaves in one Redis stream per shard. Each shard is read in
 //! order: every event changes the cache, and then goes to what handles it.
 
+pub mod pulse;
 mod reader;
 #[cfg(test)]
 mod tests;
