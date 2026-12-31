@@ -43,6 +43,7 @@ pub async fn scene(name: &str) -> Scene {
             "Add Note": on, "Purge From Here": on, "Purge User From Here": on,
             "Report Message": on, "Request Ban": on,
         } },
+        "highlights": { "enabled": true },
         "infractions": { "enforce_reason_on": [] },
         "quick_actions": {
             "mutes": { "enabled": true, "allowed_roles": [MODERATORS], "purge_limit": 10 },

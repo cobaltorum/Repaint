@@ -18,6 +18,7 @@ mod error_log;
 mod events;
 mod gateway;
 mod handling;
+mod highlights;
 mod ids;
 mod images;
 mod infractions;
@@ -39,6 +40,7 @@ mod reports;
 mod reviews;
 mod search;
 mod settings;
+mod slowmode;
 mod socket;
 mod sql;
 mod storage;
@@ -67,6 +69,7 @@ use discord::Discord;
 use error_log::ErrorLog;
 use gateway::pulse::Pulse;
 use handling::{CommandAccess, Prompts, Registration};
+use highlights::Highlights;
 use infractions::Following;
 use locks::Locks;
 use media::Media;
@@ -75,6 +78,7 @@ use purge::Purging;
 use quick_actions::QuickActions;
 use reports::Reports;
 use settings::Settings;
+use slowmode::Slowmodes;
 use socket::RequestError;
 use storage::CleanupRules;
 use transcripts::Transcripts;
@@ -204,6 +208,7 @@ async fn run() -> Result<(), String> {
         downloads,
         errors: Arc::clone(&errors),
         following: Following::default(),
+        highlights: Highlights::default(),
         locks: Locks::default(),
         media: Media::new(),
         messages,
@@ -214,6 +219,7 @@ async fn run() -> Result<(), String> {
         quick_actions: QuickActions::default(),
         reports: Reports::default(),
         settings: everyones,
+        slowmodes: Slowmodes::default(),
         tasks: tasks.clone(),
         transcripts,
     });

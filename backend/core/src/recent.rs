@@ -27,6 +27,12 @@ impl<Key: Eq + Hash> Recent<Key> {
         }
     }
 
+    /// Whether something was done lately.
+    pub fn has(&self, key: &Key) -> bool {
+        let known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        known.get(key).is_some_and(|ends| *ends > Instant::now())
+    }
+
     /// Whether something wasn't done lately. If so, it now counts as done.
     pub fn claim(&self, key: Key, remembered: Duration) -> bool {
         let now = Instant::now();
@@ -54,7 +60,7 @@ mod tests {
         let recent = Recent::new(2);
         let long = Duration::from_secs(60);
         assert!(recent.claim(1, long));
-        assert!(!recent.claim(1, long));
+        assert!(!recent.claim(1, long) && recent.has(&1) && !recent.has(&2));
         assert!(recent.claim(2, Duration::ZERO));
         assert!(recent.claim(2, Duration::ZERO));
         // What's over makes room first.

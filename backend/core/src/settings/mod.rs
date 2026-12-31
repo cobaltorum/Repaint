@@ -30,8 +30,7 @@ use crate::{
     plans::Plan,
 };
 pub use guild::{GuildSettings, RenderError};
-use kept::Kept;
-pub use kept::LoadError;
+pub use kept::{Kept, LoadError};
 pub use user::UserSettings;
 
 /// What the database announces when a server's settings or plan change.

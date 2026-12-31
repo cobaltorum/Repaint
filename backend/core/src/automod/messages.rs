@@ -104,7 +104,7 @@ impl App {
                 "message_channel_id": message.channel_id,
                 "message_content": start(&message.full_text()),
                 "message_url": message.url(),
-                "message_attachment_count": message.attachment_count(),
+                "message_attachment_count": message.all_attachments().count(),
                 "message_mention_count": message.mentions().len() + message.mentioned_roles().len(),
             });
             variables.extend(summary(&matches));
@@ -155,7 +155,7 @@ impl App {
             mention_count: count(message.mentions().len()),
             role_mention_count: count(message.mentioned_roles().len()),
             mention_everyone: message.mention_everyone,
-            attachment_count: count(message.attachment_count()),
+            attachment_count: count(message.all_attachments().count()),
             embed_count: count(message.embed_count()),
             timestamp: now.unwrap_or_default().as_millis() as f64,
             is_edit,

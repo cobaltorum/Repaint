@@ -25,6 +25,7 @@ use crate::{
     error_log::ErrorLog,
     gateway::pulse::Pulse,
     handling::{CommandAccess, Prompts, Registration},
+    highlights::Highlights,
     infractions::Following,
     locks::Locks,
     media::Media,
@@ -33,6 +34,7 @@ use crate::{
     quick_actions::QuickActions,
     reports::Reports,
     settings::Settings,
+    slowmode::Slowmodes,
     storage::CleanupRules,
     transcripts::Transcripts,
 };
@@ -158,6 +160,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         downloads: crate::discord::downloader().unwrap(),
         errors,
         following: Following::default(),
+        highlights: Highlights::default(),
         locks: Locks::default(),
         media: Media::new(),
         messages: Messages::at(address, Arc::clone(&settings), KEPT).unwrap(),
@@ -168,6 +171,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         quick_actions: QuickActions::default(),
         reports: Reports::default(),
         settings,
+        slowmodes: Slowmodes::default(),
         tasks: TaskTracker::new(),
         transcripts: Transcripts::new(None, None),
     });

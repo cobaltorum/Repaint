@@ -9,7 +9,7 @@ use tokio::{task::JoinSet, time};
 use crate::{
     app::App,
     handling::{Failure, Place},
-    infractions, locks, reports, reviews, transcripts,
+    infractions, locks, reports, reviews, slowmode, transcripts,
 };
 
 type Run = fn(Arc<App>) -> BoxFuture<'static, Result<(), Failure>>;
@@ -46,6 +46,9 @@ fn jobs(database: &Database) -> Vec<Job> {
         }),
         job("unlock channels", 30_000.0, |app| {
             Box::pin(async move { locks::end_locks(&app).await })
+        }),
+        job("lower adaptive slowmodes", 5_000.0, |app| {
+            Box::pin(async move { slowmode::lower_all(&app).await })
         }),
         job("end lockdowns", 30_000.0, |app| {
             Box::pin(async move { locks::end_lockdowns(&app).await })

@@ -14,6 +14,7 @@ use crate::{
     error_log::ErrorLog,
     gateway::pulse::Pulse,
     handling::{CommandAccess, Prompts, Registration},
+    highlights::Highlights,
     infractions::{Following, PendingClear},
     locks::Locks,
     media::Media,
@@ -23,6 +24,7 @@ use crate::{
     reports::Reports,
     reviews,
     settings::Settings,
+    slowmode::Slowmodes,
     storage::CleanupRules,
     transcripts::Transcripts,
 };
@@ -42,6 +44,7 @@ pub struct App {
     pub downloads: reqwest::Client,
     pub errors: Arc<ErrorLog>,
     pub following: Following,
+    pub highlights: Highlights,
     pub locks: Locks,
     pub media: Media,
     pub messages: Messages,
@@ -55,6 +58,7 @@ pub struct App {
     pub quick_actions: QuickActions,
     pub reports: Reports,
     pub settings: Arc<Settings>,
+    pub slowmodes: Slowmodes,
     /// What goes on after its command or event is done. Stopping waits for it.
     pub tasks: TaskTracker,
     pub transcripts: Transcripts,

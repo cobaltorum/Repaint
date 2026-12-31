@@ -10,6 +10,7 @@ mod clear_reports;
 mod delete_infraction;
 mod evidence;
 mod help;
+mod highlights;
 mod inspect_infraction;
 mod kick;
 mod list_infractions;
@@ -50,7 +51,7 @@ mod view_infractions_menu;
 mod warn;
 
 pub use self::{
-    add_note_menu::ADD_NOTE, inspect_infraction::INSPECT_INFRACTION,
+    add_note_menu::ADD_NOTE, highlights::HIGHLIGHTS, inspect_infraction::INSPECT_INFRACTION,
     list_infractions::LIST_INFRACTIONS, punish_author_menu::PUNISH_AUTHOR, punish_menu::PUNISH,
     purge_from_here_menu::PURGE_FROM_HERE, purge_user_from_here_menu::PURGE_USER_FROM_HERE,
     request_ban_menu::REQUEST_BAN, user_info::show_user_info,
@@ -70,6 +71,7 @@ pub const ALL: &[&Command] = &[
     &delete_infraction::DELETE_INFRACTION,
     &evidence::EVIDENCE,
     &help::HELP,
+    &highlights::HIGHLIGHTS,
     &inspect_infraction::INSPECT_INFRACTION,
     &kick::KICK,
     &list_infractions::LIST_INFRACTIONS,

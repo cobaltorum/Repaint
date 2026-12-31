@@ -626,3 +626,42 @@ async fn mutes_and_purges_with_a_reaction() {
             .is_empty()
     );
 }
+
+#[tokio::test]
+async fn tells_members_about_what_they_follow() {
+    let scene = scene("highlights").await;
+    know_people(&scene);
+    let says = async |text: &str| scene.types(text).await.pop().unwrap().raw;
+    assert!(says("!highlights list").await.contains("no highlights"));
+    assert!(says("!highlights pattern add (").await.contains("("));
+    says("!highlights pattern add pa.nt").await;
+    says(&format!("!highlights channel add <#{CHANNEL}> include")).await;
+    let listed = says("!highlights list").await;
+    assert!(
+        listed.contains("`pa.nt`") && listed.contains(CHANNEL),
+        "{listed}"
+    );
+
+    let sent = |content: &str| {
+        let mut sent = message(content, &[]);
+        sent["id"] = json!(recent_id(0));
+        sent["author"] = json!({ "id": TARGET, "username": "grace" });
+        sent
+    };
+    let asked = scene.happens("MESSAGE_CREATE", sent("Wet PAINT")).await;
+    let told = asked.last().unwrap();
+    assert!(
+        told.raw.contains("Wet PAINT") && told.raw.contains("grace"),
+        "{asked:?}"
+    );
+    // They were just told about this author.
+    assert!(
+        scene
+            .happens("MESSAGE_CREATE", sent("paint"))
+            .await
+            .is_empty()
+    );
+    says(&format!("!highlights user add {TARGET}")).await;
+    says("!highlights clear").await;
+    assert!(says("!highlights list").await.contains("no highlights"));
+}

@@ -12,8 +12,15 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         return Ok(());
     };
 
+    let message = Arc::new(message);
     let result = async {
         let settings = app.settings.guild(message.guild_id).await?;
+        app.count_message(&settings, &message);
+        app.tasks.spawn({
+            let (app, settings) = (Arc::clone(app), Arc::clone(&settings));
+            let message = Arc::clone(&message);
+            async move { app.tell_followers(&settings, &message).await }
+        });
         if app.check_message(&settings, &message, false).await {
             return Ok(());
         }

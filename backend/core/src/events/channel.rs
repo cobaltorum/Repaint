@@ -19,6 +19,16 @@ pub async fn handle(
         return Ok(());
     };
     let InServer { guild_id } = read(data)?;
+    if event == ServerEvent::Update
+        && let Some(channel) = &changed.after
+        && let Err(failure) = app.slowmode_changed(channel).await
+    {
+        let place = Place {
+            channel_id: Some(channel.id),
+            ..Place::server(guild_id)
+        };
+        app.report(&failure, "Release an adaptive slowmode changed by hand.", place);
+    }
     if let Err(failure) = app.log_channel(event, guild_id, changed).await {
         app.report(&failure, "Log a channel's change.", Place::server(guild_id));
     }

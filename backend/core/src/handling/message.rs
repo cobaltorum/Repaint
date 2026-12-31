@@ -1,5 +1,6 @@
 use std::{borrow::Cow, collections::HashSet, iter, sync::Arc};
 
+use repaint_service::protocol::messages::message_text;
 use serde::{Deserialize, de::IgnoredAny};
 use twilight_model::id::{Id, marker::WebhookMarker};
 
@@ -32,6 +33,7 @@ pub struct IncomingMessage {
     /// Whether its author edited it. Discord also changes messages by itself, such as to add an
     /// embed.
     pub is_edited: bool,
+    kind: u8,
     embed_count: usize,
     mentions: Vec<Mentioned>,
     mentioned_roles: Vec<RoleId>,
@@ -54,7 +56,7 @@ struct ForwardedMessage {
     #[serde(default, deserialize_with = "or_default")]
     content: Box<str>,
     #[serde(default, deserialize_with = "or_default")]
-    attachments: Vec<IgnoredAny>,
+    attachments: Vec<Attachment>,
     #[serde(default, deserialize_with = "or_default")]
     embeds: Vec<IgnoredAny>,
     #[serde(default, deserialize_with = "or_default")]
@@ -76,6 +78,8 @@ struct Payload {
     attachments: Vec<Attachment>,
     /// Forwards leave it out.
     referenced_message: Option<Box<ReceivedMessage>>,
+    #[serde(rename = "type", default)]
+    kind: u8,
     webhook_id: Option<Id<WebhookMarker>>,
     edited_timestamp: Option<IgnoredAny>,
     #[serde(default)]
@@ -112,6 +116,7 @@ impl IncomingMessage {
             webhook_id: payload.webhook_id,
             mention_everyone: payload.mention_everyone,
             is_edited: payload.edited_timestamp.is_some(),
+            kind: payload.kind,
             embed_count: payload.embeds.len(),
             mentions: payload.mentions,
             mentioned_roles: payload.mention_roles,
@@ -120,6 +125,11 @@ impl IncomingMessage {
                 .referenced_message
                 .filter(|replied| replied.channel_id == payload.channel_id),
         }))
+    }
+
+    /// Whether someone wrote it, or replied with it. The rest are Discord's own.
+    pub fn is_ordinary(&self) -> bool {
+        matches!(self.kind, 0 | 19)
     }
 
     pub fn url(&self) -> String {
@@ -157,10 +167,18 @@ impl IncomingMessage {
             .collect()
     }
 
-    pub fn attachment_count(&self) -> usize {
+    /// Gets its files, then those of what it forwards.
+    pub fn all_attachments(&self) -> impl Iterator<Item = &Attachment> {
         let forwarded = self.forwarded.iter();
-        let forwarded = forwarded.map(|forwarded| forwarded.message.attachments.len());
-        self.attachments.len() + forwarded.sum::<usize>()
+        let forwarded = forwarded.flat_map(|forwarded| &forwarded.message.attachments);
+        self.attachments.iter().chain(forwarded)
+    }
+
+    /// Gets its text the way it's shown and stored, where forwarded text is labelled.
+    pub fn labelled_text(&self) -> Option<String> {
+        let forwarded = self.forwarded.iter();
+        let forwarded = forwarded.map(|forwarded| &*forwarded.message.content);
+        message_text(Some(&self.content), forwarded)
     }
 
     pub fn embed_count(&self) -> usize {
