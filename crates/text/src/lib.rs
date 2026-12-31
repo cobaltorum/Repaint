@@ -5,7 +5,7 @@ mod duration;
 mod number;
 
 pub use duration::{format_duration, is_permanent, parse_duration};
-pub use number::format_number;
+pub use number::{format_number, parse_number};
 
 /// How long JavaScript says text is: in UTF-16 units, which is also how Discord counts limits.
 /// Most emoji count as two.

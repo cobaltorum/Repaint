@@ -9,6 +9,7 @@ pub mod ban_requests;
 pub mod dashboard;
 pub mod dictionaries;
 pub mod disguises;
+pub mod expressions;
 mod guild;
 pub mod highlights;
 pub mod infractions;

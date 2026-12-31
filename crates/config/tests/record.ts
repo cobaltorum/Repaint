@@ -8,6 +8,7 @@
  */
 import { join, resolve } from "node:path";
 import { examples } from "./examples";
+import { recordExpressions } from "./expressions";
 
 const reference = resolve(process.argv[2] ?? "../Repaint");
 const output = process.argv[3] ?? join(import.meta.dir, "recorded.json");
@@ -117,6 +118,7 @@ await Bun.write(output, JSON.stringify({
 		])
 	),
 	bytes: [0, 1_023, 1_024, 1_600, 52_428_800, 1_073_741_824, 1_610_612_736, 1_127_428_915].map(size => [size, config.formatBytes(size)]),
+	expressions: recordExpressions(config, random, pick, count),
 	thresholdVariables: config.ThresholdMessageVariableDefinitions
 }));
 console.log(`${cases.length} cases, ${cases.filter(found => found.answer.issues).length} refused, ${problems.size} kinds of problem`);
