@@ -12,6 +12,7 @@ publish = false
 [workspace.dependencies]
 repaint-automod = { path = "crates/automod" }
 repaint-config = { path = "crates/config" }
+repaint-database = { path = "crates/database" }
 repaint-pattern = { path = "crates/pattern" }
 repaint-responses = { path = "crates/responses" }
 repaint-service = { path = "crates/service" }

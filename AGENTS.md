@@ -13,7 +13,7 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-The relay's and core's tests need Docker running: they start their own Redis. The media service's tests need ffmpeg and Linux, so elsewhere run them in Docker:
+The relay's, core's and database's tests need Docker running: they start their own Redis and PostgreSQL. The media service's tests need ffmpeg and Linux, so elsewhere run them in Docker:
 
 ```sh
 cargo test --workspace --exclude repaint-media
@@ -24,7 +24,7 @@ docker build -f backend/media/Dockerfile --target test .
 
 - One folder per feature, holding its logic and its own `queries.rs`. No layer folders and no catch-all `types.rs`.
 - One file per command, component, event and route.
-- A crate only when more than one program uses the code.
+- A crate only when more than one program uses the code, or for generated code that would slow down every build, such as the database's tables.
 
 ## Rules
 
@@ -44,6 +44,14 @@ Where Rust has to answer exactly as TypeScript did, a crate's `tests/record.ts` 
 
 ```sh
 bun crates/text/tests/record.ts <that folder>
+```
+
+## Changing the database
+
+Prisma owns the schema, in `packages/database`. The core applies missing migrations when it starts. After adding one, write the Rust tables again:
+
+```sh
+UPDATE_TABLES=1 cargo test -p repaint-database tables
 ```
 
 ## Commits
