@@ -12,7 +12,11 @@ use serde::Deserialize;
 use serde_json::value::RawValue;
 use tokio::sync::{mpsc, watch};
 
-use crate::log::{self, Outage, info, warning};
+use repaint_service::{
+    info,
+    log::{self, Outage},
+    warning,
+};
 
 /// How long an `XREAD` waits for new entries.
 const BLOCK_MS: u64 = 1_000;

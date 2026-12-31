@@ -20,10 +20,11 @@ use tokio::{
     time::Instant,
 };
 
+use repaint_service::{info, log, warning};
+
 use crate::{
     fetch::Fetcher,
     gateway::NewAttachments,
-    log::{self, info, warning},
     r2::R2,
     trim::{self, Job},
 };

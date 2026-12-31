@@ -24,10 +24,11 @@ use tokio::{
 };
 use url::Url;
 
+use repaint_service::{info, warning};
+
 use crate::{
     fetch::is_discord_media_url,
     frames::{self, FrameDeps, Item, Limits, Source},
-    log::{info, warning},
 };
 
 /// The protocol version the core checks when it connects.

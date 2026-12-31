@@ -27,19 +27,23 @@ pub fn write(level: Level, message: fmt::Arguments<'_>) {
     eprintln!("{} {level} {message}", timestamp(SystemTime::now()));
 }
 
+/// Writes a line at this level.
+#[macro_export]
 macro_rules! info {
     ($($argument:tt)*) => { $crate::log::write($crate::log::Level::Info, format_args!($($argument)*)) };
 }
 
+/// Writes a line at this level.
+#[macro_export]
 macro_rules! warning {
     ($($argument:tt)*) => { $crate::log::write($crate::log::Level::Warn, format_args!($($argument)*)) };
 }
 
+/// Writes a line at this level.
+#[macro_export]
 macro_rules! error {
     ($($argument:tt)*) => { $crate::log::write($crate::log::Level::Error, format_args!($($argument)*)) };
 }
-
-pub(crate) use {error, info, warning};
 
 /// Formats a time as UTC with milliseconds, such as `2026-11-29T21:31:00.123Z`.
 fn timestamp(time: SystemTime) -> String {
@@ -131,6 +135,10 @@ pub fn count(value: u64) -> String {
 
     formatted
 }
+
+/// How many times a noisy kind of line is written between summaries before the rest are only
+/// counted.
+pub const LINES_PER_INTERVAL: u64 = 5;
 
 /// How often an ongoing failure is logged again.
 const OUTAGE_REMINDER: Duration = Duration::from_secs(60);

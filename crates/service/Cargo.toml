@@ -1,0 +1,15 @@
+[package]
+name = "repaint-service"
+description = "What the services share: log lines, settings from the environment, and their sockets."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+dotenvy.workspace = true
+tokio.workspace = true

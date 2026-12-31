@@ -13,7 +13,7 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-The media service's tests need ffmpeg and Linux, so elsewhere run them in Docker:
+The relay's tests need Docker running: they start their own PostgreSQL and Redis. The media service's tests need ffmpeg and Linux, so elsewhere run them in Docker:
 
 ```sh
 cargo test --workspace --exclude repaint-media

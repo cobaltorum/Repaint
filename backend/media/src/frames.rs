@@ -22,10 +22,11 @@ use image::{
 };
 use tokio::{sync::Semaphore, time::Instant};
 
+use repaint_service::warning;
+
 use crate::{
     fetch::Fetcher,
     formats::{self, Format, PRINT_HEIGHT, PRINT_WIDTH},
-    log::warning,
     sandbox::{self, SandboxError},
 };
 
