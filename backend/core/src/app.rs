@@ -1,30 +1,47 @@
 //! What features work with.
 
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use repaint_database::Database;
+use tokio_util::task::TaskTracker;
 
 use crate::{
+    audit_log::AuditLog,
     cache::Cache,
+    deletions::Deletions,
     discord::Discord,
     error_log::ErrorLog,
     gateway::pulse::Pulse,
     handling::{CommandAccess, Registration},
+    infractions::Following,
     media::Media,
     messages::Messages,
     settings::Settings,
+    storage::CleanupRules,
+    transcripts::Transcripts,
 };
 
 /// Everything that's shared.
 pub struct App {
     pub access: CommandAccess,
+    pub audit: Arc<AuditLog>,
     pub cache: Arc<Cache>,
+    pub cleanup_rules: CleanupRules,
     pub database: Database,
+    pub deletions: Deletions,
     pub discord: Arc<Discord>,
+    /// Gets files that Discord hosts. It follows no redirects, so it can't be sent elsewhere.
+    pub downloads: reqwest::Client,
     pub errors: Arc<ErrorLog>,
+    pub following: Following,
     pub media: Media,
     pub messages: Messages,
+    /// This itself, for work that goes on after whoever started it.
+    pub own: Weak<App>,
     pub pulse: Pulse,
     pub registration: Arc<Registration>,
     pub settings: Arc<Settings>,
+    /// What goes on after its command or event is done. Stopping waits for it.
+    pub tasks: TaskTracker,
+    pub transcripts: Transcripts,
 }

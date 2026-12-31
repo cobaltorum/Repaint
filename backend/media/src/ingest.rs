@@ -21,11 +21,11 @@ use tokio::{
 };
 
 use repaint_service::{info, log, warning};
+use repaint_storage::R2;
 
 use crate::{
     fetch::Fetcher,
     gateway::NewAttachments,
-    r2::R2,
     trim::{self, Job},
 };
 
@@ -437,7 +437,7 @@ impl Ingest {
                 return;
             }
         };
-        let key = format!("buffer/{}/{}", job.guild_id, job.attachment_id);
+        let key = repaint_storage::buffer_key(&job.guild_id, &job.attachment_id);
 
         if let Err(error) = self
             .r2

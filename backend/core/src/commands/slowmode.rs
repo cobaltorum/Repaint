@@ -1,6 +1,6 @@
 use repaint_text::{format_duration, parse_duration};
 use serde_json::json;
-use twilight_model::{channel::ChannelType, guild::Permissions};
+use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
@@ -85,7 +85,7 @@ async fn slowmode(
         Some(id) => discord.channel(settings.id, id).await.unwrap_or_default(),
         None => None,
     };
-    let Some(channel) = channel.filter(|channel| has_messages(channel.kind)) else {
+    let Some(channel) = channel.filter(|channel| channel.has_messages()) else {
         return settings.reply("slowmode.invalid_channel", object!({}));
     };
 
@@ -157,18 +157,4 @@ async fn slowmode(
         "slowmode.done"
     };
     answer(key, wanted)
-}
-
-fn has_messages(kind: ChannelType) -> bool {
-    use ChannelType::*;
-    matches!(
-        kind,
-        GuildText
-            | GuildAnnouncement
-            | GuildVoice
-            | GuildStageVoice
-            | AnnouncementThread
-            | PublicThread
-            | PrivateThread
-    )
 }

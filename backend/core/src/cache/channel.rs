@@ -57,6 +57,18 @@ impl Channel {
         )
     }
 
+    /// Whether messages can be sent in it.
+    pub fn has_messages(&self) -> bool {
+        self.is_thread()
+            || matches!(
+                self.kind,
+                ChannelType::GuildText
+                    | ChannelType::GuildAnnouncement
+                    | ChannelType::GuildVoice
+                    | ChannelType::GuildStageVoice
+            )
+    }
+
     /// Checks whether the bot can't view it, so its name and settings aren't the real ones.
     pub fn is_hidden(&self) -> bool {
         self.flags & OBFUSCATED_FLAG != 0

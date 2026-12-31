@@ -9,9 +9,11 @@ mod members;
 mod messages;
 #[cfg(test)]
 pub mod testing;
+mod webhooks;
 
 use std::{
     borrow::Cow,
+    collections::HashMap,
     sync::{Arc, Mutex, PoisonError},
     time::{Duration, Instant},
 };
@@ -26,12 +28,16 @@ use serde::{Serialize, de::DeserializeOwned};
 use tokio::time;
 use twilight_http_ratelimiting::{Endpoint, Method, Permit, RateLimitHeaders, RateLimiter};
 
-use crate::cache::Cache;
+use crate::{
+    cache::Cache,
+    ids::{ChannelId, UserId},
+};
 pub use application_commands::{CommandPermission, PermissionTarget};
 pub use error::DiscordError;
 pub use interactions::EPHEMERAL;
 pub use members::Ban;
-pub use messages::SentMessage;
+pub use messages::{ReceivedMessage, SentMessage};
+pub use webhooks::{Attachment, Webhook, WebhookMessage};
 
 const ORIGIN: &str = "https://discord.com";
 
@@ -55,6 +61,8 @@ pub struct Discord {
     limits: RateLimiter,
     /// Until when Discord told the whole bot to wait.
     paused_until: Mutex<Option<Instant>>,
+    /// The channels of direct messages, by who they're with.
+    direct_messages: Mutex<HashMap<UserId, ChannelId>>,
     cache: Arc<Cache>,
 }
 
@@ -63,6 +71,8 @@ pub struct Discord {
 pub struct File {
     pub name: String,
     pub data: Vec<u8>,
+    /// None leaves it to Discord, which goes by the name.
+    pub content_type: Option<String>,
 }
 
 /// A request that's being put together.
@@ -167,6 +177,14 @@ impl<'a> Request<'a> {
     }
 }
 
+/// Makes the client that gets files Discord hosts, which no redirect can send elsewhere.
+pub fn downloader() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|error| format!("The HTTP client can't start: {error}."))
+}
+
 impl Discord {
     pub fn new(token: &str, cache: Arc<Cache>) -> Result<Self, String> {
         Self::at(ORIGIN, token, cache)
@@ -185,6 +203,7 @@ impl Discord {
             origin: origin.into(),
             limits: RateLimiter::default(),
             paused_until: Mutex::default(),
+            direct_messages: Mutex::default(),
             cache,
         })
     }
@@ -266,7 +285,12 @@ impl Discord {
                 }
                 let mut form = Form::new();
                 for (index, file) in request.files.iter().enumerate() {
-                    let part = Part::bytes(file.data.clone()).file_name(file.name.clone());
+                    let mut part = Part::bytes(file.data.clone());
+                    let kind = file.content_type.as_deref();
+                    if let Some(kind) = kind.and_then(|kind| kind.parse().ok()) {
+                        part = part.headers(HeaderMap::from_iter([(CONTENT_TYPE, kind)]));
+                    }
+                    let part = part.file_name(file.name.clone());
                     form = form.part(format!("files[{index}]"), part);
                 }
                 if let Some(body) = body {
@@ -489,6 +513,7 @@ mod tests {
         let file = File {
             name: "a.txt".to_owned(),
             data: b"hello".to_vec(),
+            content_type: Some("text/plain".to_owned()),
         };
         let body = repaint_responses::Object::new();
         let channel = crate::ids::ChannelId::new(1);

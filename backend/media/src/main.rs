@@ -9,7 +9,6 @@ mod formats;
 mod frames;
 mod gateway;
 mod ingest;
-mod r2;
 mod sandbox;
 mod server;
 mod trim;
@@ -21,12 +20,12 @@ use tokio::sync::{Semaphore, mpsc, watch};
 use fetch::Fetcher;
 use frames::FrameDeps;
 use ingest::{DiskBudget, GuildSettings, Ingest, Queue};
-use r2::R2;
 use repaint_service::{
     Address,
     environment::{self, namespace, number},
     error, info, listen, log, shutdown_signal, warning,
 };
+use repaint_storage::R2;
 use server::Context;
 
 /// How long shutting down may take before the process exits anyway.
@@ -57,7 +56,7 @@ impl Settings {
             redis_url,
             namespace: namespace()?,
             shard_count: number("SHARD_COUNT", 1, 1, 65_535)? as u32,
-            r2: read_r2()?,
+            r2: R2::from_environment()?,
             media_concurrency: number("MEDIA_CONCURRENCY", 4, 1, 64)? as usize,
             trim_concurrency: number("TRIM_CONCURRENCY", 1, 1, 16)? as usize,
             frame_concurrency: number("FRAME_CONCURRENCY", 4, 1, 64)? as usize,
@@ -69,28 +68,6 @@ impl Settings {
                 1 << 40,
             )?,
         })
-    }
-}
-
-/// Reads the R2 bucket's settings: all four variables, or none to only read frames.
-fn read_r2() -> Result<Option<R2>, String> {
-    let names = [
-        "R2_ACCOUNT_ID",
-        "R2_ACCESS_KEY_ID",
-        "R2_SECRET_ACCESS_KEY",
-        "R2_BUCKET",
-    ];
-    let values: Vec<Option<String>> = names.iter().map(|name| environment::text(name)).collect();
-
-    match values.as_slice() {
-        [Some(account), Some(key), Some(secret), Some(bucket)] => {
-            R2::new(account, key, secret, bucket).map(Some)
-        }
-        [None, None, None, None] => Ok(None),
-        _ => Err(format!(
-            "Set all of {} to buffer transcript media, or none of them.",
-            names.join(", ")
-        )),
     }
 }
 
@@ -158,6 +135,12 @@ async fn run() -> io::Result<()> {
     let mut tasks = Vec::new();
 
     if let Some(r2) = settings.r2 {
+        let bucket = r2.clone();
+        tasks.push(tokio::spawn(async move {
+            if let Err(error) = bucket.expire_buffer().await {
+                warning!("Couldn't have R2 empty the media buffer after a day: {error}.");
+            }
+        }));
         let ingest = Arc::new(Ingest::new(
             Queue::new(settings.queue_size),
             GuildSettings::new(client.clone(), settings.namespace.clone()),

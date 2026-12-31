@@ -5803,5 +5803,285 @@
 				}
 			]
 		}
-	]
+	],
+	"logs": {
+		"channels": [
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 0
+				},
+				"text": "**Name:** general\n**Type:** Guild Text\n**Parent channel:** None\n**Topic:** None\n**Age restricted:** No\n**Slowmode (seconds):** 0\n**Permission overwrites:** []"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 0,
+					"parent_id": "300000000000000002",
+					"topic": "Paint \"only\"",
+					"nsfw": true,
+					"rate_limit_per_user": 5,
+					"permission_overwrites": [
+						{
+							"id": "100000000000000001",
+							"type": 0,
+							"allow": "1024",
+							"deny": "2048"
+						},
+						{
+							"id": "400000000000000004",
+							"type": 1,
+							"allow": "0",
+							"deny": "18446744073709551615"
+						}
+					]
+				},
+				"text": "**Name:** general\n**Type:** Guild Text\n**Parent channel:** <#300000000000000002>\n**Topic:** Paint \"only\"\n**Age restricted:** Yes\n**Slowmode (seconds):** 5\n**Permission overwrites:** [[\"100000000000000001\",{\"id\":\"100000000000000001\",\"type\":0,\"allow\":\"1024\",\"deny\":\"2048\"}],[\"400000000000000004\",{\"id\":\"400000000000000004\",\"type\":1,\"allow\":\"0\",\"deny\":\"18446744073709551615\"}]]"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 0,
+					"parent_id": null,
+					"topic": null,
+					"nsfw": false,
+					"permission_overwrites": []
+				},
+				"text": "**Name:** general\n**Type:** Guild Text\n**Parent channel:** None\n**Topic:** None\n**Age restricted:** No\n**Slowmode (seconds):** 0\n**Permission overwrites:** []"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 2,
+					"bitrate": 64000,
+					"user_limit": 0,
+					"parent_id": null,
+					"nsfw": false
+				},
+				"text": "**Name:** general\n**Type:** Guild Voice\n**Parent channel:** None\n**Age restricted:** No\n**Slowmode (seconds):** 0\n**Bitrate:** 64000\n**User limit:** 0\n**Permission overwrites:** []"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 4,
+					"permission_overwrites": []
+				},
+				"text": "**Name:** general\n**Type:** Guild Category\n**Parent channel:** None\n**Age restricted:** No\n**Permission overwrites:** []"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 5,
+					"topic": ""
+				},
+				"text": "**Name:** general\n**Type:** Guild News\n**Parent channel:** None\n**Topic:** None\n**Age restricted:** No\n**Slowmode (seconds):** 0\n**Permission overwrites:** []"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 13,
+					"bitrate": 40000,
+					"user_limit": 50,
+					"topic": "Talks"
+				},
+				"text": "**Name:** general\n**Type:** Guild Stage Voice\n**Parent channel:** None\n**Age restricted:** No\n**Slowmode (seconds):** 0\n**Bitrate:** 40000\n**User limit:** 50\n**Permission overwrites:** []"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 15,
+					"topic": "Guides",
+					"available_tags": [
+						{
+							"id": "5",
+							"name": "a",
+							"moderated": true,
+							"emoji_id": null,
+							"emoji_name": "🎨"
+						},
+						{
+							"id": "6",
+							"name": "b",
+							"moderated": false,
+							"emoji_id": "7",
+							"emoji_name": null
+						}
+					],
+					"default_reaction_emoji": {
+						"emoji_id": null,
+						"emoji_name": "🎨"
+					}
+				},
+				"text": "**Name:** general\n**Type:** Guild Forum\n**Parent channel:** None\n**Topic:** Guides\n**Age restricted:** No\n**Slowmode (seconds):** 0\n**Permission overwrites:** []\n**Tags:** [{\"id\":\"5\",\"name\":\"a\",\"moderated\":true,\"emojiId\":null,\"emojiName\":\"🎨\",\"emoji\":\"🎨\"},{\"id\":\"6\",\"name\":\"b\",\"moderated\":false,\"emojiId\":\"7\",\"emojiName\":null,\"emoji\":\"<:_:7>\"}]\n**Default reaction:** {\"id\":null,\"name\":\"🎨\"}"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 15,
+					"available_tags": [],
+					"default_reaction_emoji": null
+				},
+				"text": "**Name:** general\n**Type:** Guild Forum\n**Parent channel:** None\n**Topic:** None\n**Age restricted:** No\n**Slowmode (seconds):** 0\n**Permission overwrites:** []\n**Tags:** []\n**Default reaction:** None"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"type": 16,
+					"available_tags": []
+				},
+				"text": "**Name:** general\n**Type:** Guild Media\n**Parent channel:** None\n**Topic:** None\n**Age restricted:** No\n**Slowmode (seconds):** 0\n**Permission overwrites:** []\n**Tags:** []\n**Default reaction:** None"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"parent_id": "300000000000000002",
+					"owner_id": "400000000000000004",
+					"message_count": 1,
+					"member_count": 1,
+					"rate_limit_per_user": 0,
+					"thread_metadata": {
+						"archived": false,
+						"archive_timestamp": "2026-01-02T03:04:05.678000+00:00",
+						"auto_archive_duration": 1440,
+						"locked": false
+					},
+					"type": 10
+				},
+				"text": "**Name:** general\n**Type:** Guild News Thread\n**Parent channel:** <#300000000000000002>\n**Slowmode (seconds):** 0\n**Thread settings:** {\"archived\":false,\"archiveTimestamp\":\"2026-01-02T03:04:05.678000+00:00\",\"archivedAt\":\"2026-01-02T03:04:05.678Z\",\"autoArchiveDuration\":1440,\"createTimestamp\":null,\"createdAt\":null,\"invitable\":null,\"locked\":false}"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"parent_id": "300000000000000002",
+					"owner_id": "400000000000000004",
+					"message_count": 1,
+					"member_count": 1,
+					"rate_limit_per_user": 0,
+					"thread_metadata": {
+						"archived": false,
+						"archive_timestamp": "2026-01-02T03:04:05.678000+00:00",
+						"auto_archive_duration": 1440,
+						"locked": false
+					},
+					"type": 11
+				},
+				"text": "**Name:** general\n**Type:** Guild Public Thread\n**Parent channel:** <#300000000000000002>\n**Slowmode (seconds):** 0\n**Thread settings:** {\"archived\":false,\"archiveTimestamp\":\"2026-01-02T03:04:05.678000+00:00\",\"archivedAt\":\"2026-01-02T03:04:05.678Z\",\"autoArchiveDuration\":1440,\"createTimestamp\":null,\"createdAt\":null,\"invitable\":null,\"locked\":false}"
+			},
+			{
+				"raw": {
+					"id": "300000000000000001",
+					"guild_id": "100000000000000001",
+					"name": "general",
+					"flags": 0,
+					"position": 1,
+					"parent_id": "300000000000000002",
+					"owner_id": "400000000000000004",
+					"message_count": 1,
+					"member_count": 1,
+					"rate_limit_per_user": 0,
+					"thread_metadata": {
+						"archived": true,
+						"archive_timestamp": "2026-01-02T03:04:05.678000+00:00",
+						"auto_archive_duration": 1440,
+						"locked": true,
+						"invitable": false,
+						"create_timestamp": "2026-01-01T00:00:00+00:00"
+					},
+					"type": 12
+				},
+				"text": "**Name:** general\n**Type:** Guild Private Thread\n**Parent channel:** <#300000000000000002>\n**Slowmode (seconds):** 0\n**Thread settings:** {\"archived\":true,\"archiveTimestamp\":\"2026-01-02T03:04:05.678000+00:00\",\"archivedAt\":\"2026-01-02T03:04:05.678Z\",\"autoArchiveDuration\":1440,\"createTimestamp\":\"2026-01-01T00:00:00+00:00\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"invitable\":false,\"locked\":true}"
+			}
+		],
+		"roles": [
+			{
+				"raw": {
+					"id": "2",
+					"name": "Painters",
+					"position": 1,
+					"color": 0,
+					"managed": false,
+					"flags": 0,
+					"permissions": "0",
+					"colors": {
+						"primary_color": 0,
+						"secondary_color": null,
+						"tertiary_color": null
+					},
+					"hoist": false,
+					"mentionable": false
+				},
+				"text": "**Name:** Painters\n**Permissions:** None\n**Colors:** primary: #000000, secondary: None, tertiary: None\n**Shown separately:** No\n**Mentionable:** No\n**Icon:** None"
+			},
+			{
+				"raw": {
+					"id": "2",
+					"name": "Painters",
+					"position": 1,
+					"color": 0,
+					"managed": false,
+					"flags": 0,
+					"permissions": "18446744073709551615",
+					"colors": {
+						"primary_color": 255,
+						"secondary_color": 11259375,
+						"tertiary_color": 1
+					},
+					"hoist": true,
+					"mentionable": true,
+					"icon": null,
+					"unicode_emoji": "🎨"
+				},
+				"text": "**Name:** Painters\n**Permissions:** CreateInstantInvite, KickMembers, BanMembers, Administrator, ManageChannels, ManageGuild, AddReactions, ViewAuditLog, PrioritySpeaker, Stream, ViewChannel, SendMessages, SendTTSMessages, ManageMessages, EmbedLinks, AttachFiles, ReadMessageHistory, MentionEveryone, UseExternalEmojis, ViewGuildInsights, Connect, Speak, MuteMembers, DeafenMembers, MoveMembers, UseVAD, ChangeNickname, ManageNicknames, ManageRoles, ManageWebhooks, ManageEmojisAndStickers, ManageGuildExpressions, UseApplicationCommands, RequestToSpeak, ManageEvents, ManageThreads, CreatePublicThreads, CreatePrivateThreads, UseExternalStickers, SendMessagesInThreads, UseEmbeddedActivities, ModerateMembers, ViewCreatorMonetizationAnalytics, UseSoundboard, CreateGuildExpressions, CreateEvents, UseExternalSounds, SendVoiceMessages, SetVoiceChannelStatus, SendPolls, UseExternalApps, PinMessages, BypassSlowmode\n**Colors:** primary: #0000ff, secondary: #abcdef, tertiary: #000001\n**Shown separately:** Yes\n**Mentionable:** Yes\n**Icon:** 🎨"
+			}
+		],
+		"changes": "**Name:** a → b\n**Old:** c → None\n**New:** None → d"
+	}
 }

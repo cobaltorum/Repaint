@@ -1,19 +1,31 @@
 //! What happens when Discord says that something happened, one file for each event.
 
+mod audit_log_entry_create;
 mod caught_up;
+mod channel;
 mod command_permissions_update;
 mod guild_create;
 mod interaction_create;
+mod member;
 mod message_create;
+mod message_delete;
+mod message_update;
+mod role;
+#[cfg(test)]
+mod tests;
+mod thread_create;
 
 use std::sync::Arc;
 
+use repaint_config::logging::{MemberEvent, ServerEvent};
+use serde::{Deserialize, de::DeserializeOwned};
 use tokio::{sync::mpsc, task::JoinSet};
 
 use crate::{
     app::App,
     gateway::{CAUGHT_UP, Event},
     handling::{Failure, Place},
+    ids::GuildId,
 };
 
 /// Handles events as they arrive, until no more do. Each has a task of its own, so a slow one
@@ -34,23 +46,57 @@ fn is_handled(kind: &str) -> bool {
         kind,
         CAUGHT_UP
             | "APPLICATION_COMMAND_PERMISSIONS_UPDATE"
+            | "CHANNEL_CREATE"
+            | "CHANNEL_DELETE"
+            | "CHANNEL_UPDATE"
+            | "GUILD_AUDIT_LOG_ENTRY_CREATE"
             | "GUILD_CREATE"
+            | "GUILD_MEMBER_ADD"
+            | "GUILD_MEMBER_REMOVE"
+            | "GUILD_MEMBER_UPDATE"
+            | "GUILD_ROLE_CREATE"
+            | "GUILD_ROLE_DELETE"
+            | "GUILD_ROLE_UPDATE"
             | "INTERACTION_CREATE"
             | "MESSAGE_CREATE"
+            | "MESSAGE_DELETE"
+            | "MESSAGE_DELETE_BULK"
+            | "MESSAGE_UPDATE"
+            | "THREAD_CREATE"
+            | "THREAD_DELETE"
+            | "THREAD_UPDATE"
     )
 }
 
 async fn handle(app: Arc<App>, event: Event) {
-    let data = event.data.get();
+    use {MemberEvent::*, ServerEvent as Server};
+    let (data, change) = (event.data.get(), &event.change);
     let result = match &*event.kind {
         CAUGHT_UP => {
             caught_up::handle(&app).await;
             Ok(())
         }
         "APPLICATION_COMMAND_PERMISSIONS_UPDATE" => command_permissions_update::handle(&app, data),
-        "GUILD_CREATE" => guild_create::handle(&app, &event.change).await,
+        "CHANNEL_CREATE" => channel::handle(&app, Server::Create, data, change).await,
+        "CHANNEL_UPDATE" | "THREAD_UPDATE" => {
+            channel::handle(&app, Server::Update, data, change).await
+        }
+        "CHANNEL_DELETE" | "THREAD_DELETE" => {
+            channel::handle(&app, Server::Delete, data, change).await
+        }
+        "GUILD_AUDIT_LOG_ENTRY_CREATE" => audit_log_entry_create::handle(&app, data).await,
+        "GUILD_CREATE" => guild_create::handle(&app, change).await,
+        "GUILD_MEMBER_ADD" => member::handle(&app, Join, data, change).await,
+        "GUILD_MEMBER_UPDATE" => member::handle(&app, Update, data, change).await,
+        "GUILD_MEMBER_REMOVE" => member::handle(&app, Leave, data, change).await,
+        "GUILD_ROLE_CREATE" => role::handle(&app, Server::Create, data, change).await,
+        "GUILD_ROLE_UPDATE" => role::handle(&app, Server::Update, data, change).await,
+        "GUILD_ROLE_DELETE" => role::handle(&app, Server::Delete, data, change).await,
         "INTERACTION_CREATE" => interaction_create::handle(&app, data).await,
         "MESSAGE_CREATE" => message_create::handle(&app, data).await,
+        "MESSAGE_DELETE" | "MESSAGE_DELETE_BULK" => message_delete::handle(&app, data).await,
+        "MESSAGE_UPDATE" => message_update::handle(&app, data).await,
+        "THREAD_CREATE" => thread_create::handle(&app, data, change).await,
         _ => Ok(()),
     };
     // Those that know their server report failures themselves.
@@ -58,6 +104,22 @@ async fn handle(app: Arc<App>, event: Event) {
         let operation = format!("Handle a {} event.", event.kind);
         app.report(&failure, &operation, Place::default());
     }
+}
+
+/// The server an event is about.
+#[derive(Deserialize)]
+struct InServer {
+    guild_id: GuildId,
+}
+
+/// The server a message is in, or none for a direct message.
+#[derive(Deserialize)]
+struct MaybeInServer {
+    guild_id: Option<GuildId>,
+}
+
+fn read<Payload: DeserializeOwned>(data: &str) -> Result<Payload, Failure> {
+    serde_json::from_str(data).map_err(|error| unreadable(&error))
 }
 
 /// Explains why an event can't be read, without quoting it.

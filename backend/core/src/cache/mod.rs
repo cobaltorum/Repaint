@@ -30,7 +30,7 @@ use guild::{Guild, Role};
 use member::{Member, User};
 
 pub use save::SavedShard;
-pub use update::Change;
+pub use update::{Change, Changed};
 
 /// How long a member or user stays after they were last seen or asked for.
 const KEEP_FOR: Duration = Duration::from_secs(5 * 60);

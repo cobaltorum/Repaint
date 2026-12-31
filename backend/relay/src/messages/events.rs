@@ -3,18 +3,13 @@
 //! Only message creations and deletions matter here, so other events are recognized by their type
 //! without parsing their payload.
 
+use repaint_service::protocol::messages::{FORWARD_REFERENCE, message_text};
 use serde::{Deserialize, Deserializer};
 use serde_json::value::RawValue;
 use std::borrow::Cow;
 
 /// Discord's epoch, the start of snowflake timestamps, in milliseconds since the Unix epoch.
 const DISCORD_EPOCH: u64 = 1_420_070_400_000;
-
-/// Introduces forwarded text in what is stored. The bot's `FORWARDED_LABEL` is the same.
-const FORWARDED_LABEL: &str = "[Forwarded message]";
-
-/// The type Discord gives a message reference that forwards rather than replies.
-const FORWARD_REFERENCE: u8 = 1;
 
 /// A message to store, from the gateway or from the bot.
 #[derive(Clone, Debug, PartialEq)]
@@ -263,28 +258,16 @@ fn parse_message(payload: &str) -> Result<Option<NewMessage>, String> {
         attachment_urls,
         embeds: json_array(message.embeds),
         components: json_array(message.components),
-        content: message_text(message.content, &snapshots),
+        content: message_text(
+            message.content.as_deref(),
+            snapshots
+                .iter()
+                .filter_map(|snapshot| snapshot.message.content.as_deref()),
+        ),
         deleted: false,
         format: 1,
         author_bot: message.author.bot || message.webhook_id.is_some(),
     }))
-}
-
-/// Gets a message's own text, followed by the text of anything it forwards. Discord sends an
-/// empty string for a message without text; the store keeps null.
-fn message_text(own: Option<String>, snapshots: &[Snapshot]) -> Option<String> {
-    let forwarded = snapshots
-        .iter()
-        .filter_map(|snapshot| snapshot.message.content.as_deref())
-        .filter(|content| !content.is_empty())
-        .map(|content| format!("{FORWARDED_LABEL}\n{content}"));
-    let parts: Vec<String> = own
-        .filter(|content| !content.is_empty())
-        .into_iter()
-        .chain(forwarded)
-        .collect();
-
-    (!parts.is_empty()).then(|| parts.join("\n\n"))
 }
 
 /// Keeps a raw JSON array as sent, or an empty array when it's absent or null.

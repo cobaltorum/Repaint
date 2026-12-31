@@ -10,8 +10,8 @@ use super::Reply;
 use crate::{
     app::App,
     discord::DiscordError,
-    error_log::Report,
-    ids::{ChannelId, GuildId},
+    error_log::{Problem, Report},
+    ids::{ChannelId, GuildId, UserId},
     settings::{LoadError, RenderError},
     socket::RequestError,
 };
@@ -29,6 +29,9 @@ pub enum Failure {
     Service(#[from] RequestError),
     #[error(transparent)]
     Settings(#[from] LoadError),
+    /// A setting that can't work, which the server's staff can change.
+    #[error("{}", .0.title())]
+    Setting(Problem),
     #[error("{0}")]
     Other(String),
 }
@@ -47,6 +50,25 @@ pub struct Place<'a> {
     /// The user, message or role it was about.
     pub target_id: Option<Id<GenericMarker>>,
     pub command: Option<&'a str>,
+    pub response_key: Option<&'a str>,
+}
+
+impl Place<'_> {
+    pub fn server(guild_id: GuildId) -> Self {
+        Self {
+            guild_id: Some(guild_id),
+            ..Self::default()
+        }
+    }
+
+    /// Something about a member or user of a server.
+    pub fn member(guild_id: GuildId, id: UserId) -> Self {
+        Self {
+            guild_id: Some(guild_id),
+            target_id: Some(id.cast()),
+            ..Self::default()
+        }
+    }
 }
 
 /// Where to read more about a failure.
@@ -96,6 +118,7 @@ impl App {
     pub fn report(&self, failure: &Failure, operation: &str, place: Place<'_>) -> Reference {
         let problem = match failure {
             Failure::Discord(error) => error.problem(),
+            Failure::Setting(problem) => Some(*problem),
             _ => None,
         };
 
@@ -114,6 +137,7 @@ impl App {
             return Reference::ErrorLog(self.errors.record(Report {
                 channel_id: place.channel_id,
                 target_id: place.target_id,
+                response_key: place.response_key,
                 ..Report::new(guild_id, problem, &operation)
             }));
         }

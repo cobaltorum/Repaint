@@ -4,6 +4,7 @@ use serde::Deserialize;
 
 use crate::{
     cache::member::{Member, MemberPatch, User},
+    discord::{Attachment, ReceivedMessage},
     ids::{ChannelId, GuildId, MessageId, created_at},
 };
 
@@ -17,6 +18,9 @@ pub struct IncomingMessage {
     /// None for webhooks.
     pub member: Option<Arc<Member>>,
     pub content: Box<str>,
+    pub attachments: Vec<Attachment>,
+    /// The message it replies to, in the same channel.
+    pub replied: Option<Box<ReceivedMessage>>,
 }
 
 #[derive(Deserialize)]
@@ -28,6 +32,10 @@ struct Payload {
     member: Option<MemberPatch>,
     #[serde(default)]
     content: Box<str>,
+    #[serde(default)]
+    attachments: Vec<Attachment>,
+    /// Forwards leave it out.
+    referenced_message: Option<Box<ReceivedMessage>>,
 }
 
 impl IncomingMessage {
@@ -48,6 +56,10 @@ impl IncomingMessage {
             author,
             member,
             content: payload.content,
+            attachments: payload.attachments,
+            replied: payload
+                .referenced_message
+                .filter(|replied| replied.channel_id == payload.channel_id),
         }))
     }
 

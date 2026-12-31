@@ -142,9 +142,108 @@ const messages = texts.map(text => {
 	};
 });
 
+const structures = join(reference, "packages/discord-core/src/structures");
+const { transformChannel } = await import(join(structures, "channels/Transformers.ts"));
+const { transformRole } = await import(join(structures, "guilds/Transformers.ts"));
+const { client } = await import(join(bot, "Runtime.ts"));
+const { Logging } = (await import(join(bot, "lib/Logging.ts"))) as any;
+
+const guild_id = "100000000000000001";
+const channel = { id: "300000000000000001", guild_id, name: "general", flags: 0, position: 1 };
+const permission_overwrites = [
+	{ id: guild_id, type: 0, allow: "1024", deny: "2048" },
+	{ id: "400000000000000004", type: 1, allow: "0", deny: "18446744073709551615" }
+];
+const thread = {
+	...channel,
+	parent_id: "300000000000000002",
+	owner_id: "400000000000000004",
+	message_count: 1,
+	member_count: 1,
+	rate_limit_per_user: 0,
+	thread_metadata: {
+		archived: false,
+		archive_timestamp: "2026-01-02T03:04:05.678000+00:00",
+		auto_archive_duration: 1440,
+		locked: false
+	}
+};
+const channels = [
+	{ ...channel, type: 0 },
+	{
+		...channel,
+		type: 0,
+		parent_id: "300000000000000002",
+		topic: "Paint \"only\"",
+		nsfw: true,
+		rate_limit_per_user: 5,
+		permission_overwrites
+	},
+	{ ...channel, type: 0, parent_id: null, topic: null, nsfw: false, permission_overwrites: [] },
+	{ ...channel, type: 2, bitrate: 64000, user_limit: 0, parent_id: null, nsfw: false },
+	{ ...channel, type: 4, permission_overwrites: [] },
+	{ ...channel, type: 5, topic: "" },
+	{ ...channel, type: 13, bitrate: 40000, user_limit: 50, topic: "Talks" },
+	{
+		...channel,
+		type: 15,
+		topic: "Guides",
+		available_tags: [
+			{ id: "5", name: "a", moderated: true, emoji_id: null, emoji_name: "🎨" },
+			{ id: "6", name: "b", moderated: false, emoji_id: "7", emoji_name: null }
+		],
+		default_reaction_emoji: { emoji_id: null, emoji_name: "🎨" }
+	},
+	{ ...channel, type: 15, available_tags: [], default_reaction_emoji: null },
+	{ ...channel, type: 16, available_tags: [] },
+	{ ...thread, type: 10 },
+	{ ...thread, type: 11 },
+	{
+		...thread,
+		type: 12,
+		thread_metadata: {
+			...thread.thread_metadata,
+			archived: true,
+			locked: true,
+			invitable: false,
+			create_timestamp: "2026-01-01T00:00:00+00:00"
+		}
+	}
+];
+const role = { id: "2", name: "Painters", position: 1, color: 0, managed: false, flags: 0 };
+const roles = [
+	{
+		...role,
+		permissions: "0",
+		colors: { primary_color: 0, secondary_color: null, tertiary_color: null },
+		hoist: false,
+		mentionable: false
+	},
+	{
+		...role,
+		permissions: "18446744073709551615",
+		colors: { primary_color: 255, secondary_color: 11259375, tertiary_color: 1 },
+		hoist: true,
+		mentionable: true,
+		icon: null,
+		unicode_emoji: "🎨"
+	}
+];
+const logs = {
+	channels: channels.map(raw => {
+		const read = transformChannel(client, structuredClone(raw) as any);
+		return { raw, text: Logging._describe(Logging._channelValues(read)) };
+	}),
+	roles: roles.map(raw => {
+		const read = transformRole(client, { ...structuredClone(raw), guild_id } as any);
+		return { raw, text: Logging._describe(Logging._roleValues(read)) };
+	}),
+	changes: Logging._changes({ Name: "a", Topic: "b", Old: "c" }, { Name: "b", Topic: "b", New: "d" })
+};
+
 await Bun.write(
 	join(import.meta.dir, "recorded.json"),
-	`${JSON.stringify({ commands, messages }, null, "\t")}\n`
+	`${JSON.stringify({ commands, messages, logs }, null, "\t")}\n`
 );
 console.log(`Recorded ${commands.length} commands and ${messages.length} messages.`);
 process.exit(0);

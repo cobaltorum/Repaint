@@ -1,31 +1,44 @@
 //! What tests share: a database of their own, a stand-in for Discord, and everything on top. The
 //! database runs in a container that removes itself, so these need Docker.
 
+mod relay;
+
 use std::{sync::Arc, time::Duration};
 
 use diesel::ExpressionMethods;
 use diesel_async::{RunQueryDsl, SimpleAsyncConnection};
 use repaint_database::{Database, tables::config};
-use repaint_service::testing::postgres_server;
+use repaint_service::{protocol::messages::StoredMessage, testing::postgres_server};
 use serde_json::{Value, json};
 use tokio::{sync::mpsc, time::sleep};
+use tokio_util::task::TaskTracker;
 
 use crate::{
     app::App,
+    audit_log::AuditLog,
     cache::Cache,
+    deletions::Deletions,
     discord::testing::FakeDiscord,
     error_log::ErrorLog,
     gateway::pulse::Pulse,
     handling::{CommandAccess, Registration},
+    infractions::Following,
     media::Media,
     messages::Messages,
     settings::Settings,
+    storage::CleanupRules,
+    transcripts::Transcripts,
 };
+
+pub use relay::{FakeRelay, set_token};
 
 /// The bot, and its application.
 pub const ME: &str = "900000000000000009";
 pub const GUILD: &str = "100000000000000001";
 pub const CHANNEL: &str = "300000000000000001";
+/// How long messages are kept, in milliseconds.
+const KEPT: f64 = 7.0 * 86_400_000.0;
+
 /// A role that may time members out.
 pub const MODERATORS: &str = "200000000000000002";
 
@@ -65,6 +78,13 @@ pub async fn save_settings(database: &Database, data: &Value) {
 
 /// Repaint in one server, with a stand-in for Discord.
 pub async fn app(name: &str) -> (Arc<App>, FakeDiscord) {
+    let (app, discord, _) = app_with_messages(name).await;
+    (app, discord)
+}
+
+/// The same, with a stand-in for the relay whose messages the test can set.
+pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay) {
+    let (relay, address) = FakeRelay::start().await;
     let database = database(name).await;
     let cache = Arc::new(Cache::new());
     let fake = FakeDiscord::start().await;
@@ -103,19 +123,27 @@ pub async fn app(name: &str) -> (Arc<App>, FakeDiscord) {
         Arc::clone(&discord),
         Arc::clone(&settings),
     );
-    let app = App {
+    let app = Arc::new_cyclic(|own| App {
+        own: own.clone(),
         access: CommandAccess::default(),
+        audit: Arc::new(AuditLog::new(database.clone(), Arc::clone(&settings))),
         cache,
+        cleanup_rules: CleanupRules::default(),
         database,
+        deletions: Deletions::default(),
         discord,
+        downloads: crate::discord::downloader().unwrap(),
         errors,
+        following: Following::default(),
         media: Media::new(),
-        messages: Messages::new(Arc::clone(&settings), 0.0).unwrap(),
+        messages: Messages::at(address, Arc::clone(&settings), KEPT).unwrap(),
         pulse: Pulse::default(),
         registration: Arc::new(registration),
         settings,
-    };
-    (Arc::new(app), fake)
+        tasks: TaskTracker::new(),
+        transcripts: Transcripts::new(None, None),
+    });
+    (app, fake, relay)
 }
 
 /// A message from a member in the server's channel, as Discord sends it.
@@ -126,4 +154,30 @@ pub fn message(content: &str, roles: &[&str]) -> Value {
         "author": { "id": "400000000000000004", "username": "ada" },
         "member": { "roles": roles, "joined_at": "2024-01-01T00:00:00+00:00" },
     })
+}
+
+/// Makes the ID of something from a while ago, in milliseconds.
+pub fn recent_id(age: i64) -> String {
+    let time = jiff::Timestamp::now().as_millisecond() - age - 1_420_070_400_000;
+    (time << 22).to_string()
+}
+
+/// A stored message in the server's channel.
+pub fn stored(id: &str, author_id: &str, content: &str) -> StoredMessage {
+    StoredMessage {
+        id: id.to_owned(),
+        guild_id: GUILD.to_owned(),
+        author_id: author_id.to_owned(),
+        channel_id: CHANNEL.to_owned(),
+        sticker_id: None,
+        created_at: crate::ids::created_at(id.parse::<crate::ids::MessageId>().unwrap()),
+        reference_id: None,
+        attachment_urls: "[]".to_owned(),
+        embeds: "[]".to_owned(),
+        components: "[]".to_owned(),
+        content: Some(content.to_owned()),
+        deleted: false,
+        format: 1,
+        author_bot: false,
+    }
 }

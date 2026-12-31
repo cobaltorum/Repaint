@@ -3,10 +3,13 @@
 // The features that use the rest of the cache are still being ported.
 #![allow(dead_code)]
 
+mod actions;
 mod app;
+mod audit_log;
 mod cache;
 mod commands;
 mod components;
+mod deletions;
 mod discord;
 mod error_log;
 mod events;
@@ -14,13 +17,23 @@ mod gateway;
 mod handling;
 mod ids;
 mod images;
+mod infractions;
+mod jobs;
+mod logging;
 mod media;
 mod messages;
+mod order;
+mod permissions;
 mod plans;
+mod purge;
 mod settings;
 mod socket;
+mod sql;
+mod storage;
 #[cfg(test)]
 mod testing;
+mod text;
+mod transcripts;
 mod variables;
 
 use std::{io, process::ExitCode, sync::Arc, time::Duration};
@@ -31,17 +44,23 @@ use tokio::{
     sync::{mpsc, watch},
     time::{self, timeout},
 };
+use tokio_util::task::TaskTracker;
 
 use app::App;
+use audit_log::AuditLog;
 use cache::Cache;
+use deletions::Deletions;
 use discord::Discord;
 use error_log::ErrorLog;
 use gateway::pulse::Pulse;
 use handling::{CommandAccess, Registration};
+use infractions::Following;
 use media::Media;
 use messages::Messages;
 use settings::Settings;
 use socket::RequestError;
+use storage::CleanupRules;
+use transcripts::Transcripts;
 
 /// How many events may wait to be handled. The rest wait in Redis.
 const EVENT_CAPACITY: usize = 1_000;
@@ -148,18 +167,35 @@ async fn run() -> Result<(), String> {
         Arc::clone(&discord),
         Arc::clone(&everyones),
     ));
-    let app = Arc::new(App {
+    let audit = Arc::new(AuditLog::new(database.clone(), Arc::clone(&everyones)));
+    let tasks = TaskTracker::new();
+    let transcripts = Transcripts::from_environment()?;
+    let downloads = discord::downloader()?;
+    let app = Arc::new_cyclic(|own| App {
+        own: own.clone(),
         access: CommandAccess::default(),
+        audit: Arc::clone(&audit),
         cache: Arc::clone(&cache),
+        cleanup_rules: CleanupRules::default(),
         database,
+        deletions: Deletions::default(),
         discord,
+        downloads,
         errors: Arc::clone(&errors),
+        following: Following::default(),
         media: Media::new(),
         messages,
         pulse: Pulse::default(),
         registration: Arc::clone(&registration),
         settings: everyones,
+        tasks: tasks.clone(),
+        transcripts,
     });
+    let auditing = tokio::spawn({
+        let audit = Arc::clone(&audit);
+        async move { audit.run().await }
+    });
+    let jobs = tokio::spawn(jobs::run_all(Arc::clone(&app), instance.database));
     let registering = tokio::spawn(async move { registration.run().await });
     let watching = tokio::spawn({
         let (app, client) = (Arc::clone(&app), client.clone());
@@ -188,16 +224,21 @@ async fn run() -> Result<(), String> {
         }
     };
 
+    jobs.abort();
     let _ = stop.send(true);
     let stopped = timeout(SHUTDOWN_TIMEOUT, async {
         while shards.join_next().await.is_some() {}
         let _ = (&mut handling).await;
+        tasks.close();
+        tasks.wait().await;
+        audit.flush().await;
         errors.flush().await;
     })
     .await;
     for task in [forgetting, handling, registering, saving_errors, publishing] {
         task.abort();
     }
+    auditing.abort();
     listening.abort();
     watching.abort();
 

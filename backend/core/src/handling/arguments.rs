@@ -11,6 +11,7 @@ use crate::{
     },
     discord::Discord,
     ids::{ChannelId, GuildId, UserId},
+    infractions::Person,
 };
 
 /// What a flag starts with.
@@ -34,13 +35,6 @@ struct Word {
     /// The spaces before it.
     spaces: usize,
     text: String,
-}
-
-/// A member, or a user who isn't in the server.
-#[derive(Clone, Debug)]
-pub enum Person {
-    Member(Arc<Member>),
-    User(Arc<User>),
 }
 
 impl Arguments {

@@ -305,6 +305,7 @@ mod tests {
     };
 
     use super::*;
+    use crate::testing::set_token;
 
     const PATIENCE: Duration = Duration::from_secs(5);
 
@@ -351,12 +352,6 @@ mod tests {
             }
         });
         Socket::new("tester", Address::Tcp(address), 1)
-    }
-
-    fn set_token() {
-        static ONCE: std::sync::Once = std::sync::Once::new();
-        // SAFETY: only these tests read or set it, and each waits for this to finish first.
-        ONCE.call_once(|| unsafe { std::env::set_var("SERVICE_TOKEN", "7".repeat(32)) });
     }
 
     #[tokio::test]

@@ -16,9 +16,11 @@ repaint-database = { path = "crates/database" }
 repaint-pattern = { path = "crates/pattern" }
 repaint-responses = { path = "crates/responses" }
 repaint-service = { path = "crates/service" }
+repaint-storage = { path = "crates/storage" }
 repaint-text = { path = "crates/text" }
 
 aho-corasick = "1.1.4"
+base64 = "0.23.1"
 diesel = { version = "2.4.1", default-features = false, features = ["std", "postgres_backend", "64-column-tables", "jiff", "serde_json"] }
 diesel-async = { version = "0.10.1", features = ["deadpool", "postgres"] }
 dotenvy = "0.15.7"

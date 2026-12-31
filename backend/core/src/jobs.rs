@@ -1,0 +1,65 @@
+//! What happens at regular times instead of after an event.
+
+use std::{sync::Arc, time::Duration};
+
+use futures_util::future::BoxFuture;
+use repaint_config::instance::Database;
+use tokio::{task::JoinSet, time};
+
+use crate::{
+    app::App,
+    handling::{Failure, Place},
+    infractions, transcripts,
+};
+
+type Run = fn(Arc<App>) -> BoxFuture<'static, Result<(), Failure>>;
+
+struct Job {
+    /// Names it in logs.
+    name: &'static str,
+    /// How long it waits between two runs, in milliseconds.
+    every: f64,
+    run: Run,
+}
+
+fn jobs(database: &Database) -> Vec<Job> {
+    let job = |name, every, run: Run| Job { name, every, run };
+    let infractions = &database.infractions;
+    vec![
+        job(
+            "end mutes and bans",
+            infractions.removal_job_interval,
+            |app| Box::pin(async move { infractions::end_punishments(&app).await }),
+        ),
+        job(
+            "delete old transcripts",
+            database.transcripts.cleanup_interval,
+            |app| Box::pin(async move { transcripts::clean_up(&app).await }),
+        ),
+        job("delete evidence files", 600_000.0, |app| {
+            Box::pin(async move { infractions::sweep_files(&app).await })
+        }),
+    ]
+}
+
+/// Runs every job for as long as the program runs. A job starts again only once it's done.
+pub async fn run_all(app: Arc<App>, database: Database) {
+    let mut running = JoinSet::new();
+    for job in jobs(&database) {
+        let app = Arc::clone(&app);
+        let every = Duration::from_millis(job.every as u64);
+        running.spawn(async move {
+            loop {
+                time::sleep(every).await;
+                if let Err(failure) = (job.run)(Arc::clone(&app)).await {
+                    app.report(
+                        &failure,
+                        &format!("Couldn't {}.", job.name),
+                        Place::default(),
+                    );
+                }
+            }
+        });
+    }
+    running.join_all().await;
+}

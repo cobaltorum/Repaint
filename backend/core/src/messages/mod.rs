@@ -6,7 +6,7 @@ use std::{sync::Arc, time::Duration};
 
 use jiff::{Timestamp, ToSpan};
 use repaint_config::tiers::{Limit, Tier};
-use repaint_service::protocol::messages::StoredMessage;
+use repaint_service::{Address, protocol::messages::StoredMessage};
 use serde_json::Value;
 use twilight_model::id::{
     Id,
@@ -14,7 +14,7 @@ use twilight_model::id::{
 };
 
 use crate::{
-    ids::{ChannelId, GuildId, MessageId, UserId},
+    ids::{ChannelId, GuildId, MessageId, UserId, created_at},
     settings::Settings,
     socket::RequestError,
 };
@@ -59,8 +59,12 @@ impl Messages {
     ///
     /// * `ttl` - The longest any message is kept, in milliseconds.
     pub fn new(settings: Arc<Settings>, ttl: f64) -> Result<Self, String> {
+        Self::at(Address::read("messages"), settings, ttl)
+    }
+
+    pub fn at(address: Address, settings: Arc<Settings>, ttl: f64) -> Result<Self, String> {
         Ok(Self {
-            client: Client::new()?,
+            client: Client::new(address)?,
             settings,
             ttl,
         })
@@ -145,6 +149,29 @@ impl Messages {
         self.client.update_content(guild_id, id, content).await
     }
 
+    /// Explains why a message isn't stored, for the log of its deletion or edit.
+    pub async fn describe_missing(&self, guild_id: GuildId, id: MessageId) -> &'static str {
+        const MISSING: &str = "The original message wasn't cached.";
+        let sent = created_at(id);
+        if sent < self.oldest(guild_id).await.as_millisecond() {
+            return MISSING;
+        }
+        let usage = self.client.usage(&[guild_id]).await.unwrap_or_default();
+        let Some(usage) = usage.get(&guild_id.to_string()) else {
+            return MISSING;
+        };
+        if usage.cleanup_cutoff.is_some_and(|cutoff| sent <= cutoff) {
+            return "The original message wasn't cached (removed by storage cleanup).";
+        }
+        let was_full = usage.full_since.is_some_and(|since| sent >= since)
+            && usage.full_until.is_none_or(|until| sent <= until);
+        if was_full {
+            "The original message wasn't cached (storage was full)."
+        } else {
+            MISSING
+        }
+    }
+
     /// Marks messages as deleted. They stay stored until they expire.
     pub async fn mark_deleted(
         &self,
@@ -162,22 +189,25 @@ impl Messages {
         if found.is_empty() {
             return Vec::new();
         }
+        let oldest = self.oldest(guild_id).await;
+        found
+            .into_iter()
+            .filter_map(read)
+            .filter(|message| message.created_at >= oldest)
+            .collect()
+    }
 
+    /// Gets when the oldest message a server can still see was sent.
+    async fn oldest(&self, guild_id: GuildId) -> Timestamp {
         // Without settings, the lowest plan's is the only age every server is allowed.
         let days = match self.settings.guild(guild_id).await {
             Ok(settings) => settings.limit(Limit::MessageAgeDays),
             Err(_) => Limit::MessageAgeDays.on(Tier::default()),
         };
         let age = (days as f64 * 86_400_000.0).min(self.ttl) as i64;
-        let oldest = Timestamp::now()
+        Timestamp::now()
             .checked_sub(age.milliseconds())
-            .unwrap_or(Timestamp::MIN);
-
-        found
-            .into_iter()
-            .filter_map(read)
-            .filter(|message| message.created_at >= oldest)
-            .collect()
+            .unwrap_or(Timestamp::MIN)
     }
 }
 

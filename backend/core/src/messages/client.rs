@@ -61,9 +61,9 @@ pub struct Client {
 }
 
 impl Client {
-    pub fn new() -> Result<Self, String> {
+    pub fn new(address: Address) -> Result<Self, String> {
         Ok(Self {
-            socket: Socket::new("relay", Address::read("messages"), VERSION),
+            socket: Socket::new("relay", address, VERSION),
             patience: request_timeout()?,
         })
     }

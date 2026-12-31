@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use twilight_model::id::{
     Id,
-    marker::{ApplicationMarker, GenericMarker, InteractionMarker},
+    marker::{ApplicationMarker, AttachmentMarker, GenericMarker, InteractionMarker},
 };
 
 use crate::{
@@ -18,7 +18,8 @@ use crate::{
         fields::or_default,
         member::{Member, MemberPatch, User},
     },
-    ids::{ChannelId, GuildId, UserId, created_at},
+    discord::{Attachment, ReceivedMessage},
+    ids::{ChannelId, GuildId, MessageId, UserId, created_at},
 };
 
 /// What someone did in Discord's own interface.
@@ -53,6 +54,8 @@ pub struct Interaction {
     options: Vec<CommandOption>,
     users: HashMap<UserId, Arc<User>>,
     members: HashMap<UserId, Arc<Member>>,
+    attachments: HashMap<Id<AttachmentMarker>, Attachment>,
+    messages: HashMap<MessageId, ReceivedMessage>,
     fields: HashMap<String, String>,
     /// Anyone who has it can answer, so it's never logged.
     token: Secret,
@@ -118,6 +121,10 @@ struct Resolved {
     users: HashMap<UserId, User>,
     #[serde(deserialize_with = "or_default")]
     members: HashMap<UserId, MemberPatch>,
+    #[serde(deserialize_with = "or_default")]
+    attachments: HashMap<Id<AttachmentMarker>, Attachment>,
+    #[serde(deserialize_with = "or_default")]
+    messages: HashMap<MessageId, ReceivedMessage>,
 }
 
 impl Interaction {
@@ -193,6 +200,8 @@ impl Interaction {
             options,
             users,
             members,
+            attachments: data.resolved.attachments,
+            messages: data.resolved.messages,
             fields,
             token: payload.token,
             is_answered: AtomicBool::new(false),
@@ -251,6 +260,15 @@ impl Interaction {
     /// Gets the member that was picked, or none when the user isn't in the server.
     pub fn picked_member(&self, name: &str) -> Option<&Arc<Member>> {
         self.members.get(&self.picked(name)?)
+    }
+
+    pub fn picked_file(&self, name: &str) -> Option<&Attachment> {
+        self.attachments.get(&self.picked(name)?)
+    }
+
+    /// Gets the message a menu was opened on.
+    pub fn target_message(&self) -> Option<&ReceivedMessage> {
+        self.messages.get(&self.target_id?.cast())
     }
 
     /// Gets what was typed in a form's field.

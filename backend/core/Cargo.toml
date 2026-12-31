@@ -11,15 +11,20 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+aes-gcm = "0.11.1"
+base64.workspace = true
 diesel.workspace = true
 diesel-async.workspace = true
+flate2 = "1.2.0"
 futures-util.workspace = true
+getrandom = "0.4.4"
 jiff.workspace = true
 redis.workspace = true
 repaint-config.workspace = true
 repaint-database.workspace = true
 repaint-responses.workspace = true
 repaint-service.workspace = true
+repaint-storage.workspace = true
 repaint-text.workspace = true
 reqwest = { workspace = true, features = ["multipart"] }
 rmp-serde.workspace = true
@@ -29,6 +34,7 @@ serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+tokio-util = { version = "0.7.20", features = ["rt"] }
 twilight-http-ratelimiting = "0.18.0"
 twilight-model = "0.18.0"
 uuid = { version = "1", features = ["v4"] }
