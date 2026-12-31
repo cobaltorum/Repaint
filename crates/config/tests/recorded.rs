@@ -8,12 +8,14 @@ use repaint_config::custom_commands::{
 };
 use repaint_config::detection::{
     CASE_VARIABLES, CONTENT_KINDS, Detection, Flow, MEMBER_VARIABLES, Place, PlannedStep,
-    REPORT_KINDS, RISK_KINDS, RiskCheck, SCAN_VARIABLES, SIGNAL_VARIABLES, run_steps,
+    REPORT_KINDS, RISK_KINDS, RiskCheck, SCAN_VARIABLES, SIGNAL_VARIABLES,
+    find_alt_pattern_problem, run_steps,
 };
+use repaint_config::dictionaries::Holds;
 use repaint_config::expressions::{Expression, Outside, Type, function_names, is_truthy};
 use repaint_config::instance::Instance;
 use repaint_config::thresholds::THRESHOLD_VARIABLES;
-use repaint_config::tiers::{Limit, format_bytes};
+use repaint_config::tiers::{Limit, ServerLimits, Tier, format_bytes};
 use repaint_config::user::User;
 use repaint_config::{Guild, Settings, initial, revision};
 use repaint_responses::{Object, VariableDefinition};
@@ -31,6 +33,7 @@ struct Recorded {
     threshold_variables: Value,
     commands: RecordedCommands,
     detection: RecordedDetection,
+    whole: Vec<WholeCase>,
     expressions: Expressions,
 }
 
@@ -74,6 +77,23 @@ struct FlowCase {
 struct RoutedCase {
     flows: Value,
     issues: Value,
+}
+
+/// Settings that were saved, and what they're changed to.
+#[derive(Deserialize)]
+struct WholeCase {
+    saved: Value,
+    next: Value,
+    tier: i64,
+    overrides: HashMap<String, i64>,
+    /// What's over the plan's limits, by itself and next to what was saved.
+    over: Value,
+    /// Everything the settings take, and what's new.
+    requirements: Value,
+    dictionaries: Value,
+    uses: Value,
+    destinations: Value,
+    alt: Value,
 }
 
 /// Settings where a check was turned on or off. A null answer means there was no room for a flow.
@@ -437,6 +457,89 @@ fn answer_flow(case: &FlowCase) -> Value {
         "routes": routes.collect::<Vec<_>>(),
         "runs": runs.collect::<Vec<_>>(),
     })
+}
+
+#[test]
+fn checks_whole_settings_like_the_typescript_version() {
+    let cases = recorded().whole;
+    let mut wrong = 0;
+    for case in &cases {
+        let read = |settings: &Value| Guild::read(settings.clone()).expect("the settings pass");
+        let (saved, next) = (read(&case.saved), read(&case.next));
+        let tier = Tier::from_id(case.tier).expect("the plan exists");
+        let overrides = case.overrides.iter();
+        let limits = ServerLimits::new(tier, overrides.map(|(key, value)| (key.as_str(), *value)));
+
+        let uses: Vec<Value> = next
+            .dictionary_uses()
+            .iter()
+            .map(|found| {
+                let holds = match found.holds {
+                    Holds::Words => "Words",
+                    Holds::Patterns => "Patterns",
+                    Holds::Domains => "Domains",
+                };
+                json!({ "path": found.path, "user": found.user, "type": holds, "ids": found.ids })
+            })
+            .collect();
+        let mut over = json!([
+            next.over_limits(&limits, None),
+            next.over_limits(&limits, Some(&saved))
+        ]);
+        // TypeScript writes these positions as text.
+        for issue in over
+            .as_array_mut()
+            .into_iter()
+            .flatten()
+            .flat_map(|list| list.as_array_mut().into_iter().flatten())
+        {
+            for part in issue["path"].as_array_mut().into_iter().flatten() {
+                if part.is_number() {
+                    *part = json!(part.to_string());
+                }
+            }
+        }
+
+        let answers = [
+            ("limits", over, &case.over),
+            (
+                "requirements",
+                json!([next.requirements(), next.new_requirements(&saved)]),
+                &case.requirements,
+            ),
+            (
+                "dictionaries",
+                json!(next.dictionary_problems()),
+                &case.dictionaries,
+            ),
+            ("uses", json!(uses), &case.uses),
+            (
+                "destinations",
+                json!(next.destinations()),
+                &case.destinations,
+            ),
+            (
+                "destinations to change",
+                json!(next.clone().destinations_mut()),
+                &case.destinations,
+            ),
+            (
+                "alt patterns",
+                json!(find_alt_pattern_problem(&next.detection.alt_patterns)),
+                &case.alt,
+            ),
+        ];
+        for (about, is, not) in answers {
+            if !is_same(&is, not) {
+                wrong += 1;
+                if wrong <= 10 {
+                    let (is, not) = first_difference(&is, not);
+                    eprintln!("{about}\n  is {is:.900}\n  not {not:.900}\n");
+                }
+            }
+        }
+    }
+    assert_eq!(wrong, 0, "of {} settings differ", cases.len());
 }
 
 /// The first parts of two answers that differ.

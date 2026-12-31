@@ -40,6 +40,16 @@ enum Stops {
 #[derive(Default)]
 pub struct Issues(Vec<Issue>);
 
+impl Issue {
+    pub(crate) fn new(path: Vec<PathPart>, message: String) -> Self {
+        Self {
+            path,
+            message,
+            stops: Stops::Nothing,
+        }
+    }
+}
+
 impl Issues {
     pub(crate) fn len(&self) -> usize {
         self.0.len()
@@ -50,11 +60,7 @@ impl Issues {
     }
 
     pub fn add(&mut self, path: impl Into<Vec<PathPart>>, message: impl Into<String>) {
-        self.0.push(Issue {
-            path: path.into(),
-            message: message.into(),
-            stops: Stops::Nothing,
-        });
+        self.0.push(Issue::new(path.into(), message.into()));
     }
 }
 

@@ -11,6 +11,7 @@ import { commands, recordCommands } from "./commands";
 import { detection, recordDetection } from "./detection";
 import { examples } from "./examples";
 import { recordExpressions } from "./expressions";
+import { recordWhole } from "./whole";
 
 const reference = resolve(process.argv[2] ?? "../Repaint");
 const output = process.argv[3] ?? join(import.meta.dir, "recorded.json");
@@ -123,6 +124,10 @@ while (cases.length < count) {
 	if (!/\\ud[89a-f]/i.test(JSON.stringify(found))) cases.push(found);
 }
 
+const passed: Record<string, unknown[]> = {};
+for (const { schema, field, settings, answer } of cases)
+	if (schema === "guild" && answer.value) (passed[field] ??= []).push(settings[field]);
+
 const problems = new Set(cases.flatMap(found => found.answer.issues ?? []).map(issue => issue.message.replace(/"[^"]*"/g, "")));
 await Bun.write(output, JSON.stringify({
 	defaults: { guild: schemas.guild.parse({}), user: schemas.user.parse({}) },
@@ -137,6 +142,7 @@ await Bun.write(output, JSON.stringify({
 	bytes: [0, 1_023, 1_024, 1_600, 52_428_800, 1_073_741_824, 1_610_612_736, 1_127_428_915].map(size => [size, config.formatBytes(size)]),
 	commands: recordCommands(config, random, pick, output.endsWith("recorded.json") ? 100 : count),
 	detection: recordDetection(config, random, pick, output.endsWith("recorded.json") ? 100 : count),
+	whole: recordWhole(config, random, pick, output.endsWith("recorded.json") ? 40 : Math.ceil(count / 10), passed),
 	expressions: recordExpressions(config, random, pick, count),
 	thresholdVariables: config.ThresholdMessageVariableDefinitions
 }));
