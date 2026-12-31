@@ -22,6 +22,7 @@ pub(crate) use plan::check_steps;
 pub use plan::{Plan, Scopes};
 pub use presets::{Preset, permission_for};
 pub(crate) use presets::{Punishing, punishing_command};
+pub(crate) use steps::expression;
 pub use steps::*;
 pub(crate) use tables::check_tables;
 pub use tables::{Table, TableEntry};
@@ -178,7 +179,7 @@ fn argument_name() -> Rule {
 }
 
 /// The name of a step, a variable or a table.
-fn step_id() -> Rule {
+pub(crate) fn step_id() -> Rule {
     text()
         .trim()
         .pattern("^[a-z][a-z0-9_]{0,31}$")

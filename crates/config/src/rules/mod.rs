@@ -351,6 +351,15 @@ pub(crate) fn test(test: fn(Option<&Value>) -> bool, message: &'static str) -> R
     Rule::of(Kind::Test(test, message))
 }
 
+/// Joins a path with dots, such as `steps.0.then.1`.
+pub(crate) fn join(path: &[PathPart]) -> String {
+    let parts = path.iter().map(|part| match part {
+        PathPart::Index(index) => index.to_string(),
+        PathPart::Key(key) => key.clone(),
+    });
+    parts.collect::<Vec<_>>().join(".")
+}
+
 /// A Discord ID.
 pub(crate) fn id() -> Rule {
     text().pattern(r"^\d{17,20}$")

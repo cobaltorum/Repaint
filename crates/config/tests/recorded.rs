@@ -6,6 +6,10 @@ use repaint_config::commands::BUILT_IN_COMMANDS;
 use repaint_config::custom_commands::{
     CustomCommand, DONE_TEMPLATE, MessageKind, Preset, TestInput, base_variables,
 };
+use repaint_config::detection::{
+    CASE_VARIABLES, CONTENT_KINDS, Detection, Flow, MEMBER_VARIABLES, Place, PlannedStep,
+    REPORT_KINDS, RISK_KINDS, RiskCheck, SCAN_VARIABLES, SIGNAL_VARIABLES, run_steps,
+};
 use repaint_config::expressions::{Expression, Outside, Type, function_names, is_truthy};
 use repaint_config::instance::Instance;
 use repaint_config::thresholds::THRESHOLD_VARIABLES;
@@ -26,6 +30,7 @@ struct Recorded {
     bytes: Vec<(i64, String)>,
     threshold_variables: Value,
     commands: RecordedCommands,
+    detection: RecordedDetection,
     expressions: Expressions,
 }
 
@@ -46,6 +51,42 @@ struct CommandCase {
     issues: Value,
     scopes: Option<Value>,
     test: Option<Value>,
+}
+
+#[derive(Deserialize)]
+struct RecordedDetection {
+    cases: Vec<FlowCase>,
+    routed: Vec<RoutedCase>,
+    switches: Vec<SwitchCase>,
+    kinds: Value,
+    variables: Value,
+}
+
+#[derive(Deserialize)]
+struct FlowCase {
+    flow: Value,
+    values: Object,
+    #[serde(flatten)]
+    answer: Value,
+}
+
+#[derive(Deserialize)]
+struct RoutedCase {
+    flows: Value,
+    issues: Value,
+}
+
+/// Settings where a check was turned on or off. A null answer means there was no room for a flow.
+#[derive(Deserialize)]
+struct SwitchCase {
+    settings: Value,
+    limit: usize,
+    enabled: bool,
+    check: String,
+    risk: Value,
+    hears: bool,
+    content: Value,
+    images: Value,
 }
 
 #[derive(Deserialize)]
@@ -268,6 +309,134 @@ fn answer_command(case: &CommandCase) -> [Value; 3] {
             .shift_remove("entries");
     }
     [issues, scopes.into(), test]
+}
+
+#[test]
+fn runs_flows_like_the_typescript_version() {
+    let recorded = recorded().detection;
+    let mut wrong = 0;
+    let mut compare = |about: &Value, is: &Value, not: &Value| {
+        if !is_same(is, not) {
+            wrong += 1;
+            if wrong <= 10 {
+                let (is, not) = first_difference(is, not);
+                eprintln!("{about}\n  is {is:.900}\n  not {not:.900}\n");
+            }
+        }
+    };
+
+    for case in &recorded.cases {
+        compare(&case.flow, &answer_flow(case), &case.answer);
+    }
+    for case in &recorded.routed {
+        let settings = Detection::read(json!({ "flows": case.flows }));
+        compare(&case.flows, &json!(settings.err()), &case.issues);
+    }
+    for case in &recorded.switches {
+        let settings = || Detection::read(case.settings.clone()).expect("the settings pass");
+        let check = RiskCheck::ALL
+            .iter()
+            .find(|check| check.name() == case.check);
+        let check = *check.expect("the check exists");
+
+        let mut risk = settings();
+        let has_room = risk.set_risk_check(check, case.enabled, case.limit);
+        compare(
+            &case.settings,
+            &json!(has_room.then_some(&risk)),
+            &case.risk,
+        );
+        assert_eq!(
+            risk.hears(check, case.limit),
+            case.hears,
+            "{}",
+            case.settings
+        );
+
+        let mut content = settings();
+        let has_room = content.set_content_scanning(case.enabled, case.limit);
+        let content = has_room.then_some(content);
+        compare(&case.settings, &json!(content), &case.content);
+
+        let mut images = settings();
+        images.set_image_backup(case.enabled, case.limit);
+        compare(&case.settings, &json!(images), &case.images);
+    }
+    assert_eq!(wrong, 0, "answers differ");
+
+    let risk = RISK_KINDS.iter().map(|(check, kind)| {
+        assert_eq!(RiskCheck::from_kind(kind.kind), Some(*check));
+        kind
+    });
+    let kinds: Vec<_> = CONTENT_KINDS
+        .iter()
+        .chain(&REPORT_KINDS)
+        .chain(risk)
+        .collect();
+    assert_eq!(json!(kinds), recorded.kinds);
+    let variables = [
+        &SIGNAL_VARIABLES,
+        &MEMBER_VARIABLES,
+        &CASE_VARIABLES,
+        &SCAN_VARIABLES,
+    ];
+    assert_eq!(json!(variables.map(|group| &**group)), recorded.variables);
+}
+
+fn answer_flow(case: &FlowCase) -> Value {
+    let flow = match Flow::read(case.flow.clone()) {
+        Ok(flow) => flow,
+        Err(issues) => return json!({ "issues": issues }),
+    };
+
+    let found = flow.analyze();
+    let scopes: serde_json::Map<String, Value> = found
+        .scopes
+        .iter()
+        .map(|(path, scope)| {
+            let set = scope.iter().filter(|(name, _)| name.starts_with("vars."));
+            let names = set.map(|(name, definition)| {
+                let kind = json!(definition.kind);
+                let nullable = if definition.nullable { "?" } else { "" };
+                format!("{name} {}{nullable}", kind.as_str().unwrap_or_default())
+            });
+            (path.clone(), json!(names.collect::<Vec<_>>()))
+        })
+        .collect();
+    let mut reads: Vec<&String> = found.reads.iter().collect();
+    reads.sort();
+    let routes = found.routes.iter().map(|route| {
+        let place = match route.place {
+            Place::Arrival => "arrival",
+            Place::Level => "level",
+            Place::Verdict => "verdict",
+        };
+        json!({ "flow": route.flow, "place": place, "path": route.path })
+    });
+
+    let run = |steps: &Vec<PlannedStep>| {
+        with_outside(|outside| {
+            let outcome = run_steps(steps, case.values.clone(), outside);
+            json!({
+                "actions": outcome.actions,
+                "unread": outcome.unread,
+                "isIgnored": outcome.is_ignored,
+                "isClosed": outcome.is_closed,
+                "isEscalated": outcome.is_escalated,
+                "route": outcome.route,
+            })
+        })
+    };
+    let lists = [&found.arrival].into_iter().chain(&found.levels);
+    let runs = lists
+        .chain([&found.confirmed, &found.false_positive])
+        .map(run);
+    json!({
+        "scopes": scopes,
+        "reads": reads,
+        "routes": routes.collect::<Vec<_>>(),
+        "runs": runs.collect::<Vec<_>>(),
+    })
 }
 
 /// The first parts of two answers that differ.

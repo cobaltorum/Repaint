@@ -8,6 +8,7 @@
  */
 import { join, resolve } from "node:path";
 import { commands, recordCommands } from "./commands";
+import { detection, recordDetection } from "./detection";
 import { examples } from "./examples";
 import { recordExpressions } from "./expressions";
 
@@ -24,13 +25,14 @@ const random = () => {
 const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
 
 const schemas: Record<string, any> = {
-	guild: config.GuildConfigSchema.omit({ detection: true }),
+	guild: config.GuildConfigSchema,
 	instance: config.GlobalConfigSchema,
 	user: config.UserConfigSchema
 };
 
 Object.assign(examples.guild!, {
 	commands,
+	detection,
 	// How punishment commands were saved before custom commands.
 	old_commands: { punishments: [{ name: "spam", action: "Ban", reason: "Spam", duration: "7d" }, { name: "calm", action: "Mute", description: "Calm down." }] }
 });
@@ -134,6 +136,7 @@ await Bun.write(output, JSON.stringify({
 	),
 	bytes: [0, 1_023, 1_024, 1_600, 52_428_800, 1_073_741_824, 1_610_612_736, 1_127_428_915].map(size => [size, config.formatBytes(size)]),
 	commands: recordCommands(config, random, pick, output.endsWith("recorded.json") ? 100 : count),
+	detection: recordDetection(config, random, pick, output.endsWith("recorded.json") ? 100 : count),
 	expressions: recordExpressions(config, random, pick, count),
 	thresholdVariables: config.ThresholdMessageVariableDefinitions
 }));

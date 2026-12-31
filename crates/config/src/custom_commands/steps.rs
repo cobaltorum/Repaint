@@ -426,7 +426,7 @@ fn steps() -> Rule {
     list(Step::rule()).or_empty()
 }
 
-fn expression() -> Rule {
+pub(crate) fn expression() -> Rule {
     text()
         .trim()
         .at_least(1)

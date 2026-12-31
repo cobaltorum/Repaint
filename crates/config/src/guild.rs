@@ -4,6 +4,7 @@ use crate::automod::Automod;
 use crate::ban_requests::BanRequests;
 use crate::commands::Commands;
 use crate::dashboard::Dashboard;
+use crate::detection::Detection;
 use crate::dictionaries::{Dictionary, dictionaries};
 use crate::highlights::Highlights;
 use crate::infractions::Infractions;
@@ -35,6 +36,7 @@ settings! {
         pub join_protection: JoinProtection = JoinProtection::rule().filled(),
         pub adaptive_slowmode: AdaptiveSlowmode = AdaptiveSlowmode::rule().filled(),
         pub storage: Storage = Storage::rule().filled(),
+        pub detection: Detection = Detection::rule().filled(),
         pub responses: Responses = Responses::rule()
             .default(json!({ "error_delete_after_ms": null, "overrides": [] })),
         pub dictionaries: Vec<Dictionary> = dictionaries(),

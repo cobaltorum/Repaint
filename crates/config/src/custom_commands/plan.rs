@@ -20,7 +20,7 @@ use super::{Argument, ArgumentType, CustomCommand, MAX_DEPTH, MAX_STEPS, Message
 use crate::actions::at;
 use crate::expressions::{Base, Expression, Type};
 use crate::revision::json_text;
-use crate::rules::{Issue, Issues, PathPart};
+use crate::rules::{Issue, Issues, PathPart, join};
 use crate::variables::{or_empty, text_list_variable, variable};
 
 /// A step that's ready to run.
@@ -736,15 +736,6 @@ impl Planned<'_, '_> {
 fn compile_in(template: &Object, scope: &Scope) -> Result<Compiled, TemplateError> {
     let variables = Variables::new(vec![scope.clone()]);
     compile(template, &variables, Kind::Normal, Format::Message, true)
-}
-
-/// Joins a path with dots, such as `steps.0.then.1`.
-fn join(path: &[PathPart]) -> String {
-    let parts = path.iter().map(|part| match part {
-        PathPart::Index(index) => index.to_string(),
-        PathPart::Key(key) => key.clone(),
-    });
-    parts.collect::<Vec<_>>().join(".")
 }
 
 fn has_prompt(steps: &Steps) -> bool {
