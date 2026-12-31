@@ -7,7 +7,7 @@ mod shard;
 mod stats;
 mod store;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::{fs, path::PathBuf, sync::Arc, time::Duration};
 
@@ -16,7 +16,8 @@ use repaint_service::{Address, environment, listen};
 use tokio::task::JoinHandle;
 
 use crate::stream::{read_ends, stream_key};
-use requests::Context;
+pub use events::{MessageEvent, parse_event};
+pub use requests::Context;
 pub use shard::Saves;
 use shard::{Options, Shard};
 use stats::Stats;

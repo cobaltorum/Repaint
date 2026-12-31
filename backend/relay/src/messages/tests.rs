@@ -52,15 +52,16 @@ fn redis_server() -> &'static str {
 }
 
 /// A folder and namespace of one test's own.
-struct Setup {
-    settings: Settings,
-    redis: ConnectionManager,
-    namespace: String,
+pub(crate) struct Setup {
+    pub settings: Settings,
+    pub client: redis::Client,
+    pub redis: ConnectionManager,
+    pub namespace: String,
     _folder: tempfile::TempDir,
 }
 
 impl Setup {
-    async fn new(name: &str) -> Self {
+    pub async fn new(name: &str) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let client = redis::Client::open(format!("redis://{}", redis_server())).unwrap();
 
@@ -74,6 +75,7 @@ impl Setup {
                 },
             },
             redis: client.get_connection_manager().await.unwrap(),
+            client,
             namespace: name.to_owned(),
             _folder: folder,
         }
@@ -416,7 +418,7 @@ async fn catches_up_from_the_stream() {
             .publish("MESSAGE_CREATE", &message(first + index, "7", "hi"))
             .await;
     }
-    relay.messages.saves[0].skip_to(id);
+    relay.messages.saves[0].miss(id);
     relay
         .receive("MESSAGE_CREATE", message(first + 251, "7", "hi"))
         .await;

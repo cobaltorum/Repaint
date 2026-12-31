@@ -146,10 +146,12 @@ pub struct Saves {
 }
 
 impl Saves {
-    /// Acts as if everything up to an entry was queued but didn't fit.
-    #[cfg(test)]
-    pub fn skip_to(&mut self, id: StreamId) {
-        self.previous = id;
+    /// Has everything up to an entry read from the stream, when what's in it isn't known here.
+    pub fn miss(&mut self, id: StreamId) {
+        if id > self.previous {
+            self.previous = id;
+            self.missed.send_replace(id);
+        }
     }
 
     /// Queues what a stream entry changes. An entry that changes nothing can be left out, but one
@@ -252,20 +254,27 @@ impl Shard {
         (shard, saves, Requests { jobs: sender })
     }
 
-    /// Runs until every sender is gone and the queue is empty.
+    /// Runs until nothing more comes from Discord and the queue is empty.
     pub async fn run(mut self) {
         let mut jobs = Vec::new();
         loop {
             if !self.catch_up().await {
                 return;
             }
-            let received = self
-                .jobs
-                .recv_many(&mut jobs, self.options.batch_size)
-                .await;
-            if received == 0 {
-                return;
+            tokio::select! {
+                biased;
+                received = self.jobs.recv_many(&mut jobs, self.options.batch_size) => {
+                    if received == 0 {
+                        return;
+                    }
+                }
+                missed = self.missed.changed() => match missed {
+                    Ok(()) => continue,
+                    Err(_) => return,
+                }
             }
+            // Requests queued after something was missed have to wait for it.
+            self.head = self.head.max(*self.missed.borrow());
             self.work_through(&mut jobs);
         }
     }
@@ -390,7 +399,7 @@ impl Shard {
             }
 
             if !is_working {
-                if !is_open {
+                if !is_open || self.missed.has_changed().is_err() {
                     // Stopping: the rest is still in the stream.
                     return false;
                 }

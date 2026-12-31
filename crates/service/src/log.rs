@@ -46,7 +46,7 @@ macro_rules! error {
 }
 
 /// Formats a time as UTC with milliseconds, such as `2026-11-29T21:31:00.123Z`.
-fn timestamp(time: SystemTime) -> String {
+pub fn timestamp(time: SystemTime) -> String {
     let since_epoch = time.duration_since(UNIX_EPOCH).unwrap_or_default();
     let seconds = since_epoch.as_secs();
     let (year, month, day) = civil_from_days((seconds / 86_400) as i64);

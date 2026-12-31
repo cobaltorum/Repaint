@@ -345,31 +345,6 @@ impl Store {
         Ok(messages)
     }
 
-    /// Gets an author's newest messages in a channel that aren't deleted, newest first.
-    pub fn recent_by_author(
-        &self,
-        guild_id: i64,
-        channel_id: i64,
-        author_id: i64,
-        limit: u32,
-    ) -> Result<Vec<StoredMessage>, String> {
-        let mut statement = self
-            .connection
-            .prepare_cached(
-                "SELECT * FROM messages
-                 WHERE channel_id = ?1 AND author_id = ?2 AND guild_id = ?3 AND deleted = 0
-                 ORDER BY created_at DESC
-                 LIMIT ?4",
-            )
-            .map_err(to_error)?;
-
-        statement
-            .query_map(params![channel_id, author_id, guild_id, limit], to_message)
-            .map_err(to_error)?
-            .collect::<Result<_, _>>()
-            .map_err(to_error)
-    }
-
     /// Gets the authors' messages between two IDs, newest first, including deleted ones.
     ///
     /// Each author is read on their own, newest first through the `(author_id, id)` index, and
