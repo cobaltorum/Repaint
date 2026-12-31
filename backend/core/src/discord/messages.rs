@@ -16,6 +16,7 @@ use crate::{
     cache::{fields::or_default, member::User},
     ids::{ChannelId, GuildId, MessageId, UserId, created_at},
     messages::Message,
+    variables::time,
 };
 
 /// A message Repaint sent.
@@ -31,6 +32,10 @@ pub struct ReceivedMessage {
     pub id: MessageId,
     pub channel_id: ChannelId,
     pub author: User,
+    /// 0 for an ordinary message and 19 for a reply. The rest are Discord's own.
+    #[serde(rename = "type", default)]
+    pub kind: u8,
+    pub edited_timestamp: Option<twilight_model::util::Timestamp>,
     /// Set when a webhook sent it.
     pub webhook_id: Option<Id<WebhookMarker>>,
     #[serde(default, deserialize_with = "or_default")]
@@ -44,6 +49,8 @@ pub struct ReceivedMessage {
     #[serde(default, deserialize_with = "or_default")]
     sticker_items: Vec<Sticker>,
     message_reference: Option<Reference>,
+    /// The message it replies to, when Discord sends that along.
+    pub referenced_message: Option<Box<ReceivedMessage>>,
     /// What it forwards.
     #[serde(default, deserialize_with = "or_default")]
     message_snapshots: Vec<Forwarded>,
@@ -59,6 +66,7 @@ struct Reference {
     #[serde(rename = "type", default)]
     kind: u8,
     message_id: Option<MessageId>,
+    channel_id: Option<ChannelId>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -92,6 +100,17 @@ impl ReceivedMessage {
         // Forwards also point at a message, possibly in another server.
         let is_reply = reference.kind != FORWARD_REFERENCE;
         reference.message_id.filter(|_| is_reply)
+    }
+
+    /// Gets the channel of the message it replies to or forwards.
+    pub fn reference_channel_id(&self) -> Option<ChannelId> {
+        self.message_reference.as_ref()?.channel_id
+    }
+
+    /// Gets when its author last edited it. Discord also changes messages by itself, such as to
+    /// add an embed, which isn't an edit.
+    pub fn edited_at(&self) -> Option<Timestamp> {
+        self.edited_timestamp.map(time)
     }
 
     /// Gets the addresses of its files, then those of what it forwards.

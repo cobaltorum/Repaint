@@ -39,6 +39,19 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         }
     });
 
+    // Finding out who did it takes a while, so nothing waits for that. Repaint's own count too.
+    let own = Arc::clone(app);
+    let deleted = ids.clone();
+    app.tasks.spawn(async move {
+        let result = own
+            .reported_messages_deleted(guild_id, channel_id, &deleted, is_bulk)
+            .await;
+        if let Err(failure) = result {
+            let operation = "Mark a reported message as deleted.";
+            own.report(&failure, operation, Place::server(guild_id));
+        }
+    });
+
     let ids = app.deletions.without_own(&ids).await;
     if ids.is_empty() {
         return Ok(());

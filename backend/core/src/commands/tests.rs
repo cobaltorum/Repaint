@@ -319,3 +319,245 @@ async fn purges_and_searches() {
     let asked = scene.types("!purge 5 --user nobody").await;
     assert!(asked.iter().all(|asked| !is_bulk(asked)));
 }
+
+/// Gets what was sent to or changed in the review channel.
+fn cards(asked: &[Asked]) -> Vec<&Asked> {
+    let cards = asked.iter().filter(|asked| asked.what.contains(HOOK));
+    cards.collect()
+}
+
+/// Lets the server find its members and the message that a review is on.
+fn know_people(scene: &Scene) {
+    for (id, name) in [(TARGET, "grace"), (MODERATOR, "ada")] {
+        let user = json!({ "id": id, "username": name });
+        scene.discord.answer(&format!("GET users/{id}"), 200, user);
+    }
+}
+
+#[tokio::test]
+async fn asks_for_bans_and_decides_about_them() {
+    let scene = scene("ban_requests").await;
+    know_people(&scene);
+
+    let menu = json!({ "name": "Request Ban", "target_id": TARGET, "resolved": users() });
+    let asked = scene.does(MENU, menu).await;
+    let form = &answer(&asked).body["data"]["custom_id"];
+    assert_eq!(*form, json!(format!("ban-request-submit:{TARGET}")));
+    let field = |id: &str, value: &str| json!({ "type": 18, "component": { "type": 4, "custom_id": id, "value": value } });
+    let fields = json!([field("duration", "7d"), field("reason", "Red paint")]);
+    let form = json!({ "custom_id": form, "components": fields });
+    let asked = scene.does(FORM, form.clone()).await;
+    let card = cards(&asked)[0];
+    assert!(card.what.starts_with("POST") && card.raw.contains("Red paint"));
+    assert!(
+        !answer(&asked).raw.contains("Reference"),
+        "{}",
+        answer(&asked).raw
+    );
+
+    // Asking twice changes nothing.
+    let asked = scene.does(FORM, form.clone()).await;
+    assert!(cards(&asked).is_empty());
+
+    let press =
+        |action: &str, id: u8| json!({ "custom_id": format!("ta:ban_request.{action}:{id}") });
+    let mut stranger = interaction(BUTTON, TARGET, press("accept", 1));
+    stranger["member"]["roles"] = json!([]);
+    scene.happens("INTERACTION_CREATE", stranger).await;
+    assert!(scene.infractions().await.is_empty());
+
+    let asked = scene.does(BUTTON, press("accept", 1)).await;
+    let ban = format!("PUT guilds/{GUILD}/bans/{TARGET}");
+    assert!(
+        asked.iter().any(|asked| asked.what == ban),
+        "{}",
+        answer(&asked).raw
+    );
+    assert!(
+        cards(&asked)
+            .iter()
+            .any(|card| card.what.starts_with("PATCH"))
+    );
+    let infractions = scene.infractions().await;
+    assert_eq!(infractions[0].reason.as_deref(), Some("Red paint"));
+    assert!(infractions[0].expires_at.is_some());
+    let asked = scene.does(BUTTON, press("accept", 1)).await;
+    assert!(!asked.iter().any(|asked| asked.what == ban));
+
+    // A ban that fails leaves the request open.
+    scene.types(&format!("!request ban <@{TARGET}> Blue")).await;
+    let refused = json!({ "code": 50013, "message": "Missing Permissions" });
+    scene.discord.answer_instead(&ban, 403, refused);
+    scene.does(BUTTON, press("accept", 2)).await;
+    assert_eq!(scene.infractions().await.len(), 1);
+
+    // Someone else's ban closes it.
+    let user = json!({ "id": TARGET, "username": "grace" });
+    let banned = json!({ "guild_id": GUILD, "user": user });
+    let asked = scene.happens("GUILD_BAN_ADD", banned).await;
+    assert!(
+        cards(&asked)
+            .iter()
+            .any(|card| card.what.starts_with("PATCH"))
+    );
+    let asked = scene.does(BUTTON, press("deny", 2)).await;
+    assert!(cards(&asked).is_empty());
+
+    // Clearing covers what's open then.
+    scene
+        .types(&format!("!request ban <@{TARGET}> Green"))
+        .await;
+    let clear = json!({ "name": "clear-ban-requests" });
+    let asked = scene.does(MENU, clear).await;
+    let confirm = json!({ "custom_id": button(answer(&asked), "Confirm") });
+    let asked = scene.does(BUTTON, confirm).await;
+    assert!(answer(&asked).raw.contains('1'), "{}", answer(&asked).raw);
+    assert!(!cards(&asked).is_empty());
+}
+
+#[tokio::test]
+async fn takes_reports_and_follows_what_happens_to_them() {
+    let scene = scene("reports").await;
+    know_people(&scene);
+    let report = |id: &str| {
+        let message = json!({
+            "id": id, "channel_id": CHANNEL, "type": 0, "content": format!("Hello <@{TARGET}>"),
+            "author": { "id": TARGET, "username": "grace" },
+        });
+        let resolved = json!({ "messages": { id: message } });
+        json!({ "name": "Report Message", "target_id": id, "resolved": resolved })
+    };
+    let send = |id: &str| {
+        let reason = json!({ "type": 4, "custom_id": "reason", "value": "Rude" });
+        let fields = json!([{ "type": 18, "component": reason }]);
+        json!({ "custom_id": format!("message-report-submit:{id}"), "components": fields })
+    };
+
+    let first = recent_id(60_000);
+    let asked = scene.does(MENU, report(&first)).await;
+    assert!(answer(&asked).raw.contains("Report Message"));
+    let asked = scene.does(FORM, send(&first)).await;
+    let shown = cards(&asked)[0].raw.clone();
+    assert!(
+        shown.contains("Rude") && shown.contains("@grace"),
+        "{shown}"
+    );
+
+    // Another reporter joins the same report.
+    let other = "400000000000000005";
+    for (kind, data) in [(MENU, report(&first)), (FORM, send(&first))] {
+        let sent = interaction(kind, other, data);
+        let asked = scene.happens("INTERACTION_CREATE", sent).await;
+        if kind == FORM {
+            let card = cards(&asked)[0];
+            assert!(card.what.starts_with("PATCH") && card.raw.contains(other));
+        }
+    }
+    let asked = scene.does(MENU, report(&first)).await;
+    assert!(!answer(&asked).raw.contains("custom_id\":\"reason"));
+
+    // An edit shows on the card.
+    let edited = json!({
+        "id": first, "guild_id": GUILD, "channel_id": CHANNEL, "content": "Sorry",
+        "author": { "id": TARGET, "username": "grace" }, "type": 0,
+        "edited_timestamp": "2099-01-01T00:00:00+00:00",
+    });
+    let asked = scene.happens("MESSAGE_UPDATE", edited).await;
+    assert!(
+        asked
+            .iter()
+            .any(|asked| asked.what.starts_with("PATCH") && asked.raw.contains("Sorry"))
+    );
+
+    // The audit log says who deleted it.
+    let entry = json!({
+        "id": recent_id(0), "guild_id": GUILD, "action_type": 72, "user_id": MODERATOR,
+        "target_id": TARGET, "options": { "channel_id": CHANNEL, "count": "1" },
+    });
+    scene.happens("GUILD_AUDIT_LOG_ENTRY_CREATE", entry).await;
+    let deleted = json!({ "id": first, "guild_id": GUILD, "channel_id": CHANNEL });
+    let asked = scene.happens("MESSAGE_DELETE", deleted).await;
+    let by = format!("<@{MODERATOR}>");
+    assert!(
+        asked
+            .iter()
+            .any(|asked| asked.what.starts_with("PATCH") && asked.raw.contains(&by))
+    );
+
+    let press = |action: &str, id: u8| json!({ "custom_id": format!("ta:report.{action}:{id}") });
+    let asked = scene.does(BUTTON, press("resolve", 1)).await;
+    assert!(
+        cards(&asked)
+            .iter()
+            .any(|card| card.what.starts_with("PATCH"))
+    );
+    let asked = scene.does(BUTTON, press("resolve", 1)).await;
+    assert!(cards(&asked).is_empty());
+
+    // A reviewer deletes another, and punishes whoever wrote it.
+    let second = recent_id(30_000);
+    scene.does(MENU, report(&second)).await;
+    scene.does(FORM, send(&second)).await;
+    let asked = scene.does(BUTTON, press("delete_message", 2)).await;
+    let delete = format!("DELETE channels/{CHANNEL}/messages/{second}");
+    assert!(
+        asked.iter().any(|asked| asked.what == delete),
+        "{}",
+        answer(&asked).raw
+    );
+    let asked = scene.does(BUTTON, press("warn", 2)).await;
+    let form = answer(&asked).body["data"]["custom_id"].clone();
+    let reason = json!({ "type": 4, "custom_id": "reason", "value": "Be nice" });
+    let fields = json!([{ "type": 18, "component": reason }]);
+    let form = json!({ "custom_id": form, "components": fields });
+    let asked = scene.does(FORM, form).await;
+    assert_eq!(scene.reasons().await, ["Be nice"]);
+    assert!(
+        asked
+            .iter()
+            .any(|asked| asked.raw.contains("ta:report.resolve:2"))
+    );
+
+    let asked = scene.types("!reports search").await;
+    assert!(asked.last().unwrap().raw.contains("**#2**"));
+    let asked = scene.types("!reports leaderboard accuracy").await;
+    let raw = &asked.last().unwrap().raw;
+    assert!(raw.contains("**100%** accurate (1 reports)"), "{raw}");
+    assert!(raw.contains("**50%** accurate (2 reports)"), "{raw}");
+
+    // Blocking someone is saved in the settings.
+    let asked = scene
+        .types(&format!("!reports blacklist <@{TARGET}> 7d"))
+        .await;
+    assert!(asked.last().unwrap().raw.contains(TARGET));
+    let settings = scene
+        .app
+        .settings
+        .guild(GUILD.parse().unwrap())
+        .await
+        .unwrap();
+    let blocks = &settings.data.message_reports.blacklisted_users;
+    assert!(blocks[0].user_id == TARGET && blocks[0].until.is_some());
+    scene
+        .types(&format!("!reports unblacklist <@{TARGET}>"))
+        .await;
+    let settings = scene
+        .app
+        .settings
+        .guild(GUILD.parse().unwrap())
+        .await
+        .unwrap();
+    assert!(settings.data.message_reports.blacklisted_users.is_empty());
+
+    // A ban closes what's left.
+    let user = json!({ "id": TARGET, "username": "grace" });
+    let banned = json!({ "guild_id": GUILD, "user": user });
+    let asked = scene.happens("GUILD_BAN_ADD", banned).await;
+    assert!(
+        cards(&asked)
+            .iter()
+            .any(|card| card.what.starts_with("PATCH"))
+    );
+    let asked = scene.types("!reports search").await;
+    assert!(!asked.last().unwrap().raw.contains("**#2**"));
+}

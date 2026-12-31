@@ -151,8 +151,9 @@ async fn mutes_tells_and_logs() {
     assert!(asked[logged].raw.contains("It was loud."));
 
     let saved = scene.infractions().await;
-    let url = format!("https://discord.com/channels/{GUILD}/{CHANNEL}/7");
-    assert_eq!(saved[0].log_message_url.as_deref(), Some(url.as_str()));
+    let url = format!("https://discord.com/channels/{GUILD}/{CHANNEL}/");
+    let logged = saved[0].log_message_url.as_deref();
+    assert!(logged.is_some_and(|logged| logged.starts_with(&url)));
 
     scene.app.audit.flush().await;
     let mut connection = scene.app.database.get().await.unwrap();

@@ -6,6 +6,7 @@ pub mod channel;
 pub mod fields;
 pub mod guild;
 pub mod member;
+mod mentions;
 mod permissions;
 mod save;
 #[cfg(test)]

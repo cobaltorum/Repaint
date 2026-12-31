@@ -13,19 +13,16 @@ use super::{Infraction, Person, infraction_variables, kind, log_key, queries};
 use crate::{
     actions::RoleChange,
     app::App,
-    discord::{DiscordError, WebhookMessage},
+    discord::WebhookMessage,
     handling::{Failure, Place},
     ids::{GuildId, UserId},
     logging::Category,
     settings::GuildSettings,
 };
 
-/// Discord's code for someone who shares no server with Repaint, as one who just left.
-const NO_SHARED_SERVER: u64 = 50_278;
-
 impl App {
     /// Does something about a member's punishments once all that was asked before is done.
-    pub(super) fn follow_up(
+    pub fn follow_up(
         self: &Arc<Self>,
         guild_id: GuildId,
         target_id: UserId,
@@ -44,7 +41,7 @@ impl App {
     ///
     /// * `is_wanted` - What the rule that punished them says, which goes before the server's
     ///   settings.
-    pub(super) async fn notify_punished(
+    pub async fn notify_punished(
         &self,
         settings: &GuildSettings,
         infraction: &Infraction,
@@ -115,11 +112,8 @@ impl App {
             }
         };
         match self.discord.message_user(id, &body).await {
-            Ok(_)
-            | Err(DiscordError::Refused {
-                code: NO_SHARED_SERVER,
-                ..
-            }) => {}
+            Ok(_) => {}
+            Err(error) if error.is_unreachable_user() => {}
             Err(error) => {
                 self.report(&error.into(), "Send an infraction notification.", place);
             }
@@ -127,7 +121,7 @@ impl App {
     }
 
     /// Logs a punishment, and remembers where, so its log can show evidence that's added later.
-    pub(super) async fn log_punishment(
+    pub async fn log_punishment(
         &self,
         settings: &GuildSettings,
         infraction: &Infraction,
@@ -154,7 +148,7 @@ impl App {
 
     /// Does what the server set to happen after a punishment, once that of the member's earlier
     /// ones is done.
-    pub(super) fn run_actions(
+    pub fn run_actions(
         self: &Arc<Self>,
         settings: &Arc<GuildSettings>,
         infraction: &Infraction,

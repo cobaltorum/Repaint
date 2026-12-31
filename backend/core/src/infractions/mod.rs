@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 use crate::{
     app::App,
     cache::member::{Member, User},
-    handling::Place,
+    handling::{Failure, Place},
     ids::{GuildId, UserId},
     logging::names,
     order::Lines,
@@ -50,9 +50,9 @@ pub use form::{FORM as PUNISH_FORM, open_form, punish_from_form};
 pub use list::{BUTTONS as PAGE_BUTTONS, Filters, Source, parse_action};
 pub use mass::{FORM as MASS_FORM, ask_for_list, punish_all, punish_typed_list};
 pub use native::Native;
-pub use punish::{Punishment, until};
+pub use punish::{Punishment, timeout_until, until};
 pub use purge::{PURGE_FLAG, PURGE_PERMISSIONS, PurgeRequest};
-pub use queries::Order;
+pub use queries::{NewInfraction, Order};
 pub use removals::end_punishments;
 
 /// The longest reason an infraction can have.
@@ -229,6 +229,22 @@ impl App {
             Person::Member(member) => member_variables(prefix, &self.cache, guild_id, member),
             Person::User(user) => person_variables(prefix, user),
         }
+    }
+
+    /// Saves a punishment.
+    pub async fn store_infraction(&self, new: NewInfraction<'_>) -> Result<Infraction, Failure> {
+        let stored = queries::store(&self.database, new).await?;
+        stored.ok_or_else(|| Failure::Other("nothing was saved".to_owned()))
+    }
+
+    /// Has a mute or ban end at a time.
+    pub async fn schedule_end(
+        &self,
+        infraction: &Infraction,
+        at: Timestamp,
+    ) -> Result<(), Failure> {
+        let mut connection = self.database.get().await?;
+        Ok(queries::schedule_removal(&mut connection, infraction, at).await?)
     }
 
     /// Fills in the reason Discord's audit log shows, or none when the server left it empty.

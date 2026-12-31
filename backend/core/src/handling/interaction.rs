@@ -18,7 +18,7 @@ use crate::{
         fields::or_default,
         member::{Member, MemberPatch, User},
     },
-    discord::{Attachment, ReceivedMessage},
+    discord::{Attachment, EPHEMERAL, ReceivedMessage},
     ids::{ChannelId, GuildId, MessageId, UserId, created_at},
     infractions::Person,
 };
@@ -52,6 +52,8 @@ pub struct Interaction {
     pub subcommands: Vec<String>,
     /// What was picked in a menu.
     pub values: Vec<String>,
+    /// Whether the message with the button or menu is one that only they see.
+    pub is_on_private_message: bool,
     options: Vec<CommandOption>,
     users: HashMap<UserId, Arc<User>>,
     members: HashMap<UserId, Arc<Member>>,
@@ -83,6 +85,14 @@ struct Payload {
     channel_id: Option<ChannelId>,
     member: Option<MemberPatch>,
     data: Option<Data>,
+    /// The message with the button or menu.
+    message: Option<Holder>,
+}
+
+#[derive(Deserialize)]
+struct Holder {
+    #[serde(default)]
+    flags: u64,
 }
 
 #[derive(Default, Deserialize)]
@@ -198,6 +208,9 @@ impl Interaction {
             target_id: data.target_id,
             subcommands,
             values: data.values,
+            is_on_private_message: payload
+                .message
+                .is_some_and(|message| message.flags & EPHEMERAL != 0),
             options,
             users,
             members,

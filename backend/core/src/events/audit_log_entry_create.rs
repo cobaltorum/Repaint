@@ -10,6 +10,7 @@ use twilight_model::id::{Id, marker::AuditLogEntryMarker};
 use super::read;
 use crate::{
     app::App,
+    discord::{MESSAGE_DELETE, RawDeletionEntry},
     handling::Failure,
     ids::{GuildId, UserId},
     infractions::Native,
@@ -42,10 +43,22 @@ struct Change {
 
 pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     let entry: Payload = read(data)?;
+    if entry.action_type == MESSAGE_DELETE {
+        let deletion: RawDeletionEntry = read(data)?;
+        if let Some(deletion) = deletion.read() {
+            app.deletions.observe_entry(entry.guild_id, deletion);
+        }
+        return Ok(());
+    }
     let target_id = entry.target_id.and_then(|id| id.parse().ok());
     let (Some(executor_id), Some(target_id)) = (entry.user_id, target_id) else {
         return Ok(());
     };
+    // Repaint's own bans can delete messages that reports are about too.
+    if entry.action_type == BAN {
+        app.deletions
+            .observe_ban(entry.guild_id, target_id, Some(executor_id));
+    }
     if app.cache.me().is_some_and(|me| me.user.id == executor_id) {
         return Ok(());
     }

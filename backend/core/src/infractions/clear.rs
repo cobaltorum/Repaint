@@ -130,10 +130,8 @@ impl App {
         self.discord.defer_update(interaction).await?;
         let Some(pending) = pending else {
             // After a restart, only the buttons still know about it.
-            let user = self.discord.user(target_id).await?;
-            let missing = || Failure::Other(format!("Discord knows no user {target_id}"));
             let request = ClearRequest {
-                target: Person::User(user.ok_or_else(missing)?),
+                target: Person::User(self.known_user(target_id).await?),
                 count: None,
                 order: Order::Latest,
                 undoes: false,

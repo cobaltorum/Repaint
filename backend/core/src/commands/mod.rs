@@ -4,7 +4,9 @@ mod add_evidence_menu;
 mod add_note_menu;
 mod avatar;
 mod ban;
+mod clear_ban_requests;
 mod clear_infractions;
+mod clear_reports;
 mod delete_infraction;
 mod evidence;
 mod help;
@@ -28,6 +30,10 @@ mod punish_menu;
 mod purge;
 mod purge_from_here_menu;
 mod purge_user_from_here_menu;
+mod report_message_menu;
+mod reports;
+mod request;
+mod request_ban_menu;
 mod search_messages;
 mod slowmode;
 #[cfg(test)]
@@ -46,6 +52,7 @@ pub use self::{
     add_note_menu::ADD_NOTE, inspect_infraction::INSPECT_INFRACTION,
     list_infractions::LIST_INFRACTIONS, punish_author_menu::PUNISH_AUTHOR, punish_menu::PUNISH,
     purge_from_here_menu::PURGE_FROM_HERE, purge_user_from_here_menu::PURGE_USER_FROM_HERE,
+    request_ban_menu::REQUEST_BAN, user_info::show_user_info,
     view_infractions_menu::VIEW_INFRACTIONS,
 };
 use crate::handling::Command;
@@ -56,7 +63,9 @@ pub const ALL: &[&Command] = &[
     &add_note_menu::ADD_NOTE,
     &avatar::AVATAR,
     &ban::BAN,
+    &clear_ban_requests::CLEAR_BAN_REQUESTS,
     &clear_infractions::CLEAR_INFRACTIONS,
+    &clear_reports::CLEAR_REPORTS,
     &delete_infraction::DELETE_INFRACTION,
     &evidence::EVIDENCE,
     &help::HELP,
@@ -80,6 +89,10 @@ pub const ALL: &[&Command] = &[
     &purge::PURGE,
     &purge_from_here_menu::PURGE_FROM_HERE,
     &purge_user_from_here_menu::PURGE_USER_FROM_HERE,
+    &report_message_menu::REPORT_MESSAGE,
+    &reports::REPORTS,
+    &request::REQUEST,
+    &request_ban_menu::REQUEST_BAN,
     &search_messages::SEARCH_MESSAGES,
     &slowmode::SLOWMODE,
     &unban::UNBAN,

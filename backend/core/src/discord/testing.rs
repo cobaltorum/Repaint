@@ -33,6 +33,8 @@ struct State {
     asked: Vec<Asked>,
     /// What to answer, by what's asked. The last one stays.
     answers: HashMap<String, Vec<Answer>>,
+    /// How many messages were made up.
+    sent: u64,
 }
 
 pub struct FakeDiscord {
@@ -124,7 +126,9 @@ async fn serve(stream: TcpStream, state: Arc<Mutex<State>>) {
                 Some(answers) => answers[0].clone(),
                 None if method == "GET" => (404, Vec::new(), json!({ "code": 0 })),
                 None => {
-                    let sent = json!({ "id": "7", "channel_id": crate::testing::CHANNEL });
+                    let id = (7 + state.sent).to_string();
+                    state.sent += u64::from(method == "POST");
+                    let sent = json!({ "id": id, "channel_id": crate::testing::CHANNEL });
                     (200, Vec::new(), sent)
                 }
             }

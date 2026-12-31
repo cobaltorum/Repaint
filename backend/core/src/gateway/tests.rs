@@ -6,7 +6,7 @@ use futures_util::StreamExt;
 use redis::{AsyncCommands, aio::MultiplexedConnection};
 use repaint_service::testing::redis_server;
 use serde_json::{Value, json};
-use tokio::time::timeout;
+use tokio::time::{sleep, timeout};
 
 use super::*;
 use crate::ids::ChannelId;
@@ -35,9 +35,19 @@ impl Setup {
     async fn new(namespace: &str) -> Self {
         let redis_url = format!("redis://{}", redis_server());
         let client = redis::Client::open(redis_url.as_str()).unwrap();
+        // It may still be starting.
+        let mut attempts = 0;
+        let redis = loop {
+            match client.get_multiplexed_async_connection().await {
+                Ok(redis) => break redis,
+                Err(error) if attempts == 100 => panic!("Redis doesn't start: {error}"),
+                Err(_) => attempts += 1,
+            }
+            sleep(Duration::from_millis(100)).await;
+        };
 
         Self {
-            redis: client.get_multiplexed_async_connection().await.unwrap(),
+            redis,
             client,
             settings: Settings {
                 redis_url,

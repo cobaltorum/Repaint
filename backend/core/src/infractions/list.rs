@@ -159,6 +159,12 @@ impl App {
         Ok(reply.with_rows(page_rows(BUTTONS, &state, page, pages)))
     }
 
+    /// Finds a user who has to exist.
+    pub async fn known_user(&self, id: UserId) -> Result<Arc<User>, Failure> {
+        let missing = || Failure::Other(format!("Discord knows no user {id}"));
+        self.discord.user(id).await?.ok_or_else(missing)
+    }
+
     /// Finds members and users, by their ID.
     pub async fn people(
         &self,
@@ -170,9 +176,7 @@ impl App {
             if let Ok(Some(member)) = self.discord.member(guild_id, id).await {
                 return Ok((id, Person::Member(member)));
             }
-            let user = self.discord.user(id).await?;
-            let missing = || Failure::Other(format!("Discord knows no user {id}"));
-            Ok((id, Person::User(user.ok_or_else(missing)?)))
+            Ok((id, Person::User(self.known_user(id).await?)))
         }));
         found.await.into_iter().collect()
     }

@@ -33,9 +33,15 @@ pub async fn scene(name: &str) -> Scene {
     let log = |events: Value| json!({ "webhooks": [webhook], "events": events });
     let every = json!(["Create", "Update", "Delete"]);
     let on = json!({ "enabled": true });
+    let reviewed = json!({
+        "enabled": true, "webhook": webhook, "reviewer_roles": [MODERATORS],
+    });
     let settings = json!({
+        "ban_requests": reviewed,
+        "message_reports": reviewed,
         "commands": { "overrides": {
             "Add Note": on, "Purge From Here": on, "Purge User From Here": on,
+            "Report Message": on, "Request Ban": on,
         } },
         "infractions": { "enforce_reason_on": [] },
         "logging": {

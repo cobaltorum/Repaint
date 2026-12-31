@@ -6,6 +6,7 @@
 mod actions;
 mod app;
 mod audit_log;
+mod ban_requests;
 mod busy;
 mod cache;
 mod commands;
@@ -30,6 +31,8 @@ mod order;
 mod permissions;
 mod plans;
 mod purge;
+mod reports;
+mod reviews;
 mod search;
 mod settings;
 mod socket;
@@ -64,6 +67,7 @@ use locks::Locks;
 use media::Media;
 use messages::Messages;
 use purge::Purging;
+use reports::Reports;
 use settings::Settings;
 use socket::RequestError;
 use storage::CleanupRules;
@@ -194,9 +198,11 @@ async fn run() -> Result<(), String> {
         locks: Locks::default(),
         media: Media::new(),
         messages,
+        open_clears: Prompts::default(),
         pulse: Pulse::default(),
         purging: Purging::default(),
         registration: Arc::clone(&registration),
+        reports: Reports::default(),
         settings: everyones,
         tasks: tasks.clone(),
         transcripts,

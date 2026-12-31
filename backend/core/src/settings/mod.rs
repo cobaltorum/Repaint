@@ -13,6 +13,7 @@ mod user;
 
 use std::sync::{Arc, LazyLock};
 
+use diesel_async::AsyncConnection;
 use redis::AsyncTypedCommands;
 use repaint_config::{Issue, PathPart, Settings as _, initial, tiers::Limit};
 use repaint_database::{Database, Notice};
@@ -24,6 +25,7 @@ use twilight_model::id::Id;
 use crate::{
     cache::Cache,
     error_log::{ErrorLog, Problem, Report},
+    handling::Failure,
     ids::{GuildId, UserId},
     plans::Plan,
 };
@@ -122,6 +124,39 @@ impl Settings {
     pub async fn user(&self, id: UserId) -> Result<Arc<UserSettings>, LoadError> {
         let load = || load_user(id, self.database.clone(), Arc::clone(&self.cache));
         self.users.get(id, |_| true, load, |_| {}).await
+    }
+
+    /// Changes a server's settings. It starts from what's saved at that moment, so nobody else's
+    /// changes are lost.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the settings are broken, before or after the change, or when the
+    /// database can't save them.
+    pub async fn change_guild(
+        &self,
+        id: GuildId,
+        change: impl FnOnce(&mut repaint_config::Guild) + Send,
+    ) -> Result<(), Failure> {
+        let broken =
+            |issues: Vec<Issue>| Failure::Other(format!("they're broken: {}", describe(&issues)));
+        let key = id.to_string();
+        let mut connection = self.database.get().await?;
+        connection
+            .transaction(async |connection| {
+                let saved = queries::lock_guild(connection, &key, &DEFAULT).await?;
+                let mut data = repaint_config::Guild::read(saved).map_err(broken)?;
+                change(&mut data);
+                let unwritable = |error| Failure::Other(format!("can't be written: {error}"));
+                let data = serde_json::to_value(&data).map_err(unwritable)?;
+                repaint_config::Guild::read(data.clone()).map_err(broken)?;
+                queries::save_guild(connection, &key, &data).await?;
+                Ok::<_, Failure>(())
+            })
+            .await?;
+        // The database announces it too, but whoever asks next may be faster.
+        self.guilds.forget(id);
+        Ok(())
     }
 
     /// Forgets what the database says has changed. A server's settings are loaded again right

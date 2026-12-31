@@ -1,5 +1,7 @@
 //! Which messages Repaint deletes itself, so the events about them aren't taken for someone
-//! else's doing.
+//! else's doing. And who deleted the others.
+
+mod attribution;
 
 use std::{
     collections::HashMap,
@@ -10,6 +12,8 @@ use std::{
 use tokio::{sync::watch, time::Instant};
 
 use crate::ids::{MessageId, UserId};
+use attribution::Attributing;
+pub use attribution::{Attribution, Deleted};
 
 /// How long after a deletion its event can still arrive.
 const REMEMBERED: Duration = Duration::from_secs(120);
@@ -24,6 +28,7 @@ type Progress = Option<bool>;
 pub struct Deletions {
     reserved: Mutex<HashMap<MessageId, Reserved>>,
     announced: Mutex<HashMap<MessageId, Announced>>,
+    attributing: Attributing,
 }
 
 struct Reserved {

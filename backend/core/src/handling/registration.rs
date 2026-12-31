@@ -26,6 +26,7 @@ use crate::{
     discord::{Discord, DiscordError},
     ids::GuildId,
     settings::{GuildSettings, Settings},
+    sql,
 };
 
 /// How long a server's settings have to stay the same before its commands are registered, since
@@ -264,7 +265,7 @@ impl Registration {
         let mut connection = self.database.get().await?;
         let (deployment, is_new) = connection
             .transaction(async |connection| -> Result<_, Failure> {
-                queries::lock(connection, &format!("{application}:{guild}")).await?;
+                sql::lock(connection, &format!("{application}:{guild}")).await?;
                 let known = queries::guild_deployment(connection, &application, &guild).await?;
                 if let Some(known) = known.filter(|known| {
                     known.hash == hash && !self.has_rejoined_since(guild_id, known.deployed_at)
@@ -304,7 +305,7 @@ impl Registration {
         let mut connection = self.database.get().await?;
         let is_new = connection
             .transaction(async |connection| -> Result<_, Failure> {
-                queries::lock(connection, &application).await?;
+                sql::lock(connection, &application).await?;
                 let known = queries::global_hash(connection, &application).await?;
                 if known.as_ref() == Some(&hash) {
                     return Ok(false);

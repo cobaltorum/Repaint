@@ -18,6 +18,8 @@ use crate::{
     media::Media,
     messages::Messages,
     purge::Purging,
+    reports::Reports,
+    reviews,
     settings::Settings,
     storage::CleanupRules,
     transcripts::Transcripts,
@@ -42,9 +44,12 @@ pub struct App {
     pub messages: Messages,
     /// This itself, for work that goes on after whoever started it.
     pub own: Weak<App>,
+    /// Clears of everything that's open, waiting to be confirmed.
+    pub open_clears: Prompts<reviews::PendingClear>,
     pub pulse: Pulse,
     pub purging: Purging,
     pub registration: Arc<Registration>,
+    pub reports: Reports,
     pub settings: Arc<Settings>,
     /// What goes on after its command or event is done. Stopping waits for it.
     pub tasks: TaskTracker,

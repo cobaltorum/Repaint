@@ -1,6 +1,4 @@
-use diesel::{
-    ExpressionMethods, OptionalExtension, QueryDsl, QueryResult, sql_query, sql_types::Text,
-};
+use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, QueryResult};
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use jiff::Timestamp;
 use repaint_database::tables::{
@@ -14,16 +12,6 @@ pub struct Row {
     pub hash: String,
     pub ids: Value,
     pub deployed_at: Timestamp,
-}
-
-/// Waits for other copies of Repaint that are registering the same commands. The transaction's
-/// end lets them go on.
-pub async fn lock(connection: &mut AsyncPgConnection, key: &str) -> QueryResult<()> {
-    sql_query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind::<Text, _>(key)
-        .execute(connection)
-        .await
-        .map(drop)
 }
 
 pub async fn guild_deployment(

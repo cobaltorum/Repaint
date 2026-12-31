@@ -2,6 +2,7 @@
 //! that one asks again at once when Discord limits the whole bot, and can't say that it's waiting.
 
 mod application_commands;
+mod audit_log;
 mod channels;
 mod error;
 mod interactions;
@@ -33,6 +34,7 @@ use crate::{
     ids::{ChannelId, UserId},
 };
 pub use application_commands::{CommandPermission, PermissionTarget};
+pub use audit_log::{DeletionEntry, MESSAGE_DELETE, RawDeletionEntry};
 pub use error::DiscordError;
 pub use interactions::EPHEMERAL;
 pub use members::Ban;

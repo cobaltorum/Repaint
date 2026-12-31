@@ -157,8 +157,7 @@ impl App {
             threshold_basis: None,
             audit_log_id: None,
         };
-        let stored = queries::store(&self.database, new).await?;
-        let infraction = stored.ok_or_else(|| Failure::Other("nothing was saved".to_owned()))?;
+        let infraction = self.store_infraction(new).await?;
         variables.extend(infraction_variables(&infraction));
 
         // They can't be messaged once they're gone, so that goes first, with its evidence.
@@ -180,8 +179,7 @@ impl App {
         let applied = async {
             // Saved before the ban, so a temporary ban can't be left without its end.
             if let (InfractionAction::Ban, Some(at)) = (action, expires_at) {
-                let mut connection = self.database.get().await?;
-                queries::schedule_removal(&mut connection, &infraction, at).await?;
+                self.schedule_end(&infraction, at).await?;
             }
             let reason = self.punishment_reason(settings, &data.executor, &infraction);
             self.apply(&infraction, 0, reason.as_deref()).await
@@ -464,7 +462,7 @@ pub fn until(milliseconds: f64) -> Option<Timestamp> {
 
 /// Writes the end of a timeout. Discord counts from when it gets the request and refuses more
 /// than 28 days, so the longest is a minute shorter.
-pub(super) fn timeout_until(until: Timestamp) -> Value {
+pub fn timeout_until(until: Timestamp) -> Value {
     let latest = Timestamp::now().as_millisecond() + MAX_MUTE_DURATION - 60_000;
     let until = until.as_millisecond().min(latest);
     iso(Timestamp::from_millisecond(until).unwrap_or_default()).into()

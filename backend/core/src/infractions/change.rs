@@ -221,9 +221,7 @@ impl App {
             if let Some(member) = self.cache.member(infraction.guild_id, id) {
                 return Ok(Person::Member(member));
             }
-            let user = self.discord.user(id).await?;
-            let missing = || Failure::Other(format!("Discord knows no user {id}"));
-            user.map(Person::User).ok_or_else(missing)
+            self.known_user(id).await.map(Person::User)
         };
         let (target, executor) =
             tokio::join!(find(infraction.target_id), find(infraction.executor_id));

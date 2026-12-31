@@ -145,7 +145,8 @@ fn add(variables: &mut Object, prefix: &str, own: Value) {
     }
 }
 
-fn time(time: twilight_model::util::Timestamp) -> Timestamp {
+/// Reads a time from Discord.
+pub fn time(time: twilight_model::util::Timestamp) -> Timestamp {
     Timestamp::from_microsecond(time.as_micros()).unwrap_or_default()
 }
 

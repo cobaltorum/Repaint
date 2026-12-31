@@ -161,7 +161,7 @@ impl App {
     }
 
     /// Runs the strongest threshold an infraction reaches, if it reaches one.
-    pub(super) fn run_thresholds(
+    pub fn run_thresholds(
         self: &Arc<Self>,
         settings: Arc<GuildSettings>,
         target: Person,
