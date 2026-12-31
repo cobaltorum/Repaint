@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::{
     app::App,
-    handling::{Component, CustomId, Failure, Interaction, Reply},
+    handling::{Component, CustomId, Failure, Interaction, Reply, turned_page},
     ids::UserId,
     infractions::{Filters, PAGE_BUTTONS, Source, parse_action},
     settings::GuildSettings,
@@ -57,7 +57,7 @@ fn read(custom_id: &str) -> Option<Turn> {
     else {
         return None;
     };
-    let page: i64 = page.parse().ok().filter(|page| *page >= 1)?;
+    let page = turned_page(direction, page)?;
     let mut filters = Filters::default();
     if moderator != "*" {
         filters.moderator_id = Some(moderator.parse().ok()?);
@@ -72,13 +72,6 @@ fn read(custom_id: &str) -> Option<Turn> {
         viewer_id: viewer.parse().ok()?,
         target_id: target.parse().ok()?,
         filters,
-        page: match direction {
-            "f" => 1,
-            "p" => page - 1,
-            "n" => page.saturating_add(1),
-            // The list stops at its last page.
-            "l" => i64::MAX,
-            _ => return None,
-        },
+        page,
     })
 }

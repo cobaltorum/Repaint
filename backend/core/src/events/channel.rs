@@ -22,5 +22,12 @@ pub async fn handle(
     if let Err(failure) = app.log_channel(event, guild_id, changed).await {
         app.report(&failure, "Log a channel's change.", Place::server(guild_id));
     }
+    if event == ServerEvent::Delete
+        && let Some(channel) = &changed.before
+        && let Err(failure) = app.forget_locks(channel.id).await
+    {
+        let operation = "Forget the locks of a deleted channel.";
+        app.report(&failure, operation, Place::server(guild_id));
+    }
     Ok(())
 }

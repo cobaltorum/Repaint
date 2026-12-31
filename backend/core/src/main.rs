@@ -6,6 +6,7 @@
 mod actions;
 mod app;
 mod audit_log;
+mod busy;
 mod cache;
 mod commands;
 mod components;
@@ -19,13 +20,17 @@ mod ids;
 mod images;
 mod infractions;
 mod jobs;
+mod locks;
 mod logging;
 mod media;
 mod messages;
+mod nicknames;
+mod notes;
 mod order;
 mod permissions;
 mod plans;
 mod purge;
+mod search;
 mod settings;
 mod socket;
 mod sql;
@@ -55,8 +60,10 @@ use error_log::ErrorLog;
 use gateway::pulse::Pulse;
 use handling::{CommandAccess, Prompts, Registration};
 use infractions::Following;
+use locks::Locks;
 use media::Media;
 use messages::Messages;
+use purge::Purging;
 use settings::Settings;
 use socket::RequestError;
 use storage::CleanupRules;
@@ -184,9 +191,11 @@ async fn run() -> Result<(), String> {
         downloads,
         errors: Arc::clone(&errors),
         following: Following::default(),
+        locks: Locks::default(),
         media: Media::new(),
         messages,
         pulse: Pulse::default(),
+        purging: Purging::default(),
         registration: Arc::clone(&registration),
         settings: everyones,
         tasks: tasks.clone(),

@@ -4,7 +4,10 @@ use repaint_responses::{Object, Rendered};
 use serde_json::json;
 
 use super::{Failure, Interaction, Place, Reply, find_command, usage::RUNNING};
-use crate::{app::App, discord::EPHEMERAL, settings::GuildSettings, variables::member_variables};
+use crate::{
+    app::App, discord::EPHEMERAL, ids::MessageId, settings::GuildSettings,
+    variables::member_variables,
+};
 
 /// Runs the command someone picked in Discord's command menu, and answers them.
 pub async fn run_interaction(
@@ -95,11 +98,7 @@ pub(super) async fn send_reply(
     }
 
     if let Some(after) = delete_after {
-        let (app, interaction) = (Arc::clone(app), Arc::clone(interaction));
-        tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(after.max(0) as u64)).await;
-            let _ = app.discord.delete_reply(&interaction).await;
-        });
+        delete_reply_later(app, interaction, None, after);
     }
 
     if let Some(follow_up) = reply.follow_up {
@@ -117,6 +116,28 @@ pub(super) async fn send_reply(
     Ok(())
 }
 
+/// Deletes an answer once some time passed.
+///
+/// # Arguments
+///
+/// * `id` - The message that followed the reply, or none for the reply itself.
+/// * `after` - How long until then, in milliseconds.
+pub fn delete_reply_later(
+    app: &Arc<App>,
+    interaction: &Arc<Interaction>,
+    id: Option<MessageId>,
+    after: i64,
+) {
+    let (app, interaction) = (Arc::clone(app), Arc::clone(interaction));
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(after.max(0) as u64)).await;
+        let _ = match id {
+            Some(id) => app.discord.delete_follow_up(&interaction, id).await,
+            None => app.discord.delete_reply(&interaction).await,
+        };
+    });
+}
+
 pub(super) fn report_follow_up(app: &App, failure: &Failure, settings: &GuildSettings) {
     let place = Place {
         guild_id: Some(settings.id),
@@ -126,7 +147,7 @@ pub(super) fn report_follow_up(app: &App, failure: &Failure, settings: &GuildSet
 }
 
 /// Shows a message only to whoever caused it.
-fn hide(body: &mut Object) {
+pub fn hide(body: &mut Object) {
     let flags = body.get("flags").and_then(|flags| flags.as_u64());
     body.insert(
         "flags".to_owned(),

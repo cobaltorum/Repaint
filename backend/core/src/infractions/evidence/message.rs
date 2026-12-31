@@ -67,7 +67,9 @@ impl MessageEvidence {
         let url = app.transcript(settings, new, operation).await;
         NewEvidence {
             kind: EvidenceKind::Link,
-            content: url.unwrap_or_else(|| message_url(settings.id, channel_id, self.id)),
+            content: url
+                .unwrap_or_default()
+                .unwrap_or_else(|| message_url(settings.id, channel_id, self.id)),
         }
     }
 }

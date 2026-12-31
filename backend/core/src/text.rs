@@ -17,6 +17,12 @@ pub fn shorten(text: &str, limit: usize) -> String {
     format!("{text}…({} more characters)", full - kept)
 }
 
+/// Cuts text to what the title of a form can have.
+pub fn form_title(text: &str) -> String {
+    let units: Vec<u16> = text.encode_utf16().take(45).collect();
+    String::from_utf16_lossy(&units)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

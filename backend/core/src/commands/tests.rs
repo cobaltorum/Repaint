@@ -17,7 +17,7 @@ const MODERATOR: &str = "400000000000000004";
 
 fn interaction(kind: u8, user_id: &str, data: Value) -> Value {
     json!({
-        "id": "100000000000000002", "application_id": ME, "type": kind, "token": "abc",
+        "id": recent_id(0), "application_id": ME, "type": kind, "token": "abc",
         "guild_id": GUILD, "channel_id": CHANNEL, "data": data,
         "member": {
             "user": { "id": user_id, "username": "ada" }, "roles": [MODERATORS],
@@ -188,4 +188,134 @@ async fn punishes_a_messages_author() {
     let link = format!("https://discord.com/channels/{GUILD}/{CHANNEL}/{id}");
     let kept: Vec<_> = evidence.iter().map(|item| &item.content).collect();
     assert_eq!(kept, [&link]);
+}
+
+/// What an interaction's options say about the member that tests act on.
+fn users() -> Value {
+    let user = json!({ "id": TARGET, "username": "grace" });
+    json!({ "users": { TARGET: user }, "members": { TARGET: { "roles": [] } } })
+}
+
+#[tokio::test]
+async fn keeps_notes_and_changes_nicknames() {
+    let scene = scene("notes").await;
+    let user = json!({ "id": TARGET, "username": "grace" });
+    let get = format!("GET users/{TARGET}");
+    scene.discord.answer(&get, 200, user);
+    let user = json!({ "id": MODERATOR, "username": "ada" });
+    let get = format!("GET users/{MODERATOR}");
+    scene.discord.answer(&get, 200, user);
+
+    let menu = json!({ "name": "Add Note", "target_id": TARGET, "resolved": users() });
+    let asked = scene.does(MENU, menu).await;
+    let form = &answer(&asked).body["data"];
+    assert_eq!(form["title"], "Note on grace", "{:?}", answer(&asked).raw);
+    let filled = json!({
+        "custom_id": form["custom_id"],
+        "components": [{ "type": 18, "component": {
+            "type": 4, "custom_id": "content", "value": " Note 1 ",
+        } }],
+    });
+    let asked = scene.does(FORM, filled).await;
+    assert!(answer(&asked).raw.contains("Added note `#1`"));
+    for number in 2..=6 {
+        scene
+            .types(&format!("!note add {TARGET} Note {number}"))
+            .await;
+    }
+
+    let options = json!([{ "name": "list", "type": 1, "options": [
+        { "name": "user", "type": 6, "value": TARGET },
+    ] }]);
+    let list = json!({ "name": "note", "options": options, "resolved": users() });
+    let asked = scene.does(MENU, list).await;
+    let first = answer(&asked);
+    assert!(first.raw.contains("Note 6") && !first.raw.contains("Note 1"));
+    let next = json!({ "custom_id": button(first, "→") });
+    let asked = scene.does(BUTTON, next).await;
+    assert!(answer(&asked).raw.contains("Note 1"));
+
+    let last = |asked: &[Asked]| asked.last().unwrap().raw.clone();
+    let edited = scene.types("!note edit 1 Changed").await;
+    let removed = scene.types("!note remove #1").await;
+    assert_ne!(last(&edited), last(&removed));
+    let missing = scene.types("!note remove 1").await;
+    assert_ne!(last(&removed), last(&missing));
+    assert!(scene.types("!note paint").await.is_empty());
+
+    let edit = format!("PATCH guilds/{GUILD}/members/{TARGET}");
+    let member =
+        json!({ "user": { "id": TARGET, "username": "grace" }, "roles": [], "nick": "Red" });
+    scene.discord.answer(&edit, 200, member);
+    let asked = scene.types(&format!("!nickname set {TARGET} Red")).await;
+    let change = asked.iter().find(|asked| asked.what == edit);
+    // Moderators in this server can't, until their role is let.
+    assert!(change.is_none());
+    let role = json!({ "guild_id": GUILD, "role": {
+        "id": MODERATORS, "name": "Role", "position": 1, "permissions": (1_u64 << 27).to_string(),
+    } });
+    scene.happens("GUILD_ROLE_UPDATE", role).await;
+    let asked = scene.types(&format!("!nickname set {TARGET} Red")).await;
+    let change = asked.iter().find(|asked| asked.what == edit).unwrap();
+    assert_eq!(change.body, json!({ "nick": "Red" }));
+    let asked = scene.types(&format!("!nickname clear {TARGET}")).await;
+    let change = asked.iter().find(|asked| asked.what == edit).unwrap();
+    assert_eq!(change.body, json!({ "nick": null }));
+}
+
+#[tokio::test]
+async fn purges_and_searches() {
+    let scene = scene("purges").await;
+    let ids: Vec<_> = (0..5).map(|age| recent_id(60_000 - age * 1_000)).collect();
+    for (id, author) in ids.iter().zip([TARGET, MODERATOR, TARGET, TARGET, TARGET]) {
+        scene.relay.store(stored(id, author, "wet paint"));
+    }
+    let is_deleted = |id: &str| scene.relay.get(id).unwrap().deleted;
+
+    let search = json!({ "name": "search-messages", "resolved": users(), "options": [
+        { "name": "count", "type": 4, "value": 500 },
+        { "name": "user", "type": 6, "value": TARGET },
+        { "name": "after", "type": 3, "value": ids[0] },
+    ] });
+    let asked = scene.does(MENU, search).await;
+    let found = &answer(&asked).raw;
+    assert!(
+        found.contains(&format!("#general ({CHANNEL}) - 3 messages")),
+        "{found}"
+    );
+    assert!(found.contains("@grace - wet paint"));
+
+    // A purge of many waits until it's confirmed.
+    let purge = |count: u16| {
+        json!({ "name": "purge", "resolved": users(), "options": [
+        { "name": "count", "type": 4, "value": count },
+        { "name": "user", "type": 6, "value": TARGET },
+    ] })
+    };
+    let asked = scene.does(MENU, purge(101)).await;
+    let cancel = json!({ "custom_id": button(answer(&asked), "Cancel") });
+    scene.does(BUTTON, cancel.clone()).await;
+    let asked = scene.does(BUTTON, cancel).await;
+    assert!(asked.iter().all(|asked| !asked.what.contains("@original")));
+    assert!(ids.iter().all(|id| !is_deleted(id)));
+    scene.does(MENU, purge(1)).await;
+    assert!(is_deleted(&ids[4]) && !is_deleted(&ids[3]));
+
+    // From a message on, only what its author sent goes.
+    let author = json!({ "id": TARGET, "username": "grace" });
+    let sent = json!({ "id": ids[2], "channel_id": CHANNEL, "content": "", "author": author });
+    let menu = json!({
+        "name": "Purge User From Here", "target_id": ids[2],
+        "resolved": { "messages": { &ids[2]: sent } },
+    });
+    let asked = scene.does(MENU, menu).await;
+    let confirm = json!({ "custom_id": button(answer(&asked), "Delete") });
+    let asked = scene.does(BUTTON, confirm).await;
+    let is_bulk = |asked: &Asked| asked.what.ends_with("/messages/bulk-delete");
+    assert_eq!(asked.iter().filter(|asked| is_bulk(asked)).count(), 1);
+    let left: Vec<_> = ids.iter().map(|id| is_deleted(id)).collect();
+    assert_eq!(left, [false, false, true, true, true]);
+
+    let asked = scene.types("!purge 5 --user nobody").await;
+    assert!(asked.iter().all(|asked| !is_bulk(asked)));
 }

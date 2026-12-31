@@ -32,7 +32,11 @@ pub async fn scene(name: &str) -> Scene {
     });
     let log = |events: Value| json!({ "webhooks": [webhook], "events": events });
     let every = json!(["Create", "Update", "Delete"]);
+    let on = json!({ "enabled": true });
     let settings = json!({
+        "commands": { "overrides": {
+            "Add Note": on, "Purge From Here": on, "Purge User From Here": on,
+        } },
         "infractions": { "enforce_reason_on": [] },
         "logging": {
             "infractions": { "webhooks": [webhook] },

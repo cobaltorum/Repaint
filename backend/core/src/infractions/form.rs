@@ -16,6 +16,7 @@ use crate::{
     ids::{MessageId, UserId},
     purge::is_recent,
     settings::GuildSettings,
+    text::form_title,
     variables::member_variables,
 };
 
@@ -146,15 +147,9 @@ fn form(
     }
     json!({
         "custom_id": custom_id,
-        "title": cut(&format!("Punish {}", target.username), 45),
+        "title": form_title(&format!("Punish {}", target.username)),
         "components": fields,
     })
-}
-
-/// Cuts text to what a form's title can have.
-fn cut(text: &str, limit: usize) -> String {
-    let units: Vec<u16> = text.encode_utf16().take(limit).collect();
-    String::from_utf16_lossy(&units)
 }
 
 /// Who a form is about, from its ID.

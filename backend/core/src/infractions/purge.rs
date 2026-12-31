@@ -12,7 +12,7 @@ use crate::{
     cache::member::Member,
     handling::{Failure, Flag, Place, Reply},
     ids::{ChannelId, MessageId, UserId},
-    purge::Purge,
+    purge::{Purge, PurgeCause},
     settings::GuildSettings,
     variables::{member_variables, object},
 };
@@ -163,9 +163,11 @@ impl PreparedPurge {
         };
         let purged = app.purge(settings, purge).await?;
         let url = app
-            .record_purge(settings, channel_id, &purged, "Punishment purge")
+            .record_purge(settings, channel_id, &purged, PurgeCause::Punishment)
             .await;
-        let url = url.filter(|_| settings.data.infractions.purge_evidence);
+        let url = url
+            .unwrap_or_default()
+            .filter(|_| settings.data.infractions.purge_evidence);
         let evidence = url.map(|url| NewEvidence {
             kind: EvidenceKind::Link,
             content: url,

@@ -50,6 +50,23 @@ impl Cache {
     }
 }
 
+impl Cache {
+    /// Gets what a member may do in a channel that isn't a thread, going by the settings given
+    /// here and not by those that are known.
+    pub fn permissions_in(
+        &self,
+        guild_id: GuildId,
+        channel: &Channel,
+        member: &Member,
+    ) -> Permissions {
+        let state = self.read();
+        let guild = state.guilds.get(&guild_id);
+        guild.map_or(Permissions::empty(), |guild| {
+            guild.channel_permissions(channel, member)
+        })
+    }
+}
+
 impl GuildState {
     fn permissions(&self, member: &Member) -> Permissions {
         let permissions = self.role_permissions(member);

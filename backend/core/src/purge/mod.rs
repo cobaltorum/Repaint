@@ -1,5 +1,7 @@
 //! Deleting several messages at once.
 
+mod request;
+
 use std::{collections::HashMap, sync::Arc};
 
 use jiff::Timestamp;
@@ -13,6 +15,8 @@ use crate::{
     settings::GuildSettings,
     transcripts::NewTranscript,
 };
+
+pub use request::{MAX_PURGE_COUNT, PURGE_BUTTONS, PURGE_FROM_BUTTONS, PurgeOrder, Purging};
 
 /// The oldest a message can be to go with others, in milliseconds.
 const MAX_AGE: i64 = 14 * 86_400_000;
@@ -28,6 +32,22 @@ pub struct Purge<'a> {
     pub messages: Vec<Message>,
     pub reason: &'a str,
     pub actor_id: UserId,
+}
+
+/// What made messages go, for their transcript and error reports.
+#[derive(Clone, Copy)]
+pub enum PurgeCause {
+    Command,
+    Punishment,
+}
+
+impl PurgeCause {
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Command => "Message purge",
+            Self::Punishment => "Punishment purge",
+        }
+    }
 }
 
 /// What was deleted.
@@ -183,38 +203,53 @@ impl App {
 
     /// Makes a transcript of a purge and logs it.
     ///
-    /// # Arguments
-    ///
-    /// * `title` - What did it, such as `Punishment purge`.
-    ///
     /// # Returns
     ///
-    /// The transcript's link, if there is one.
+    /// The transcript's link, if there is one. An error means that it couldn't be made.
     pub async fn record_purge(
         self: &Arc<Self>,
         settings: &Arc<GuildSettings>,
         channel_id: ChannelId,
         purged: &Purged,
-        title: &str,
-    ) -> Option<String> {
+        cause: PurgeCause,
+    ) -> Result<Option<String>, ()> {
         let new = NewTranscript {
             channel_id: Some(channel_id),
-            title,
+            title: cause.title(),
             messages: &purged.messages,
             has_replied: true,
         };
-        let operation = format!("Create a transcript for a {}.", title.to_lowercase());
-        let url = self.transcript(settings, new, &operation).await;
-        let logged = self.log_purge(settings, channel_id, purged, url.as_deref());
+        let (making, logging) = match cause {
+            PurgeCause::Command => ("Create a purge transcript.", "Log a completed purge."),
+            PurgeCause::Punishment => (
+                "Create a transcript for a punishment purge.",
+                "Log a completed punishment purge.",
+            ),
+        };
+        let url = self.transcript(settings, new, making).await;
+        let link = url.as_ref().ok().and_then(Option::as_deref);
+        self.log_purged(settings, channel_id, purged, link, logging)
+            .await;
+        url
+    }
+
+    /// Logs a purge, and reports it when that fails.
+    async fn log_purged(
+        &self,
+        settings: &GuildSettings,
+        channel_id: ChannelId,
+        purged: &Purged,
+        url: Option<&str>,
+        operation: &str,
+    ) {
+        let logged = self.log_purge(settings, channel_id, purged, url);
         if let Err(failure) = logged.await {
             let place = Place {
                 channel_id: Some(channel_id),
                 ..Place::server(settings.id)
             };
-            let operation = format!("Log a completed {}.", title.to_lowercase());
-            self.report(&failure, &operation, place);
+            self.report(&failure, operation, place);
         }
-        url
     }
 }
 

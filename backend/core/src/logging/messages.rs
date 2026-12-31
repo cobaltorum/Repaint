@@ -179,8 +179,13 @@ impl App {
         };
         let operation = "Create a bulk-delete transcript.";
         let url = self.transcript(&settings, new, operation).await;
-        self.send_bulk_log(&settings, channel_id, count, url.as_deref())
-            .await;
+        self.send_bulk_log(
+            &settings,
+            channel_id,
+            count,
+            url.unwrap_or_default().as_deref(),
+        )
+        .await;
         Ok(())
     }
 

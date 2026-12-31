@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use twilight_http_ratelimiting::Method;
 
 use super::{Discord, DiscordError, File, Request, SentMessage};
-use crate::handling::Interaction;
+use crate::{handling::Interaction, ids::MessageId};
 
 /// Shows a message only to whoever ran the command.
 pub const EPHEMERAL: u64 = 1 << 6;
@@ -84,6 +84,18 @@ impl Discord {
 
     pub async fn delete_reply(&self, interaction: &Interaction) -> Result<(), DiscordError> {
         let request = Request::new(Method::Delete, original(interaction));
+        self.send::<IgnoredAny>(request).await.map(drop)
+    }
+
+    /// Deletes a message that was sent after the reply.
+    pub async fn delete_follow_up(
+        &self,
+        interaction: &Interaction,
+        message_id: MessageId,
+    ) -> Result<(), DiscordError> {
+        let (id, token) = (interaction.application_id, interaction.token());
+        let path = format!("webhooks/{id}/{token}/messages/{message_id}");
+        let request = Request::new(Method::Delete, path);
         self.send::<IgnoredAny>(request).await.map(drop)
     }
 

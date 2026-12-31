@@ -66,6 +66,12 @@ impl FakeDiscord {
         self.answer_with(what, (status, Vec::new(), body));
     }
 
+    /// Says what to answer from now on, in place of what was said before.
+    pub fn answer_instead(&self, what: &str, status: u16, body: Value) {
+        self.state.lock().unwrap().answers.remove(what);
+        self.answer(what, status, body);
+    }
+
     pub fn answer_with(&self, what: &str, answer: Answer) {
         let mut state = self.state.lock().unwrap();
         state

@@ -175,7 +175,7 @@ fn after_prefix<'a>(content: &'a str, settings: &GuildSettings, me: UserId) -> O
     Some(&content[longest.len()..])
 }
 
-fn delete_later(app: &Arc<App>, channel_id: ChannelId, id: MessageId, after: i64) {
+pub(super) fn delete_later(app: &Arc<App>, channel_id: ChannelId, id: MessageId, after: i64) {
     let app = Arc::clone(app);
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(after.max(0) as u64)).await;

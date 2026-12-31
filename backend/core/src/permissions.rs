@@ -7,9 +7,10 @@ use twilight_model::{channel::ChannelType, guild::Permissions};
 
 use crate::{
     app::App,
+    audit_log::Actor,
     cache::{Cache, channel::Channel, member::Member},
     handling::{Failure, Place, find_command},
-    ids::{ChannelId, GuildId},
+    ids::{ChannelId, GuildId, UserId},
     settings::GuildSettings,
 };
 
@@ -88,6 +89,15 @@ impl App {
         let me = self.cache.me().ok_or_else(missing)?;
         let member = self.discord.member(guild_id, me.user.id).await?;
         member.ok_or_else(missing)
+    }
+
+    /// Names who ran a command for the audit log. What ends on its own runs as Repaint.
+    pub fn actor(&self, executor_id: UserId) -> Actor {
+        if self.cache.me().is_some_and(|me| me.user.id == executor_id) {
+            Actor::repaint()
+        } else {
+            Actor::moderator(executor_id)
+        }
     }
 
     /// Finds what keeps a member from doing something through Repaint.

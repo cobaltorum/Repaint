@@ -114,22 +114,22 @@ impl App {
     ///
     /// # Returns
     ///
-    /// Its link, or none when there is no transcript.
+    /// Its link, or none when the server has no transcripts. An error means that it failed.
     pub async fn transcript(
         self: &Arc<Self>,
         settings: &Arc<GuildSettings>,
         new: NewTranscript<'_>,
         operation: &str,
-    ) -> Option<String> {
+    ) -> Result<Option<String>, ()> {
         let channel_id = new.channel_id;
         match self.create_transcript(settings, new).await {
-            Ok(url) => url,
+            Ok(url) => Ok(url),
             Err(TranscriptError::Limit(_)) => {
                 self.errors.record(Report {
                     channel_id,
                     ..Report::new(settings.id, Problem::TranscriptLimit, operation)
                 });
-                None
+                Err(())
             }
             Err(TranscriptError::Failed(failure)) => {
                 let place = Place {
@@ -138,7 +138,7 @@ impl App {
                     ..Place::default()
                 };
                 self.report(&failure, operation, place);
-                None
+                Err(())
             }
         }
     }

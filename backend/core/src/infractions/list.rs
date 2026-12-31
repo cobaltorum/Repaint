@@ -8,14 +8,13 @@ use std::{
 use futures_util::future::join_all;
 use repaint_database::tables::{InfractionAction, InfractionFlag};
 use repaint_responses::Object;
-use serde_json::{Value, json};
 
 use super::{Infraction, Person, log_links, queries, queries::Listed};
 use crate::{
     app::App,
     cache::member::{Member, User},
     commands,
-    handling::{Failure, Reply},
+    handling::{Failure, Reply, page_rows},
     ids::{GuildId, UserId},
     settings::GuildSettings,
     text::shorten,
@@ -123,17 +122,15 @@ impl App {
         };
         drop(connection);
 
-        let member = self
-            .discord
-            .member(guild_id, target.id)
-            .await
-            .ok()
-            .flatten();
         let target_id = target.id;
-        let target = member.map_or(Person::User(target), Person::Member);
+        let target = self.person(guild_id, target).await;
         let mut variables = member_variables("executor", &self.cache, guild_id, viewer);
         variables.extend(self.describe("target", guild_id, &target));
-        let executors = self.executors_of(guild_id, &found).await?;
+        let executors = self.people(
+            guild_id,
+            found.iter().map(|infraction| infraction.executor_id),
+        );
+        let executors = executors.await?;
         let entries: Vec<_> = found
             .iter()
             .map(|infraction| {
@@ -158,18 +155,16 @@ impl App {
         }
 
         let reply = settings.reply("list_infractions.result", variables)?;
-        let ids = [viewer.id(), target_id];
-        let rows = (pages > 1).then(|| page_row(ids, filters, page, pages));
-        Ok(reply.with_rows(rows.into_iter().collect()))
+        let state = list_state([viewer.id(), target_id], filters);
+        Ok(reply.with_rows(page_rows(BUTTONS, &state, page, pages)))
     }
 
-    /// Finds who gave infractions, by their ID.
-    pub async fn executors_of(
+    /// Finds members and users, by their ID.
+    pub async fn people(
         &self,
         guild_id: GuildId,
-        infractions: &[Infraction],
+        ids: impl Iterator<Item = UserId>,
     ) -> Result<HashMap<UserId, Person>, Failure> {
-        let ids = infractions.iter().map(|infraction| infraction.executor_id);
         let ids: BTreeSet<_> = ids.collect();
         let found = join_all(ids.into_iter().map(async |id| {
             if let Ok(Some(member)) = self.discord.member(guild_id, id).await {
@@ -222,39 +217,12 @@ impl App {
     }
 }
 
-/// Makes the buttons that turn a list's pages. Each holds all it takes to make the list again.
-fn page_row(ids: [UserId; 2], filters: Filters, page: i64, pages: i64) -> Value {
+/// Writes all it takes to make a list again, for its buttons.
+fn list_state(ids: [UserId; 2], filters: Filters) -> String {
     let [viewer_id, target_id] = ids;
-    let or_any = |text: Option<String>| text.unwrap_or_else(|| "*".to_owned());
-    let moderator = or_any(filters.moderator_id.map(|id| id.to_string()));
-    let action = or_any(filters.action.map(|action| action.name().to_owned()));
-    let source = or_any(filters.source.map(|source| source.name().to_owned()));
-    let button = |direction: &str, label: &str, is_off: bool| {
-        json!({
-            "type": 2,
-            "style": 1,
-            "label": label,
-            "custom_id": format!(
-                "{BUTTONS}{direction}:{viewer_id}:{target_id}:{moderator}:{action}:{source}:{page}"
-            ),
-            "disabled": is_off,
-        })
-    };
-    let (is_first, is_last) = (page == 1, page == pages);
-    json!({
-        "type": 1,
-        "components": [
-            button("f", "«", is_first),
-            button("p", "←", is_first),
-            {
-                "type": 2,
-                "style": 2,
-                "label": format!("{page} / {pages}"),
-                "custom_id": "il:page",
-                "disabled": true,
-            },
-            button("n", "→", is_last),
-            button("l", "»", is_last),
-        ],
-    })
+    let moderator = filters.moderator_id.map(|id| id.to_string());
+    let moderator = moderator.as_deref().unwrap_or("*");
+    let action = filters.action.map_or("*", InfractionAction::name);
+    let source = filters.source.map_or("*", Source::name);
+    format!("{viewer_id}:{target_id}:{moderator}:{action}:{source}")
 }

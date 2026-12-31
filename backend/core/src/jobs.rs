@@ -9,7 +9,7 @@ use tokio::{task::JoinSet, time};
 use crate::{
     app::App,
     handling::{Failure, Place},
-    infractions, transcripts,
+    infractions, locks, transcripts,
 };
 
 type Run = fn(Arc<App>) -> BoxFuture<'static, Result<(), Failure>>;
@@ -36,6 +36,12 @@ fn jobs(database: &Database) -> Vec<Job> {
             database.transcripts.cleanup_interval,
             |app| Box::pin(async move { transcripts::clean_up(&app).await }),
         ),
+        job("unlock channels", 30_000.0, |app| {
+            Box::pin(async move { locks::end_locks(&app).await })
+        }),
+        job("end lockdowns", 30_000.0, |app| {
+            Box::pin(async move { locks::end_lockdowns(&app).await })
+        }),
         job("delete evidence files", 600_000.0, |app| {
             Box::pin(async move { infractions::sweep_files(&app).await })
         }),

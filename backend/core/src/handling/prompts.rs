@@ -18,8 +18,9 @@ use crate::{
 /// How long a question can be answered.
 const LIFETIME: Duration = Duration::from_secs(60);
 
-/// What was asked and not answered yet, by the ID of the command that asked.
-pub struct Prompts<Kind>(Mutex<HashMap<u64, Arc<Kind>>>);
+/// What was asked in the last minute, by the ID of the command that asked. Those that were
+/// answered are none.
+pub struct Prompts<Kind>(Mutex<HashMap<u64, Option<Arc<Kind>>>>);
 
 impl<Kind> Default for Prompts<Kind> {
     fn default() -> Self {
@@ -29,15 +30,20 @@ impl<Kind> Default for Prompts<Kind> {
 
 impl<Kind> Prompts<Kind> {
     pub fn get(&self, id: u64) -> Option<Arc<Kind>> {
-        self.lock().get(&id).cloned()
+        self.lock().get(&id).cloned().flatten()
     }
 
     /// Takes a question, so nobody else can answer it.
     pub fn take(&self, id: u64) -> Option<Arc<Kind>> {
-        self.lock().remove(&id)
+        self.lock().get_mut(&id)?.take()
     }
 
-    fn lock(&self) -> MutexGuard<'_, HashMap<u64, Arc<Kind>>> {
+    /// Whether a question was answered lately.
+    pub fn was_answered(&self, id: u64) -> bool {
+        self.lock().get(&id).is_some_and(Option::is_none)
+    }
+
+    fn lock(&self) -> MutexGuard<'_, HashMap<u64, Option<Arc<Kind>>>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
@@ -99,18 +105,18 @@ impl App {
     ) -> Result<(), Failure> {
         let id = asker.id();
         // Remembered before it's sent, so an answer that comes at once finds it.
-        prompts(self).lock().insert(id, Arc::new(pending));
+        prompts(self).lock().insert(id, Some(Arc::new(pending)));
         let sent = match asker.send(self, body).await {
             Ok(sent) => sent,
             Err(failure) => {
-                prompts(self).take(id);
+                prompts(self).lock().remove(&id);
                 return Err(failure);
             }
         };
         let app = Arc::clone(self);
         tokio::spawn(async move {
             tokio::time::sleep(LIFETIME).await;
-            let Some(pending) = prompts(&app).take(id) else {
+            let Some(pending) = prompts(&app).lock().remove(&id).flatten() else {
                 return;
             };
             let Some(body) = expired(&app, &pending) else {
@@ -130,11 +136,15 @@ impl App {
 }
 
 /// Makes the buttons that confirm something or don't.
-pub fn confirm_row(confirm_id: &str, cancel_id: &str) -> Value {
+///
+/// # Arguments
+///
+/// * `label` - What the button that confirms says.
+pub fn confirm_row(label: &str, confirm_id: &str, cancel_id: &str) -> Value {
     json!({
         "type": 1,
         "components": [
-            { "type": 2, "style": 4, "label": "Confirm", "custom_id": confirm_id },
+            { "type": 2, "style": 4, "label": label, "custom_id": confirm_id },
             { "type": 2, "style": 2, "label": "Cancel", "custom_id": cancel_id },
         ],
     })

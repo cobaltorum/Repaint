@@ -77,7 +77,7 @@ impl App {
         };
         let id = asker.id();
         let button = |answer: &str| format!("{BUTTONS}{answer}:{id}:{target_id}");
-        let row = confirm_row(&button("confirm"), &button("cancel"));
+        let row = confirm_row("Confirm", &button("confirm"), &button("cancel"));
         let body = repaint_responses::with_control_rows(body, vec![row]);
         let pending = PendingClear {
             request,
@@ -192,7 +192,11 @@ impl App {
             });
         }
 
-        let executors = self.executors_of(guild_id, &cleared).await?;
+        let executors = self.people(
+            guild_id,
+            cleared.iter().map(|infraction| infraction.executor_id),
+        );
+        let executors = executors.await?;
         let entries: Vec<_> = cleared
             .iter()
             .map(|infraction| self.cleared_entry(infraction, &executors[&infraction.executor_id]))
