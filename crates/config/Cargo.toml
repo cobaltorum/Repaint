@@ -1,0 +1,22 @@
+[package]
+name = "repaint-config"
+description = "Every setting: its type, default, limits and checks."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+regex-automata.workspace = true
+repaint-pattern.workspace = true
+repaint-responses.workspace = true
+repaint-text.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+unicode-normalization.workspace = true
+url.workspace = true
+
+[lints]
+workspace = true
