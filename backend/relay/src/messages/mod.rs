@@ -1,7 +1,6 @@
 //! Everything about stored messages. Nothing else reads or changes them.
 
 mod cleanup;
-mod database;
 mod events;
 mod requests;
 mod shard;
@@ -10,15 +9,13 @@ mod store;
 #[cfg(test)]
 mod tests;
 
-use std::{sync::Arc, time::Duration};
+use std::{fs, path::PathBuf, sync::Arc, time::Duration};
 
 use redis::aio::ConnectionManager;
-use repaint_service::{Address, environment, info, listen, log};
+use repaint_service::{Address, environment, listen};
 use tokio::task::JoinHandle;
 
 use crate::stream::{read_ends, stream_key};
-use cleanup::Cleanup;
-use database::{Database, DatabaseError, migrate};
 use requests::Context;
 pub use shard::Saves;
 use shard::{Options, Shard};
@@ -27,7 +24,7 @@ use store::Store;
 
 /// The settings for stored messages, read from the environment.
 pub struct Settings {
-    database_url: String,
+    directory: PathBuf,
     options: Options,
 }
 
@@ -36,8 +33,9 @@ impl Settings {
         let number = environment::number;
 
         Ok(Self {
-            database_url: environment::text("MESSAGES_DATABASE_URL")
-                .ok_or("Set MESSAGES_DATABASE_URL.")?,
+            directory: environment::text("MESSAGES_DIRECTORY")
+                .unwrap_or_else(|| "data/messages".to_owned())
+                .into(),
             options: Options {
                 batch_size: number("MESSAGES_BATCH_SIZE", 500, 1, 5_000)? as usize,
                 capacity: number("MESSAGES_QUEUE_CAPACITY", 4_096, 1, 1_000_000)? as usize,
@@ -60,27 +58,25 @@ pub struct Messages {
     pub context: Context,
 }
 
-/// Prepares the messages database and starts each shard's queue.
+/// Opens each shard's file and starts each shard's queue.
 ///
 /// # Errors
 ///
-/// Returns an error when the database's tables can't be prepared or Redis can't be read.
+/// Returns an error when a file can't be opened or Redis can't be read.
 pub async fn start(
     settings: &Settings,
     redis: &ConnectionManager,
     namespace: &str,
     shard_count: u32,
 ) -> Result<Messages, String> {
-    let open = || Database::new(settings.database_url.clone());
-    let migrated = migrate(&mut open()).await;
-    let changes = migrated
-        .map_err(|DatabaseError(error)| format!("The messages database isn't ready: {error}."))?;
-    if changes > 0 {
-        info!(
-            "Updated the messages database's tables with {}.",
-            log::plural(changes as u64, "change", "changes")
-        );
-    }
+    let folder = settings.directory.join(format!("shards-{shard_count}"));
+    let problem = |error: String| {
+        format!(
+            "The message files in {} can't be used: {error}. Check that the folder is mounted and can be written to.",
+            folder.display()
+        )
+    };
+    fs::create_dir_all(&folder).map_err(|error| problem(error.to_string()))?;
 
     let stats = Arc::new(Stats::default());
     let (mut saves, mut shards, mut requests) = (Vec::new(), Vec::new(), Vec::new());
@@ -88,11 +84,13 @@ pub async fn start(
     for shard_id in 0..shard_count {
         let key = stream_key(namespace, shard_id);
         let ends = read_ends(&mut redis.clone(), &key).await?;
+        let store = Store::open(&folder.join(format!("{shard_id}.db"))).map_err(problem)?;
+        let position = store.cursor().map_err(problem)?.unwrap_or_default();
         let (shard, saving, asking) = Shard::new(
             shard_id,
-            Store::new(open(), shard_id, shard_count),
+            store,
             (redis.clone(), key),
-            ends.map(|(_, newest)| newest).unwrap_or_default(),
+            (position, ends.map(|(_, newest)| newest).unwrap_or_default()),
             settings.options.clone(),
             Arc::clone(&stats),
         );
@@ -107,7 +105,7 @@ pub async fn start(
         shards,
         context: Context {
             shards: requests.into(),
-            cleanup: Arc::new(Cleanup::new(open())),
+            directory: settings.directory.clone(),
             stats,
         },
     })

@@ -6,6 +6,7 @@
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     io,
+    path::PathBuf,
     sync::{Arc, atomic::Ordering},
     time::Instant,
 };
@@ -19,8 +20,7 @@ use tokio::{
 };
 
 use crate::messages::{
-    cleanup::{Cleanup, CleanupResult, Expiry},
-    database::DatabaseError,
+    cleanup::{CleanupResult, Expiry, delete_expired as remove_expired, free_storage},
     events::{NewMessage, parse_snowflake},
     shard::{RequestError, Requests},
     stats::Stats,
@@ -66,7 +66,8 @@ const MAXIMUM_LIMIT: u32 = 1_000;
 pub struct Context {
     /// Each shard's queue, by its ID.
     pub shards: Arc<[Requests]>,
-    pub cleanup: Arc<Cleanup>,
+    /// The folder holding one folder of files per shard count.
+    pub directory: PathBuf,
     pub stats: Arc<Stats>,
 }
 
@@ -99,15 +100,6 @@ impl From<RequestError> for Failure {
                 code: ERROR_INTERNAL,
                 message,
             },
-        }
-    }
-}
-
-impl From<DatabaseError> for Failure {
-    fn from(DatabaseError(message): DatabaseError) -> Self {
-        Self {
-            code: ERROR_INTERNAL,
-            message,
         }
     }
 }
@@ -362,7 +354,7 @@ fn insert(
         .collect::<Result<Vec<_>, Failure>>()?;
     let replies: Vec<_> = context
         .by_shard(messages)
-        .map(|(shard, messages)| shard.run(move |store| Box::pin(store.insert(messages))))
+        .map(|(shard, messages)| shard.run(move |store| store.insert(&messages)))
         .collect();
     let stats = Arc::clone(&context.stats);
 
@@ -385,7 +377,7 @@ fn get(
     let message_ids = snowflakes(&message_ids)?;
     let reply = context
         .shard(guild_id)
-        .run(move |store| Box::pin(store.get(guild_id, message_ids)));
+        .run(move |store| store.get(guild_id, &message_ids));
 
     Ok(async move { Ok(reply.await?) })
 }
@@ -442,7 +434,7 @@ fn search_by_author(
     };
     let reply = context
         .shard(search.guild_id)
-        .run(move |store| Box::pin(store.search_by_author(search)));
+        .run(move |store| store.search_by_author(&search));
 
     Ok(async move { Ok(reply.await?) })
 }
@@ -469,7 +461,7 @@ fn search_channel(
     };
     let reply = context
         .shard(search.guild_id)
-        .run(move |store| Box::pin(store.search_channel(search)));
+        .run(move |store| store.search_channel(&search));
 
     Ok(async move { Ok(reply.await?) })
 }
@@ -483,9 +475,12 @@ fn update_content(
     let message_id = snowflake(&message_id)?;
     let reply = context
         .shard(guild_id)
-        .run(move |store| Box::pin(store.update_content(guild_id, message_id, content)));
+        .run(move |store| store.update_content(guild_id, message_id, &content));
 
-    Ok(async move { Ok(reply.await?) })
+    Ok(async move {
+        reply.await?;
+        Ok(())
+    })
 }
 
 /// Marks messages as deleted.
@@ -500,9 +495,12 @@ fn mark_deleted(
     let message_ids = snowflakes(&message_ids)?;
     let reply = context
         .shard(guild_id)
-        .run(move |store| Box::pin(store.mark_deleted(guild_id, message_ids)));
+        .run(move |store| store.mark_deleted(guild_id, &message_ids));
 
-    Ok(async move { Ok(reply.await?) })
+    Ok(async move {
+        reply.await?;
+        Ok(())
+    })
 }
 
 /// Removes expired messages. The core names every shard, since one core looks after them all.
@@ -522,15 +520,15 @@ fn delete_expired(
         .map(|(created_before, guild_ids)| {
             Ok(Expiry {
                 created_before,
-                except_guild_ids: snowflakes(&guild_ids)?,
+                except_guild_ids: snowflakes(&guild_ids)?.into(),
             })
         })
         .collect::<Result<Vec<_>, Failure>>()?;
-    let cleanup = Arc::clone(&context.cleanup);
+    let (shards, directory) = (Arc::clone(&context.shards), context.directory.clone());
     let started = Instant::now();
 
     Ok(async move {
-        let removed = cleanup.delete_expired(&passes).await?;
+        let removed = remove_expired(&shards, &passes, &directory).await?;
 
         info!(
             "Removed {} in {}.",
@@ -551,7 +549,14 @@ fn usage(
     let guild_ids = snowflakes(&guild_ids)?;
     let replies: Vec<_> = context
         .by_shard(guild_ids.into_iter().map(|id| (id, id)))
-        .map(|(shard, guild_ids)| shard.run(move |store| Box::pin(store.usage(guild_ids))))
+        .map(|(shard, guild_ids)| {
+            shard.run(move |store| {
+                guild_ids
+                    .into_iter()
+                    .map(|id| Ok((id, store.usage(id)?)))
+                    .collect::<Result<Vec<_>, String>>()
+            })
+        })
         .collect();
 
     Ok(async move {
@@ -571,18 +576,18 @@ fn cleanup(
     ),
 ) -> Result<impl Future<Output = Result<CleanupResult, Failure>> + use<>, Failure> {
     let guild_id = snowflake(&guild_id)?;
-    let cleanup = Arc::clone(&context.cleanup);
+    let shard = context.shard(guild_id).clone();
     let started = Instant::now();
 
     Ok(async move {
-        let result = cleanup
-            .free_storage(
-                guild_id,
-                target_bytes,
-                created_before,
-                should_bypass_overflow,
-            )
-            .await?;
+        let result = free_storage(
+            &shard,
+            guild_id,
+            target_bytes,
+            created_before,
+            should_bypass_overflow,
+        )
+        .await?;
 
         info!(
             "Cleaned up guild {guild_id}'s messages in {}: removed {} and freed {}; {} left{}.",
@@ -610,7 +615,7 @@ fn set_full(
     let guild_id = snowflake(&guild_id)?;
     let reply = context
         .shard(guild_id)
-        .run(move |store| Box::pin(store.set_full(guild_id, is_full, at)));
+        .run(move |store| store.set_full(guild_id, is_full, at));
 
     Ok(async move {
         reply.await?;
@@ -639,8 +644,7 @@ fn take_active_guilds(
     let replies: Vec<_> = shard_ids
         .into_iter()
         .map(|shard_id| {
-            context.shards[shard_id as usize]
-                .run(|store| Box::pin(async { Ok(store.take_active_guilds()) }))
+            context.shards[shard_id as usize].run(|store| Ok(store.take_active_guilds()))
         })
         .collect();
 
@@ -727,7 +731,7 @@ fn record(stats: &Stats, opcode: u8, received: Instant, failure: Option<&Failure
 
     if !is_removal && stats.record_request(operation, took) {
         warning!(
-            "A {operation} request took {}. Either its shard is catching up, which requests wait for up to MESSAGES_READ_BARRIER_MS, or the messages database is slow.",
+            "A {operation} request took {}. Either its shard is catching up, which requests wait for up to MESSAGES_READ_BARRIER_MS, or the disk is slow.",
             log::duration(took)
         );
     }
@@ -740,7 +744,7 @@ fn record(stats: &Stats, opcode: u8, received: Instant, failure: Option<&Failure
         ERROR_OVERLOADED => {
             if Stats::add(&stats.rejected_requests, 1) < log::LINES_PER_INTERVAL {
                 warning!(
-                    "Rejected a {operation} request because its shard's queue is full. The messages database isn't keeping up; raise MESSAGES_QUEUE_CAPACITY if this only happens in bursts."
+                    "Rejected a {operation} request because its shard's queue is full. The disk isn't keeping up; raise MESSAGES_QUEUE_CAPACITY if this only happens in bursts."
                 );
             }
         }

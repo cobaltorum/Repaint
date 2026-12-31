@@ -3,11 +3,10 @@
 //! it just heard of, that message has always been saved.
 //!
 //! The queue lives in memory, but everything in it is in the shard's Redis stream too. When the
-//! database fails or the queue is full, saving goes on from the stream later.
+//! disk fails or the queue is full, saving goes on from the stream later.
 
 use std::{collections::VecDeque, sync::Arc, time::Duration};
 
-use futures_util::future::BoxFuture;
 use redis::aio::ConnectionManager;
 use repaint_service::{
     error, info,
@@ -16,12 +15,12 @@ use repaint_service::{
 };
 use tokio::{
     sync::{mpsc, oneshot, watch},
+    task::block_in_place,
     time::{self, Instant},
 };
 
 use crate::{
     messages::{
-        database::DatabaseError,
         events::{MessageEvent, parse_entry},
         stats::Stats,
         store::Store,
@@ -29,16 +28,16 @@ use crate::{
     stream::{StreamId, read_between},
 };
 
-/// How long a shard waits before trying again after the database or Redis fails.
+/// How long a shard waits before trying again after the disk or Redis fails.
 const RETRY_DELAY: Duration = Duration::from_secs(1);
 
-/// How long one batch or request may take before its connection is given up on.
-const WORK_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long reading from the stream may take.
+const READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// How often a shard that's catching up says how far it is.
 const CATCH_UP_REPORT: Duration = Duration::from_secs(30);
 
-type Work = Box<dyn for<'store> FnOnce(&'store mut Store) -> BoxFuture<'store, bool> + Send>;
+type Work = Box<dyn FnOnce(&mut Store) + Send>;
 
 /// What waits in a shard's queue.
 enum Job {
@@ -87,37 +86,54 @@ impl Requests {
     ) -> impl Future<Output = Result<Answer, RequestError>> + Send + use<Answer, Asked>
     where
         Answer: Send + 'static,
-        Asked: for<'store> FnOnce(
-                &'store mut Store,
-            ) -> BoxFuture<'store, Result<Answer, DatabaseError>>
-            + Send
-            + 'static,
+        Asked: FnOnce(&mut Store) -> Result<Answer, String> + Send + 'static,
     {
-        let (sender, receiver) = oneshot::channel();
-        let queued = self.jobs.try_send(Job::Run {
-            received: Instant::now(),
-            work: Box::new(move |store| {
-                Box::pin(async move {
-                    let answer = work(store).await;
-                    let is_ok = answer.is_ok();
-                    let _ = sender.send(answer);
-                    is_ok
-                })
-            }),
-        });
+        let (job, answer) = request(work);
+        let queued = self.jobs.try_send(job);
 
         async move {
-            if let Err(mpsc::error::TrySendError::Full(_)) = queued {
-                return Err(RequestError::Overloaded);
-            }
-            match receiver.await {
-                Ok(Ok(answer)) => Ok(answer),
-                Ok(Err(DatabaseError(error))) => Err(RequestError::Failed(error)),
-                Err(_) => Err(RequestError::Failed(
-                    "the messages database didn't answer".to_owned(),
-                )),
+            match queued {
+                Err(mpsc::error::TrySendError::Full(_)) => Err(RequestError::Overloaded),
+                _ => receive(answer).await,
             }
         }
+    }
+
+    /// Queues part of a longer job once there's room. Doing one part at a time lets everything
+    /// else that's waiting go in between.
+    pub async fn run_part<Answer: Send + 'static>(
+        &self,
+        work: impl FnOnce(&mut Store) -> Result<Answer, String> + Send + 'static,
+    ) -> Result<Answer, RequestError> {
+        let (job, answer) = request(work);
+        let _ = self.jobs.send(job).await;
+
+        receive(answer).await
+    }
+}
+
+fn request<Answer: Send + 'static>(
+    work: impl FnOnce(&mut Store) -> Result<Answer, String> + Send + 'static,
+) -> (Job, oneshot::Receiver<Result<Answer, String>>) {
+    let (sender, receiver) = oneshot::channel();
+    let job = Job::Run {
+        received: Instant::now(),
+        work: Box::new(move |store| {
+            let _ = sender.send(work(store));
+        }),
+    };
+
+    (job, receiver)
+}
+
+async fn receive<Answer>(
+    answer: oneshot::Receiver<Result<Answer, String>>,
+) -> Result<Answer, RequestError> {
+    match answer.await {
+        Ok(answer) => answer.map_err(RequestError::Failed),
+        Err(_) => Err(RequestError::Failed(
+            "The shard's queue stopped.".to_owned(),
+        )),
     }
 }
 
@@ -200,13 +216,14 @@ impl Shard {
     ///
     /// # Arguments
     ///
+    /// * `position` - The last entry the stored messages cover.
     /// * `head` - The newest entry in the shard's stream. Whatever isn't saved up to it is read
     ///   from the stream first.
     pub fn new(
         id: u32,
         store: Store,
         (redis, key): (ConnectionManager, String),
-        head: StreamId,
+        (position, head): (StreamId, StreamId),
         options: Options,
         stats: Arc<Stats>,
     ) -> (Self, Saves, Requests) {
@@ -221,7 +238,7 @@ impl Shard {
             stats,
             jobs,
             missed,
-            position: StreamId::default(),
+            position,
             head,
             waiting: VecDeque::new(),
             outage: Outage::default(),
@@ -237,8 +254,6 @@ impl Shard {
 
     /// Runs until every sender is gone and the queue is empty.
     pub async fn run(mut self) {
-        self.load().await;
-
         let mut jobs = Vec::new();
         loop {
             if !self.catch_up().await {
@@ -251,28 +266,12 @@ impl Shard {
             if received == 0 {
                 return;
             }
-            self.work_through(&mut jobs).await;
-        }
-    }
-
-    /// Finds where saving stopped, however long the database takes to answer.
-    async fn load(&mut self) {
-        loop {
-            match time::timeout(WORK_TIMEOUT, self.store.load()).await {
-                Ok(Ok(position)) => {
-                    self.position = position.unwrap_or_default();
-                    self.report_recovery();
-                    return;
-                }
-                Ok(Err(DatabaseError(error))) => self.report_failure(&error),
-                Err(_) => self.report_failure("it took too long"),
-            }
-            time::sleep(RETRY_DELAY).await;
+            self.work_through(&mut jobs);
         }
     }
 
     /// Does the jobs in order, saving as many at once as come one after another.
-    async fn work_through(&mut self, jobs: &mut Vec<Job>) {
+    fn work_through(&mut self, jobs: &mut Vec<Job>) {
         let mut events = Vec::new();
         let mut last = self.position;
 
@@ -296,58 +295,51 @@ impl Shard {
                 }
                 Job::Run { received, work } => {
                     if last > self.position {
-                        self.save(std::mem::take(&mut events), last).await;
+                        self.save(&std::mem::take(&mut events), last);
                         last = self.position;
                     }
                     if self.position < self.head {
                         self.waiting.push_back((received, work));
                     } else {
-                        self.answer(work).await;
+                        self.answer(work);
                     }
                 }
             }
         }
 
         if last > self.position {
-            self.save(events, last).await;
+            self.save(&events, last);
         }
     }
 
     /// Saves a batch, and moves the position past it when that works.
-    async fn save(&mut self, events: Vec<MessageEvent>, last: StreamId) -> bool {
-        let deletions: usize = events
-            .iter()
-            .map(|event| match event {
-                MessageEvent::Deleted { message_ids, .. } => message_ids.len(),
-                MessageEvent::Created(_) => 0,
-            })
-            .sum();
-        let saved = time::timeout(WORK_TIMEOUT, self.store.save(events, last)).await;
+    fn save(&mut self, events: &[MessageEvent], last: StreamId) -> bool {
+        // SQLite waits for the disk, so the runtime moves its other tasks elsewhere meanwhile.
+        match block_in_place(|| self.store.apply_batch(events, last)) {
+            Ok(count) => {
+                let deletions: usize = events
+                    .iter()
+                    .map(|event| match event {
+                        MessageEvent::Deleted { message_ids, .. } => message_ids.len(),
+                        MessageEvent::Created(_) => 0,
+                    })
+                    .sum();
 
-        let error = match saved {
-            Ok(Ok(count)) => {
                 self.position = last;
                 self.report_recovery();
                 Stats::add(&self.stats.discord_messages, count as u64);
                 Stats::add(&self.stats.deletions, deletions as u64);
-                return true;
+                true
             }
-            Ok(Err(DatabaseError(error))) => error,
-            Err(_) => "it took too long".to_owned(),
-        };
-
-        self.store.disconnect();
-        self.report_failure(&error);
-        false
+            Err(error) => {
+                self.report_failure(&error);
+                false
+            }
+        }
     }
 
-    async fn answer(&mut self, work: Work) {
-        if !matches!(
-            time::timeout(WORK_TIMEOUT, work(&mut self.store)).await,
-            Ok(true)
-        ) {
-            self.store.disconnect();
-        }
+    fn answer(&mut self, work: Work) {
+        block_in_place(|| work(&mut self.store));
     }
 
     /// Saves what's missing from the stream, when something is. Requests wait for it, but only
@@ -393,7 +385,7 @@ impl Shard {
             {
                 Stats::add(&self.stats.timeouts, 1);
                 if let Some((_, work)) = self.waiting.pop_front() {
-                    self.answer(work).await;
+                    self.answer(work);
                 }
             }
 
@@ -408,7 +400,7 @@ impl Shard {
         }
 
         while let Some((_, work)) = self.waiting.pop_front() {
-            self.answer(work).await;
+            self.answer(work);
         }
         if progress.entries > 0 {
             info!(
@@ -424,7 +416,7 @@ impl Shard {
     /// Saves the next batch from the stream.
     async fn catch_up_once(&mut self, progress: &mut CatchUp) -> bool {
         let read = time::timeout(
-            WORK_TIMEOUT,
+            READ_TIMEOUT,
             read_between(
                 &mut self.redis,
                 &self.key,
@@ -448,11 +440,11 @@ impl Shard {
         // Nothing left up to the head means the stream was trimmed or emptied past it.
         let last = entries.last().map_or(self.head, |(id, _)| *id);
         let count = entries.len() as u64;
-        let events = entries
+        let events: Vec<_> = entries
             .into_iter()
             .filter_map(|(id, data)| self.read_event(id, data))
             .collect();
-        if !self.save(events, last).await {
+        if !self.save(&events, last) {
             return false;
         }
 

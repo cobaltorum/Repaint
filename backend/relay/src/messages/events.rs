@@ -173,13 +173,6 @@ pub fn created_at(id: i64) -> i64 {
     ((id as u64 >> 22) + DISCORD_EPOCH) as i64
 }
 
-/// Gets the lowest ID a message sent at or after a time can have.
-pub fn first_id_at(milliseconds: i64) -> i64 {
-    let since_epoch = milliseconds.saturating_sub(DISCORD_EPOCH as i64).max(0);
-
-    since_epoch.checked_mul(1 << 22).unwrap_or(i64::MAX)
-}
-
 /// Reads a stream entry, as `relay` wrote it.
 ///
 /// # Errors

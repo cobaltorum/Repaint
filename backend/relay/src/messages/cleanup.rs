@@ -1,34 +1,27 @@
 //! Removes messages: ones past their server's age limit, and a server's oldest ones when its
 //! storage fills up. The core decides when, since the rules are in its database.
 //!
-//! It has a connection of its own, so removing many messages never holds up saving or lookups.
+//! Each takes its turn in the shard's queue a little at a time, so lookups never wait long.
 
-use diesel::{
-    QueryableByName,
-    pg::Pg,
-    query_builder::{BoxedSqlQuery, SqlQuery},
-    sql_types,
+use std::{
+    fs,
+    path::Path,
+    sync::Arc,
+    time::{Duration, SystemTime},
 };
-use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl, SimpleAsyncConnection};
+
+use repaint_service::{info, warning};
 use serde::Serialize;
-use tokio::sync::Mutex;
 
 use crate::messages::{
-    database::{Database, DatabaseError, list_days, start_of},
-    events::{created_at, first_id_at},
-    store::add_usage,
+    shard::{RequestError, Requests},
+    store::{CLEANUP_CHUNK_SIZE, EXPIRY_CHUNK_SIZE},
 };
-
-/// The most messages one statement removes, so others never wait long for it.
-const CHUNK_SIZE: i64 = 2_000;
-
-/// The same for a storage cleanup, which looks at what's left after each.
-const STORAGE_CHUNK_SIZE: i64 = 500;
 
 /// Messages sent up to a time that are removed, except in some servers.
 pub struct Expiry {
     pub created_before: i64,
-    pub except_guild_ids: Vec<i64>,
+    pub except_guild_ids: Arc<[i64]>,
 }
 
 /// What a storage cleanup removed.
@@ -41,204 +34,69 @@ pub struct CleanupResult {
     pub is_target_reached: bool,
 }
 
-/// A message that was removed.
-#[derive(QueryableByName)]
-struct Removed {
-    #[diesel(sql_type = sql_types::BigInt)]
-    id: i64,
-    #[diesel(sql_type = sql_types::BigInt)]
-    guild_id: i64,
-    #[diesel(sql_type = sql_types::Integer)]
-    size: i32,
-}
-
-/// What a server's messages of one day take up.
-#[derive(QueryableByName)]
-struct DayUsage {
-    #[diesel(sql_type = sql_types::BigInt)]
-    guild_id: i64,
-    #[diesel(sql_type = sql_types::BigInt)]
-    count: i64,
-    #[diesel(sql_type = sql_types::BigInt)]
-    bytes: i64,
-}
-
-#[derive(QueryableByName)]
-struct Bytes {
-    #[diesel(sql_type = sql_types::BigInt)]
-    bytes: i64,
-}
-
-/// Removes messages, one job at a time.
-pub struct Cleanup {
-    database: Mutex<Database>,
-}
-
-impl Cleanup {
-    pub fn new(database: Database) -> Self {
-        Self {
-            database: Mutex::new(database),
-        }
-    }
-
-    /// Removes expired messages.
-    ///
-    /// # Returns
-    ///
-    /// How many were removed.
-    pub async fn delete_expired(&self, passes: &[Expiry]) -> Result<usize, DatabaseError> {
-        let mut database = self.database.lock().await;
-        let result = expire(&mut database, passes).await;
-
-        if result.is_err() {
-            database.disconnect();
-        }
-        result
-    }
-
-    /// Removes a server's oldest messages until it stores at most `target_bytes`: first ones sent
-    /// up to `created_before`, then newer ones when that's allowed.
-    pub async fn free_storage(
-        &self,
-        guild_id: i64,
-        target_bytes: i64,
-        created_before: Option<i64>,
-        should_bypass_overflow: bool,
-    ) -> Result<CleanupResult, DatabaseError> {
-        let mut cutoffs = vec![created_before.map_or(i64::MAX, after)];
-        if created_before.is_some() && should_bypass_overflow {
-            cutoffs.push(i64::MAX);
-        }
-
-        let mut database = self.database.lock().await;
-        let result = free(&mut database, guild_id, target_bytes, &cutoffs).await;
-
-        if result.is_err() {
-            database.disconnect();
-        }
-        result
-    }
-}
-
-/// Gets the lowest ID of messages sent after a time, which itself still counts as before.
-fn after(milliseconds: i64) -> i64 {
-    first_id_at(milliseconds.saturating_add(1))
-}
-
-async fn expire(database: &mut Database, passes: &[Expiry]) -> Result<usize, DatabaseError> {
-    let connection = database.connection().await?;
+/// Removes expired messages from every shard.
+///
+/// # Returns
+///
+/// How many were removed.
+pub async fn delete_expired(
+    shards: &[Requests],
+    passes: &[Expiry],
+    directory: &Path,
+) -> Result<usize, RequestError> {
     let mut removed = 0;
 
-    for pass in passes {
-        if pass.except_guild_ids.is_empty() {
-            for day in list_days(connection).await? {
-                if start_of(day + 1) <= pass.created_before.saturating_add(1) {
-                    removed += drop_day(connection, day).await?;
+    for shard in shards {
+        for pass in passes {
+            loop {
+                let (before, except) = (pass.created_before, Arc::clone(&pass.except_guild_ids));
+                let chunk = shard
+                    .run_part(move |store| store.delete_expired_chunk(before, &except))
+                    .await?;
+
+                removed += chunk;
+                if chunk < EXPIRY_CHUNK_SIZE {
+                    break;
                 }
             }
         }
+    }
 
-        // Going on from the last one means the messages that stay are only looked at once.
-        let mut last_id = 0;
-        loop {
-            let chunk = delete(
-                connection,
-                diesel::sql_query(
-                    "DELETE FROM messages WHERE id = ANY (ARRAY(
-                        SELECT id FROM messages
-                        WHERE id > $1 AND id < $2 AND guild_id <> ALL ($3)
-                        ORDER BY id LIMIT $4
-                     )) RETURNING id, guild_id, size",
-                )
-                .into_boxed()
-                .bind::<sql_types::BigInt, _>(last_id)
-                .bind::<sql_types::BigInt, _>(after(pass.created_before))
-                .bind::<sql_types::Array<sql_types::BigInt>, _>(&pass.except_guild_ids)
-                .bind::<sql_types::BigInt, _>(CHUNK_SIZE),
-            )
-            .await?;
-
-            removed += chunk.len();
-            match chunk.iter().map(|message| message.id).max() {
-                Some(id) => last_id = id,
-                None => break,
-            }
-        }
+    if let Some(oldest) = passes.iter().map(|pass| pass.created_before).min() {
+        remove_stale_layouts(directory, shards.len(), oldest);
     }
     Ok(removed)
 }
 
-/// Removes a whole day at once.
-async fn drop_day(connection: &mut AsyncPgConnection, day: i64) -> diesel::QueryResult<usize> {
-    let table = format!("messages_day_{day}");
-
-    connection
-        .transaction(async |connection| {
-            // Nothing may be added between counting and dropping.
-            connection
-                .batch_execute(&format!("LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE"))
-                .await?;
-            let usage: Vec<DayUsage> = diesel::sql_query(format!(
-                "SELECT guild_id, count(*) AS count, sum(size)::bigint AS bytes
-                 FROM {table} GROUP BY guild_id"
-            ))
-            .load(connection)
-            .await?;
-            connection
-                .batch_execute(&format!("DROP TABLE {table}"))
-                .await?;
-            add_usage(
-                connection,
-                usage.iter().map(|found| (found.guild_id, -found.bytes)),
-            )
-            .await?;
-            Ok(usage.iter().map(|found| found.count as usize).sum())
-        })
-        .await
-}
-
-async fn free(
-    database: &mut Database,
+/// Removes a server's oldest messages until it stores at most `target_bytes`: first ones sent up
+/// to `created_before`, then newer ones when that's allowed.
+pub async fn free_storage(
+    shard: &Requests,
     guild_id: i64,
     target_bytes: i64,
-    cutoffs: &[i64],
-) -> Result<CleanupResult, DatabaseError> {
-    let connection = database.connection().await?;
-    let start_bytes = stored_bytes(connection, guild_id).await?;
+    created_before: Option<i64>,
+    should_bypass_overflow: bool,
+) -> Result<CleanupResult, RequestError> {
+    let mut cutoffs = vec![created_before.unwrap_or(i64::MAX)];
+    if created_before.is_some() && should_bypass_overflow {
+        cutoffs.push(i64::MAX);
+    }
+
+    let stored = move || shard.run_part(move |store| Ok(store.usage(guild_id)?.bytes));
+    let start_bytes = stored().await?;
     let (mut bytes, mut deleted_count) = (start_bytes, 0);
 
     for cutoff in cutoffs {
         while bytes > target_bytes {
-            let removed = delete(
-                connection,
-                diesel::sql_query(
-                    "DELETE FROM messages WHERE id = ANY (ARRAY(
-                        SELECT id FROM messages WHERE guild_id = $1 AND id < $2
-                        ORDER BY id LIMIT $3
-                     )) RETURNING id, guild_id, size",
-                )
-                .into_boxed()
-                .bind::<sql_types::BigInt, _>(guild_id)
-                .bind::<sql_types::BigInt, _>(cutoff)
-                .bind::<sql_types::BigInt, _>(STORAGE_CHUNK_SIZE),
-            )
-            .await?;
-            let Some(newest) = removed.iter().map(|message| message.id).max() else {
-                break;
-            };
+            let chunk = shard
+                .run_part(move |store| store.delete_oldest_chunk(guild_id, cutoff))
+                .await?;
 
-            // Lets logs say that a missing message was cleaned up.
-            diesel::sql_query(
-                "INSERT INTO guild_storage_events AS stored (guild_id, cleanup_cutoff)
-                 VALUES ($1, $2) ON CONFLICT (guild_id) DO UPDATE SET
-                 cleanup_cutoff = greatest(stored.cleanup_cutoff, excluded.cleanup_cutoff)",
-            )
-            .bind::<sql_types::BigInt, _>(guild_id)
-            .bind::<sql_types::BigInt, _>(created_at(newest))
-            .execute(connection)
-            .await?;
-            deleted_count += removed.len();
-            bytes = stored_bytes(connection, guild_id).await?;
+            deleted_count += chunk;
+            bytes = stored().await?;
+            if chunk < CLEANUP_CHUNK_SIZE {
+                break;
+            }
         }
     }
 
@@ -250,30 +108,46 @@ async fn free(
     })
 }
 
-/// Runs a statement that removes messages, and takes them off their servers' usage.
-async fn delete(
-    connection: &mut AsyncPgConnection,
-    statement: BoxedSqlQuery<'_, Pg, SqlQuery>,
-) -> diesel::QueryResult<Vec<Removed>> {
-    connection
-        .transaction(async |connection| {
-            let removed: Vec<Removed> = statement.load(connection).await?;
-            let sizes = removed
-                .iter()
-                .map(|message| (message.guild_id, -i64::from(message.size)));
-            add_usage(connection, sizes).await?;
-            Ok(removed)
-        })
-        .await
-}
+/// Removes the folders of earlier shard counts once none of their files were written to within
+/// the retention period. A process still running an old count keeps its files fresh.
+fn remove_stale_layouts(directory: &Path, shard_count: usize, created_before: i64) {
+    let current = format!("shards-{shard_count}");
+    let Ok(entries) = fs::read_dir(directory) else {
+        return;
+    };
+    let cutoff = SystemTime::UNIX_EPOCH + Duration::from_millis(created_before.max(0) as u64);
 
-async fn stored_bytes(
-    connection: &mut AsyncPgConnection,
-    guild_id: i64,
-) -> diesel::QueryResult<i64> {
-    let found: Vec<Bytes> = diesel::sql_query("SELECT bytes FROM guild_usage WHERE guild_id = $1")
-        .bind::<sql_types::BigInt, _>(guild_id)
-        .load(connection)
-        .await?;
-    Ok(found.first().map_or(0, |found| found.bytes))
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let is_other_layout = entry.file_type().is_ok_and(|kind| kind.is_dir())
+            && name != current
+            && name.strip_prefix("shards-").is_some_and(|count| {
+                !count.is_empty() && count.bytes().all(|byte| byte.is_ascii_digit())
+            });
+
+        if !is_other_layout {
+            continue;
+        }
+
+        let Ok(files) = fs::read_dir(entry.path()) else {
+            continue;
+        };
+        let is_stale = files.flatten().all(|file| {
+            file.metadata()
+                .and_then(|metadata| metadata.modified())
+                .is_ok_and(|modified| modified <= cutoff)
+        });
+
+        if !is_stale {
+            continue;
+        }
+
+        match fs::remove_dir_all(entry.path()) {
+            Ok(()) => info!(
+                "Removed the {name} folder: it's from an earlier shard count and its messages have all expired."
+            ),
+            Err(error) => warning!("Couldn't remove the old {name} folder: {error}"),
+        }
+    }
 }

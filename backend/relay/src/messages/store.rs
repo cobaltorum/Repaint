@@ -1,127 +1,119 @@
-//! What's read and written in the messages database for one shard.
+//! One shard's SQLite file.
+//!
+//! The tables are the TypeScript version's, so its files are used as they are, and it can still
+//! open ones written here.
 
-use std::collections::{BTreeMap, HashSet};
-
-use diesel::{
-    ExpressionMethods, Insertable, OptionalExtension, QueryDsl, Queryable, Selectable,
-    SelectableHelper, dsl::sql, sql_types, upsert::excluded,
-};
-use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::Serialize;
+use std::{collections::HashSet, path::Path};
+
+use repaint_service::info;
 
 use crate::{
-    messages::{
-        database::{Database, DatabaseError, create_day, day_of},
-        events::{MessageEvent, NewMessage, created_at},
-    },
+    messages::events::{MessageEvent, NewMessage, created_at},
     stream::StreamId,
 };
 
-/// The bytes a message counts for beyond its text: its IDs and index entries.
-const ROW_OVERHEAD_BYTES: usize = 96;
+/// The most rows one expiry statement removes, so lookups can run between chunks.
+pub const EXPIRY_CHUNK_SIZE: usize = 500;
 
-/// The most messages one statement inserts. PostgreSQL takes at most 65,535 values at once.
-const INSERT_CHUNK_SIZE: usize = 2_000;
+/// The most rows one cleanup statement removes from a guild, so lookups can run between chunks.
+pub const CLEANUP_CHUNK_SIZE: usize = 500;
 
-diesel::table! {
-    messages (id) {
-        id -> BigInt,
-        guild_id -> BigInt,
-        author_id -> BigInt,
-        channel_id -> BigInt,
-        sticker_id -> Nullable<BigInt>,
-        reference_id -> Nullable<BigInt>,
-        author_bot -> Bool,
-        deleted -> Bool,
-        format -> SmallInt,
-        size -> Integer,
-        attachment_urls -> Text,
-        embeds -> Text,
-        components -> Text,
-        content -> Nullable<Text>,
-    }
+/// The bytes one row counts for beyond its text columns: its IDs, timestamps, and index entries.
+const ROW_OVERHEAD_BYTES: u32 = 96;
+
+/// Builds the SQL expression for a row's approximate size in bytes.
+fn row_size(row: &str) -> String {
+    format!(
+        "({ROW_OVERHEAD_BYTES} + length(CAST({row}.attachment_urls AS BLOB)) + length(CAST({row}.embeds AS BLOB)) + length(CAST({row}.components AS BLOB)) + length(CAST(coalesce({row}.content, '') AS BLOB)))"
+    )
 }
 
-diesel::table! {
-    guild_usage (guild_id) {
-        guild_id -> BigInt,
-        bytes -> BigInt,
-    }
-}
+/// The schema changes in order. A file's `user_version` counts how many it has applied.
+fn migrations() -> Vec<String> {
+    vec![
+        "
+        CREATE TABLE messages (
+            id INTEGER PRIMARY KEY,
+            guild_id INTEGER NOT NULL,
+            author_id INTEGER NOT NULL,
+            channel_id INTEGER NOT NULL,
+            sticker_id INTEGER,
+            created_at INTEGER NOT NULL,
+            reference_id INTEGER,
+            attachment_urls TEXT NOT NULL,
+            embeds TEXT NOT NULL,
+            components TEXT NOT NULL,
+            content TEXT,
+            deleted INTEGER NOT NULL DEFAULT 0
+        );
 
-diesel::table! {
-    guild_storage_events (guild_id) {
-        guild_id -> BigInt,
-        cleanup_cutoff -> Nullable<BigInt>,
-        full_since -> Nullable<BigInt>,
-        full_until -> Nullable<BigInt>,
-    }
-}
+        CREATE INDEX messages_recent_by_author
+            ON messages (channel_id, author_id, created_at)
+            WHERE deleted = 0;
 
-diesel::table! {
-    stream_positions (shard_id) {
-        shard_id -> Integer,
-        stream_id -> Text,
-    }
-}
+        CREATE INDEX messages_created_at ON messages (created_at);
+        "
+        .to_owned(),
+        // Searches go through an author's messages from newest to oldest.
+        "CREATE INDEX messages_by_author ON messages (author_id, id);".to_owned(),
+        // Storage quotas: each guild's usage is kept up to date by triggers, cleanup removes a
+        // guild's oldest messages through the new index, and storage events explain missing ones.
+        format!(
+            "
+            CREATE INDEX messages_by_guild_age ON messages (guild_id, created_at);
 
-/// A message as it's stored.
-#[derive(Insertable, Queryable, Selectable)]
-#[diesel(table_name = messages)]
-struct Row {
-    id: i64,
-    guild_id: i64,
-    author_id: i64,
-    channel_id: i64,
-    sticker_id: Option<i64>,
-    reference_id: Option<i64>,
-    author_bot: bool,
-    deleted: bool,
-    format: i16,
-    size: i32,
-    attachment_urls: String,
-    embeds: String,
-    components: String,
-    content: Option<String>,
-}
+            CREATE TABLE guild_usage (
+                guild_id INTEGER PRIMARY KEY,
+                bytes INTEGER NOT NULL DEFAULT 0
+            );
 
-impl From<NewMessage> for Row {
-    fn from(message: NewMessage) -> Self {
-        let attachment_urls = storable(message.attachment_urls);
-        let embeds = storable(message.embeds);
-        let components = storable(message.components);
-        let content = message.content.map(storable);
-        let size = ROW_OVERHEAD_BYTES
-            + attachment_urls.len()
-            + embeds.len()
-            + components.len()
-            + content.as_ref().map_or(0, String::len);
+            CREATE TABLE guild_storage_events (
+                guild_id INTEGER PRIMARY KEY,
+                cleanup_cutoff INTEGER,
+                full_since INTEGER,
+                full_until INTEGER
+            );
 
-        Self {
-            id: message.id,
-            guild_id: message.guild_id,
-            author_id: message.author_id,
-            channel_id: message.channel_id,
-            sticker_id: message.sticker_id,
-            reference_id: message.reference_id,
-            author_bot: message.author_bot,
-            deleted: message.deleted,
-            format: message.format.into(),
-            size: i32::try_from(size).unwrap_or(i32::MAX),
-            attachment_urls,
-            embeds,
-            components,
-            content,
-        }
-    }
-}
+            INSERT INTO guild_usage (guild_id, bytes)
+                SELECT guild_id, sum({messages}) FROM messages GROUP BY guild_id;
 
-/// Removes the zero character, the only one PostgreSQL refuses.
-fn storable(mut text: String) -> String {
-    if text.contains('\0') {
-        text.retain(|character| character != '\0');
-    }
-    text
+            CREATE TRIGGER messages_usage_insert AFTER INSERT ON messages BEGIN
+                INSERT OR IGNORE INTO guild_usage (guild_id, bytes) VALUES (NEW.guild_id, 0);
+                UPDATE guild_usage SET bytes = bytes + {new} WHERE guild_id = NEW.guild_id;
+            END;
+
+            CREATE TRIGGER messages_usage_delete AFTER DELETE ON messages BEGIN
+                UPDATE guild_usage SET bytes = max(0, bytes - {old}) WHERE guild_id = OLD.guild_id;
+            END;
+
+            CREATE TRIGGER messages_usage_update AFTER UPDATE OF content ON messages BEGIN
+                UPDATE guild_usage SET bytes = max(0, bytes + {new} - {old})
+                    WHERE guild_id = NEW.guild_id;
+            END;
+            ",
+            messages = row_size("messages"),
+            new = row_size("NEW"),
+            old = row_size("OLD"),
+        ),
+        // Messages from the gateway keep Discord's raw embeds and components (format 1), and the
+        // stream cursor is saved with the messages it covers.
+        "
+        ALTER TABLE messages ADD COLUMN format INTEGER NOT NULL DEFAULT 0;
+
+        CREATE TABLE stream_cursor (
+            id INTEGER PRIMARY KEY CHECK (id = 0),
+            stream_id TEXT NOT NULL
+        );
+        "
+        .to_owned(),
+        // Whether a bot or a webhook sent it, so logs can leave bots out.
+        "ALTER TABLE messages ADD COLUMN author_bot INTEGER NOT NULL DEFAULT 0;".to_owned(),
+        // Purges go through a channel's messages by age.
+        "CREATE INDEX messages_by_channel ON messages (channel_id, id) WHERE deleted = 0;"
+            .to_owned(),
+    ]
 }
 
 /// A stored message as the core receives it.
@@ -139,33 +131,12 @@ pub struct StoredMessage {
     pub components: String,
     pub content: Option<String>,
     pub deleted: bool,
-    pub format: i16,
+    pub format: u8,
     pub author_bot: bool,
 }
 
-impl From<Row> for StoredMessage {
-    fn from(row: Row) -> Self {
-        Self {
-            id: row.id.to_string(),
-            guild_id: row.guild_id.to_string(),
-            author_id: row.author_id.to_string(),
-            channel_id: row.channel_id.to_string(),
-            sticker_id: row.sticker_id.map(|id| id.to_string()),
-            created_at: created_at(row.id),
-            reference_id: row.reference_id.map(|id| id.to_string()),
-            attachment_urls: row.attachment_urls,
-            embeds: row.embeds,
-            components: row.components,
-            content: row.content,
-            deleted: row.deleted,
-            format: row.format,
-            author_bot: row.author_bot,
-        }
-    }
-}
-
-/// How much a server stores, and why its messages may be missing.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+/// A guild's message usage and storage events.
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Usage {
     pub bytes: i64,
@@ -175,9 +146,10 @@ pub struct Usage {
     pub full_until: Option<i64>,
 }
 
-/// Which authors' messages to find, where, and between which IDs.
+/// An author search: which authors and channels, and the ID bounds of one page.
 pub struct AuthorSearch {
     pub guild_id: i64,
+    /// The authors whose messages are searched. Must not be empty.
     pub author_ids: Vec<i64>,
     /// The channels to search, or empty for every channel.
     pub channel_ids: Vec<i64>,
@@ -186,11 +158,11 @@ pub struct AuthorSearch {
     pub limit: u32,
 }
 
-/// Which of a channel's messages to find.
+/// A channel search: whose messages, and the ID bounds.
 pub struct ChannelSearch {
     pub guild_id: i64,
     pub channel_id: i64,
-    /// Whose messages, or none for everyone's.
+    /// Whose messages are searched, or everyone's.
     pub author_id: Option<i64>,
     /// The first message, included, or none for the newest ones.
     pub from_id: Option<i64>,
@@ -199,387 +171,613 @@ pub struct ChannelSearch {
     pub limit: u32,
 }
 
-/// One shard's messages.
+/// One shard's open file.
 pub struct Store {
-    database: Database,
-    shard_id: u32,
-    shard_count: u32,
+    connection: Connection,
 
-    /// Servers whose storage is full. Their new messages aren't stored until it frees up.
+    /// Guilds whose storage is full. Their new messages aren't stored until space is freed.
     full_guilds: HashSet<i64>,
 
-    /// Servers that received messages since the core last asked.
+    /// Guilds that received new messages since the core last asked.
     active_guilds: HashSet<i64>,
-
-    /// The days known to have a place for their messages.
-    days: HashSet<i64>,
 }
 
 impl Store {
-    pub fn new(database: Database, shard_id: u32, shard_count: u32) -> Self {
-        Self {
-            database,
-            shard_id,
-            shard_count,
-            full_guilds: HashSet::new(),
+    /// Opens or creates a shard file and applies the schema changes it's missing.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the file can't be opened, or was written by a newer schema version.
+    pub fn open(path: &Path) -> Result<Self, String> {
+        let mut connection = Connection::open(path).map_err(to_error)?;
+
+        // WAL lets lookups read while a write is in progress, and NORMAL syncing is safe with WAL.
+        // A crash can lose the last few writes, which a cache can afford.
+        connection
+            .pragma_update(None, "journal_mode", "WAL")
+            .map_err(to_error)?;
+        connection
+            .pragma_update(None, "synchronous", "NORMAL")
+            .map_err(to_error)?;
+        connection
+            .busy_timeout(std::time::Duration::from_secs(5))
+            .map_err(to_error)?;
+
+        migrate(&mut connection, path)?;
+
+        connection
+            .execute_batch(
+                "CREATE TEMP TABLE IF NOT EXISTS kept_guilds (guild_id INTEGER PRIMARY KEY)",
+            )
+            .map_err(to_error)?;
+
+        let full_guilds = {
+            let mut statement = connection
+                .prepare(
+                    "SELECT guild_id FROM guild_storage_events WHERE full_since IS NOT NULL AND full_until IS NULL",
+                )
+                .map_err(to_error)?;
+
+            statement
+                .query_map([], |row| row.get(0))
+                .map_err(to_error)?
+                .collect::<Result<HashSet<i64>, _>>()
+                .map_err(to_error)?
+        };
+
+        Ok(Self {
+            connection,
+            full_guilds,
             active_guilds: HashSet::new(),
-            days: HashSet::new(),
-        }
+        })
     }
 
-    /// Forgets the connection after a failure, so the next request makes a new one.
-    pub fn disconnect(&mut self) {
-        self.database.disconnect();
-        // One of the days may have expired and been dropped since.
-        self.days.clear();
+    /// Gets the last stream entry this file covers.
+    pub fn cursor(&self) -> Result<Option<StreamId>, String> {
+        let value: Option<String> = self
+            .connection
+            .query_row(
+                "SELECT stream_id FROM stream_cursor WHERE id = 0",
+                [],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(to_error)?;
+
+        Ok(value.as_deref().and_then(StreamId::parse))
     }
 
-    /// Loads which servers are full, and the last stream entry the stored messages cover.
-    pub async fn load(&mut self) -> Result<Option<StreamId>, DatabaseError> {
-        let (shard_id, shard_count) = (self.shard_id, self.shard_count);
-
-        let connection = self.database.connection().await?;
-        let position: Option<String> = stream_positions::table
-            .find(shard_id as i32)
-            .select(stream_positions::stream_id)
-            .first(connection)
-            .await
-            .optional()?;
-        let full: Vec<i64> = guild_storage_events::table
-            .filter(guild_storage_events::full_since.is_not_null())
-            .filter(guild_storage_events::full_until.is_null())
-            .select(guild_storage_events::guild_id)
-            .load(connection)
-            .await?;
-
-        self.full_guilds = full
-            .into_iter()
-            .filter(|guild_id| shard_of(*guild_id, shard_count) == shard_id)
-            .collect();
-        Ok(position.as_deref().and_then(StreamId::parse))
-    }
-
-    /// Saves what happened to messages, together with the stream entry it goes up to.
+    /// Applies one batch of stream entries and moves the cursor past them, in one transaction.
     ///
     /// # Returns
     ///
     /// How many messages were new.
-    pub async fn save(
+    pub fn apply_batch(
         &mut self,
-        events: Vec<MessageEvent>,
-        position: StreamId,
-    ) -> Result<usize, DatabaseError> {
-        let mut created = Vec::new();
-        let mut deleted = Vec::new();
+        events: &[MessageEvent],
+        cursor: StreamId,
+    ) -> Result<usize, String> {
+        let transaction = self.connection.transaction().map_err(to_error)?;
+        let mut inserted = 0;
+        let mut active = Vec::new();
 
         for event in events {
             match event {
-                MessageEvent::Created(message) => created.push(message),
+                MessageEvent::Created(message) => {
+                    if self.full_guilds.contains(&message.guild_id) {
+                        continue;
+                    }
+
+                    if insert_message(&transaction, message)? {
+                        inserted += 1;
+                        active.push(message.guild_id);
+                    }
+                }
                 MessageEvent::Deleted {
                     guild_id,
                     message_ids,
-                } => deleted.extend(message_ids.into_iter().map(|id| (id, guild_id))),
+                } => {
+                    for message_id in message_ids {
+                        mark_deleted(&transaction, *guild_id, *message_id)?;
+                    }
+                }
             }
         }
 
-        self.write(created, &deleted, Some(position)).await
+        transaction
+            .execute(
+                "INSERT INTO stream_cursor (id, stream_id) VALUES (0, ?1)
+                 ON CONFLICT (id) DO UPDATE SET stream_id = excluded.stream_id",
+                params![cursor.to_string()],
+            )
+            .map_err(to_error)?;
+        transaction.commit().map_err(to_error)?;
+
+        self.active_guilds.extend(active);
+        Ok(inserted)
     }
 
-    /// Stores messages the core fetched itself, skipping ones already stored.
+    /// Inserts messages the core sent, skipping ones already stored and ones in full guilds.
     ///
     /// # Returns
     ///
     /// How many were new.
-    pub async fn insert(&mut self, messages: Vec<NewMessage>) -> Result<usize, DatabaseError> {
-        self.write(messages, &[], None).await
-    }
+    pub fn insert(&mut self, messages: &[NewMessage]) -> Result<usize, String> {
+        let transaction = self.connection.transaction().map_err(to_error)?;
+        let mut inserted = 0;
+        let mut active = Vec::new();
 
-    async fn write(
-        &mut self,
-        messages: Vec<NewMessage>,
-        deleted: &[(i64, i64)],
-        position: Option<StreamId>,
-    ) -> Result<usize, DatabaseError> {
-        let rows: Vec<Row> = messages
-            .into_iter()
-            .filter(|message| !self.full_guilds.contains(&message.guild_id))
-            .map(Row::from)
-            .collect();
-        let shard_id = self.shard_id as i32;
-        let connection = self.database.connection().await?;
+        for message in messages {
+            if self.full_guilds.contains(&message.guild_id) {
+                continue;
+            }
 
-        for day in rows.iter().map(|row| day_of(row.id)) {
-            if self.days.insert(day) {
-                create_day(connection, day).await?;
+            if insert_message(&transaction, message)? {
+                inserted += 1;
+                active.push(message.guild_id);
             }
         }
 
-        let stored = connection
-            .transaction::<_, diesel::result::Error, _>(async |connection| {
-                let mut stored: Vec<(i64, i32)> = Vec::new();
-                for chunk in rows.chunks(INSERT_CHUNK_SIZE) {
-                    stored.extend(
-                        diesel::insert_into(messages::table)
-                            .values(chunk)
-                            .on_conflict_do_nothing()
-                            .returning((messages::guild_id, messages::size))
-                            .load::<(i64, i32)>(connection)
-                            .await?,
-                    );
-                }
-                if !deleted.is_empty() {
-                    mark_gone(connection, deleted).await?;
-                }
-                let sizes = stored
-                    .iter()
-                    .map(|(guild, size)| (*guild, i64::from(*size)));
-                add_usage(connection, sizes).await?;
-                if let Some(position) = position {
-                    save_position(connection, shard_id, position).await?;
-                }
-                Ok(stored)
-            })
-            .await?;
+        transaction.commit().map_err(to_error)?;
 
-        self.active_guilds
-            .extend(stored.iter().map(|(guild_id, _)| guild_id));
-        Ok(stored.len())
+        self.active_guilds.extend(active);
+        Ok(inserted)
     }
 
-    /// Gets the stored messages among some IDs.
-    pub async fn get(
-        &mut self,
-        guild_id: i64,
-        message_ids: Vec<i64>,
-    ) -> Result<Vec<StoredMessage>, DatabaseError> {
-        let connection = self.database.connection().await?;
-        let rows = messages::table
-            .filter(messages::id.eq_any(message_ids))
-            .filter(messages::guild_id.eq(guild_id))
-            .select(Row::as_select())
-            .load(connection)
-            .await?;
+    /// Gets the stored messages among the IDs that belong to the guild.
+    pub fn get(&self, guild_id: i64, message_ids: &[i64]) -> Result<Vec<StoredMessage>, String> {
+        let mut statement = self
+            .connection
+            .prepare_cached("SELECT * FROM messages WHERE id = ?1 AND guild_id = ?2")
+            .map_err(to_error)?;
+        let mut messages = Vec::with_capacity(message_ids.len());
 
-        Ok(rows.into_iter().map(StoredMessage::from).collect())
+        for message_id in message_ids {
+            if let Some(message) = statement
+                .query_row(params![message_id, guild_id], to_message)
+                .optional()
+                .map_err(to_error)?
+            {
+                messages.push(message);
+            }
+        }
+
+        Ok(messages)
     }
 
     /// Gets an author's newest messages in a channel that aren't deleted, newest first.
-    pub async fn recent_by_author(
-        &mut self,
+    pub fn recent_by_author(
+        &self,
         guild_id: i64,
         channel_id: i64,
         author_id: i64,
         limit: u32,
-    ) -> Result<Vec<StoredMessage>, DatabaseError> {
-        self.search_channel(ChannelSearch {
-            guild_id,
-            channel_id,
-            author_id: Some(author_id),
-            from_id: None,
-            before_id: i64::MAX,
-            limit,
-        })
-        .await
+    ) -> Result<Vec<StoredMessage>, String> {
+        let mut statement = self
+            .connection
+            .prepare_cached(
+                "SELECT * FROM messages
+                 WHERE channel_id = ?1 AND author_id = ?2 AND guild_id = ?3 AND deleted = 0
+                 ORDER BY created_at DESC
+                 LIMIT ?4",
+            )
+            .map_err(to_error)?;
+
+        statement
+            .query_map(params![channel_id, author_id, guild_id, limit], to_message)
+            .map_err(to_error)?
+            .collect::<Result<_, _>>()
+            .map_err(to_error)
     }
 
-    /// Gets some authors' messages between two IDs, newest first, including deleted ones.
+    /// Gets the authors' messages between two IDs, newest first, including deleted ones.
     ///
-    /// Each author is read on their own, newest first through an index, and the results are
-    /// merged. One query over every author would sort all their messages for every page.
-    pub async fn search_by_author(
-        &mut self,
-        search: AuthorSearch,
-    ) -> Result<Vec<StoredMessage>, DatabaseError> {
-        let connection = self.database.connection().await?;
-        let mut found: Vec<Row> = Vec::new();
+    /// Each author is read on their own, newest first through the `(author_id, id)` index, and
+    /// the results are merged. One query over every author would have to sort all their messages
+    /// in the range for every page.
+    pub fn search_by_author(&self, search: &AuthorSearch) -> Result<Vec<StoredMessage>, String> {
+        let channel_filter = if search.channel_ids.is_empty() {
+            String::new()
+        } else {
+            let placeholders = vec!["?"; search.channel_ids.len()].join(", ");
+            format!(" AND channel_id IN ({placeholders})")
+        };
+        let sql = format!(
+            "SELECT * FROM messages
+             WHERE author_id = ? AND id < ? AND id > ? AND guild_id = ?{channel_filter}
+             ORDER BY id DESC
+             LIMIT ?"
+        );
+        let mut statement = self.connection.prepare_cached(&sql).map_err(to_error)?;
+        let mut messages = Vec::new();
 
         for author_id in &search.author_ids {
-            let mut query = messages::table
-                .filter(messages::author_id.eq(author_id))
-                .filter(messages::guild_id.eq(search.guild_id))
-                .filter(messages::id.lt(search.before_id.unwrap_or(i64::MAX)))
-                .filter(messages::id.gt(search.after_id.unwrap_or(0)))
-                .order(messages::id.desc())
-                .limit(search.limit.into())
-                .select(Row::as_select())
-                .into_boxed();
-            if !search.channel_ids.is_empty() {
-                query = query.filter(messages::channel_id.eq_any(&search.channel_ids));
+            let mut values: Vec<i64> = vec![
+                *author_id,
+                search.before_id.unwrap_or(i64::MAX),
+                search.after_id.unwrap_or(0),
+                search.guild_id,
+            ];
+            values.extend(&search.channel_ids);
+            values.push(i64::from(search.limit));
+
+            let rows = statement
+                .query_map(rusqlite::params_from_iter(values), to_message)
+                .map_err(to_error)?;
+
+            for row in rows {
+                messages.push(row.map_err(to_error)?);
             }
-            found.extend(query.load(connection).await?);
         }
 
-        found.sort_unstable_by_key(|row| std::cmp::Reverse(row.id));
-        found.truncate(search.limit as usize);
-        Ok(found.into_iter().map(StoredMessage::from).collect())
+        // Every ID is a number below 2^63, so comparing them as numbers keeps snowflake order.
+        messages.sort_unstable_by_key(|message| {
+            std::cmp::Reverse(message.id.parse::<i64>().unwrap_or_default())
+        });
+        messages.truncate(search.limit as usize);
+
+        Ok(messages)
     }
 
-    /// Gets a channel's messages that aren't deleted: from one on, oldest first, or the newest
-    /// ones, newest first.
-    pub async fn search_channel(
-        &mut self,
-        search: ChannelSearch,
-    ) -> Result<Vec<StoredMessage>, DatabaseError> {
-        let connection = self.database.connection().await?;
-        let mut query = messages::table
-            .filter(messages::channel_id.eq(search.channel_id))
-            .filter(messages::guild_id.eq(search.guild_id))
-            // Written as the indexes have it, or they wouldn't be used.
-            .filter(sql::<sql_types::Bool>("NOT deleted"))
-            .filter(messages::id.lt(search.before_id))
-            .limit(search.limit.into())
-            .select(Row::as_select())
-            .into_boxed();
-        if let Some(author_id) = search.author_id {
-            query = query.filter(messages::author_id.eq(author_id));
-        }
-        query = match search.from_id {
-            Some(from_id) => query
-                .filter(messages::id.ge(from_id))
-                .order(messages::id.asc()),
-            None => query.order(messages::id.desc()),
+    /// Gets a channel's messages that aren't deleted: from one on, oldest first, or the newest ones,
+    /// newest first.
+    pub fn search_channel(&self, search: &ChannelSearch) -> Result<Vec<StoredMessage>, String> {
+        let author_filter = if search.author_id.is_some() {
+            " AND author_id = ?6"
+        } else {
+            ""
         };
+        let order = if search.from_id.is_some() {
+            "ASC"
+        } else {
+            "DESC"
+        };
+        let sql = format!(
+            "SELECT * FROM messages
+             WHERE channel_id = ?1 AND id >= ?2 AND id < ?3 AND guild_id = ?4 AND deleted = 0{author_filter}
+             ORDER BY id {order}
+             LIMIT ?5"
+        );
+        let mut values = vec![
+            search.channel_id,
+            search.from_id.unwrap_or(0),
+            search.before_id,
+            search.guild_id,
+            i64::from(search.limit),
+        ];
+        values.extend(search.author_id);
 
-        let rows = query.load(connection).await?;
-        Ok(rows.into_iter().map(StoredMessage::from).collect())
+        self.connection
+            .prepare_cached(&sql)
+            .map_err(to_error)?
+            .query_map(rusqlite::params_from_iter(values), to_message)
+            .map_err(to_error)?
+            .collect::<Result<_, _>>()
+            .map_err(to_error)
     }
 
-    /// Replaces a message's text, when it's stored.
-    pub async fn update_content(
-        &mut self,
+    /// Replaces a message's content.
+    ///
+    /// # Returns
+    ///
+    /// Whether the message was stored.
+    pub fn update_content(
+        &self,
         guild_id: i64,
         message_id: i64,
-        content: String,
-    ) -> Result<(), DatabaseError> {
-        let content = storable(content);
-        let connection = self.database.connection().await?;
+        content: &str,
+    ) -> Result<bool, String> {
+        let changed = self
+            .connection
+            .prepare_cached("UPDATE messages SET content = ?1 WHERE id = ?2 AND guild_id = ?3")
+            .map_err(to_error)?
+            .execute(params![content, message_id, guild_id])
+            .map_err(to_error)?;
 
-        connection
-            .transaction::<_, diesel::result::Error, _>(async |connection| {
-                let message = messages::table
-                    .filter(messages::id.eq(message_id))
-                    .filter(messages::guild_id.eq(guild_id));
-                let old: Option<(i32, Option<String>)> = message
-                    .select((messages::size, messages::content))
-                    .for_update()
-                    .first(connection)
-                    .await
-                    .optional()?;
-                let Some((old_size, old_content)) = old else {
-                    return Ok(());
-                };
-
-                let growth = content.len() as i64 - old_content.map_or(0, |old| old.len()) as i64;
-                let size = i32::try_from(i64::from(old_size) + growth).unwrap_or(i32::MAX);
-                diesel::update(message)
-                    .set((messages::content.eq(&content), messages::size.eq(size)))
-                    .execute(connection)
-                    .await?;
-                add_usage(connection, [(guild_id, growth)]).await
-            })
-            .await?;
-        Ok(())
+        Ok(changed > 0)
     }
 
-    /// Marks messages as deleted, those that are stored.
-    pub async fn mark_deleted(
-        &mut self,
-        guild_id: i64,
-        message_ids: Vec<i64>,
-    ) -> Result<(), DatabaseError> {
-        let gone: Vec<(i64, i64)> = message_ids.into_iter().map(|id| (id, guild_id)).collect();
+    /// Marks messages as deleted.
+    ///
+    /// # Returns
+    ///
+    /// The IDs that weren't stored.
+    pub fn mark_deleted(&mut self, guild_id: i64, message_ids: &[i64]) -> Result<Vec<i64>, String> {
+        let transaction = self.connection.transaction().map_err(to_error)?;
+        let mut missing = Vec::new();
 
-        mark_gone(self.database.connection().await?, &gone).await?;
-        Ok(())
-    }
-
-    /// Gets how much some servers store.
-    pub async fn usage(&mut self, guild_ids: Vec<i64>) -> Result<Vec<(i64, Usage)>, DatabaseError> {
-        let connection = self.database.connection().await?;
-        let mut found = Vec::with_capacity(guild_ids.len());
-        for guild_id in &guild_ids {
-            let bytes: Option<i64> = guild_usage::table
-                .find(guild_id)
-                .select(guild_usage::bytes)
-                .first(connection)
-                .await
-                .optional()?;
-            let oldest: Option<i64> = messages::table
-                .filter(messages::guild_id.eq(guild_id))
-                .order(messages::id.asc())
-                .select(messages::id)
-                .first(connection)
-                .await
-                .optional()?;
-            let events: Option<(Option<i64>, Option<i64>, Option<i64>)> =
-                guild_storage_events::table
-                    .find(guild_id)
-                    .select((
-                        guild_storage_events::cleanup_cutoff,
-                        guild_storage_events::full_since,
-                        guild_storage_events::full_until,
-                    ))
-                    .first(connection)
-                    .await
-                    .optional()?;
-            let (cleanup_cutoff, full_since, full_until) = events.unwrap_or_default();
-
-            found.push((
-                *guild_id,
-                Usage {
-                    bytes: bytes.unwrap_or(0),
-                    oldest_created_at: oldest.map(created_at),
-                    cleanup_cutoff,
-                    full_since,
-                    full_until,
-                },
-            ));
+        for message_id in message_ids {
+            if !mark_deleted(&transaction, guild_id, *message_id)? {
+                missing.push(*message_id);
+            }
         }
-        Ok(found)
+
+        transaction.commit().map_err(to_error)?;
+        Ok(missing)
     }
 
-    /// Records that a server's storage filled up or stopped being full.
-    pub async fn set_full(
+    /// Removes one chunk of messages created at or before a time, outside the kept guilds.
+    ///
+    /// # Returns
+    ///
+    /// How many were removed; fewer than a full chunk means none are left.
+    pub fn delete_expired_chunk(
+        &mut self,
+        created_before: i64,
+        kept_guild_ids: &[i64],
+    ) -> Result<usize, String> {
+        if kept_guild_ids.is_empty() {
+            return self
+                .connection
+                .prepare_cached(
+                    "DELETE FROM messages
+                     WHERE id IN (SELECT id FROM messages WHERE created_at <= ?1 LIMIT ?2)",
+                )
+                .map_err(to_error)?
+                .execute(params![created_before, EXPIRY_CHUNK_SIZE as i64])
+                .map_err(to_error);
+        }
+
+        let transaction = self.connection.transaction().map_err(to_error)?;
+
+        transaction
+            .execute("DELETE FROM temp.kept_guilds", [])
+            .map_err(to_error)?;
+
+        {
+            let mut insert = transaction
+                .prepare_cached("INSERT OR IGNORE INTO temp.kept_guilds (guild_id) VALUES (?1)")
+                .map_err(to_error)?;
+
+            for guild_id in kept_guild_ids {
+                insert.execute(params![guild_id]).map_err(to_error)?;
+            }
+        }
+
+        let removed = transaction
+            .prepare_cached(
+                "DELETE FROM messages
+                 WHERE id IN (
+                    SELECT id FROM messages
+                    WHERE created_at <= ?1 AND guild_id NOT IN (SELECT guild_id FROM temp.kept_guilds)
+                    LIMIT ?2
+                 )",
+            )
+            .map_err(to_error)?
+            .execute(params![created_before, EXPIRY_CHUNK_SIZE as i64])
+            .map_err(to_error)?;
+
+        transaction.commit().map_err(to_error)?;
+        Ok(removed)
+    }
+
+    /// Gets a guild's usage, oldest message, and storage events.
+    pub fn usage(&self, guild_id: i64) -> Result<Usage, String> {
+        self.connection
+            .prepare_cached(
+                "SELECT
+                    coalesce((SELECT bytes FROM guild_usage WHERE guild_id = ?1), 0) AS bytes,
+                    (SELECT min(created_at) FROM messages WHERE guild_id = ?1) AS oldest_created_at,
+                    events.cleanup_cutoff,
+                    events.full_since,
+                    events.full_until
+                 FROM (SELECT ?1 AS guild_id) AS requested
+                 LEFT JOIN guild_storage_events AS events ON events.guild_id = requested.guild_id",
+            )
+            .map_err(to_error)?
+            .query_row(params![guild_id], |row| {
+                Ok(Usage {
+                    bytes: row.get(0)?,
+                    oldest_created_at: row.get(1)?,
+                    cleanup_cutoff: row.get(2)?,
+                    full_since: row.get(3)?,
+                    full_until: row.get(4)?,
+                })
+            })
+            .map_err(to_error)
+    }
+
+    /// Removes one chunk of a guild's oldest messages created at or before a time, and remembers
+    /// the newest one removed so logs can say a missing message was removed by cleanup.
+    ///
+    /// # Returns
+    ///
+    /// How many were removed.
+    pub fn delete_oldest_chunk(
         &mut self,
         guild_id: i64,
-        is_full: bool,
-        at: i64,
-    ) -> Result<(), DatabaseError> {
-        let connection = self.database.connection().await?;
+        created_before: i64,
+    ) -> Result<usize, String> {
+        let transaction = self.connection.transaction().map_err(to_error)?;
 
+        let removed: Vec<i64> = transaction
+            .prepare_cached(
+                "DELETE FROM messages
+                 WHERE id IN (
+                    SELECT id FROM messages
+                    WHERE guild_id = ?1 AND created_at <= ?2
+                    ORDER BY created_at
+                    LIMIT ?3
+                 )
+                 RETURNING created_at",
+            )
+            .map_err(to_error)?
+            .query_map(
+                params![guild_id, created_before, CLEANUP_CHUNK_SIZE as i64],
+                |row| row.get(0),
+            )
+            .map_err(to_error)?
+            .collect::<Result<_, _>>()
+            .map_err(to_error)?;
+
+        if let Some(newest) = removed.iter().max() {
+            transaction
+                .execute(
+                    "INSERT INTO guild_storage_events (guild_id, cleanup_cutoff) VALUES (?1, ?2)
+                     ON CONFLICT (guild_id) DO UPDATE SET
+                        cleanup_cutoff = max(coalesce(cleanup_cutoff, 0), excluded.cleanup_cutoff)",
+                    params![guild_id, newest],
+                )
+                .map_err(to_error)?;
+        }
+
+        transaction.commit().map_err(to_error)?;
+        Ok(removed.len())
+    }
+
+    /// Records that a guild's storage filled up or stopped being full.
+    pub fn set_full(&mut self, guild_id: i64, is_full: bool, at: i64) -> Result<(), String> {
         if is_full {
-            diesel::insert_into(guild_storage_events::table)
-                .values((
-                    guild_storage_events::guild_id.eq(guild_id),
-                    guild_storage_events::full_since.eq(at),
-                ))
-                .on_conflict(guild_storage_events::guild_id)
-                .do_update()
-                .set((
-                    guild_storage_events::full_since.eq(at),
-                    guild_storage_events::full_until.eq(None::<i64>),
-                ))
-                .execute(connection)
-                .await?;
+            self.connection
+                .execute(
+                    "INSERT INTO guild_storage_events (guild_id, full_since) VALUES (?1, ?2)
+                     ON CONFLICT (guild_id) DO UPDATE SET full_since = excluded.full_since, full_until = NULL",
+                    params![guild_id, at],
+                )
+                .map_err(to_error)?;
             self.full_guilds.insert(guild_id);
         } else {
-            diesel::update(guild_storage_events::table.find(guild_id))
-                .set(guild_storage_events::full_until.eq(at))
-                .execute(connection)
-                .await?;
+            self.connection
+                .execute(
+                    "UPDATE guild_storage_events SET full_until = ?1 WHERE guild_id = ?2",
+                    params![at, guild_id],
+                )
+                .map_err(to_error)?;
             self.full_guilds.remove(&guild_id);
         }
+
         Ok(())
     }
 
-    /// Takes the servers that received messages since the last call, and the full ones, whose
+    /// Takes the guilds that received new messages since the last call, plus the full ones, whose
     /// storage the core checks again until it frees up.
     pub fn take_active_guilds(&mut self) -> Vec<i64> {
-        let mut guilds = std::mem::take(&mut self.active_guilds);
+        let mut guilds: HashSet<i64> = self.active_guilds.drain().collect();
 
         guilds.extend(&self.full_guilds);
         guilds.into_iter().collect()
     }
+}
+
+/// Inserts a message unless it's already stored.
+///
+/// # Returns
+///
+/// Whether it was new.
+fn insert_message(connection: &Connection, message: &NewMessage) -> Result<bool, String> {
+    let inserted = connection
+        .prepare_cached(
+            "INSERT INTO messages (
+                id, guild_id, author_id, channel_id, sticker_id, created_at, reference_id,
+                attachment_urls, embeds, components, content, deleted, format, author_bot
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+             ON CONFLICT (id) DO NOTHING",
+        )
+        .map_err(to_error)?
+        .execute(params![
+            message.id,
+            message.guild_id,
+            message.author_id,
+            message.channel_id,
+            message.sticker_id,
+            created_at(message.id),
+            message.reference_id,
+            message.attachment_urls,
+            message.embeds,
+            message.components,
+            message.content,
+            message.deleted,
+            message.format,
+            message.author_bot
+        ])
+        .map_err(to_error)?;
+
+    Ok(inserted > 0)
+}
+
+/// Marks one message as deleted.
+///
+/// # Returns
+///
+/// Whether it was stored.
+fn mark_deleted(connection: &Connection, guild_id: i64, message_id: i64) -> Result<bool, String> {
+    let changed = connection
+        .prepare_cached("UPDATE messages SET deleted = 1 WHERE id = ?1 AND guild_id = ?2")
+        .map_err(to_error)?
+        .execute(params![message_id, guild_id])
+        .map_err(to_error)?;
+
+    Ok(changed > 0)
+}
+
+/// Applies the schema changes the file is missing, and refuses files from a newer build.
+fn migrate(connection: &mut Connection, path: &Path) -> Result<(), String> {
+    let migrations = migrations();
+    let latest = migrations.len() as i64;
+    let version: i64 = connection
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .map_err(to_error)?;
+
+    if version > latest {
+        return Err(format!(
+            "This message file uses schema version {version}, but this build only knows up to {latest}."
+        ));
+    }
+
+    if version == latest {
+        return Ok(());
+    }
+
+    let transaction = connection.transaction().map_err(to_error)?;
+
+    for migration in &migrations[version as usize..] {
+        transaction.execute_batch(migration).map_err(to_error)?;
+    }
+
+    transaction
+        .pragma_update(None, "user_version", latest)
+        .map_err(to_error)?;
+    transaction.commit().map_err(to_error)?;
+
+    if version == 0 {
+        info!("Created {}.", path.display());
+    } else {
+        info!(
+            "Upgraded {} from schema version {version} to {latest}.",
+            path.display()
+        );
+    }
+
+    Ok(())
+}
+
+/// Converts a row into the message the core receives.
+fn to_message(row: &Row<'_>) -> rusqlite::Result<StoredMessage> {
+    Ok(StoredMessage {
+        id: row.get::<_, i64>("id")?.to_string(),
+        guild_id: row.get::<_, i64>("guild_id")?.to_string(),
+        author_id: row.get::<_, i64>("author_id")?.to_string(),
+        channel_id: row.get::<_, i64>("channel_id")?.to_string(),
+        sticker_id: row
+            .get::<_, Option<i64>>("sticker_id")?
+            .map(|id| id.to_string()),
+        created_at: row.get("created_at")?,
+        reference_id: row
+            .get::<_, Option<i64>>("reference_id")?
+            .map(|id| id.to_string()),
+        attachment_urls: row.get("attachment_urls")?,
+        embeds: row.get("embeds")?,
+        components: row.get("components")?,
+        content: row.get("content")?,
+        deleted: row.get::<_, i64>("deleted")? != 0,
+        format: row.get("format")?,
+        author_bot: row.get::<_, i64>("author_bot")? != 0,
+    })
+}
+
+/// Converts a SQLite error into the message sent to the core.
+fn to_error(error: rusqlite::Error) -> String {
+    error.to_string()
 }
 
 /// Gets the shard a server belongs to, by Discord's own formula.
@@ -587,66 +785,53 @@ pub fn shard_of(guild_id: i64, shard_count: u32) -> u32 {
     ((guild_id as u64 >> 22) % u64::from(shard_count)) as u32
 }
 
-/// Marks messages as deleted, those that are stored, by their ID and server.
-async fn mark_gone(
-    connection: &mut AsyncPgConnection,
-    messages: &[(i64, i64)],
-) -> diesel::QueryResult<()> {
-    let (ids, guild_ids): (Vec<i64>, Vec<i64>) = messages.iter().copied().unzip();
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    diesel::sql_query(
-        "UPDATE messages SET deleted = true
-         FROM unnest($1, $2) AS gone (id, guild_id)
-         WHERE messages.id = gone.id AND messages.guild_id = gone.guild_id",
-    )
-    .bind::<sql_types::Array<sql_types::BigInt>, _>(ids)
-    .bind::<sql_types::Array<sql_types::BigInt>, _>(guild_ids)
-    .execute(connection)
-    .await?;
-    Ok(())
-}
+    #[test]
+    fn upgrades_a_file_an_older_version_wrote() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("0.db");
 
-async fn save_position(
-    connection: &mut AsyncPgConnection,
-    shard_id: i32,
-    position: StreamId,
-) -> diesel::QueryResult<()> {
-    diesel::insert_into(stream_positions::table)
-        .values((
-            stream_positions::shard_id.eq(shard_id),
-            stream_positions::stream_id.eq(position.to_string()),
-        ))
-        .on_conflict(stream_positions::shard_id)
-        .do_update()
-        .set(stream_positions::stream_id.eq(excluded(stream_positions::stream_id)))
-        .execute(connection)
-        .await?;
-    Ok(())
-}
+        {
+            let connection = Connection::open(&path).unwrap();
 
-/// Adds to what servers store, or takes away from it.
-pub async fn add_usage(
-    connection: &mut AsyncPgConnection,
-    changes: impl IntoIterator<Item = (i64, i64)>,
-) -> diesel::QueryResult<()> {
-    // Always in the same order, so two transactions can't wait for each other.
-    let mut by_guild: BTreeMap<i64, i64> = BTreeMap::new();
-    for (guild_id, bytes) in changes {
-        *by_guild.entry(guild_id).or_default() += bytes;
-    }
-    if by_guild.is_empty() {
-        return Ok(());
+            for migration in &migrations()[..3] {
+                connection.execute_batch(migration).unwrap();
+            }
+            connection.pragma_update(None, "user_version", 3).unwrap();
+            connection
+                .execute(
+                    "INSERT INTO messages (id, guild_id, author_id, channel_id, created_at, attachment_urls, embeds, components, content)
+                     VALUES (10, 1, 7, 8, 10, '[]', '[{\"title\":\"t\"}]', '[]', 'old')",
+                    [],
+                )
+                .unwrap();
+        }
+
+        let database = Store::open(&path).unwrap();
+        let [stored] = database.get(1, &[10]).unwrap().try_into().unwrap();
+
+        assert_eq!(stored.format, 0);
+        assert_eq!(stored.embeds, r#"[{"title":"t"}]"#);
+        assert_eq!(stored.content.as_deref(), Some("old"));
+        assert_eq!(
+            database.usage(1).unwrap().bytes,
+            i64::from(ROW_OVERHEAD_BYTES) + 2 + 15 + 2 + 3
+        );
     }
 
-    let (guild_ids, bytes): (Vec<i64>, Vec<i64>) = by_guild.into_iter().unzip();
-    diesel::sql_query(
-        "INSERT INTO guild_usage AS stored (guild_id, bytes)
-         SELECT * FROM unnest($1, $2)
-         ON CONFLICT (guild_id) DO UPDATE SET bytes = greatest(0, stored.bytes + excluded.bytes)",
-    )
-    .bind::<sql_types::Array<sql_types::BigInt>, _>(&guild_ids)
-    .bind::<sql_types::Array<sql_types::BigInt>, _>(&bytes)
-    .execute(connection)
-    .await?;
-    Ok(())
+    #[test]
+    fn refuses_a_newer_file() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("0.db");
+
+        Connection::open(&path)
+            .unwrap()
+            .pragma_update(None, "user_version", 99)
+            .unwrap();
+
+        assert!(Store::open(&path).is_err());
+    }
 }

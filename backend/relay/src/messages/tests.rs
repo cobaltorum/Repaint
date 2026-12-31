@@ -1,5 +1,5 @@
-//! Stored messages against a real PostgreSQL and Redis, in containers that remove themselves.
-//! They need Docker.
+//! Stored messages with real files and a real Redis, in a container that removes itself. They need
+//! Docker.
 
 use std::{
     process::Command,
@@ -12,18 +12,20 @@ use serde::{Serialize, de::DeserializeOwned};
 use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
 
 use super::*;
-use crate::{
-    messages::events::{first_id_at, parse_event},
-    stream::StreamId,
-};
+use crate::{messages::events::parse_event, stream::StreamId};
 
 const DAY_MS: i64 = 86_400_000;
 /// Noon on 2026-12-20.
 const NOON: i64 = 1_797_768_000_000;
 const GUILD: &str = "400000000000000001";
 
+/// Gets the lowest ID a message sent at a time can have.
+fn first_id_at(milliseconds: i64) -> i64 {
+    (milliseconds - 1_420_070_400_000) << 22
+}
+
 /// Starts a container that stops and removes itself after ten minutes.
-fn start_container(image: &str, port: u16, arguments: &[&str], command: &[&str]) -> String {
+fn start_container(image: &str, port: u16, command: &str) -> String {
     let run = |arguments: &[&str]| {
         let output = Command::new("docker")
             .args(arguments)
@@ -37,67 +39,34 @@ fn start_container(image: &str, port: u16, arguments: &[&str], command: &[&str])
         String::from_utf8_lossy(&output.stdout).trim().to_owned()
     };
     let publish = format!("127.0.0.1::{port}");
-    let mut all = vec!["run", "-d", "--rm", "-p", &publish];
-    all.extend(arguments);
-    all.extend([image, "timeout", "600"]);
-    all.extend(command);
-    let id = run(&all);
+    let id = run(&[
+        "run", "-d", "--rm", "-p", &publish, image, "timeout", "600", command,
+    ]);
     let address = run(&["port", &id, &port.to_string()]);
     address.lines().next().expect("the port is open").to_owned()
 }
 
-fn postgres() -> &'static str {
-    static ADDRESS: OnceLock<String> = OnceLock::new();
-    ADDRESS.get_or_init(|| {
-        start_container(
-            "postgres:17",
-            5432,
-            &["-e", "POSTGRES_PASSWORD=test"],
-            &["docker-entrypoint.sh", "postgres"],
-        )
-    })
-}
-
 fn redis_server() -> &'static str {
     static ADDRESS: OnceLock<String> = OnceLock::new();
-    ADDRESS.get_or_init(|| start_container("redis:8-alpine", 6379, &[], &["redis-server"]))
+    ADDRESS.get_or_init(|| start_container("redis:8-alpine", 6379, "redis-server"))
 }
 
-/// A database and namespace of one test's own.
+/// A folder and namespace of one test's own.
 struct Setup {
     settings: Settings,
     redis: ConnectionManager,
     namespace: String,
+    _folder: tempfile::TempDir,
 }
 
 impl Setup {
     async fn new(name: &str) -> Self {
-        let server = format!("postgres://postgres:test@{}", postgres());
+        let folder = tempfile::tempdir().unwrap();
         let client = redis::Client::open(format!("redis://{}", redis_server())).unwrap();
-        let started = Instant::now();
-        // The first start of PostgreSQL's container restarts it once, so this tries a while.
-        loop {
-            let mut database = Database::new(format!("{server}/postgres"));
-            let created = async {
-                let connection = database.connection().await?;
-                diesel_async::SimpleAsyncConnection::batch_execute(
-                    connection,
-                    &format!("CREATE DATABASE {name}"),
-                )
-                .await?;
-                Ok::<(), DatabaseError>(())
-            };
-            match created.await {
-                Ok(()) => break,
-                Err(DatabaseError(error)) if error.contains("already exists") => break,
-                Err(error) => assert!(started.elapsed().as_secs() < 60, "{error:?}"),
-            }
-            tokio::time::sleep(Duration::from_millis(300)).await;
-        }
 
         Self {
             settings: Settings {
-                database_url: format!("{server}/{name}"),
+                directory: folder.path().to_owned(),
                 options: Options {
                     batch_size: 100,
                     capacity: 1_000,
@@ -106,6 +75,7 @@ impl Setup {
             },
             redis: client.get_connection_manager().await.unwrap(),
             namespace: name.to_owned(),
+            _folder: folder,
         }
     }
 
@@ -234,7 +204,7 @@ async fn finds_a_message_right_after_it_arrives() {
     let first = first_id_at(NOON);
 
     for index in 0..500 {
-        let payload = message(first + index, "7", "hel\0lo");
+        let payload = message(first + index, "7", "hello");
         relay.receive("MESSAGE_CREATE", payload).await;
         // Every one is asked for at once, while saving the ones before may still go on.
         if index % 50 == 0 {
@@ -475,8 +445,8 @@ async fn catches_up_from_the_stream() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn saves_everything_after_the_database_comes_back() {
-    let setup = Setup::new("comes_back").await;
+async fn saves_everything_after_writing_fails_for_a_while() {
+    let setup = Setup::new("fails").await;
     let mut relay = setup.start().await;
     let first = first_id_at(NOON);
     relay
@@ -484,47 +454,24 @@ async fn saves_everything_after_the_database_comes_back() {
         .await;
     assert_eq!(relay.get(&[first]).await.len(), 1);
 
-    let mut admin = Database::new(
-        setup
-            .settings
-            .database_url
-            .replace("/comes_back", "/postgres"),
-    );
-    let run = async |admin: &mut Database, sql: &str| {
-        let connection = admin.connection().await.unwrap();
-        diesel_async::SimpleAsyncConnection::batch_execute(connection, sql)
-            .await
-            .unwrap();
-    };
-    run(
-        &mut admin,
-        "ALTER DATABASE comes_back ALLOW_CONNECTIONS false",
+    let file = rusqlite::Connection::open(setup.settings.directory.join("shards-1/0.db")).unwrap();
+    file.execute_batch(
+        "CREATE TRIGGER broken BEFORE INSERT ON messages BEGIN SELECT raise(ABORT, 'broken'); END",
     )
-    .await;
-    run(
-        &mut admin,
-        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'comes_back'",
-    )
-    .await;
-
+    .unwrap();
     for index in 1..=20 {
         relay
             .receive("MESSAGE_CREATE", message(first + index, "7", "hi"))
             .await;
     }
-    // Requests don't hang while it's away.
-    let asked = Instant::now();
-    relay.send(3, (GUILD, [first.to_string()])).await;
-    assert_eq!(relay.reply().await.0, 255);
-    assert!(asked.elapsed() < Duration::from_secs(5));
-
-    run(
-        &mut admin,
-        "ALTER DATABASE comes_back ALLOW_CONNECTIONS true",
-    )
-    .await;
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    // Requests are answered with what's there, after waiting a little.
     let all: Vec<i64> = (first..=first + 20).collect();
+    let asked = Instant::now();
+    assert_eq!(relay.get(&all).await.len(), 1);
+    assert!(asked.elapsed() < Duration::from_secs(3));
+
+    file.execute_batch("DROP TRIGGER broken").unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
     assert_eq!(relay.get(&all).await.len(), 21);
 }
 
