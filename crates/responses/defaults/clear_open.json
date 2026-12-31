@@ -1,0 +1,227 @@
+{
+	"variables": {
+		"clear_count": {
+			"type": "number",
+			"description": "How many were cleared, or would be when the clear is confirmed.",
+			"example": 12
+		}
+	},
+	"responses": {
+		"clear_reports.none": {
+			"label": "Clear Reports None Open",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Nothing to Clear**\nThere are no open message reports." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_reports.not_allowed": {
+			"label": "Clear Reports Not Allowed",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nOnly the member who ran this command can confirm or cancel it." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_reports.confirm": {
+			"label": "Clear Reports Confirmation",
+			"type": "normal",
+			"variables": ["...executor_member", "clear_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 16705372,
+						"components": [
+							{ "type": 10, "content": "Clear **${clear_count}** {{#if clear_count == 1}}open message report{{else}}open message reports{{/if}}?\nEach is disregarded, as if a reviewer pressed Disregard, and its review post is updated.\n-# This can't be undone. It expires in a minute." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_reports.expired": {
+			"label": "Clear Reports Expired",
+			"type": "normal",
+			"variables": ["...executor_member", "clear_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "This confirmation expired, so nothing was cleared. Run the command again to clear them." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_reports.cancelled": {
+			"label": "Clear Reports Cancelled",
+			"type": "normal",
+			"variables": ["...executor_member", "clear_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "Cancelled. Nothing was cleared." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_reports.done": {
+			"label": "Clear Reports Done",
+			"type": "normal",
+			"variables": ["...executor_member", "clear_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Cleared **${clear_count}** {{#if clear_count == 1}}open message report{{else}}open message reports{{/if}}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_ban_requests.none": {
+			"label": "Clear Ban Requests None Open",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Nothing to Clear**\nThere are no open ban requests." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_ban_requests.not_allowed": {
+			"label": "Clear Ban Requests Not Allowed",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nOnly the member who ran this command can confirm or cancel it." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_ban_requests.confirm": {
+			"label": "Clear Ban Requests Confirmation",
+			"type": "normal",
+			"variables": ["...executor_member", "clear_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 16705372,
+						"components": [
+							{ "type": 10, "content": "Clear **${clear_count}** {{#if clear_count == 1}}open ban request{{else}}open ban requests{{/if}}?\nEach is disregarded, as if a reviewer pressed Disregard: nobody is banned, timeouts the requests gave are lifted, and review posts are updated.\n-# This can't be undone. It expires in a minute." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_ban_requests.expired": {
+			"label": "Clear Ban Requests Expired",
+			"type": "normal",
+			"variables": ["...executor_member", "clear_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "This confirmation expired, so nothing was cleared. Run the command again to clear them." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_ban_requests.cancelled": {
+			"label": "Clear Ban Requests Cancelled",
+			"type": "normal",
+			"variables": ["...executor_member", "clear_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "Cancelled. Nothing was cleared." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_ban_requests.done": {
+			"label": "Clear Ban Requests Done",
+			"type": "normal",
+			"variables": ["...executor_member", "clear_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Cleared **${clear_count}** {{#if clear_count == 1}}open ban request{{else}}open ban requests{{/if}}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

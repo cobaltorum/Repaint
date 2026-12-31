@@ -1,0 +1,212 @@
+{
+	"variables": {
+		"infraction_id": {
+			"type": "number",
+			"description": "The database ID of the recorded infraction.",
+			"example": 42
+		},
+		"infraction_deletion_reason": {
+			"type": "string",
+			"description": "The reason supplied for deleting the infraction.",
+			"example": "Created by mistake.",
+			"nullable": true
+		},
+		"infraction_punishment_undone": {
+			"type": "boolean",
+			"description": "Whether the associated Discord punishment was undone.",
+			"example": true
+		}
+	},
+	"responses": {
+		"delete_infraction.id_required": {
+			"label": "Delete Infraction ID Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide an infraction ID." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"delete_infraction.not_found": {
+			"label": "Delete Infraction Not Found",
+			"type": "error",
+			"variables": ["...executor_member", "infraction_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nInfraction `${infraction_id}` could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"delete_infraction.reason_too_long": {
+			"label": "Delete Infraction Reason Too Long",
+			"type": "error",
+			"variables": ["...executor_member", "infraction_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nAudit-log reasons cannot exceed 512 characters." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"delete_infraction.undo_member_left": {
+			"label": "Delete Infraction Undo Member Left",
+			"type": "error",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"infraction_deletion_reason",
+				"infraction_punishment_undone"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\nThey've left the server, so their timeout can't be lifted now, and it may still apply if they rejoin. Try again once they're back, or delete the infraction without undoing it." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"delete_infraction.undo_replaced": {
+			"label": "Delete Infraction Undo Replaced",
+			"type": "error",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"infraction_deletion_reason",
+				"infraction_punishment_undone"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\nThat punishment has been replaced by a newer infraction and cannot be safely undone." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"delete_infraction.done": {
+			"label": "Delete Infraction Done",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"infraction_deletion_reason",
+				"infraction_punishment_undone"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "${infraction_action} with ID `#${infraction_id}` for ${target_mention} has been deleted{{#if infraction_punishment_undone}} and its punishment was successfully undone{{/if}}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"delete_infraction.user_notify": {
+			"label": "Delete Infraction User Notify",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"infraction_deletion_reason",
+				"infraction_punishment_undone"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{
+								"$if": "guild_icon_url",
+								"$then": {
+									"type": 9,
+									"components": [
+										{ "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### ${infraction_action} Infraction Removed" }
+									],
+									"accessory": {
+										"type": 11,
+										"media": { "url": "${guild_icon_url}" }
+									}
+								},
+								"$else": { "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### ${infraction_action} Infraction Removed" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "{{#if infraction_deletion_reason}}**Moderator Reason:** ${infraction_deletion_reason}\n{{/if}}-# Infraction ID: ${infraction_id} • <t:${current_unix_timestamp}:f>" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.delete_infraction": {
+			"label": "Log Delete Infraction",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"infraction_deletion_reason",
+				"infraction_punishment_undone"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "### ${infraction_action} Deleted - ID #${infraction_id}\n**Executor:** ${executor_mention} (`${executor_id}`)\n**Target:** ${target_mention} (`${target_id}`){{#if infraction_deletion_reason}}\n**Reason:** ${infraction_deletion_reason}{{/if}}{{#if infraction_punishment_undone}}\n**Punishment:** Undone{{/if}}\n-# <t:${current_unix_timestamp}:f>" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

@@ -1,0 +1,181 @@
+{
+	"variables": {
+		"infraction_id": {
+			"type": "number",
+			"description": "The database ID of the recorded infraction.",
+			"example": 42,
+			"nullable": true
+		},
+		"infraction_previous_reason": {
+			"type": "string",
+			"description": "The reason stored before the update.",
+			"example": "Previous reason.",
+			"nullable": true
+		}
+	},
+	"responses": {
+		"update_infraction_reason.id_required": {
+			"label": "Update Infraction Reason ID Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou haven't issued any infractions here yet. Provide an infraction ID." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"update_infraction_reason.reason_required": {
+			"label": "Update Infraction Reason Reason Required",
+			"type": "error",
+			"variables": ["...executor_member", "infraction_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a new reason{{#if infraction_id}} for infraction #${infraction_id}{{/if}}." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"update_infraction_reason.reason_too_long": {
+			"label": "Update Infraction Reason Reason Too Long",
+			"type": "error",
+			"variables": ["...executor_member", "infraction_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nInfraction reasons cannot exceed 1,024 characters." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"update_infraction_reason.not_found": {
+			"label": "Update Infraction Reason Not Found",
+			"type": "error",
+			"variables": ["...executor_member", "infraction_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nInfraction `${infraction_id}` could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"update_infraction_reason.done": {
+			"label": "Update Infraction Reason Done",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"infraction_previous_reason"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Successfully updated the reason of ${infraction_action|lower} infraction with ID `#${infraction_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"update_infraction_reason.user_notify": {
+			"label": "Update Infraction Reason User Notify",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"infraction_previous_reason"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{
+								"$if": "guild_icon_url",
+								"$then": {
+									"type": 9,
+									"components": [
+										{ "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### ${infraction_action} Reason Updated" }
+									],
+									"accessory": {
+										"type": 11,
+										"media": { "url": "${guild_icon_url}" }
+									}
+								},
+								"$else": { "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### ${infraction_action} Reason Updated" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "**Old Reason**\n>>> {{#if infraction_previous_reason}}${infraction_previous_reason}{{else}}No reason provided.{{/if}}" },
+							{ "type": 10, "content": "**New Reason**\n>>> {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}" },
+							{ "type": 10, "content": "-# Infraction ID: ${infraction_id} • <t:${current_unix_timestamp}:f>" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.update_infraction_reason": {
+			"label": "Log Update Infraction Reason",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"infraction_previous_reason"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{ "type": 10, "content": "### ${infraction_action} Updated - ID #${infraction_id}\n-# <t:${current_unix_timestamp}:f>\n**Executor:** ${executor_mention} (`${executor_id}`)\n**Target:** ${target_mention} (`${target_id}`)" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "**Reason (Before)**\n>>> {{#if infraction_previous_reason}}${infraction_previous_reason}{{else}}No reason provided.{{/if}}" },
+							{ "type": 10, "content": "**Reason (After)**\n>>> {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

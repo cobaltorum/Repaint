@@ -1,0 +1,673 @@
+{
+	"variables": {
+		"clear_reason": {
+			"type": "string",
+			"description": "The reason supplied for clearing the infractions.",
+			"example": "Fresh start after a successful appeal.",
+			"nullable": true
+		},
+		"clear_count": {
+			"type": "number",
+			"description": "How many infractions were cleared, or would be when the clear is confirmed.",
+			"example": 14
+		},
+		"clear_requested_count": {
+			"type": "number",
+			"description": "How many infractions the moderator asked to clear, or null for all of them.",
+			"example": 10,
+			"nullable": true
+		},
+		"clear_order": {
+			"type": "string",
+			"description": "Which end a requested count clears from: `latest` for the newest, `oldest` for the oldest.",
+			"example": "latest"
+		},
+		"clear_undoes_punishment": {
+			"type": "boolean",
+			"description": "Whether the moderator asked to undo the member's latest active punishment.",
+			"example": true
+		},
+		"clear_punishment_undone": {
+			"type": "boolean",
+			"description": "Whether the member's latest active punishment was undone.",
+			"example": true
+		},
+		"cleared_infractions": {
+			"type": "collection",
+			"description": "Every infraction the clear deleted, newest first. Loop over it with `$each` to list them.",
+			"items": {
+				"executor_id": {
+					"type": "string",
+					"description": "The Discord user ID of the member.",
+					"example": "123456789012345678"
+				},
+				"executor_username": {
+					"type": "string",
+					"description": "The username of the member.",
+					"example": "example"
+				},
+				"executor_global_display_name": {
+					"type": "string",
+					"description": "The global display name or username of the member.",
+					"example": "Example"
+				},
+				"executor_display_name": {
+					"type": "string",
+					"description": "The guild display name of the member.",
+					"example": "Example"
+				},
+				"executor_discriminator": {
+					"type": "string",
+					"description": "The discriminator of the member.",
+					"example": "0"
+				},
+				"executor_tag": {
+					"type": "string",
+					"description": "The Discord tag of the member.",
+					"example": "example"
+				},
+				"executor_mention": {
+					"type": "string",
+					"description": "A Discord mention for the member.",
+					"example": "<@123456789012345678>"
+				},
+				"executor_avatar_url": {
+					"type": "string",
+					"description": "The guild avatar URL of the member, or their global avatar URL as a fallback.",
+					"example": "https://cdn.discordapp.com/guilds/123/users/456/avatars/avatar.png"
+				},
+				"executor_banner_url": {
+					"type": "string",
+					"description": "The guild banner URL of the member.",
+					"example": "https://cdn.discordapp.com/guilds/123/users/456/banners/banner.png",
+					"nullable": true
+				},
+				"executor_global_avatar_url": {
+					"type": "string",
+					"description": "The global avatar URL of the member.",
+					"example": "https://cdn.discordapp.com/avatars/456/avatar.png"
+				},
+				"executor_global_banner_url": {
+					"type": "string",
+					"description": "The global banner URL of the member.",
+					"example": "https://cdn.discordapp.com/banners/456/banner.png",
+					"nullable": true
+				},
+				"executor_nickname": {
+					"type": "string",
+					"description": "The guild nickname of the member.",
+					"example": "Example",
+					"nullable": true
+				},
+				"executor_account_created_at": {
+					"type": "string",
+					"description": "The ISO timestamp at which the member's Discord account was created.",
+					"example": "2020-01-01T00:00:00.000Z"
+				},
+				"executor_account_created_timestamp": {
+					"type": "number",
+					"description": "The Unix timestamp at which the member's Discord account was created.",
+					"example": 1577836800
+				},
+				"executor_joined_at": {
+					"type": "string",
+					"description": "The ISO timestamp at which the member joined the guild.",
+					"example": "2024-01-01T00:00:00.000Z",
+					"nullable": true
+				},
+				"executor_joined_timestamp": {
+					"type": "number",
+					"description": "The Unix timestamp at which the member joined the guild.",
+					"example": 1704067200,
+					"nullable": true
+				},
+				"executor_highest_role_id": {
+					"type": "string",
+					"description": "The Discord ID of the member's highest cached role.",
+					"example": "123456789012345678",
+					"nullable": true
+				},
+				"executor_highest_role_name": {
+					"type": "string",
+					"description": "The name of the member's highest cached role.",
+					"example": "Moderator",
+					"nullable": true
+				},
+				"executor_highest_role_position": {
+					"type": "number",
+					"description": "The position of the member's highest cached role.",
+					"example": 10,
+					"nullable": true
+				},
+				"executor_highest_role_color": {
+					"type": "number",
+					"description": "The numeric color of the member's highest cached role.",
+					"example": 5790262,
+					"nullable": true
+				},
+				"executor_highest_role_hex_color": {
+					"type": "string",
+					"description": "The hexadecimal color of the member's highest cached role.",
+					"example": "#5865F2",
+					"nullable": true
+				},
+				"executor_role_count": {
+					"type": "number",
+					"description": "The number of roles assigned to the member.",
+					"example": 4
+				},
+				"executor_communication_disabled_until": {
+					"type": "string",
+					"description": "The ISO timestamp at which the member's timeout ends.",
+					"example": "2026-10-11T00:00:00.000Z",
+					"nullable": true
+				},
+				"executor_communication_disabled_timestamp": {
+					"type": "number",
+					"description": "The Unix timestamp at which the member's timeout ends.",
+					"example": 1791676800,
+					"nullable": true
+				},
+				"executor_is_timed_out": {
+					"type": "boolean",
+					"description": "Whether the member currently has an active timeout.",
+					"example": false
+				},
+				"executor_premium_since": {
+					"type": "string",
+					"description": "The ISO timestamp at which the member started boosting the guild.",
+					"example": "2025-01-01T00:00:00.000Z",
+					"nullable": true
+				},
+				"executor_is_bot": {
+					"type": "boolean",
+					"description": "Whether the member is a bot user.",
+					"example": false
+				},
+				"id": {
+					"type": "number",
+					"description": "The database ID of the infraction in this slot.",
+					"example": 42
+				},
+				"audit_log_id": {
+					"type": "string",
+					"description": "The Discord audit-log entry associated with the infraction.",
+					"example": "123456789012345678",
+					"nullable": true
+				},
+				"action": {
+					"type": "string",
+					"description": "The action recorded by the infraction in this slot.",
+					"example": "Warn"
+				},
+				"flag": {
+					"type": "string",
+					"description": "The source flag stored on the infraction.",
+					"example": "Quick",
+					"nullable": true
+				},
+				"source": {
+					"type": "string",
+					"description": "The normalized source of the infraction in this slot.",
+					"example": "Manual"
+				},
+				"reason": {
+					"type": "string",
+					"description": "The complete reason stored on the infraction.",
+					"example": "Repeated rule violations.",
+					"nullable": true
+				},
+				"created_at": {
+					"type": "string",
+					"description": "The ISO timestamp at which the infraction was recorded.",
+					"example": "2026-10-10T20:00:00.000Z"
+				},
+				"created_timestamp": {
+					"type": "number",
+					"description": "The infraction creation time as a Unix timestamp in seconds.",
+					"example": 1791662400
+				},
+				"created_date": {
+					"type": "string",
+					"description": "When the infraction was recorded, written out, such as 2026-11-28 09:12 UTC.",
+					"example": "2026-11-28 09:12 UTC"
+				},
+				"expires_at": {
+					"type": "string",
+					"description": "The ISO timestamp at which the infraction expires.",
+					"example": "2026-10-15T12:00:00.000Z",
+					"nullable": true
+				},
+				"expires_timestamp": {
+					"type": "number",
+					"description": "The infraction expiration as a Unix timestamp in seconds.",
+					"example": 1792065600,
+					"nullable": true
+				},
+				"expires_date": {
+					"type": "string",
+					"description": "When the infraction expires, written out, or null when it doesn't.",
+					"example": "2026-12-05 09:12 UTC",
+					"nullable": true
+				},
+				"is_permanent": {
+					"type": "boolean",
+					"description": "Whether the infraction in this slot has no expiration.",
+					"example": false
+				},
+				"duration_ms": {
+					"type": "number",
+					"description": "The infraction duration in milliseconds.",
+					"example": 604800000,
+					"nullable": true
+				},
+				"duration": {
+					"type": "string",
+					"description": "How long the infraction lasts, such as 7 days, or null when it's permanent.",
+					"example": "7 days",
+					"nullable": true
+				},
+				"is_quick": {
+					"type": "boolean",
+					"description": "Whether the infraction was issued by a quick action.",
+					"example": false
+				},
+				"is_native": {
+					"type": "boolean",
+					"description": "Whether the infraction was issued through Discord itself.",
+					"example": false
+				},
+				"is_automatic": {
+					"type": "boolean",
+					"description": "Whether the infraction was issued by an automated system.",
+					"example": false
+				}
+			},
+			"example": [
+				{
+					"executor_id": "123456789012345678",
+					"executor_username": "example",
+					"executor_global_display_name": "Example",
+					"executor_display_name": "Example",
+					"executor_discriminator": "0",
+					"executor_tag": "example",
+					"executor_mention": "<@123456789012345678>",
+					"executor_avatar_url": "https://cdn.discordapp.com/guilds/123/users/456/avatars/avatar.png",
+					"executor_banner_url": "https://cdn.discordapp.com/guilds/123/users/456/banners/banner.png",
+					"executor_global_avatar_url": "https://cdn.discordapp.com/avatars/456/avatar.png",
+					"executor_global_banner_url": "https://cdn.discordapp.com/banners/456/banner.png",
+					"executor_nickname": "Example",
+					"executor_account_created_at": "2020-01-01T00:00:00.000Z",
+					"executor_account_created_timestamp": 1577836800,
+					"executor_joined_at": "2024-01-01T00:00:00.000Z",
+					"executor_joined_timestamp": 1704067200,
+					"executor_highest_role_id": "123456789012345678",
+					"executor_highest_role_name": "Moderator",
+					"executor_highest_role_position": 10,
+					"executor_highest_role_color": 5790262,
+					"executor_highest_role_hex_color": "#5865F2",
+					"executor_role_count": 4,
+					"executor_communication_disabled_until": "2026-10-11T00:00:00.000Z",
+					"executor_communication_disabled_timestamp": 1791676800,
+					"executor_is_timed_out": false,
+					"executor_premium_since": "2025-01-01T00:00:00.000Z",
+					"executor_is_bot": false,
+					"id": 42,
+					"audit_log_id": "123456789012345678",
+					"action": "Warn",
+					"flag": "Quick",
+					"source": "Manual",
+					"reason": "Repeated rule violations.",
+					"created_at": "2026-10-10T20:00:00.000Z",
+					"created_timestamp": 1791662400,
+					"created_date": "2026-11-28 09:12 UTC",
+					"expires_at": "2026-10-15T12:00:00.000Z",
+					"expires_timestamp": 1792065600,
+					"expires_date": "2026-12-05 09:12 UTC",
+					"is_permanent": false,
+					"duration_ms": 604800000,
+					"duration": "7 days",
+					"is_quick": false,
+					"is_native": false,
+					"is_automatic": false
+				}
+			]
+		}
+	},
+	"responses": {
+		"clear_infractions.target_required": {
+			"label": "Clear Infractions Target Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a user." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.target_not_found": {
+			"label": "Clear Infractions Target Not Found",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThat user could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.count_invalid": {
+			"label": "Clear Infractions Count Invalid",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThe count must be a whole number from 1 to 1,000." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.order_conflict": {
+			"label": "Clear Infractions Order Conflict",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nUse either `--latest` or `--oldest`, not both." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.reason_too_long": {
+			"label": "Clear Infractions Reason Too Long",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nAudit-log reasons cannot exceed 512 characters." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.none_found": {
+			"label": "Clear Infractions None Found",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Nothing to Clear**\n${target_mention} has no infractions." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.not_allowed": {
+			"label": "Clear Infractions Not Allowed",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nOnly the moderator who ran this command can confirm or cancel it." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.confirm": {
+			"label": "Clear Infractions Confirmation",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"clear_reason",
+				"clear_count",
+				"clear_requested_count",
+				"clear_order",
+				"clear_undoes_punishment",
+				"clear_punishment_undone"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 16705372,
+						"components": [
+							{ "type": 10, "content": "Clear **${clear_count}** {{#if clear_count == 1}}infraction{{else}}infractions{{/if}} from ${target_mention}?{{#if clear_reason}}\n**Reason:** ${clear_reason}{{/if}}{{#if clear_undoes_punishment}}\n**Punishment:** Their latest active mute or ban among these will be undone.{{/if}}\n-# This can't be undone. It expires in a minute." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.expired": {
+			"label": "Clear Infractions Expired",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"clear_reason",
+				"clear_count",
+				"clear_requested_count",
+				"clear_order",
+				"clear_undoes_punishment",
+				"clear_punishment_undone"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "This confirmation expired, so nothing was cleared. Run the command again to clear ${target_mention}'s infractions." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.cancelled": {
+			"label": "Clear Infractions Cancelled",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"clear_reason",
+				"clear_count",
+				"clear_requested_count",
+				"clear_order",
+				"clear_undoes_punishment",
+				"clear_punishment_undone"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "Cancelled. Nothing was cleared from ${target_mention}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.done": {
+			"label": "Clear Infractions Done",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"clear_reason",
+				"clear_count",
+				"clear_requested_count",
+				"clear_order",
+				"clear_undoes_punishment",
+				"clear_punishment_undone",
+				"cleared_infractions"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Cleared **${clear_count}** {{#if clear_count == 1}}infraction{{else}}infractions{{/if}} from ${target_mention}{{#if clear_punishment_undone}} and undid their latest punishment.{{else}}.{{#if clear_undoes_punishment}} They had no active punishment to undo.{{/if}}{{/if}}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"clear_infractions.user_notify": {
+			"label": "Clear Infractions User Notify",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"clear_reason",
+				"clear_count",
+				"clear_requested_count",
+				"clear_order",
+				"clear_undoes_punishment",
+				"clear_punishment_undone",
+				"cleared_infractions"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{
+								"$if": "guild_icon_url",
+								"$then": {
+									"type": 9,
+									"components": [
+										{ "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### Infractions Cleared" }
+									],
+									"accessory": {
+										"type": 11,
+										"media": { "url": "${guild_icon_url}" }
+									}
+								},
+								"$else": { "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### Infractions Cleared" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "{{#if clear_count == 1}}1 of your infractions was{{else}}${clear_count} of your infractions were{{/if}} removed.{{#if clear_reason}}\n**Moderator Reason:** ${clear_reason}{{/if}}\n-# <t:${current_unix_timestamp}:f>" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.clear_infractions": {
+			"label": "Log Clear Infractions",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"clear_reason",
+				"clear_count",
+				"clear_requested_count",
+				"clear_order",
+				"clear_undoes_punishment",
+				"clear_punishment_undone",
+				"cleared_infractions"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "### Infractions Cleared\n**Executor:** ${executor_mention} (`${executor_id}`)\n**Target:** ${target_mention} (`${target_id}`){{#if clear_reason}}\n**Reason:** ${clear_reason}{{/if}}\n**Cleared:** ${clear_count}{{#if clear_punishment_undone}}, latest punishment undone{{/if}}\n-# <t:${current_unix_timestamp}:f>" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.clear_infractions_file": {
+			"label": "Log Clear Infractions File",
+			"type": "normal",
+			"format": "text",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"clear_reason",
+				"clear_count",
+				"clear_requested_count",
+				"clear_order",
+				"clear_undoes_punishment",
+				"clear_punishment_undone",
+				"cleared_infractions"
+			],
+			"default": {
+				"content": [
+					"Infractions cleared from @${target_username}\nUser ID: ${target_id}\nCleared by @${executor_username} (${executor_id}){{#if clear_reason}}: ${clear_reason}{{/if}}\n",
+					{
+						"$each": "cleared_infractions",
+						"$as": "entry",
+						"$template": "${entry.action} #${entry.id}, by @${entry.executor_username} (${entry.executor_id})\n{{#if entry.reason}}${entry.reason}{{else}}No reason provided.{{/if}} - ${entry.created_date}",
+						"$separator": "\n\n"
+					}
+				]
+			}
+		}
+	}
+}

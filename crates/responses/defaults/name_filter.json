@@ -1,0 +1,39 @@
+{
+	"variables": {
+		"previous_name": {
+			"type": "string",
+			"description": "The name the member was shown with before it was replaced.",
+			"example": "!!!Hoisted"
+		},
+		"nickname": {
+			"type": "string",
+			"description": "The nickname Repaint gave the member.",
+			"example": "Hoisted"
+		},
+		"name_filter_reason": {
+			"type": "string",
+			"description": "Why the name was replaced.",
+			"example": "The name started with symbols."
+		}
+	},
+	"responses": {
+		"logging.name_filtered": {
+			"label": "Name Filtered Log",
+			"type": "normal",
+			"variables": ["...target_member", "previous_name", "nickname", "name_filter_reason"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15105570,
+						"components": [
+							{ "type": 10, "content": "### Name Filtered\n**Member:** ${target_mention} (`${target_id}`)\n**Previous Name:** ${previous_name}\n**New Nickname:** ${nickname}\n**Reason:** ${name_filter_reason}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

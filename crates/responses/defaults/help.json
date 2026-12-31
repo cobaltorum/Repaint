@@ -1,0 +1,199 @@
+{
+	"variables": {
+		"help_categories": {
+			"type": "collection",
+			"description": "Accessible commands grouped by category. Large categories span multiple fields.",
+			"items": {
+				"name": {
+					"type": "string",
+					"description": "The category name.",
+					"example": "Moderation"
+				},
+				"commands": {
+					"type": "string",
+					"description": "Command names formatted as a comma-separated list.",
+					"example": "`warn`, `mute`, `kick`, `ban`"
+				}
+			},
+			"example": [{ "name": "Moderation", "commands": "`warn`, `mute`, `kick`, `ban`" }]
+		},
+		"help_prefix": {
+			"type": "string",
+			"description": "The server's first message prefix, or the bot mention.",
+			"example": "!"
+		},
+		"help_commands": {
+			"type": "collection",
+			"description": "All accessible commands, including custom commands.",
+			"items": {
+				"category": {
+					"type": "string",
+					"description": "The command's help category.",
+					"example": "Moderation"
+				},
+				"name": {
+					"type": "string",
+					"description": "The canonical command name.",
+					"example": "warn"
+				},
+				"description": {
+					"type": "string",
+					"description": "The command description.",
+					"example": "Warn a member."
+				},
+				"aliases": {
+					"type": "string",
+					"description": "The effective message aliases, separated by commas.",
+					"example": "w"
+				},
+				"custom": {
+					"type": "boolean",
+					"description": "Whether this is a custom punishment command.",
+					"example": false
+				}
+			},
+			"example": [
+				{
+					"name": "warn",
+					"category": "Moderation",
+					"description": "Warn a member.",
+					"aliases": "w",
+					"custom": false
+				}
+			]
+		},
+		"help_command": {
+			"type": "string",
+			"description": "The canonical command name.",
+			"example": "warn"
+		},
+		"help_description": {
+			"type": "string",
+			"description": "The command description.",
+			"example": "Warn a member."
+		},
+		"help_aliases": {
+			"type": "string",
+			"description": "The effective message aliases, separated by commas.",
+			"example": "w"
+		},
+		"help_application_usage": {
+			"type": "string",
+			"description": "Application command usage, including subcommands.",
+			"example": "/warn <target> [reason]"
+		},
+		"help_message_usage": {
+			"type": "string",
+			"description": "Message command usage with the server prefix and supported flags. Empty for slash-only commands.",
+			"example": "!warn <target> [reason]"
+		},
+		"help_examples": {
+			"type": "string",
+			"description": "Example invocations using the supported command transports.",
+			"example": "!warn @member Please keep the chat on topic"
+		},
+		"help_custom": {
+			"type": "boolean",
+			"description": "Whether this is a custom punishment command.",
+			"example": false
+		},
+		"help_action": {
+			"type": "string",
+			"description": "The custom command's punishment action, or an empty string.",
+			"example": "Warn"
+		},
+		"help_reason": {
+			"type": "string",
+			"description": "The complete fixed punishment reason, if configured.",
+			"example": "Spamming",
+			"nullable": true
+		},
+		"help_duration": {
+			"type": "string",
+			"description": "The fixed punishment duration, if configured.",
+			"example": "10m",
+			"nullable": true
+		}
+	},
+	"responses": {
+		"help.list": {
+			"label": "Help Command List",
+			"type": "normal",
+			"variables": ["help_categories", "help_prefix", "help_commands"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "### Command List\nUse `/help command:<name>` or `${help_prefix}help <name>` for usage, aliases, and examples." },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 10,
+								"content": {
+									"$each": "help_categories",
+									"$as": "category",
+									"$template": "**${category.name}**\n${category.commands}",
+									"$separator": "\n\n"
+								}
+							},
+							{ "type": 10, "content": "-# Only commands available to you are shown." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"help.command": {
+			"label": "Help Command Details",
+			"type": "normal",
+			"variables": [
+				"help_command",
+				"help_description",
+				"help_aliases",
+				"help_application_usage",
+				"help_message_usage",
+				"help_examples",
+				"help_custom",
+				"help_action",
+				"help_reason",
+				"help_duration"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "### ${help_command}\n${help_description}{{#if help_custom}}\n\n**Action:** ${help_action}{{#if help_duration}}\n**Duration:** ${help_duration}{{/if}}{{#if help_reason}}\n**Reason:** ${help_reason}{{/if}}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "{{#if help_application_usage}}**Application Usage**\n```\n${help_application_usage}\n```\n{{/if}}{{#if help_message_usage}}**Message Usage**\n```\n${help_message_usage}\n```\n{{/if}}**Aliases:** {{#if help_aliases}}${help_aliases}{{else}}None{{/if}}\n**Examples**\n```\n${help_examples}\n```" },
+							{ "type": 10, "content": "-# <> = required, [] = optional" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"help.not_found": {
+			"label": "Help Command Not Found",
+			"type": "error",
+			"variables": [],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThat command could not be found or isn't available to you. Use /help to view available commands." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

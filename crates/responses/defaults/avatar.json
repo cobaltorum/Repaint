@@ -1,0 +1,52 @@
+{
+	"variables": {
+		"target_member_avatar_url": {
+			"type": "string",
+			"description": "The target's server avatar URL, or their global avatar URL as a fallback.",
+			"example": "https://cdn.discordapp.com/guilds/123/users/456/avatars/avatar.png",
+			"nullable": true
+		}
+	},
+	"responses": {
+		"avatar.target_not_found": {
+			"label": "Avatar Target Not Found",
+			"type": "error",
+			"variables": [],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nI couldn't find that user. Provide a user mention or ID." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"avatar.done": {
+			"label": "Avatar Done",
+			"type": "normal",
+			"variables": ["...target_user", "target_member_avatar_url"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"components": [
+							{ "type": 10, "content": "### @${target_username}'s Avatar\n[Global Avatar URL](${target_global_avatar_url}){{#if target_member_avatar_url}}\n[Server Avatar URL](${target_member_avatar_url}){{/if}}" },
+							{
+								"type": 12,
+								"items": [{ "media": { "url": "${target_global_avatar_url}" } }]
+							},
+							{ "type": 10, "content": "-# User ID: ${target_id}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

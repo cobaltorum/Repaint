@@ -1,0 +1,381 @@
+{
+	"variables": {
+		"permission_name": {
+			"type": "string",
+			"description": "The Discord permission Repaint requires to mute the member.",
+			"example": "Moderate Members"
+		}
+	},
+	"responses": {
+		"mute.target_required": {
+			"label": "Mute Target Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a target member to mute." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.target_not_found": {
+			"label": "Mute Target Not Found",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThe target member could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.immune": {
+			"label": "Mute Immune",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou cannot mute ${target_mention} because they have a role that is immune to mutes." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.hierarchy": {
+			"label": "Mute Hierarchy",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou cannot mute ${target_mention} because their highest role is equal to or above yours." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.self": {
+			"label": "Mute Self",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot mute yourself." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.bot": {
+			"label": "Mute Bot",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot mute me." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.admin": {
+			"label": "Mute Admin",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot mute an administrator." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.reason_required": {
+			"label": "Mute Reason Required",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a reason for the mute." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.expiration_required": {
+			"label": "Mute Expiration Required",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide an expiration for the mute." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.invalid_expiration": {
+			"label": "Mute Invalid Expiration",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThe expiration is invalid. Provide a duration between 1 minute and 28 days." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.bot_hierarchy": {
+			"label": "Mute Bot Hierarchy",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nI cannot mute ${target_mention} because their highest role is equal to or above mine." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.bot_permission": {
+			"label": "Mute Bot Permission",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member", "permission_name"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nI need the **${permission_name}** permission to mute members." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.reason_too_long": {
+			"label": "Mute Reason Too Long",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nMute reasons cannot be longer than 1,024 characters." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.failed": {
+			"label": "Mute Failed",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Action Failed**\nFailed to mute ${target_mention}. Ensure I have the correct permissions." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.done": {
+			"label": "Mute Done",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"...infraction_evidence"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15701852,
+						"components": [
+							{
+								"$if": "target_avatar_url",
+								"$then": {
+									"type": 9,
+									"components": [
+										{ "type": 10, "content": "### Muted @${target_username}\n-# ${target_mention} (`${target_id}`) • Infraction `#${infraction_id}`" }
+									],
+									"accessory": {
+										"type": 11,
+										"media": { "url": "${target_avatar_url}" }
+									}
+								},
+								"$else": { "type": 10, "content": "### Muted @${target_username}\n-# ${target_mention} (`${target_id}`) • Infraction `#${infraction_id}`" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "**Reason:** {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}{{#if infraction_expires_timestamp}}\n**Ends:** <t:${infraction_expires_timestamp}> (<t:${infraction_expires_timestamp}:R>){{/if}}{{#if infraction_evidence_count}}\n**Evidence:** ${infraction_evidence_count} {{#if infraction_evidence_count == 1}}piece{{else}}pieces{{/if}}{{/if}}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"mute.user_notify": {
+			"label": "Mute User Notify",
+			"type": "normal",
+			"variables": ["...executor_member", "...target_member", "...infraction"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15701852,
+						"components": [
+							{
+								"$if": "guild_icon_url",
+								"$then": {
+									"type": 9,
+									"components": [
+										{ "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### You've been muted" }
+									],
+									"accessory": {
+										"type": 11,
+										"media": { "url": "${guild_icon_url}" }
+									}
+								},
+								"$else": { "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### You've been muted" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "{{#if infraction_reason}}**Reason:** ${infraction_reason}\n{{/if}}{{#if infraction_expires_timestamp}}**Expiration:** <t:${infraction_expires_timestamp}> (<t:${infraction_expires_timestamp}:R>)\n{{/if}}-# Infraction ID: ${infraction_id} • <t:${infraction_created_timestamp}:f>" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.mute_done": {
+			"label": "Log Mute Done",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"...infraction_evidence"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15701852,
+						"components": [
+							{ "type": 10, "content": "### Mute - ID #${infraction_id}\n-# <t:${infraction_created_timestamp}:f>\n**Executor:** ${executor_mention} (`${executor_id}`)\n**Target:** ${target_mention} (`${target_id}`){{#if infraction_reason}}\n**Reason:** ${infraction_reason}{{/if}}{{#if infraction_expires_timestamp}}\n**Expiration:** <t:${infraction_expires_timestamp}> (<t:${infraction_expires_timestamp}:R>){{/if}}" },
+							{
+								"$if": "infraction_evidence_count",
+								"$then": { "type": 14, "divider": true, "spacing": 1 }
+							},
+							{
+								"$if": "infraction_evidence_count",
+								"$then": { "type": 10, "content": "**Evidence{{#if infraction_evidence_more}} (+${infraction_evidence_more} more){{/if}}**" }
+							},
+							{
+								"$if": "infraction_evidence_count",
+								"$then": {
+									"type": 10,
+									"content": {
+										"$each": "infraction_evidence",
+										"$as": "evidence",
+										"$template": "`ID: ${evidence.id}` ${evidence.content|truncate:95}",
+										"$separator": "\n"
+									}
+								}
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

@@ -1,0 +1,440 @@
+{
+	"variables": {
+		"infraction_id": {
+			"type": "number",
+			"description": "The database ID of the recorded infraction.",
+			"example": 42
+		},
+		"evidence_limit": {
+			"type": "number",
+			"description": "The most pieces of evidence one command can add.",
+			"example": 25
+		},
+		"evidence_link_limit": {
+			"type": "number",
+			"description": "The most characters a link can have.",
+			"example": 2048
+		},
+		"evidence_text_limit": {
+			"type": "number",
+			"description": "The most characters a piece of text evidence can have.",
+			"example": 1000
+		},
+		"file_limit_mb": {
+			"type": "number",
+			"description": "The biggest file that can be saved here, in megabytes.",
+			"example": 20
+		},
+		"failed_files": {
+			"type": "collection",
+			"description": "The files that couldn't be saved. Loop over them with `$each`.",
+			"items": {
+				"name": {
+					"type": "string",
+					"description": "The file's name.",
+					"example": "screenshot.png"
+				},
+				"is_too_big": {
+					"type": "boolean",
+					"description": "Whether it was too big for the server, or for one command.",
+					"example": true
+				},
+				"is_unavailable": {
+					"type": "boolean",
+					"description": "Whether it couldn't be downloaded from Discord.",
+					"example": false
+				}
+			},
+			"example": [{ "name": "screenshot.png", "is_too_big": true, "is_unavailable": false }]
+		},
+		"file_count": {
+			"type": "number",
+			"description": "How many files the message holds.",
+			"example": 2
+		},
+		"evidence_deleted_count": {
+			"type": "number",
+			"description": "How many pieces there are in all.",
+			"example": 1
+		},
+		"infraction_log_url": {
+			"type": "string",
+			"description": "A link to the infraction's original log message.",
+			"example": "https://discord.com/channels/1/2/3",
+			"nullable": true
+		},
+		"infraction_log_urls": {
+			"type": "collection",
+			"description": "The infraction's log message in each channel it was sent to, the first one first. Loop over them with `$each`.",
+			"items": {
+				"url": {
+					"type": "string",
+					"description": "A link to the log message.",
+					"example": "https://discord.com/channels/1/2/3"
+				},
+				"channel_id": {
+					"type": "string",
+					"description": "The ID of the channel it's in.",
+					"example": "2"
+				}
+			},
+			"example": [
+				{ "url": "https://discord.com/channels/1/2/3", "channel_id": "2" },
+				{ "url": "https://discord.com/channels/1/4/5", "channel_id": "4" }
+			]
+		},
+		"evidence_message_deleted": {
+			"type": "boolean",
+			"description": "Whether the evidence went because its message in the evidence channel was deleted. Discord doesn't say who did that, so the executor is Repaint.",
+			"example": false
+		}
+	},
+	"responses": {
+		"evidence.id_required": {
+			"label": "Evidence Infraction ID Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou haven't issued any infractions here yet. Provide an infraction ID." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.not_found": {
+			"label": "Evidence Infraction Not Found",
+			"type": "error",
+			"variables": ["...executor_member", "infraction_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nInfraction `${infraction_id}` could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.items_required": {
+			"label": "Evidence Required",
+			"type": "error",
+			"variables": [
+				"...executor_member",
+				{
+					"infraction_id": {
+						"type": "number",
+						"description": "The database ID of the recorded infraction.",
+						"example": 42,
+						"nullable": true
+					}
+				}
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide evidence{{#if infraction_id}} for infraction #${infraction_id}{{/if}}: links, text or files." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.too_many": {
+			"label": "Evidence Too Many Items",
+			"type": "error",
+			"variables": ["...executor_member", "evidence_limit"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou can add at most ${evidence_limit} pieces of evidence at once." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.item_too_long": {
+			"label": "Evidence Item Too Long",
+			"type": "error",
+			"variables": ["...executor_member", "evidence_link_limit", "evidence_text_limit"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nLinks can't exceed ${evidence_link_limit} characters, and text evidence can't exceed ${evidence_text_limit}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.attachments_refused": {
+			"label": "Evidence Attachments Refused",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nFiles can't be saved as evidence here. Upload them somewhere else and link them, or ask an admin to turn on media evidence in the dashboard." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.files_conflict": {
+			"label": "Evidence Files Conflict",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nUse either `--files` or `--no-files`, not both." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.files_failed": {
+			"label": "Evidence Files Not Saved",
+			"type": "error",
+			"variables": ["...executor_member", "infraction_id", "file_limit_mb", "failed_files"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Files Not Saved**\nThese files aren't in the evidence for infraction `#${infraction_id}`:" },
+							{
+								"type": 10,
+								"content": {
+									"$each": "failed_files",
+									"$as": "file",
+									"$template": "- ${file.name}: {{#if file.is_too_big}}bigger than ${file_limit_mb} MB, or over 100 MB together{{else}}{{#if file.is_unavailable}}couldn't be downloaded{{else}}couldn't be posted in the evidence channel{{/if}}{{/if}}",
+									"$separator": "\n"
+								}
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.stored": {
+			"label": "Evidence Channel Message",
+			"type": "normal",
+			"variables": ["...executor_member", "...target_member", "...infraction", "file_count"],
+			"default": {
+				"content": "Evidence stored for infraction `#${infraction_id}`, issued by ${executor_mention} (`${executor_id}`) against ${target_mention} (`${target_id}`).",
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.added": {
+			"label": "Evidence Added",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"...infraction_evidence",
+				"...evidence_added"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Added ${evidence_added_count} {{#if evidence_added_count == 1}}piece{{else}}pieces{{/if}} of evidence to ${infraction_action|lower} infraction `#${infraction_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.ids_required": {
+			"label": "Evidence IDs Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide the IDs of the evidence to delete." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.delete_forbidden": {
+			"label": "Evidence Delete Forbidden",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Permission**\nYou aren't allowed to delete evidence here." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.delete_not_found": {
+			"label": "Evidence Delete Not Found",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nNone of that evidence could be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"evidence.deleted": {
+			"label": "Evidence Deleted",
+			"type": "normal",
+			"variables": ["...executor_member", "evidence_deleted_count"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Deleted ${evidence_deleted_count} {{#if evidence_deleted_count == 1}}piece{{else}}pieces{{/if}} of evidence." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.evidence_added": {
+			"label": "Log Evidence Added",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"...infraction_evidence",
+				"...evidence_added",
+				"infraction_log_url",
+				"infraction_log_urls"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{ "type": 10, "content": "### Evidence Added - ${infraction_action} #${infraction_id}\n-# <t:${current_unix_timestamp}:f>\n**Added By:** ${executor_mention} (`${executor_id}`)\n**Target:** ${target_mention} (`${target_id}`){{#if infraction_log_url}}\n[Jump to the infraction log](${infraction_log_url}){{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "**Evidence{{#if evidence_added_more}} (+${evidence_added_more} more){{/if}}**" },
+							{
+								"type": 10,
+								"content": {
+									"$each": "evidence_added",
+									"$as": "evidence",
+									"$template": "`ID: ${evidence.id}` ${evidence.content|truncate:300}",
+									"$separator": "\n"
+								}
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.evidence_deleted": {
+			"label": "Log Evidence Deleted",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"...infraction_evidence",
+				"...evidence_deleted",
+				"infraction_log_url",
+				"infraction_log_urls",
+				"evidence_message_deleted"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "### Evidence Deleted - ${infraction_action} #${infraction_id}\n-# <t:${current_unix_timestamp}:f>\n{{#if evidence_message_deleted}}**Cause:** Its message in the evidence channel was deleted{{else}}**Deleted By:** ${executor_mention} (`${executor_id}`){{/if}}\n**Target:** ${target_mention} (`${target_id}`){{#if infraction_log_url}}\n[Jump to the infraction log](${infraction_log_url}){{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "**Evidence{{#if evidence_deleted_more}} (+${evidence_deleted_more} more){{/if}}**" },
+							{
+								"type": 10,
+								"content": {
+									"$each": "evidence_deleted",
+									"$as": "evidence",
+									"$template": "`ID: ${evidence.id}` ${evidence.content|truncate:300}",
+									"$separator": "\n"
+								}
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

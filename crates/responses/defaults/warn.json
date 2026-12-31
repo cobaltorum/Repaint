@@ -1,0 +1,283 @@
+{
+	"responses": {
+		"warn.immune": {
+			"label": "Warn Immune",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou cannot warn ${target_mention} because they have a role that is immune to warnings." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.hierarchy": {
+			"label": "Warn Hierarchy",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou cannot warn ${target_mention} because their highest role is equal to or above yours." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.self": {
+			"label": "Warn Self",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot warn yourself." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.bot": {
+			"label": "Warn Bot",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot warn me." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.reason_required": {
+			"label": "Warn Reason Required",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a reason for the warning." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.invalid_expiration": {
+			"label": "Warn Invalid Expiration",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThe expiration is invalid. Provide a duration such as `7d`, or use a permanent expiration." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.reason_too_long": {
+			"label": "Warn Reason Too Long",
+			"type": "error",
+			"variables": ["...executor_member", "...target_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nWarning reasons cannot be longer than 1,024 characters." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.target_required": {
+			"label": "Warn Target Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a target member to warn." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.target_not_found": {
+			"label": "Warn Target Not Found",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThe target member could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.done": {
+			"label": "Warn Done",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"...infraction_evidence"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 16705372,
+						"components": [
+							{
+								"$if": "target_avatar_url",
+								"$then": {
+									"type": 9,
+									"components": [
+										{ "type": 10, "content": "### Warned @${target_username}\n-# ${target_mention} (`${target_id}`) • Infraction `#${infraction_id}`" }
+									],
+									"accessory": {
+										"type": 11,
+										"media": { "url": "${target_avatar_url}" }
+									}
+								},
+								"$else": { "type": 10, "content": "### Warned @${target_username}\n-# ${target_mention} (`${target_id}`) • Infraction `#${infraction_id}`" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "**Reason:** {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}{{#if infraction_expires_timestamp}}\n**Expires:** <t:${infraction_expires_timestamp}> (<t:${infraction_expires_timestamp}:R>){{/if}}{{#if infraction_evidence_count}}\n**Evidence:** ${infraction_evidence_count} {{#if infraction_evidence_count == 1}}piece{{else}}pieces{{/if}}{{/if}}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"warn.user_notify": {
+			"label": "Warn User Notify",
+			"type": "normal",
+			"variables": ["...executor_member", "...target_member", "...infraction"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 16705372,
+						"components": [
+							{
+								"$if": "guild_icon_url",
+								"$then": {
+									"type": 9,
+									"components": [
+										{ "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### You've been warned" }
+									],
+									"accessory": {
+										"type": 11,
+										"media": { "url": "${guild_icon_url}" }
+									}
+								},
+								"$else": { "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### You've been warned" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "{{#if infraction_reason}}**Reason:** ${infraction_reason}\n{{/if}}{{#if infraction_expires_timestamp}}**Expiration:** <t:${infraction_expires_timestamp}> (<t:${infraction_expires_timestamp}:R>)\n{{/if}}-# Infraction ID: ${infraction_id} • <t:${infraction_created_timestamp}:f>" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.warn_done": {
+			"label": "Log Warn Done",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"...infraction_evidence"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 16705372,
+						"components": [
+							{ "type": 10, "content": "### Warn - ID #${infraction_id}\n-# <t:${infraction_created_timestamp}:f>\n**Executor:** ${executor_mention} (`${executor_id}`)\n**Target:** ${target_mention} (`${target_id}`){{#if infraction_reason}}\n**Reason:** ${infraction_reason}{{/if}}{{#if infraction_expires_timestamp}}\n**Expiration:** <t:${infraction_expires_timestamp}> (<t:${infraction_expires_timestamp}:R>){{/if}}" },
+							{
+								"$if": "infraction_evidence_count",
+								"$then": { "type": 14, "divider": true, "spacing": 1 }
+							},
+							{
+								"$if": "infraction_evidence_count",
+								"$then": { "type": 10, "content": "**Evidence{{#if infraction_evidence_more}} (+${infraction_evidence_more} more){{/if}}**" }
+							},
+							{
+								"$if": "infraction_evidence_count",
+								"$then": {
+									"type": 10,
+									"content": {
+										"$each": "infraction_evidence",
+										"$as": "evidence",
+										"$template": "`ID: ${evidence.id}` ${evidence.content|truncate:95}",
+										"$separator": "\n"
+									}
+								}
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

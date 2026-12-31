@@ -1,0 +1,269 @@
+{
+	"variables": {
+		"note_id": { "type": "number", "description": "The ID of the note.", "example": 42 },
+		"note_content": {
+			"type": "string",
+			"description": "The note's text.",
+			"example": "Warned verbally in voice chat about spam."
+		},
+		"note_author_id": {
+			"type": "string",
+			"description": "The Discord ID of the moderator who wrote the note.",
+			"example": "100000000000000003"
+		},
+		"note_list_page": { "type": "number", "description": "The current page.", "example": 1 },
+		"note_list_total_pages": {
+			"type": "number",
+			"description": "The total number of pages.",
+			"example": 2
+		},
+		"note_list_total_results": {
+			"type": "number",
+			"description": "The total number of notes on the user.",
+			"example": 7
+		},
+		"note_list_entries": {
+			"type": "collection",
+			"description": "The notes shown on the current page.",
+			"items": {
+				"id": { "type": "number", "description": "The ID of the note.", "example": 42 },
+				"content": {
+					"type": "string",
+					"description": "The note's text.",
+					"example": "Warned verbally in voice chat about spam."
+				},
+				"author_id": {
+					"type": "string",
+					"description": "The Discord ID of the moderator who wrote the note.",
+					"example": "100000000000000003"
+				},
+				"author_username": {
+					"type": "string",
+					"description": "The username of the moderator who wrote the note.",
+					"example": "moderator"
+				},
+				"created_timestamp": {
+					"type": "number",
+					"description": "When the note was written, as a Unix timestamp in seconds.",
+					"example": 1791662400
+				},
+				"updated_timestamp": {
+					"type": "number",
+					"description": "When the note was last edited, as a Unix timestamp in seconds, or null when it never was.",
+					"example": 1791666000,
+					"nullable": true
+				}
+			},
+			"example": [
+				{
+					"id": 42,
+					"content": "Warned verbally in voice chat about spam.",
+					"author_id": "100000000000000003",
+					"author_username": "moderator",
+					"created_timestamp": 1791662400,
+					"updated_timestamp": 1791666000
+				}
+			]
+		}
+	},
+	"responses": {
+		"note.target_not_found": {
+			"label": "Note Target Not Found",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThat user could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.content_required": {
+			"label": "Note Content Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide the note's text." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.content_too_long": {
+			"label": "Note Content Too Long",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nNotes cannot be longer than 1,000 characters." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.id_required": {
+			"label": "Note ID Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a note ID." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.not_found": {
+			"label": "Note Not Found",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nNo note with that ID was found in this server." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.pagination_denied": {
+			"label": "Note List Pagination Denied",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nOnly the member who opened this list can use its controls." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.added": {
+			"label": "Note Added",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"note_id",
+				"note_content",
+				"note_author_id"
+			],
+			"default": {
+				"content": "Added note `#${note_id}` to ${target_mention}.",
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.edited": {
+			"label": "Note Edited",
+			"type": "normal",
+			"variables": ["...executor_member", "note_id", "note_content", "note_author_id"],
+			"default": {
+				"content": "Edited note `#${note_id}`.",
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.removed": {
+			"label": "Note Removed",
+			"type": "normal",
+			"variables": ["...executor_member", "note_id", "note_content", "note_author_id"],
+			"default": {
+				"content": "Removed note `#${note_id}`.",
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.list_empty": {
+			"label": "Note List Empty",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"note_list_page",
+				"note_list_total_pages",
+				"note_list_total_results",
+				"note_list_entries"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "No notes were found for ${target_mention}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"note.list": {
+			"label": "Note List",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"note_list_page",
+				"note_list_total_pages",
+				"note_list_total_results",
+				"note_list_entries"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"components": [
+							{ "type": 10, "content": "# Notes for @${target_username}\n-# User ID: `${target_id}`" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"$each": "note_list_entries",
+								"$as": "entry",
+								"$template": { "type": 10, "content": "**#${entry.id}** by <@${entry.author_id}> <t:${entry.created_timestamp}:R>{{#if entry.updated_timestamp}} (edited <t:${entry.updated_timestamp}:R>){{/if}}\n${entry.content}" }
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

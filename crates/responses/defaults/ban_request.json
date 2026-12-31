@@ -1,0 +1,842 @@
+{
+	"variables": {
+		"open_limit": {
+			"type": "number",
+			"description": "How many can be open at once on this server's plan.",
+			"example": 20
+		},
+		"ban_request_id": {
+			"type": "number",
+			"description": "The database ID of the ban request.",
+			"example": 42
+		},
+		"ban_request_notify_role_mentions": {
+			"type": "string",
+			"description": "The role, @here and @everyone mentions configured for new ban requests.",
+			"example": "<@&123456789012345678> @here",
+			"nullable": true
+		},
+		"ban_request_pending_count": {
+			"type": "number",
+			"description": "How many ban requests are waiting for review.",
+			"example": 2
+		},
+		"ban_request_oldest_id": {
+			"type": "number",
+			"description": "The ID of the ban request that has waited longest.",
+			"example": 42
+		},
+		"ban_request_oldest_timestamp": {
+			"type": "number",
+			"description": "When the ban request that has waited longest was made, as a Unix timestamp.",
+			"example": 1792496600
+		},
+		"ban_request_oldest_url": {
+			"type": "string",
+			"description": "A link to the review message of the ban request that has waited longest.",
+			"example": "https://discord.com/channels/123/456/789",
+			"nullable": true
+		},
+		"ban_request_oldest_target_id": {
+			"type": "string",
+			"description": "The ID of the user the oldest ban request would ban.",
+			"example": "123456789012345678"
+		},
+		"ban_request_reminder_role_mentions": {
+			"type": "string",
+			"description": "Mentions of the roles the reminder notifies.",
+			"example": "<@&123456789012345678>",
+			"nullable": true
+		},
+		"permission_reason": {
+			"type": "string",
+			"description": "What stops them doing it themselves, such as not being able to use /ban.",
+			"example": "you need the Ban Members permission"
+		}
+	},
+	"responses": {
+		"ban_request.not_configured": {
+			"label": "Ban Request Not Configured",
+			"type": "error",
+			"variables": ["...requester_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Config Error**\nBan requests have not been configured in this server." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.target_required": {
+			"label": "Ban Request Target Required",
+			"type": "error",
+			"variables": ["...requester_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a user for the ban request." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.target_not_found": {
+			"label": "Ban Request Target Not Found",
+			"type": "error",
+			"variables": ["...requester_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThe requested user could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.self": {
+			"label": "Ban Request Self",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot submit a ban request for yourself." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.bot": {
+			"label": "Ban Request Bot",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot submit a ban request for me." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.immune": {
+			"label": "Ban Request Immune",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\n${target_mention} is immune to ban requests." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.hierarchy": {
+			"label": "Ban Request Hierarchy",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou cannot submit a ban request for ${target_mention} because their highest role is equal to or above yours." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.already_banned": {
+			"label": "Ban Request Already Banned",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\n${target_mention} is already banned." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.already_pending": {
+			"label": "Ban Request Already Pending",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user", "...ban_request"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\nA ban request for ${target_mention} is already pending - ID `#${ban_request_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.limit_reached": {
+			"label": "Ban Request Limit Reached",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user", "open_limit"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Limit Reached**\nThis server has ${open_limit} pending ban requests, the most it can have at once. Try again after some are reviewed." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.reason_required": {
+			"label": "Ban Request Reason Required",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a reason for the ban request." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.reason_too_long": {
+			"label": "Ban Request Reason Too Long",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nBan-request reasons cannot exceed 1,024 characters." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.invalid_expiration": {
+			"label": "Ban Request Invalid Expiration",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThe requested ban duration is invalid." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.failed": {
+			"label": "Ban Request Failed",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user", "ban_request_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Action Failed**\nFailed to submit the ban request. Please try again later." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.submitted": {
+			"label": "Ban Request Submitted",
+			"type": "normal",
+			"variables": ["...requester_user", "...target_user", "...ban_request"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{ "type": 10, "content": "Successfully submitted a ban request for ${target_mention} - ID `#${ban_request_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.review": {
+			"label": "Ban Request Review",
+			"type": "normal",
+			"variables": [
+				"...requester_user",
+				"...target_user",
+				"...ban_request",
+				"ban_request_notify_role_mentions"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"$if": "ban_request_notify_role_mentions",
+						"$then": { "type": 10, "content": "${ban_request_notify_role_mentions}" }
+					},
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{ "type": 10, "content": "# New Ban Request\n-# ID: `${ban_request_id}`\n**Target:** ${target_mention} (`${target_id}`)\n**Requested By:** ${requester_mention} (`${requester_id}`)\n**Duration:** {{#if ban_request_expires_timestamp}}Until <t:${ban_request_expires_timestamp}:F> (<t:${ban_request_expires_timestamp}:R>){{else}}Permanent{{/if}}{{#if ban_request_reason}}\n**Reason:** ${ban_request_reason}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nAwaiting review. Requested <t:${ban_request_requested_timestamp}:R>." },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 3,
+										"label": "Accept",
+										"$action": "ban_request.accept",
+										"$target": "${ban_request_id}"
+									},
+									{
+										"type": 2,
+										"style": 4,
+										"label": "Deny",
+										"$action": "ban_request.deny",
+										"$target": "${ban_request_id}"
+									},
+									{
+										"type": 2,
+										"style": 1,
+										"label": "Disregard",
+										"$action": "ban_request.disregard",
+										"$target": "${ban_request_id}"
+									},
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": ["roles"] }
+			}
+		},
+		"ban_request.reminder": {
+			"label": "Ban Request Reminder",
+			"type": "normal",
+			"variables": [
+				"ban_request_pending_count",
+				"ban_request_oldest_id",
+				"ban_request_oldest_timestamp",
+				"ban_request_oldest_url",
+				"ban_request_oldest_target_id",
+				"ban_request_reminder_role_mentions"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"$if": "ban_request_reminder_role_mentions",
+						"$then": { "type": 10, "content": "${ban_request_reminder_role_mentions}" }
+					},
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{ "type": 10, "content": "## Ban requests waiting for review\n**${ban_request_pending_count}** waiting. The oldest was requested <t:${ban_request_oldest_timestamp}:R> for <@${ban_request_oldest_target_id}> (`${ban_request_oldest_target_id}`).{{#if ban_request_oldest_url}}\n[Jump to the oldest request](${ban_request_oldest_url}){{/if}}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": ["roles"] }
+			}
+		},
+		"ban_request.missing_discord_permission": {
+			"label": "Ban Request Missing Discord Permission",
+			"type": "error",
+			"variables": ["...reviewer_member", "permission_reason"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou can't accept ban requests, because ${permission_reason}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.close_missing_discord_permission": {
+			"label": "Ban Request Close Missing Discord Permission",
+			"type": "error",
+			"variables": ["...reviewer_member", "permission_reason"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou can't deny or disregard this ban request, because it lifts the target's timeout and ${permission_reason}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.review_permission_denied": {
+			"label": "Ban Request Review Permission Denied",
+			"type": "error",
+			"variables": ["...reviewer_member", "ban_request_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou do not have permission to review ban requests." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.not_found": {
+			"label": "Ban Request Not Found",
+			"type": "error",
+			"variables": ["...reviewer_member", "ban_request_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nBan request `#${ban_request_id}` could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.review_reason_required": {
+			"label": "Ban Request Review Reason Required",
+			"type": "error",
+			"variables": ["...reviewer_member", "ban_request_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a reason for denying this ban request." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.already_resolved": {
+			"label": "Ban Request Already Resolved",
+			"type": "error",
+			"variables": ["...reviewer_member", "...target_user", "...ban_request"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\nBan request `#${ban_request_id}` has already been ${ban_request_status}{{#if ban_request_resolved_timestamp}} on <t:${ban_request_resolved_timestamp}:F>{{/if}}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.accept_failed": {
+			"label": "Ban Request Accept Failed",
+			"type": "error",
+			"variables": ["...reviewer_member", "...target_user", "...ban_request"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Action Failed**\nFailed to ban ${target_mention}. Ensure I have the correct permissions and role hierarchy." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.accepted": {
+			"label": "Ban Request Accepted",
+			"type": "normal",
+			"variables": [
+				"...reviewer_member",
+				"...target_user",
+				"...ban_request",
+				"...infraction"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Accepted the ban request for ${target_mention} - ID `#${ban_request_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.denied": {
+			"label": "Ban Request Denied",
+			"type": "normal",
+			"variables": ["...reviewer_member", "...target_user", "...ban_request"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "Denied the ban request for ${target_mention} - ID `#${ban_request_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.disregarded": {
+			"label": "Ban Request Disregarded",
+			"type": "normal",
+			"variables": ["...reviewer_member", "...target_user", "...ban_request"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{ "type": 10, "content": "Disregarded the ban request for ${target_mention} - ID `#${ban_request_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.target_notify": {
+			"label": "Ban Request Target Notify",
+			"type": "normal",
+			"variables": [
+				"...requester_user",
+				"...reviewer_member",
+				"...target_user",
+				"...ban_request",
+				"...infraction"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{
+								"$if": "guild_icon_url",
+								"$then": {
+									"type": 9,
+									"components": [
+										{ "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### You've been banned" }
+									],
+									"accessory": {
+										"type": 11,
+										"media": { "url": "${guild_icon_url}" }
+									}
+								},
+								"$else": { "type": 10, "content": "{{#if guild_name}}-# ${guild_name}\n{{/if}}### You've been banned" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "{{#if ban_request_reason}}**Reason:** ${ban_request_reason}\n{{/if}}{{#if infraction_expires_timestamp}}**Expiration:** <t:${infraction_expires_timestamp}> (<t:${infraction_expires_timestamp}:R>)\n{{/if}}-# Infraction ID: ${infraction_id} • <t:${infraction_created_timestamp}:f>" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.requester_notify": {
+			"label": "Ban Request Requester Notify",
+			"type": "normal",
+			"variables": [
+				"...requester_user",
+				"...reviewer_member",
+				"...target_user",
+				"...ban_request"
+			],
+			"default": {
+				"content": "${requester_mention}, your ban request for ${target_mention} was ${ban_request_review_action|lower}{{#if ban_request_review_reason}} - ${ban_request_review_reason}{{/if}}.",
+				"allowed_mentions": { "users": ["${requester_id}"] }
+			}
+		},
+		"ban_request.reviewed_accepted": {
+			"label": "Ban Request Reviewed Accepted",
+			"type": "normal",
+			"variables": [
+				"...requester_user",
+				"...reviewer_member",
+				"...target_user",
+				"...ban_request"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "# Ban Request\n-# ID: `${ban_request_id}`\n**Target:** ${target_mention} (`${target_id}`)\n**Requested By:** ${requester_mention} (`${requester_id}`)\n**Duration:** {{#if ban_request_expires_timestamp}}Until <t:${ban_request_expires_timestamp}:F> (<t:${ban_request_expires_timestamp}:R>){{else}}Permanent{{/if}}{{#if ban_request_reason}}\n**Reason:** ${ban_request_reason}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nAccepted by ${reviewer_mention} <t:${ban_request_resolved_timestamp}:R>.{{#if ban_request_review_reason}}\n**Reason:** ${ban_request_review_reason}{{/if}}{{#if ban_request_infraction_id}}\n-# Infraction #${ban_request_infraction_id}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.reviewed_denied": {
+			"label": "Ban Request Reviewed Denied",
+			"type": "normal",
+			"variables": [
+				"...requester_user",
+				"...reviewer_member",
+				"...target_user",
+				"...ban_request"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "# Ban Request\n-# ID: `${ban_request_id}`\n**Target:** ${target_mention} (`${target_id}`)\n**Requested By:** ${requester_mention} (`${requester_id}`)\n**Duration:** {{#if ban_request_expires_timestamp}}Until <t:${ban_request_expires_timestamp}:F> (<t:${ban_request_expires_timestamp}:R>){{else}}Permanent{{/if}}{{#if ban_request_reason}}\n**Reason:** ${ban_request_reason}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nDenied by ${reviewer_mention} <t:${ban_request_resolved_timestamp}:R>.{{#if ban_request_review_reason}}\n**Reason:** ${ban_request_review_reason}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.reviewed_disregarded": {
+			"label": "Ban Request Reviewed Disregarded",
+			"type": "normal",
+			"variables": [
+				"...requester_user",
+				"...reviewer_member",
+				"...target_user",
+				"...ban_request"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 8422542,
+						"components": [
+							{ "type": 10, "content": "# Ban Request\n-# ID: `${ban_request_id}`\n**Target:** ${target_mention} (`${target_id}`)\n**Requested By:** ${requester_mention} (`${requester_id}`)\n**Duration:** {{#if ban_request_expires_timestamp}}Until <t:${ban_request_expires_timestamp}:F> (<t:${ban_request_expires_timestamp}:R>){{else}}Permanent{{/if}}{{#if ban_request_reason}}\n**Reason:** ${ban_request_reason}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nDisregarded by ${reviewer_mention} <t:${ban_request_resolved_timestamp}:R>.{{#if ban_request_review_reason}}\n**Reason:** ${ban_request_review_reason}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.ban_request_reviewed": {
+			"label": "Ban Request Reviewed Log",
+			"type": "normal",
+			"variables": [
+				"...requester_user",
+				"...reviewer_member",
+				"...target_user",
+				"...ban_request"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": {
+							"$if": "ban_request_is_denied",
+							"$then": 15548997,
+							"$else": {
+								"$if": "ban_request_is_disregarded",
+								"$then": 8422542,
+								"$else": 5763719
+							}
+						},
+						"components": [
+							{ "type": 10, "content": "# Ban Request ${ban_request_review_action}\n-# ID: `${ban_request_id}`\n**Target:** ${target_mention} (`${target_id}`)\n**Requested By:** ${requester_mention} (`${requester_id}`)\n**Duration:** {{#if ban_request_expires_timestamp}}Until <t:${ban_request_expires_timestamp}:F> (<t:${ban_request_expires_timestamp}:R>){{else}}Permanent{{/if}}{{#if ban_request_reason}}\n**Reason:** ${ban_request_reason}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\n${ban_request_review_action} by ${reviewer_mention} (`${reviewer_id}`) <t:${ban_request_resolved_timestamp}:R>.{{#if ban_request_review_reason}}\n**Reason:** ${ban_request_review_reason}{{/if}}{{#if ban_request_infraction_id}}\n-# Infraction #${ban_request_infraction_id}{{/if}}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"ban_request.auto_resolved": {
+			"label": "Ban Request Auto Resolved",
+			"type": "normal",
+			"variables": ["...requester_user", "...target_user", "...ban_request"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "# Ban Request\n-# ID: `${ban_request_id}`\n**Target:** ${target_mention} (`${target_id}`)\n**Requested By:** ${requester_mention} (`${requester_id}`)\n**Duration:** {{#if ban_request_expires_timestamp}}Until <t:${ban_request_expires_timestamp}:F> (<t:${ban_request_expires_timestamp}:R>){{else}}Permanent{{/if}}{{#if ban_request_reason}}\n**Reason:** ${ban_request_reason}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nResolved <t:${ban_request_resolved_timestamp}:R>, as the target was banned outside this request." },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

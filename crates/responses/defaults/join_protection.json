@@ -1,0 +1,34 @@
+{
+	"variables": {
+		"join_action": {
+			"type": "string",
+			"description": "What happened to the member: None, Add Roles, Kick, or Ban.",
+			"example": "Kick"
+		},
+		"screening_reason": {
+			"type": "string",
+			"description": "Why the member failed screening.",
+			"example": "The account is younger than the minimum age."
+		}
+	},
+	"responses": {
+		"logging.join_screened": {
+			"label": "Join Screened Log",
+			"type": "normal",
+			"variables": ["...target_member", "join_action", "screening_reason"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15105570,
+						"components": [
+							{ "type": 10, "content": "### Member Screened\n**Member:** ${target_mention} (`${target_id}`)\n**Reason:** ${screening_reason}\n**Action:** ${join_action}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

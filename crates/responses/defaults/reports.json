@@ -1,0 +1,1306 @@
+{
+	"variables": {
+		"message_report_id": {
+			"type": "number",
+			"description": "The database ID of the message report.",
+			"example": 42
+		},
+		"message_report_block_until": {
+			"type": "number",
+			"description": "When the block ends, as a Unix timestamp, or null when it has no end.",
+			"example": 1792496600,
+			"nullable": true
+		},
+		"open_limit": {
+			"type": "number",
+			"description": "How many can be open at once on this server's plan.",
+			"example": 20
+		},
+		"message_report_notify_role_mentions": {
+			"type": "string",
+			"description": "The role, @here and @everyone mentions configured for new reports.",
+			"example": "<@&123456789012345678> @here",
+			"nullable": true
+		},
+		"message_report_pending_count": {
+			"type": "number",
+			"description": "How many reports are waiting for review.",
+			"example": 3
+		},
+		"message_report_oldest_id": {
+			"type": "number",
+			"description": "The ID of the report that has waited longest.",
+			"example": 42
+		},
+		"message_report_oldest_timestamp": {
+			"type": "number",
+			"description": "When the report that has waited longest was made, as a Unix timestamp.",
+			"example": 1792496600
+		},
+		"message_report_oldest_url": {
+			"type": "string",
+			"description": "A link to the review message of the report that has waited longest.",
+			"example": "https://discord.com/channels/123/456/789",
+			"nullable": true
+		},
+		"message_report_oldest_target_id": {
+			"type": "string",
+			"description": "The ID of the member whose message the oldest report is about.",
+			"example": "123456789012345678"
+		},
+		"message_report_reminder_role_mentions": {
+			"type": "string",
+			"description": "Mentions of the roles the reminder notifies.",
+			"example": "<@&123456789012345678>",
+			"nullable": true
+		},
+		"permission_reason": {
+			"type": "string",
+			"description": "What stops them doing it themselves, such as not being able to use /ban.",
+			"example": "you need the Ban Members permission"
+		},
+		"message_report_deleted_message_id": {
+			"type": "string",
+			"description": "The Discord ID of the message selected for deletion.",
+			"example": "123456789012345678"
+		},
+		"message_report_deleted_channel_id": {
+			"type": "string",
+			"description": "The Discord ID of the channel containing the selected message.",
+			"example": "123456789012345678"
+		},
+		"message_report_deleted_message_kind": {
+			"type": "string",
+			"description": "Whether the selected message is the original or its reference.",
+			"example": "original"
+		},
+		"message_report_search_target_id": {
+			"type": "string",
+			"description": "The user ID used to filter report results.",
+			"example": "123456789012345678",
+			"nullable": true
+		},
+		"message_report_search_results": {
+			"type": "string",
+			"description": "The formatted reports displayed on the current search page.",
+			"example": "**#123** against <@456> - [Open report](https://discord.com/channels/...)"
+		},
+		"message_report_search_page": {
+			"type": "number",
+			"description": "The current report-search page.",
+			"example": 1
+		},
+		"message_report_search_total_pages": {
+			"type": "number",
+			"description": "The total number of report-search pages.",
+			"example": 4
+		},
+		"message_report_search_total_results": {
+			"type": "number",
+			"description": "The total number of matching pending reports.",
+			"example": 18
+		},
+		"message_report_search_controller_id": {
+			"type": "string",
+			"description": "The Discord ID of the member controlling the search.",
+			"example": "123456789012345678"
+		},
+		"message_report_search_has_pagination": {
+			"type": "boolean",
+			"description": "Whether the search contains more than one page.",
+			"example": true
+		},
+		"message_report_search_is_first_page": {
+			"type": "boolean",
+			"description": "Whether the current page is the first page.",
+			"example": true
+		},
+		"message_report_search_is_last_page": {
+			"type": "boolean",
+			"description": "Whether the current page is the last page.",
+			"example": false
+		},
+		"message_report_leaderboard_title": {
+			"type": "string",
+			"description": "The human-readable report leaderboard title.",
+			"example": "Most Accurate Reporters"
+		},
+		"message_report_leaderboard_entries": {
+			"type": "string",
+			"description": "The formatted report leaderboard entries.",
+			"example": "1. <@123456789012345678> - **12** reports"
+		}
+	},
+	"responses": {
+		"message_report.close_offer": {
+			"label": "Message Report Close Offer",
+			"type": "normal",
+			"variables": ["message_report_id"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{ "type": 10, "content": "Resolve the report too, or keep it open?" },
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 3,
+								"label": "Resolve report",
+								"$action": "report.resolve",
+								"$target": "${message_report_id}"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"label": "Keep open",
+								"$action": "message.dismiss",
+								"$target": ""
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.not_configured": {
+			"label": "Message Report Not Configured",
+			"type": "error",
+			"variables": ["...requester_user"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Config Error**\nMessage reports are not configured in this server." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.self": {
+			"label": "Message Report Self",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot report your own message." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.reporter_blacklisted": {
+			"label": "Message Report Reporter Blacklisted",
+			"type": "error",
+			"variables": ["...requester_user", "message_report_block_until"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou cannot use the report system in this server{{#if message_report_block_until}} until <t:${message_report_block_until}:f>{{/if}}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.invalid_message": {
+			"label": "Message Report Invalid Message",
+			"type": "error",
+			"variables": ["...requester_user"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThat message cannot be reported." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.automated_message": {
+			"label": "Message Report Automated Message",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nBot, webhook, and system messages cannot be reported." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.member_required": {
+			"label": "Message Report Member Required",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\nThat message's author is no longer in this server." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.immune": {
+			"label": "Message Report Immune",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou cannot report messages from that member." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.limit_reached": {
+			"label": "Message Report Limit Reached",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user", "open_limit"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Limit Reached**\nThis server has too many open reports. Try again after moderators review some." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.reason_required": {
+			"label": "Message Report Reason Required",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide a reason for this report." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.reason_too_long": {
+			"label": "Message Report Reason Too Long",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nReport reasons cannot exceed 1,024 characters." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.already_reported": {
+			"label": "Message Report Already Reported",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user", "...message_report"],
+			"default": {
+				"flags": 32832,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\nYou have already reported this message." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.submission_failed": {
+			"label": "Message Report Submission Failed",
+			"type": "error",
+			"variables": ["...requester_user", "...target_user", "message_report_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Action Failed**\nThe report could not be submitted. Report ID: `${message_report_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.submitted": {
+			"label": "Message Report Submitted",
+			"type": "normal",
+			"variables": ["...requester_user", "...target_user", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Successfully reported ${target_mention}'s message. Thank you for your report!" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.review": {
+			"label": "Message Report Review",
+			"type": "normal",
+			"variables": [
+				"...target_user",
+				"...message_report",
+				"message_report_notify_role_mentions"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"$if": "message_report_notify_role_mentions",
+						"$then": { "type": 10, "content": "${message_report_notify_role_mentions}" }
+					},
+					{
+						"type": 17,
+						"accent_color": 3447003,
+						"components": [
+							{ "type": 10, "content": "# New Message Report\n-# ID: `${message_report_id}`\n{{#if message_report_reason}}**Reason:** ${message_report_reason|truncate:300}\n{{/if}}**Reported By:** ${message_report_reporter_mentions|truncate:300}\n**Message Author:** ${target_mention} (`${target_id}`)" },
+							{ "type": 10, "content": ">>> [Jump to message](${message_report_message_url})\n${message_report_message_display}" },
+							{
+								"$if": "message_report_message_edited",
+								"$then": { "type": 10, "content": "**Latest edit** <t:${message_report_edited_timestamp}:R>\n>>> ${message_report_edited_content}" }
+							},
+							{
+								"$if": "message_report_reference_id",
+								"$then": { "type": 10, "content": "**In reply to**{{#if message_report_reference_author_id}} <@${message_report_reference_author_id}> (`${message_report_reference_author_id}`){{/if}}\n>>> [Jump to message](${message_report_reference_url})\n${message_report_reference_display}" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\n{{#if message_report_message_deleted_by_moderator && message_report_message_deleted_by}}Being handled by <@${message_report_message_deleted_by}>, who deleted the message.{{else}}Awaiting review.{{#if message_report_message_deleter}}\n-# Message deleted by ${message_report_message_deleter}{{/if}}{{/if}}{{#if message_report_reference_deleter}}\n-# Replied-to message deleted by ${message_report_reference_deleter}{{/if}}{{#if message_report_auto_disregard_timestamp}}\n-# Disregarded automatically <t:${message_report_auto_disregard_timestamp}:R> unless someone reviews it first.{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 3,
+										"label": "Resolve",
+										"$action": "report.resolve",
+										"$target": "${message_report_id}"
+									},
+									{
+										"type": 2,
+										"style": 1,
+										"label": "Disregard",
+										"$action": "report.disregard",
+										"$target": "${message_report_id}"
+									},
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									},
+									{
+										"$if": "message_report_can_delete_message",
+										"$then": {
+											"type": 2,
+											"style": 4,
+											"label": "Delete Message",
+											"$action": "report.delete_message",
+											"$target": "${message_report_id}"
+										}
+									}
+								]
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 3,
+										"custom_id": "message-report-more",
+										"placeholder": "More actions",
+										"options": [
+											{
+												"$if": "message_report_can_delete_reference",
+												"$then": {
+													"label": "Delete Replied-To Message",
+													"description": "Delete the message the reported message replied to.",
+													"$action": "report.delete_reference",
+													"$target": "${message_report_id}"
+												}
+											},
+											{
+												"label": "Warn User",
+												"description": "Create a warning for the reported user.",
+												"$action": "report.warn",
+												"$target": "${message_report_id}"
+											},
+											{
+												"label": "Mute User",
+												"description": "Temporarily mute the reported user.",
+												"$action": "report.mute",
+												"$target": "${message_report_id}"
+											},
+											{
+												"label": "Kick User",
+												"description": "Remove the reported user from the server.",
+												"$action": "report.kick",
+												"$target": "${message_report_id}"
+											},
+											{
+												"label": "Ban User",
+												"description": "Ban the reported user from the server.",
+												"$action": "report.ban",
+												"$target": "${message_report_id}"
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": ["roles", "everyone"] }
+			}
+		},
+		"message_report.reminder": {
+			"label": "Message Report Reminder",
+			"type": "normal",
+			"variables": [
+				"message_report_pending_count",
+				"message_report_oldest_id",
+				"message_report_oldest_timestamp",
+				"message_report_oldest_url",
+				"message_report_oldest_target_id",
+				"message_report_reminder_role_mentions"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"$if": "message_report_reminder_role_mentions",
+						"$then": { "type": 10, "content": "${message_report_reminder_role_mentions}" }
+					},
+					{
+						"type": 17,
+						"accent_color": 3447003,
+						"components": [
+							{ "type": 10, "content": "## Reports waiting for review\n**${message_report_pending_count}** waiting. The oldest was reported <t:${message_report_oldest_timestamp}:R> about <@${message_report_oldest_target_id}> (`${message_report_oldest_target_id}`).{{#if message_report_oldest_url}}\n[Jump to the oldest report](${message_report_oldest_url}){{/if}}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": ["roles"] }
+			}
+		},
+		"message_report.review_permission_denied": {
+			"label": "Message Report Review Permission Denied",
+			"type": "error",
+			"variables": ["...reviewer_member", "message_report_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou do not have permission to review this report." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.missing_discord_permission": {
+			"label": "Message Report Missing Discord Permission",
+			"type": "error",
+			"variables": ["...reviewer_member", "permission_reason"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou can't do that from a report, because ${permission_reason}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.management_permission_denied": {
+			"label": "Message Report Management Permission Denied",
+			"type": "error",
+			"variables": ["...reviewer_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nYou do not have permission to manage message reports." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.action_target_unavailable": {
+			"label": "Message Report Action Target Unavailable",
+			"type": "error",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\n${target_mention} is no longer a member of this server and cannot receive that punishment." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.not_found": {
+			"label": "Message Report Not Found",
+			"type": "error",
+			"variables": ["...reviewer_member", "message_report_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nReport `${message_report_id}` could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.already_resolved": {
+			"label": "Message Report Already Resolved",
+			"type": "error",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\nThis report has already been ${message_report_status|lower}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.resolved": {
+			"label": "Message Report Resolved",
+			"type": "normal",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Successfully resolved report `${message_report_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.disregarded": {
+			"label": "Message Report Disregarded",
+			"type": "normal",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{ "type": 10, "content": "Successfully disregarded report `${message_report_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.reviewed_resolved": {
+			"label": "Message Report Reviewed Resolved",
+			"type": "normal",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "# Message Report\n-# ID: `${message_report_id}`\n{{#if message_report_reason}}**Reason:** ${message_report_reason|truncate:300}\n{{/if}}**Reported By:** ${message_report_reporter_mentions|truncate:300}\n**Message Author:** ${target_mention} (`${target_id}`)" },
+							{ "type": 10, "content": ">>> [Jump to message](${message_report_message_url})\n${message_report_message_display}" },
+							{
+								"$if": "message_report_message_edited",
+								"$then": { "type": 10, "content": "**Latest edit** <t:${message_report_edited_timestamp}:R>\n>>> ${message_report_edited_content}" }
+							},
+							{
+								"$if": "message_report_reference_id",
+								"$then": { "type": 10, "content": "**In reply to**{{#if message_report_reference_author_id}} <@${message_report_reference_author_id}> (`${message_report_reference_author_id}`){{/if}}\n>>> [Jump to message](${message_report_reference_url})\n${message_report_reference_display}" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nResolved by ${reviewer_mention} <t:${message_report_resolved_timestamp}:R>.{{#if message_report_message_deleter}}\n-# Message deleted by ${message_report_message_deleter}{{/if}}{{#if message_report_reference_deleter}}\n-# Replied-to message deleted by ${message_report_reference_deleter}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.reviewed_disregarded": {
+			"label": "Message Report Reviewed Disregarded",
+			"type": "normal",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5793266,
+						"components": [
+							{ "type": 10, "content": "# Message Report\n-# ID: `${message_report_id}`\n{{#if message_report_reason}}**Reason:** ${message_report_reason|truncate:300}\n{{/if}}**Reported By:** ${message_report_reporter_mentions|truncate:300}\n**Message Author:** ${target_mention} (`${target_id}`)" },
+							{ "type": 10, "content": ">>> [Jump to message](${message_report_message_url})\n${message_report_message_display}" },
+							{
+								"$if": "message_report_message_edited",
+								"$then": { "type": 10, "content": "**Latest edit** <t:${message_report_edited_timestamp}:R>\n>>> ${message_report_edited_content}" }
+							},
+							{
+								"$if": "message_report_reference_id",
+								"$then": { "type": 10, "content": "**In reply to**{{#if message_report_reference_author_id}} <@${message_report_reference_author_id}> (`${message_report_reference_author_id}`){{/if}}\n>>> [Jump to message](${message_report_reference_url})\n${message_report_reference_display}" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nDisregarded by ${reviewer_mention} <t:${message_report_resolved_timestamp}:R>.{{#if message_report_message_deleter}}\n-# Message deleted by ${message_report_message_deleter}{{/if}}{{#if message_report_reference_deleter}}\n-# Replied-to message deleted by ${message_report_reference_deleter}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.reviewed_auto_resolved": {
+			"label": "Message Report Reviewed Auto Resolved",
+			"type": "normal",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "# Message Report\n-# ID: `${message_report_id}`\n{{#if message_report_reason}}**Reason:** ${message_report_reason|truncate:300}\n{{/if}}**Reported By:** ${message_report_reporter_mentions|truncate:300}\n**Message Author:** ${target_mention} (`${target_id}`)" },
+							{ "type": 10, "content": ">>> [Jump to message](${message_report_message_url})\n${message_report_message_display}" },
+							{
+								"$if": "message_report_message_edited",
+								"$then": { "type": 10, "content": "**Latest edit** <t:${message_report_edited_timestamp}:R>\n>>> ${message_report_edited_content}" }
+							},
+							{
+								"$if": "message_report_reference_id",
+								"$then": { "type": 10, "content": "**In reply to**{{#if message_report_reference_author_id}} <@${message_report_reference_author_id}> (`${message_report_reference_author_id}`){{/if}}\n>>> [Jump to message](${message_report_reference_url})\n${message_report_reference_display}" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nResolved automatically <t:${message_report_resolved_timestamp}:R>{{#if message_report_closed_by_deletion}}, as its message was deleted{{/if}}{{#if message_report_closed_by_ban}}, as its author was banned{{/if}}.{{#if message_report_message_deleter}}\n-# Message deleted by ${message_report_message_deleter}{{/if}}{{#if message_report_reference_deleter}}\n-# Replied-to message deleted by ${message_report_reference_deleter}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.reviewed_auto_disregarded": {
+			"label": "Message Report Reviewed Auto Disregarded",
+			"type": "normal",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 8422542,
+						"components": [
+							{ "type": 10, "content": "# Message Report\n-# ID: `${message_report_id}`\n{{#if message_report_reason}}**Reason:** ${message_report_reason|truncate:300}\n{{/if}}**Reported By:** ${message_report_reporter_mentions|truncate:300}\n**Message Author:** ${target_mention} (`${target_id}`)" },
+							{ "type": 10, "content": ">>> [Jump to message](${message_report_message_url})\n${message_report_message_display}" },
+							{
+								"$if": "message_report_message_edited",
+								"$then": { "type": 10, "content": "**Latest edit** <t:${message_report_edited_timestamp}:R>\n>>> ${message_report_edited_content}" }
+							},
+							{
+								"$if": "message_report_reference_id",
+								"$then": { "type": 10, "content": "**In reply to**{{#if message_report_reference_author_id}} <@${message_report_reference_author_id}> (`${message_report_reference_author_id}`){{/if}}\n>>> [Jump to message](${message_report_reference_url})\n${message_report_reference_display}" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\nDisregarded automatically <t:${message_report_resolved_timestamp}:R>, {{#if message_report_closed_by_deletion}}as its message was deleted{{else}}as nobody reviewed it in time{{/if}}.{{#if message_report_message_deleter}}\n-# Message deleted by ${message_report_message_deleter}{{/if}}{{#if message_report_reference_deleter}}\n-# Replied-to message deleted by ${message_report_reference_deleter}{{/if}}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "User Info",
+										"$action": "user.info",
+										"$target": "${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"logging.report_reviewed": {
+			"label": "Report Reviewed Log",
+			"type": "normal",
+			"variables": ["...target_user", "...reviewer_member", "...message_report"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": {
+							"$if": "message_report_status == \"Resolved\"",
+							"$then": 5763719,
+							"$else": {
+								"$if": "message_report_status == \"AutoResolved\"",
+								"$then": 5763719,
+								"$else": 5793266
+							}
+						},
+						"components": [
+							{ "type": 10, "content": "# Message Report ${message_report_review_action}\n-# ID: `${message_report_id}`\n{{#if message_report_reason}}**Reason:** ${message_report_reason|truncate:300}\n{{/if}}**Reported By:** ${message_report_reporter_mentions|truncate:300}\n**Message Author:** ${target_mention} (`${target_id}`)" },
+							{ "type": 10, "content": ">>> [Jump to message](${message_report_message_url})\n${message_report_message_display}" },
+							{
+								"$if": "message_report_message_edited",
+								"$then": { "type": 10, "content": "**Latest edit** <t:${message_report_edited_timestamp}:R>\n>>> ${message_report_edited_content}" }
+							},
+							{
+								"$if": "message_report_reference_id",
+								"$then": { "type": 10, "content": "**In reply to**{{#if message_report_reference_author_id}} <@${message_report_reference_author_id}> (`${message_report_reference_author_id}`){{/if}}\n>>> [Jump to message](${message_report_reference_url})\n${message_report_reference_display}" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "## Status\n${message_report_review_action} by ${reviewer_mention} (`${reviewer_id}`) <t:${message_report_resolved_timestamp}:R>{{#if message_report_closed_by_deletion}}, as its message was deleted{{/if}}{{#if message_report_closed_by_ban}}, as its author was banned{{/if}}.{{#if message_report_message_deleter}}\n-# Message deleted by ${message_report_message_deleter}{{/if}}{{#if message_report_reference_deleter}}\n-# Replied-to message deleted by ${message_report_reference_deleter}{{/if}}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.bot_delete_permission_denied": {
+			"label": "Message Report Bot Delete Permission Denied",
+			"type": "error",
+			"variables": [
+				"...reviewer_member",
+				"message_report_deleted_message_id",
+				"message_report_deleted_channel_id",
+				"message_report_deleted_message_kind"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nRepaint cannot manage messages in <#${message_report_deleted_channel_id}>." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.delete_failed": {
+			"label": "Message Report Delete Failed",
+			"type": "error",
+			"variables": [
+				"...reviewer_member",
+				"message_report_deleted_message_id",
+				"message_report_deleted_channel_id",
+				"message_report_deleted_message_kind"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Action Failed**\nFailed to delete `${message_report_deleted_message_id}` in <#${message_report_deleted_channel_id}>." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.already_deleted": {
+			"label": "Message Report Message Already Deleted",
+			"type": "error",
+			"variables": [
+				"...reviewer_member",
+				"message_report_deleted_message_id",
+				"message_report_deleted_channel_id",
+				"message_report_deleted_message_kind"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Action Failed**\nThe ${message_report_deleted_message_kind} message in <#${message_report_deleted_channel_id}> has already been deleted." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.deleted": {
+			"label": "Message Report Deleted",
+			"type": "normal",
+			"variables": [
+				"...reviewer_member",
+				"message_report_deleted_message_id",
+				"message_report_deleted_channel_id",
+				"message_report_deleted_message_kind"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Successfully deleted the ${message_report_deleted_message_kind} message in <#${message_report_deleted_channel_id}>." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.pagination_denied": {
+			"label": "Message Report Pagination Denied",
+			"type": "error",
+			"variables": ["...reviewer_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Permissions**\nOnly the member who opened this search can use its controls." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.search_empty": {
+			"label": "Message Report Search Empty",
+			"type": "normal",
+			"variables": ["...reviewer_member", "message_report_search_target_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "No pending message reports matched this search." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.search_results": {
+			"label": "Message Report Search Results",
+			"type": "normal",
+			"variables": [
+				"...reviewer_member",
+				"message_report_search_results",
+				"message_report_search_target_id",
+				"message_report_search_page",
+				"message_report_search_total_pages",
+				"message_report_search_total_results",
+				"message_report_search_controller_id",
+				"message_report_search_has_pagination",
+				"message_report_search_is_first_page",
+				"message_report_search_is_last_page"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"components": [
+							{ "type": 10, "content": "# Pending Message Reports{{#if message_report_search_target_id}} for <@${message_report_search_target_id}>{{/if}}\n-# ${message_report_search_total_results} reports, page ${message_report_search_page} of ${message_report_search_total_pages}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "${message_report_search_results}" }
+						]
+					},
+					{
+						"$if": "message_report_search_has_pagination",
+						"$then": {
+							"type": 1,
+							"components": [
+								{
+									"type": 2,
+									"style": 1,
+									"label": "«",
+									"custom_id": "message-report-search:first:${message_report_search_controller_id}:${message_report_search_target_id}:${message_report_search_page}",
+									"disabled": {
+										"$if": "message_report_search_is_first_page",
+										"$then": true,
+										"$else": false
+									}
+								},
+								{
+									"type": 2,
+									"style": 1,
+									"label": "←",
+									"custom_id": "message-report-search:previous:${message_report_search_controller_id}:${message_report_search_target_id}:${message_report_search_page}",
+									"disabled": {
+										"$if": "message_report_search_is_first_page",
+										"$then": true,
+										"$else": false
+									}
+								},
+								{
+									"type": 2,
+									"style": 2,
+									"label": "${message_report_search_page} / ${message_report_search_total_pages}",
+									"custom_id": "message-report-search:page:${message_report_search_controller_id}:${message_report_search_target_id}:${message_report_search_page}",
+									"disabled": true
+								},
+								{
+									"type": 2,
+									"style": 1,
+									"label": "→",
+									"custom_id": "message-report-search:next:${message_report_search_controller_id}:${message_report_search_target_id}:${message_report_search_page}",
+									"disabled": {
+										"$if": "message_report_search_is_last_page",
+										"$then": true,
+										"$else": false
+									}
+								},
+								{
+									"type": 2,
+									"style": 1,
+									"label": "»",
+									"custom_id": "message-report-search:last:${message_report_search_controller_id}:${message_report_search_target_id}:${message_report_search_page}",
+									"disabled": {
+										"$if": "message_report_search_is_last_page",
+										"$then": true,
+										"$else": false
+									}
+								}
+							]
+						}
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.target_not_found": {
+			"label": "Message Report Target Not Found",
+			"type": "error",
+			"variables": ["...reviewer_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThat user could not be found." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.blacklist_self": {
+			"label": "Message Report Blacklist Self",
+			"type": "error",
+			"variables": ["...reviewer_member", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nYou cannot blacklist yourself from the report system." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.already_blacklisted": {
+			"label": "Message Report Already Blacklisted",
+			"type": "error",
+			"variables": ["...reviewer_member", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\n${target_mention} is already blacklisted from reports." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.blacklisted": {
+			"label": "Message Report Blacklisted",
+			"type": "normal",
+			"variables": ["...reviewer_member", "...target_user", "message_report_block_until"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Successfully blacklisted ${target_mention} from reports{{#if message_report_block_until}} until <t:${message_report_block_until}:f>{{/if}}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.invalid_blacklist_duration": {
+			"label": "Message Report Invalid Blacklist Duration",
+			"type": "error",
+			"variables": ["...reviewer_member", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nThe duration is invalid. Provide a duration between 1 minute and 1 year, or leave it empty." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.not_blacklisted": {
+			"label": "Message Report Not Blacklisted",
+			"type": "error",
+			"variables": ["...reviewer_member", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Action**\n${target_mention} is not blacklisted from reports." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.unblacklisted": {
+			"label": "Message Report Unblacklisted",
+			"type": "normal",
+			"variables": ["...reviewer_member", "...target_user"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 5763719,
+						"components": [
+							{ "type": 10, "content": "Successfully removed ${target_mention} from the report blacklist." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.invalid_leaderboard": {
+			"label": "Message Report Invalid Leaderboard",
+			"type": "error",
+			"variables": ["...reviewer_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nChoose the `accuracy`, `activity`, or `reported` leaderboard." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.leaderboard_empty": {
+			"label": "Message Report Leaderboard Empty",
+			"type": "normal",
+			"variables": [
+				"...reviewer_member",
+				"message_report_leaderboard_title",
+				"message_report_leaderboard_entries"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 2303786,
+						"components": [
+							{ "type": 10, "content": "There is not enough report data to show ${message_report_leaderboard_title|lower}." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"message_report.leaderboard": {
+			"label": "Message Report Leaderboard",
+			"type": "normal",
+			"variables": [
+				"...reviewer_member",
+				"message_report_leaderboard_title",
+				"message_report_leaderboard_entries"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"components": [
+							{ "type": 10, "content": "# ${message_report_leaderboard_title}" },
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{ "type": 10, "content": "${message_report_leaderboard_entries}" }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

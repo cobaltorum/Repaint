@@ -1,0 +1,108 @@
+{
+	"responses": {
+		"audit_log.ban": {
+			"label": "Audit Log Ban",
+			"type": "normal",
+			"format": "text",
+			"variables": ["...infraction", "...executor_member"],
+			"default": {
+				"content": [
+					"ID: ${infraction_id} | Issued by @${executor_username}(${executor_id}) - {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}"
+				]
+			}
+		},
+		"audit_log.kick": {
+			"label": "Audit Log Kick",
+			"type": "normal",
+			"format": "text",
+			"variables": ["...infraction", "...executor_member"],
+			"default": {
+				"content": [
+					"ID: ${infraction_id} | Issued by @${executor_username}(${executor_id}) - {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}"
+				]
+			}
+		},
+		"audit_log.mute": {
+			"label": "Audit Log Mute",
+			"type": "normal",
+			"format": "text",
+			"variables": ["...infraction", "...executor_member"],
+			"default": {
+				"content": [
+					"ID: ${infraction_id} | Issued by @${executor_username}(${executor_id}) - {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}"
+				]
+			}
+		},
+		"audit_log.unban": {
+			"label": "Audit Log Unban",
+			"type": "normal",
+			"format": "text",
+			"variables": ["...infraction", "...executor_member"],
+			"default": {
+				"content": [
+					"ID: ${infraction_id} | Issued by @${executor_username}(${executor_id}) - {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}"
+				]
+			}
+		},
+		"audit_log.unmute": {
+			"label": "Audit Log Unmute",
+			"type": "normal",
+			"format": "text",
+			"variables": ["...infraction", "...executor_member"],
+			"default": {
+				"content": [
+					"ID: ${infraction_id} | Issued by @${executor_username}(${executor_id}) - {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}"
+				]
+			}
+		},
+		"audit_log.ban_request_ban": {
+			"label": "Audit Log Ban Request Ban",
+			"type": "normal",
+			"format": "text",
+			"variables": [
+				"...infraction",
+				"...ban_request",
+				"...reviewer_member",
+				"...requester_user"
+			],
+			"default": {
+				"content": [
+					"ID: ${infraction_id} | Issued by @${reviewer_username}(${reviewer_id}) - {{#if infraction_reason}}${infraction_reason}{{else}}No reason provided.{{/if}}"
+				]
+			}
+		},
+		"audit_log.ban_request_timeout": {
+			"label": "Audit Log Ban Request Timeout",
+			"type": "normal",
+			"format": "text",
+			"variables": ["...ban_request", "...requester_user"],
+			"default": {
+				"content": [
+					"Ban request ${ban_request_id} by @${requester_username} (${requester_id}) is waiting for review."
+				]
+			}
+		},
+		"audit_log.mute_expiration": {
+			"label": "Audit Log Mute Expiration",
+			"type": "normal",
+			"format": "text",
+			"variables": ["...infraction", "...executor_member"],
+			"default": {
+				"content": [
+					"Infraction ${infraction_id} expiration updated by @${executor_username} (${executor_id})."
+				]
+			}
+		},
+		"audit_log.punishment_undone": {
+			"label": "Audit Log Punishment Undone",
+			"type": "normal",
+			"format": "text",
+			"variables": ["...infraction", "...executor_member"],
+			"default": {
+				"content": [
+					"Infraction ${infraction_id} deleted and punishment undone by @${executor_username} (${executor_id})."
+				]
+			}
+		}
+	}
+}

@@ -1,0 +1,18 @@
+[package]
+name = "repaint-responses"
+description = "The messages Repaint sends, and the template language server owners edit them in."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+indexmap.workspace = true
+repaint-text.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

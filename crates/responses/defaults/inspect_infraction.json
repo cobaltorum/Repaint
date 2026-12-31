@@ -1,0 +1,123 @@
+{
+	"variables": {
+		"infraction_id": {
+			"type": "number",
+			"description": "The database ID of the recorded infraction.",
+			"example": 42
+		}
+	},
+	"responses": {
+		"inspect_infraction.id_required": {
+			"label": "Inspect Infraction ID Required",
+			"type": "error",
+			"variables": ["...executor_member"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Missing Argument**\nYou must provide an infraction ID." },
+							"...usage"
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"inspect_infraction.not_found": {
+			"label": "Inspect Infraction Not Found",
+			"type": "error",
+			"variables": ["...executor_member", "infraction_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nInfraction `${infraction_id}` could not be found." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"inspect_infraction.result": {
+			"label": "Inspect Infraction Result",
+			"type": "normal",
+			"variables": [
+				"...executor_member",
+				"...target_member",
+				"...infraction",
+				"...infraction_evidence"
+			],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": {
+							"$if": "infraction_action == \"Ban\"",
+							"$then": 15548997,
+							"$else": {
+								"$if": "infraction_action == \"Kick\"",
+								"$then": 15105570,
+								"$else": {
+									"$if": "infraction_action == \"Mute\"",
+									"$then": 15701852,
+									"$else": { "$if": "infraction_action == \"Warn\"", "$then": 16705372 }
+								}
+							}
+						},
+						"components": [
+							{ "type": 10, "content": "# ${infraction_action} #${infraction_id}\n-# <t:${infraction_created_timestamp}:F>\n**Target:** ${target_mention} (`${target_id}`)\n**Issued By:** ${executor_mention} (`${executor_id}`)\n**Source:** {{#if infraction_flag}}${infraction_flag}{{else}}Manual{{/if}}{{#if infraction_audit_log_id}}\n**Audit Log ID:** `${infraction_audit_log_id}`{{/if}}" },
+							{
+								"$if": "infraction_reason",
+								"$then": { "type": 14, "divider": true, "spacing": 1 }
+							},
+							{
+								"$if": "infraction_reason",
+								"$then": { "type": 10, "content": "## Reason\n${infraction_reason}" }
+							},
+							{
+								"$if": "infraction_expires_timestamp != null || infraction_action == \"Mute\" || infraction_action == \"Ban\"",
+								"$then": { "type": 14, "divider": true, "spacing": 1 }
+							},
+							{
+								"$if": "infraction_expires_timestamp != null || infraction_action == \"Mute\" || infraction_action == \"Ban\"",
+								"$then": { "type": 10, "content": "## {{#if infraction_expires_timestamp != null && infraction_expires_timestamp <= current_unix_timestamp}}Expired{{else}}Expires{{/if}}\n{{#if infraction_expires_timestamp != null}}<t:${infraction_expires_timestamp}:F> (${infraction_expires_in}){{else}}Never{{/if}}" }
+							},
+							{
+								"$if": "infraction_evidence_count",
+								"$then": { "type": 14, "divider": true, "spacing": 1 }
+							},
+							{
+								"$if": "infraction_evidence_count",
+								"$then": { "type": 10, "content": "## Evidence" }
+							},
+							{
+								"$if": "infraction_evidence_count",
+								"$then": {
+									"type": 10,
+									"content": {
+										"$each": "infraction_evidence",
+										"$as": "evidence",
+										"$template": "`ID: ${evidence.id}` ${evidence.content|truncate:300}",
+										"$separator": "\n"
+									}
+								}
+							},
+							{
+								"$if": "infraction_evidence_more",
+								"$then": { "type": 10, "content": "-# And ${infraction_evidence_more} more on the moderation dashboard." }
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

@@ -1,0 +1,94 @@
+{
+	"variables": {
+		"target_id": {
+			"type": "string",
+			"description": "The Discord ID of the user.",
+			"example": "123456789012345678"
+		}
+	},
+	"responses": {
+		"user_info.target_not_found": {
+			"label": "User Info Target Not Found",
+			"type": "error",
+			"variables": [],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Invalid Argument**\nI couldn't find that user. Provide a user mention or ID." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"user_info.fetch_failed": {
+			"label": "User Info Fetch Failed",
+			"type": "error",
+			"variables": ["target_id"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": 15548997,
+						"components": [
+							{ "type": 10, "content": "**Action Failed**\nFailed to fetch information for user `${target_id}`." }
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		},
+		"user_info.details": {
+			"label": "User Info Details",
+			"type": "normal",
+			"variables": ["...target_user", "...user_info"],
+			"default": {
+				"flags": 32768,
+				"components": [
+					{
+						"type": 17,
+						"accent_color": { "$if": "target_is_banned", "$then": 10038562 },
+						"components": [
+							{
+								"type": 9,
+								"components": [
+									{ "type": 10, "content": "# @${target_username}\n-# ID: `${target_id}`\n**Account Created:** <t:${target_account_created_timestamp}:R>{{#if target_member_joined_timestamp}}\n**Joined Server:** <t:${target_member_joined_timestamp}:R>{{/if}}{{#if target_member_timeout_expires_timestamp}}\n**Timed Out Until:** <t:${target_member_timeout_expires_timestamp}:F>{{/if}}" }
+								],
+								"accessory": {
+									"type": 11,
+									"media": { "url": "${target_global_avatar_url}" }
+								}
+							},
+							{
+								"$if": "target_is_banned",
+								"$then": { "type": 14, "divider": true, "spacing": 1 }
+							},
+							{
+								"$if": "target_is_banned",
+								"$then": { "type": 10, "content": "## Banned\n{{#if target_ban_reason}}${target_ban_reason}{{else}}No reason provided.{{/if}}" }
+							},
+							{ "type": 14, "divider": true, "spacing": 1 },
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 2,
+										"label": "Search Infractions",
+										"custom_id": "infraction-search:${target_id}"
+									}
+								]
+							}
+						]
+					}
+				],
+				"allowed_mentions": { "parse": [] }
+			}
+		}
+	}
+}

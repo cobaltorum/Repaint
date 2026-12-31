@@ -1,0 +1,1862 @@
+{
+	"blocks": {
+		"usage": [
+			{ "$if": "command_usage", "$then": { "type": 14, "divider": true, "spacing": 1 } },
+			{
+				"$if": "command_usage",
+				"$then": { "type": 10, "content": "**Usage**\n```\n${command_usage}\n```\n-# <> = required, [] = optional • `${command_help}` for more" }
+			}
+		]
+	},
+	"variables": {
+		"common": {
+			"response_key": {
+				"type": "string",
+				"description": "The stable key of the response being rendered.",
+				"example": "mute.done"
+			},
+			"response_namespace": {
+				"type": "string",
+				"description": "The portion of the response key before its first period.",
+				"example": "mute"
+			},
+			"guild_id": {
+				"type": "string",
+				"description": "The Discord ID of the server.",
+				"example": "123456789012345678"
+			},
+			"guild_name": {
+				"type": "string",
+				"description": "The name of the server.",
+				"example": "Example Server",
+				"nullable": true
+			},
+			"guild_description": {
+				"type": "string",
+				"description": "The server description.",
+				"example": "A friendly community server.",
+				"nullable": true
+			},
+			"guild_owner_id": {
+				"type": "string",
+				"description": "The Discord ID of the server owner.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"guild_icon_url": {
+				"type": "string",
+				"description": "The URL of the server icon.",
+				"example": "https://cdn.discordapp.com/icons/123/icon.png",
+				"nullable": true
+			},
+			"guild_banner_url": {
+				"type": "string",
+				"description": "The URL of the server banner.",
+				"example": "https://cdn.discordapp.com/banners/123/banner.png",
+				"nullable": true
+			},
+			"guild_member_count": {
+				"type": "number",
+				"description": "The approximate number of members in the server.",
+				"example": 1024,
+				"nullable": true
+			},
+			"guild_boost_count": {
+				"type": "number",
+				"description": "The number of active server boosts.",
+				"example": 14,
+				"nullable": true
+			},
+			"guild_boost_level": {
+				"type": "number",
+				"description": "The server's current boost level.",
+				"example": 2,
+				"nullable": true
+			},
+			"guild_locale": {
+				"type": "string",
+				"description": "The server's preferred Discord locale.",
+				"example": "en-US",
+				"nullable": true
+			},
+			"guild_rules_channel_id": {
+				"type": "string",
+				"description": "The Discord ID of the server's rules channel.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"guild_system_channel_id": {
+				"type": "string",
+				"description": "The Discord ID of the server's system channel.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"bot_id": {
+				"type": "string",
+				"description": "The Discord ID of Repaint's bot user.",
+				"example": "123456789012345678"
+			},
+			"bot_username": {
+				"type": "string",
+				"description": "The username of Repaint's bot user.",
+				"example": "Repaint"
+			},
+			"bot_display_name": {
+				"type": "string",
+				"description": "The display name of Repaint's bot user.",
+				"example": "Repaint"
+			},
+			"bot_mention": {
+				"type": "string",
+				"description": "A Discord mention for Repaint's bot user.",
+				"example": "<@123456789012345678>"
+			},
+			"bot_avatar_url": {
+				"type": "string",
+				"description": "The avatar URL of Repaint's bot user.",
+				"example": "https://cdn.discordapp.com/avatars/123/avatar.png"
+			},
+			"bot_banner_url": {
+				"type": "string",
+				"description": "The banner URL of Repaint's bot user.",
+				"example": "https://cdn.discordapp.com/banners/123/banner.png",
+				"nullable": true
+			},
+			"current_timestamp": {
+				"type": "string",
+				"description": "The ISO timestamp at which the response is rendered.",
+				"example": "2026-10-10T20:00:00.000Z"
+			},
+			"current_unix_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp in seconds at which the response is rendered.",
+				"example": 1791662400
+			},
+			"command_usage": {
+				"type": "string",
+				"description": "How to use the command being run, one form per line, in the way it was run: with the prefix or as a slash command. Null outside a command.",
+				"example": "!warn <target> [reason] [--evidence <value>]",
+				"nullable": true
+			},
+			"command_help": {
+				"type": "string",
+				"description": "The help command for the command being run, such as `!help warn`. Null outside a command.",
+				"example": "!help warn",
+				"nullable": true
+			}
+		},
+		"automod": {
+			"automod_rule_id": {
+				"type": "string",
+				"description": "The stable ID of the matched automod rule.",
+				"example": "link-filter"
+			},
+			"automod_rule_name": {
+				"type": "string",
+				"description": "The display name of the matched automod rule.",
+				"example": "Invite Filter"
+			},
+			"automod_trigger_types": {
+				"type": "string",
+				"description": "A comma-separated list of the triggers that matched.",
+				"example": "Regex, MessageSpam"
+			},
+			"automod_matches": {
+				"type": "string",
+				"description": "A readable summary of the values that caused the match.",
+				"example": "Regex: discord\\.gg"
+			},
+			"automod_native_trigger_type": {
+				"type": "number",
+				"nullable": true,
+				"description": "The Discord rule trigger type, or null for advanced rules.",
+				"example": 1
+			},
+			"automod_native_alert_message_id": {
+				"type": "string",
+				"nullable": true,
+				"description": "Discord's native alert message ID, when the selected action created one.",
+				"example": "123456789012345678"
+			},
+			"automod_native_action": {
+				"type": "number",
+				"nullable": true,
+				"description": "The Discord action type that triggered native follow-up actions, or null for advanced rules.",
+				"example": 1
+			},
+			"automod_matched_keyword": {
+				"type": "string",
+				"nullable": true,
+				"description": "The keyword reported by Discord for a native rule.",
+				"example": "blocked"
+			},
+			"automod_matched_content": {
+				"type": "string",
+				"nullable": true,
+				"description": "The matching content reported by Discord for a native rule.",
+				"example": "blocked text"
+			},
+			"automod_name": {
+				"type": "string",
+				"nullable": true,
+				"description": "The member name a name rule matched, or null for message rules.",
+				"example": "!!! free nitro"
+			},
+			"message_id": {
+				"type": "string",
+				"description": "The ID of the message that matched, or null when Discord blocked it.",
+				"nullable": true,
+				"example": "123456789012345678"
+			},
+			"message_channel_id": {
+				"type": "string",
+				"description": "The source channel, or null for native rules without a channel.",
+				"nullable": true,
+				"example": "123456789012345678"
+			},
+			"message_content": {
+				"type": "string",
+				"description": "The content of the message that matched.",
+				"example": "Join my server at discord.gg/example"
+			},
+			"message_url": {
+				"type": "string",
+				"description": "The URL of the message that matched.",
+				"example": "https://discord.com/channels/123/456/789",
+				"nullable": true
+			},
+			"message_attachment_count": {
+				"type": "number",
+				"description": "The attachment count, or null when a native event does not provide it.",
+				"nullable": true,
+				"example": 2
+			},
+			"message_mention_count": {
+				"type": "number",
+				"description": "The unique mention count, or null when a native event does not provide it.",
+				"nullable": true,
+				"example": 5
+			}
+		},
+		"ban_request": {
+			"ban_request_id": {
+				"type": "number",
+				"description": "The database ID of the ban request.",
+				"example": 42
+			},
+			"ban_request_status": {
+				"type": "string",
+				"description": "The current status of the ban request.",
+				"example": "Pending"
+			},
+			"ban_request_is_accepted": {
+				"type": "boolean",
+				"description": "Whether the ban request was accepted.",
+				"example": false
+			},
+			"ban_request_is_denied": {
+				"type": "boolean",
+				"description": "Whether the ban request was denied.",
+				"example": false
+			},
+			"ban_request_is_disregarded": {
+				"type": "boolean",
+				"description": "Whether the ban request was disregarded.",
+				"example": false
+			},
+			"ban_request_reason": {
+				"type": "string",
+				"description": "The reason supplied with the ban request.",
+				"example": "Repeated malicious behavior.",
+				"nullable": true
+			},
+			"ban_request_requested_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the request was submitted.",
+				"example": "2026-10-19T12:00:00.000Z"
+			},
+			"ban_request_requested_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the request was submitted.",
+				"example": 1792411200
+			},
+			"ban_request_expires_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which an accepted temporary ban expires.",
+				"example": "2026-10-26T12:00:00.000Z",
+				"nullable": true
+			},
+			"ban_request_expires_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which an accepted temporary ban expires.",
+				"example": 1793016000,
+				"nullable": true
+			},
+			"ban_request_expires_in": {
+				"type": "string",
+				"description": "A Discord relative timestamp for the requested ban expiration.",
+				"example": "<t:1793016000:R>",
+				"nullable": true
+			},
+			"ban_request_is_permanent": {
+				"type": "boolean",
+				"description": "Whether the requested ban has no expiration.",
+				"example": false
+			},
+			"ban_request_target_timed_out": {
+				"type": "boolean",
+				"description": "Whether Repaint timed out the target while the request was pending.",
+				"example": true
+			},
+			"ban_request_review_message_id": {
+				"type": "string",
+				"description": "The Discord ID of the webhook review message.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"ban_request_review_action": {
+				"type": "string",
+				"description": "The action taken by the reviewer.",
+				"example": "Accepted",
+				"nullable": true
+			},
+			"ban_request_review_reason": {
+				"type": "string",
+				"description": "The reason supplied by the reviewer.",
+				"example": "The evidence was insufficient.",
+				"nullable": true
+			},
+			"ban_request_resolved_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the request was resolved.",
+				"example": "2026-10-19T12:10:00.000Z",
+				"nullable": true
+			},
+			"ban_request_resolved_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the request was resolved.",
+				"example": 1792411800,
+				"nullable": true
+			},
+			"ban_request_infraction_id": {
+				"type": "number",
+				"description": "The infraction created by an accepted request.",
+				"example": 42,
+				"nullable": true
+			}
+		},
+		"bulk_message_log": {
+			"event": {
+				"type": "string",
+				"description": "The name of the recorded event.",
+				"example": "message_delete"
+			},
+			"channel_id": {
+				"type": "string",
+				"description": "The source channel ID, when available.",
+				"example": "234567890123456789"
+			},
+			"channel_mention": {
+				"type": "string",
+				"description": "A mention for the source channel.",
+				"example": "<#234567890123456789>"
+			},
+			"count": {
+				"type": "string",
+				"description": "The number of deleted messages.",
+				"example": "12"
+			},
+			"transcript_url": {
+				"type": "string",
+				"description": "The encrypted transcript URL, or an empty string.",
+				"example": "https://transcripts.example/t/example#decryption-key"
+			}
+		},
+		"evidence_added": {
+			"evidence_added": {
+				"type": "collection",
+				"description": "The evidence just added, numbered where it sits among the infraction's. Holds at most 10, the oldest first; loop over it with `$each`.",
+				"items": {
+					"id": {
+						"type": "number",
+						"description": "The evidence's ID, which deleting it takes.",
+						"example": 42
+					},
+					"position": {
+						"type": "number",
+						"description": "The piece's number among the infraction's evidence, from 1.",
+						"example": 1
+					},
+					"kind": {
+						"type": "string",
+						"description": "Link, Text, or Media for files in the evidence channel.",
+						"example": "Link"
+					},
+					"is_link": {
+						"type": "boolean",
+						"description": "Whether it's a link, which files are too. Links are always http or https URLs.",
+						"example": true
+					},
+					"content": {
+						"type": "string",
+						"description": "The link, the text, or a link to the message holding the files.",
+						"example": "https://discord.com/channels/1/2/3"
+					},
+					"author_id": {
+						"type": "string",
+						"description": "The Discord ID of the moderator who added it.",
+						"example": "100000000000000003"
+					},
+					"author_mention": {
+						"type": "string",
+						"description": "A mention of the moderator who added it.",
+						"example": "<@100000000000000003>"
+					},
+					"created_timestamp": {
+						"type": "number",
+						"description": "When it was added, as a Unix timestamp in seconds.",
+						"example": 1791662400
+					}
+				},
+				"example": [
+					{
+						"id": 42,
+						"position": 1,
+						"kind": "Link",
+						"is_link": true,
+						"content": "https://discord.com/channels/1/2/3",
+						"author_id": "100000000000000003",
+						"author_mention": "<@100000000000000003>",
+						"created_timestamp": 1791662400
+					}
+				]
+			},
+			"evidence_added_count": {
+				"type": "number",
+				"description": "How many pieces there are in all.",
+				"example": 1
+			},
+			"evidence_added_more": {
+				"type": "number",
+				"description": "How many pieces the list leaves out, past the first 10.",
+				"example": 0
+			}
+		},
+		"evidence_deleted": {
+			"evidence_deleted": {
+				"type": "collection",
+				"description": "The evidence just deleted, numbered in this list. Holds at most 10, the oldest first; loop over it with `$each`.",
+				"items": {
+					"id": {
+						"type": "number",
+						"description": "The evidence's ID, which deleting it takes.",
+						"example": 42
+					},
+					"position": {
+						"type": "number",
+						"description": "The piece's number among the infraction's evidence, from 1.",
+						"example": 1
+					},
+					"kind": {
+						"type": "string",
+						"description": "Link, Text, or Media for files in the evidence channel.",
+						"example": "Link"
+					},
+					"is_link": {
+						"type": "boolean",
+						"description": "Whether it's a link, which files are too. Links are always http or https URLs.",
+						"example": true
+					},
+					"content": {
+						"type": "string",
+						"description": "The link, the text, or a link to the message holding the files.",
+						"example": "https://discord.com/channels/1/2/3"
+					},
+					"author_id": {
+						"type": "string",
+						"description": "The Discord ID of the moderator who added it.",
+						"example": "100000000000000003"
+					},
+					"author_mention": {
+						"type": "string",
+						"description": "A mention of the moderator who added it.",
+						"example": "<@100000000000000003>"
+					},
+					"created_timestamp": {
+						"type": "number",
+						"description": "When it was added, as a Unix timestamp in seconds.",
+						"example": 1791662400
+					}
+				},
+				"example": [
+					{
+						"id": 42,
+						"position": 1,
+						"kind": "Link",
+						"is_link": true,
+						"content": "https://discord.com/channels/1/2/3",
+						"author_id": "100000000000000003",
+						"author_mention": "<@100000000000000003>",
+						"created_timestamp": 1791662400
+					}
+				]
+			},
+			"evidence_deleted_count": {
+				"type": "number",
+				"description": "How many pieces there are in all.",
+				"example": 1
+			},
+			"evidence_deleted_more": {
+				"type": "number",
+				"description": "How many pieces the list leaves out, past the first 10.",
+				"example": 0
+			}
+		},
+		"infraction": {
+			"infraction_id": {
+				"type": "number",
+				"description": "The database ID of the recorded infraction.",
+				"example": 42
+			},
+			"infraction_audit_log_id": {
+				"type": "string",
+				"description": "The Discord audit-log entry associated with the infraction.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"infraction_action": {
+				"type": "string",
+				"description": "The action recorded by the infraction.",
+				"example": "Mute"
+			},
+			"infraction_flag": {
+				"type": "string",
+				"description": "The source flag stored on the infraction.",
+				"example": "Quick",
+				"nullable": true
+			},
+			"infraction_is_quick": {
+				"type": "boolean",
+				"description": "Whether the infraction was issued by a quick action.",
+				"example": true
+			},
+			"infraction_is_native": {
+				"type": "boolean",
+				"description": "Whether a person issued the infraction through Discord itself.",
+				"example": false
+			},
+			"infraction_is_automatic": {
+				"type": "boolean",
+				"description": "Whether another automated system issued the infraction.",
+				"example": false
+			},
+			"infraction_reason": {
+				"type": "string",
+				"description": "The persisted reason for the infraction.",
+				"example": "Repeated rule violations.",
+				"nullable": true
+			},
+			"infraction_created_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the infraction was recorded.",
+				"example": "2026-10-10T20:00:00.000Z"
+			},
+			"infraction_created_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp in seconds at which the infraction was recorded.",
+				"example": 1791662400
+			},
+			"infraction_expires_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the infraction expires.",
+				"example": "2026-10-15T12:00:00.000Z",
+				"nullable": true
+			},
+			"infraction_expires_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp in seconds at which the infraction expires.",
+				"example": 1792065600,
+				"nullable": true
+			},
+			"infraction_expires_in": {
+				"type": "string",
+				"description": "A Discord relative timestamp for the infraction expiration.",
+				"example": "<t:1792065600:R>",
+				"nullable": true
+			},
+			"infraction_duration_ms": {
+				"type": "number",
+				"description": "The infraction duration in milliseconds.",
+				"example": 604800000,
+				"nullable": true
+			},
+			"infraction_is_permanent": {
+				"type": "boolean",
+				"description": "Whether the infraction has no expiration.",
+				"example": false
+			}
+		},
+		"infraction_evidence": {
+			"infraction_evidence": {
+				"type": "collection",
+				"description": "The infraction's evidence. Holds at most 10, the oldest first; loop over it with `$each`.",
+				"items": {
+					"id": {
+						"type": "number",
+						"description": "The evidence's ID, which deleting it takes.",
+						"example": 42
+					},
+					"position": {
+						"type": "number",
+						"description": "The piece's number among the infraction's evidence, from 1.",
+						"example": 1
+					},
+					"kind": {
+						"type": "string",
+						"description": "Link, Text, or Media for files in the evidence channel.",
+						"example": "Link"
+					},
+					"is_link": {
+						"type": "boolean",
+						"description": "Whether it's a link, which files are too. Links are always http or https URLs.",
+						"example": true
+					},
+					"content": {
+						"type": "string",
+						"description": "The link, the text, or a link to the message holding the files.",
+						"example": "https://discord.com/channels/1/2/3"
+					},
+					"author_id": {
+						"type": "string",
+						"description": "The Discord ID of the moderator who added it.",
+						"example": "100000000000000003"
+					},
+					"author_mention": {
+						"type": "string",
+						"description": "A mention of the moderator who added it.",
+						"example": "<@100000000000000003>"
+					},
+					"created_timestamp": {
+						"type": "number",
+						"description": "When it was added, as a Unix timestamp in seconds.",
+						"example": 1791662400
+					}
+				},
+				"example": [
+					{
+						"id": 42,
+						"position": 1,
+						"kind": "Link",
+						"is_link": true,
+						"content": "https://discord.com/channels/1/2/3",
+						"author_id": "100000000000000003",
+						"author_mention": "<@100000000000000003>",
+						"created_timestamp": 1791662400
+					}
+				]
+			},
+			"infraction_evidence_count": {
+				"type": "number",
+				"description": "How many pieces there are in all.",
+				"example": 1
+			},
+			"infraction_evidence_more": {
+				"type": "number",
+				"description": "How many pieces the list leaves out, past the first 10.",
+				"example": 0
+			}
+		},
+		"infraction_list": {
+			"executor_is_moderator": {
+				"type": "boolean",
+				"description": "Whether the member viewing this list can execute the enabled inspect-infraction command.",
+				"example": true
+			},
+			"infraction_list_page": {
+				"type": "number",
+				"description": "The current infraction result page.",
+				"example": 1
+			},
+			"infraction_list_total_pages": {
+				"type": "number",
+				"description": "The total number of infraction result pages.",
+				"example": 4
+			},
+			"infraction_list_total_results": {
+				"type": "number",
+				"description": "The total number of infractions matching the search.",
+				"example": 4
+			},
+			"infraction_list_is_first_page": {
+				"type": "boolean",
+				"description": "Whether the current result is the first page.",
+				"example": true
+			},
+			"infraction_list_is_last_page": {
+				"type": "boolean",
+				"description": "Whether the current result is the last page.",
+				"example": false
+			},
+			"infraction_list_action_filter": {
+				"type": "string",
+				"description": "The infraction action selected by the search, if any.",
+				"example": "Warn",
+				"nullable": true
+			},
+			"infraction_list_source_filter": {
+				"type": "string",
+				"description": "The infraction source selected by the search, if any.",
+				"example": "Manual",
+				"nullable": true
+			},
+			"infraction_list_moderator_filter": {
+				"type": "string",
+				"description": "The Discord ID of the moderator selected by the search, if any.",
+				"example": "100000000000000003",
+				"nullable": true
+			},
+			"infraction_list_entries": {
+				"type": "collection",
+				"description": "The infractions displayed on the current page.",
+				"items": {
+					"executor_id": {
+						"type": "string",
+						"description": "The Discord user ID of the member.",
+						"example": "123456789012345678"
+					},
+					"executor_username": {
+						"type": "string",
+						"description": "The username of the member.",
+						"example": "example"
+					},
+					"executor_global_display_name": {
+						"type": "string",
+						"description": "The global display name or username of the member.",
+						"example": "Example"
+					},
+					"executor_display_name": {
+						"type": "string",
+						"description": "The guild display name of the member.",
+						"example": "Example"
+					},
+					"executor_discriminator": {
+						"type": "string",
+						"description": "The discriminator of the member.",
+						"example": "0"
+					},
+					"executor_tag": {
+						"type": "string",
+						"description": "The Discord tag of the member.",
+						"example": "example"
+					},
+					"executor_mention": {
+						"type": "string",
+						"description": "A Discord mention for the member.",
+						"example": "<@123456789012345678>"
+					},
+					"executor_avatar_url": {
+						"type": "string",
+						"description": "The guild avatar URL of the member, or their global avatar URL as a fallback.",
+						"example": "https://cdn.discordapp.com/guilds/123/users/456/avatars/avatar.png"
+					},
+					"executor_banner_url": {
+						"type": "string",
+						"description": "The guild banner URL of the member.",
+						"example": "https://cdn.discordapp.com/guilds/123/users/456/banners/banner.png",
+						"nullable": true
+					},
+					"executor_global_avatar_url": {
+						"type": "string",
+						"description": "The global avatar URL of the member.",
+						"example": "https://cdn.discordapp.com/avatars/456/avatar.png"
+					},
+					"executor_global_banner_url": {
+						"type": "string",
+						"description": "The global banner URL of the member.",
+						"example": "https://cdn.discordapp.com/banners/456/banner.png",
+						"nullable": true
+					},
+					"executor_nickname": {
+						"type": "string",
+						"description": "The guild nickname of the member.",
+						"example": "Example",
+						"nullable": true
+					},
+					"executor_account_created_at": {
+						"type": "string",
+						"description": "The ISO timestamp at which the member's Discord account was created.",
+						"example": "2020-01-01T00:00:00.000Z"
+					},
+					"executor_account_created_timestamp": {
+						"type": "number",
+						"description": "The Unix timestamp at which the member's Discord account was created.",
+						"example": 1577836800
+					},
+					"executor_joined_at": {
+						"type": "string",
+						"description": "The ISO timestamp at which the member joined the guild.",
+						"example": "2024-01-01T00:00:00.000Z",
+						"nullable": true
+					},
+					"executor_joined_timestamp": {
+						"type": "number",
+						"description": "The Unix timestamp at which the member joined the guild.",
+						"example": 1704067200,
+						"nullable": true
+					},
+					"executor_highest_role_id": {
+						"type": "string",
+						"description": "The Discord ID of the member's highest cached role.",
+						"example": "123456789012345678",
+						"nullable": true
+					},
+					"executor_highest_role_name": {
+						"type": "string",
+						"description": "The name of the member's highest cached role.",
+						"example": "Moderator",
+						"nullable": true
+					},
+					"executor_highest_role_position": {
+						"type": "number",
+						"description": "The position of the member's highest cached role.",
+						"example": 10,
+						"nullable": true
+					},
+					"executor_highest_role_color": {
+						"type": "number",
+						"description": "The numeric color of the member's highest cached role.",
+						"example": 5790262,
+						"nullable": true
+					},
+					"executor_highest_role_hex_color": {
+						"type": "string",
+						"description": "The hexadecimal color of the member's highest cached role.",
+						"example": "#5865F2",
+						"nullable": true
+					},
+					"executor_role_count": {
+						"type": "number",
+						"description": "The number of roles assigned to the member.",
+						"example": 4
+					},
+					"executor_communication_disabled_until": {
+						"type": "string",
+						"description": "The ISO timestamp at which the member's timeout ends.",
+						"example": "2026-10-11T00:00:00.000Z",
+						"nullable": true
+					},
+					"executor_communication_disabled_timestamp": {
+						"type": "number",
+						"description": "The Unix timestamp at which the member's timeout ends.",
+						"example": 1791676800,
+						"nullable": true
+					},
+					"executor_is_timed_out": {
+						"type": "boolean",
+						"description": "Whether the member currently has an active timeout.",
+						"example": false
+					},
+					"executor_premium_since": {
+						"type": "string",
+						"description": "The ISO timestamp at which the member started boosting the guild.",
+						"example": "2025-01-01T00:00:00.000Z",
+						"nullable": true
+					},
+					"executor_is_bot": {
+						"type": "boolean",
+						"description": "Whether the member is a bot user.",
+						"example": false
+					},
+					"title": {
+						"type": "string",
+						"description": "A preformatted field title for the infraction.",
+						"example": "Warn #123456789012345678, by @example (123456789012345678)"
+					},
+					"value": {
+						"type": "string",
+						"description": "Preformatted compact details for the infraction.",
+						"example": "Repeated rule violations. - <t:1791662400>"
+					},
+					"id": {
+						"type": "number",
+						"description": "The database ID of the infraction in this slot.",
+						"example": 42
+					},
+					"audit_log_id": {
+						"type": "string",
+						"description": "The Discord audit-log entry associated with the infraction.",
+						"example": "123456789012345678",
+						"nullable": true
+					},
+					"log_url": {
+						"type": "string",
+						"description": "A link to the infraction's log message, if it was logged.",
+						"example": "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002",
+						"nullable": true
+					},
+					"log_urls": {
+						"type": "collection",
+						"description": "The infraction's log message in each channel it was sent to, the first one first. Loop over them with `$each`.",
+						"items": {
+							"url": {
+								"type": "string",
+								"description": "A link to the log message.",
+								"example": "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002"
+							},
+							"channel_id": {
+								"type": "string",
+								"description": "The ID of the channel it's in.",
+								"example": "100000000000000001"
+							}
+						},
+						"example": [
+							{ "url": "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002", "channel_id": "100000000000000001" }
+						]
+					},
+					"action": {
+						"type": "string",
+						"description": "The action recorded by the infraction in this slot.",
+						"example": "Warn"
+					},
+					"flag": {
+						"type": "string",
+						"description": "The source flag stored on the infraction.",
+						"example": "Quick",
+						"nullable": true
+					},
+					"source": {
+						"type": "string",
+						"description": "The normalized source of the infraction in this slot.",
+						"example": "Manual"
+					},
+					"reason": {
+						"type": "string",
+						"description": "The complete reason stored on the infraction.",
+						"example": "Repeated rule violations.",
+						"nullable": true
+					},
+					"reason_truncated": {
+						"type": "string",
+						"description": "The infraction reason trimmed to 256 characters for list display.",
+						"example": "Repeated rule violations.",
+						"nullable": true
+					},
+					"created_at": {
+						"type": "string",
+						"description": "The ISO timestamp at which the infraction was recorded.",
+						"example": "2026-10-10T20:00:00.000Z"
+					},
+					"created_timestamp": {
+						"type": "number",
+						"description": "The infraction creation time as a Unix timestamp in seconds.",
+						"example": 1791662400
+					},
+					"expires_at": {
+						"type": "string",
+						"description": "The ISO timestamp at which the infraction expires.",
+						"example": "2026-10-15T12:00:00.000Z",
+						"nullable": true
+					},
+					"expires_timestamp": {
+						"type": "number",
+						"description": "The infraction expiration as a Unix timestamp in seconds.",
+						"example": 1792065600,
+						"nullable": true
+					},
+					"expires_in": {
+						"type": "string",
+						"description": "A Discord relative timestamp for the infraction expiration.",
+						"example": "<t:1792065600:R>",
+						"nullable": true
+					},
+					"is_permanent": {
+						"type": "boolean",
+						"description": "Whether the infraction in this slot has no expiration.",
+						"example": false
+					},
+					"duration_ms": {
+						"type": "number",
+						"description": "The infraction duration in milliseconds.",
+						"example": 604800000,
+						"nullable": true
+					},
+					"is_quick": {
+						"type": "boolean",
+						"description": "Whether the infraction was issued by a quick action.",
+						"example": false
+					},
+					"is_native": {
+						"type": "boolean",
+						"description": "Whether the infraction was issued through Discord itself.",
+						"example": false
+					},
+					"is_automatic": {
+						"type": "boolean",
+						"description": "Whether the infraction was issued by an automated system.",
+						"example": false
+					}
+				},
+				"example": [
+					{
+						"executor_id": "123456789012345678",
+						"executor_username": "example",
+						"executor_global_display_name": "Example",
+						"executor_display_name": "Example",
+						"executor_discriminator": "0",
+						"executor_tag": "example",
+						"executor_mention": "<@123456789012345678>",
+						"executor_avatar_url": "https://cdn.discordapp.com/guilds/123/users/456/avatars/avatar.png",
+						"executor_banner_url": "https://cdn.discordapp.com/guilds/123/users/456/banners/banner.png",
+						"executor_global_avatar_url": "https://cdn.discordapp.com/avatars/456/avatar.png",
+						"executor_global_banner_url": "https://cdn.discordapp.com/banners/456/banner.png",
+						"executor_nickname": "Example",
+						"executor_account_created_at": "2020-01-01T00:00:00.000Z",
+						"executor_account_created_timestamp": 1577836800,
+						"executor_joined_at": "2024-01-01T00:00:00.000Z",
+						"executor_joined_timestamp": 1704067200,
+						"executor_highest_role_id": "123456789012345678",
+						"executor_highest_role_name": "Moderator",
+						"executor_highest_role_position": 10,
+						"executor_highest_role_color": 5790262,
+						"executor_highest_role_hex_color": "#5865F2",
+						"executor_role_count": 4,
+						"executor_communication_disabled_until": "2026-10-11T00:00:00.000Z",
+						"executor_communication_disabled_timestamp": 1791676800,
+						"executor_is_timed_out": false,
+						"executor_premium_since": "2025-01-01T00:00:00.000Z",
+						"executor_is_bot": false,
+						"title": "Warn #123456789012345678, by @example (123456789012345678)",
+						"value": "Repeated rule violations. - <t:1791662400>",
+						"id": 42,
+						"audit_log_id": "123456789012345678",
+						"log_url": "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002",
+						"log_urls": [
+							{ "url": "https://discord.com/channels/100000000000000000/100000000000000001/100000000000000002", "channel_id": "100000000000000001" }
+						],
+						"action": "Warn",
+						"flag": "Quick",
+						"source": "Manual",
+						"reason": "Repeated rule violations.",
+						"reason_truncated": "Repeated rule violations.",
+						"created_at": "2026-10-10T20:00:00.000Z",
+						"created_timestamp": 1791662400,
+						"expires_at": "2026-10-15T12:00:00.000Z",
+						"expires_timestamp": 1792065600,
+						"expires_in": "<t:1792065600:R>",
+						"is_permanent": false,
+						"duration_ms": 604800000,
+						"is_quick": false,
+						"is_native": false,
+						"is_automatic": false
+					}
+				]
+			}
+		},
+		"log_change": {
+			"before": {
+				"type": "string",
+				"description": "The relevant values before the change, or an unavailable notice.",
+				"example": "Previous message text."
+			},
+			"before_short": {
+				"type": "string",
+				"description": "The previous value trimmed to fit an embed field.",
+				"example": "Previous message text."
+			},
+			"after": {
+				"type": "string",
+				"description": "The relevant values after the change.",
+				"example": "Updated message text."
+			},
+			"after_short": {
+				"type": "string",
+				"description": "The current value trimmed to fit an embed field.",
+				"example": "Updated message text."
+			},
+			"changes": {
+				"type": "string",
+				"description": "A summary of the fields changed.",
+				"example": "**Nickname:** Alex → Alex S."
+			}
+		},
+		"log_channel": {
+			"channel_id": {
+				"type": "string",
+				"description": "The source channel ID, when available.",
+				"example": "234567890123456789"
+			},
+			"channel_mention": {
+				"type": "string",
+				"description": "A mention for the source channel.",
+				"example": "<#234567890123456789>"
+			}
+		},
+		"log_event": {
+			"event": {
+				"type": "string",
+				"description": "The name of the recorded event.",
+				"example": "message_delete"
+			}
+		},
+		"log_target": {
+			"target_id": {
+				"type": "string",
+				"description": "The affected member, role, or channel ID.",
+				"example": "123456789012345678"
+			},
+			"target_mention": {
+				"type": "string",
+				"description": "A mention for the affected entity.",
+				"example": "<@123456789012345678>"
+			},
+			"target_name": {
+				"type": "string",
+				"description": "The captured name of the affected entity.",
+				"example": "general"
+			}
+		},
+		"member": {
+			"id": {
+				"type": "string",
+				"description": "The Discord user ID of the member.",
+				"example": "123456789012345678"
+			},
+			"username": {
+				"type": "string",
+				"description": "The username of the member.",
+				"example": "example"
+			},
+			"global_display_name": {
+				"type": "string",
+				"description": "The global display name or username of the member.",
+				"example": "Example"
+			},
+			"display_name": {
+				"type": "string",
+				"description": "The guild display name of the member.",
+				"example": "Example"
+			},
+			"discriminator": {
+				"type": "string",
+				"description": "The discriminator of the member.",
+				"example": "0"
+			},
+			"tag": {
+				"type": "string",
+				"description": "The Discord tag of the member.",
+				"example": "example"
+			},
+			"mention": {
+				"type": "string",
+				"description": "A Discord mention for the member.",
+				"example": "<@123456789012345678>"
+			},
+			"avatar_url": {
+				"type": "string",
+				"description": "The guild avatar URL of the member, or their global avatar URL as a fallback.",
+				"example": "https://cdn.discordapp.com/guilds/123/users/456/avatars/avatar.png"
+			},
+			"banner_url": {
+				"type": "string",
+				"description": "The guild banner URL of the member.",
+				"example": "https://cdn.discordapp.com/guilds/123/users/456/banners/banner.png",
+				"nullable": true
+			},
+			"global_avatar_url": {
+				"type": "string",
+				"description": "The global avatar URL of the member.",
+				"example": "https://cdn.discordapp.com/avatars/456/avatar.png"
+			},
+			"global_banner_url": {
+				"type": "string",
+				"description": "The global banner URL of the member.",
+				"example": "https://cdn.discordapp.com/banners/456/banner.png",
+				"nullable": true
+			},
+			"nickname": {
+				"type": "string",
+				"description": "The guild nickname of the member.",
+				"example": "Example",
+				"nullable": true
+			},
+			"account_created_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the member's Discord account was created.",
+				"example": "2020-01-01T00:00:00.000Z"
+			},
+			"account_created_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the member's Discord account was created.",
+				"example": 1577836800
+			},
+			"joined_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the member joined the guild.",
+				"example": "2024-01-01T00:00:00.000Z",
+				"nullable": true
+			},
+			"joined_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the member joined the guild.",
+				"example": 1704067200,
+				"nullable": true
+			},
+			"highest_role_id": {
+				"type": "string",
+				"description": "The Discord ID of the member's highest cached role.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"highest_role_name": {
+				"type": "string",
+				"description": "The name of the member's highest cached role.",
+				"example": "Moderator",
+				"nullable": true
+			},
+			"highest_role_position": {
+				"type": "number",
+				"description": "The position of the member's highest cached role.",
+				"example": 10,
+				"nullable": true
+			},
+			"highest_role_color": {
+				"type": "number",
+				"description": "The numeric color of the member's highest cached role.",
+				"example": 5790262,
+				"nullable": true
+			},
+			"highest_role_hex_color": {
+				"type": "string",
+				"description": "The hexadecimal color of the member's highest cached role.",
+				"example": "#5865F2",
+				"nullable": true
+			},
+			"role_count": {
+				"type": "number",
+				"description": "The number of roles assigned to the member.",
+				"example": 4
+			},
+			"communication_disabled_until": {
+				"type": "string",
+				"description": "The ISO timestamp at which the member's timeout ends.",
+				"example": "2026-10-11T00:00:00.000Z",
+				"nullable": true
+			},
+			"communication_disabled_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the member's timeout ends.",
+				"example": 1791676800,
+				"nullable": true
+			},
+			"is_timed_out": {
+				"type": "boolean",
+				"description": "Whether the member currently has an active timeout.",
+				"example": false
+			},
+			"premium_since": {
+				"type": "string",
+				"description": "The ISO timestamp at which the member started boosting the guild.",
+				"example": "2025-01-01T00:00:00.000Z",
+				"nullable": true
+			},
+			"is_bot": {
+				"type": "boolean",
+				"description": "Whether the member is a bot user.",
+				"example": false
+			}
+		},
+		"member_log": {
+			"event": {
+				"type": "string",
+				"description": "The name of the recorded event.",
+				"example": "message_delete"
+			},
+			"target_id": {
+				"type": "string",
+				"description": "The affected member, role, or channel ID.",
+				"example": "123456789012345678"
+			},
+			"target_mention": {
+				"type": "string",
+				"description": "A mention for the affected entity.",
+				"example": "<@123456789012345678>"
+			},
+			"target_name": {
+				"type": "string",
+				"description": "The captured name of the affected entity.",
+				"example": "general"
+			},
+			"target_avatar_url": {
+				"type": "string",
+				"description": "The affected member's avatar URL, when available.",
+				"example": "https://cdn.discordapp.com/embed/avatars/0.png"
+			},
+			"account_created_timestamp": {
+				"type": "string",
+				"description": "The affected member's account creation time in Unix seconds.",
+				"example": "1791662400"
+			},
+			"joined_timestamp": {
+				"type": "string",
+				"description": "The affected member's guild join time in Unix seconds, when known.",
+				"example": "1791662400"
+			},
+			"member_roles": {
+				"type": "string",
+				"description": "The affected member's captured role mentions, bounded for an embed field.",
+				"example": "<@&123456789012345678>"
+			}
+		},
+		"message_content_log": {
+			"message_content": {
+				"type": "string",
+				"description": "The captured message text.",
+				"example": "A message captured before deletion."
+			},
+			"message_content_short": {
+				"type": "string",
+				"description": "Message text trimmed to fit an embed field.",
+				"example": "A message captured before deletion."
+			}
+		},
+		"message_log": {
+			"event": {
+				"type": "string",
+				"description": "The name of the recorded event.",
+				"example": "message_delete"
+			},
+			"channel_id": {
+				"type": "string",
+				"description": "The source channel ID, when available.",
+				"example": "234567890123456789"
+			},
+			"channel_mention": {
+				"type": "string",
+				"description": "A mention for the source channel.",
+				"example": "<#234567890123456789>"
+			},
+			"target_id": {
+				"type": "string",
+				"description": "The captured message author ID.",
+				"example": "123456789012345678"
+			},
+			"target_mention": {
+				"type": "string",
+				"description": "A mention for the captured message author.",
+				"example": "<@123456789012345678>"
+			},
+			"message_id": {
+				"type": "string",
+				"description": "The affected message ID.",
+				"example": "345678901234567890"
+			},
+			"message_url": {
+				"type": "string",
+				"description": "A link to the original message.",
+				"example": "https://discord.com/channels/456789012345678901/234567890123456789/345678901234567890"
+			},
+			"attachment_urls": {
+				"type": "string",
+				"description": "Captured attachment URLs separated by newlines.",
+				"example": "https://cdn.discordapp.com/attachments/example.png"
+			},
+			"attachment_urls_short": {
+				"type": "string",
+				"description": "Attachment URLs trimmed to fit an embed field.",
+				"example": "https://cdn.discordapp.com/attachments/example.png"
+			}
+		},
+		"message_reference_log": {
+			"has_reference": {
+				"type": "boolean",
+				"description": "Whether an available, in-scope referenced message is included.",
+				"example": true
+			},
+			"reference_id": {
+				"type": "string",
+				"description": "The stored referenced message ID.",
+				"example": "123456789012345670"
+			},
+			"reference_author_id": {
+				"type": "string",
+				"description": "The referenced message author ID.",
+				"example": "123456789012345678"
+			},
+			"reference_author_mention": {
+				"type": "string",
+				"description": "A mention for the referenced message author.",
+				"example": "<@123456789012345678>"
+			},
+			"reference_channel_id": {
+				"type": "string",
+				"description": "The referenced message channel ID.",
+				"example": "234567890123456789"
+			},
+			"reference_channel_mention": {
+				"type": "string",
+				"description": "A mention for the referenced message channel.",
+				"example": "<#234567890123456789>"
+			},
+			"reference_content": {
+				"type": "string",
+				"description": "The full stored referenced message text.",
+				"example": "The original message being replied to."
+			},
+			"reference_content_short": {
+				"type": "string",
+				"description": "Referenced message text trimmed to fit an embed field.",
+				"example": "The original message being replied to."
+			},
+			"reference_attachment_urls": {
+				"type": "string",
+				"description": "Referenced message attachment URLs separated by newlines.",
+				"example": "https://cdn.discordapp.com/attachments/example.png"
+			},
+			"reference_attachment_urls_short": {
+				"type": "string",
+				"description": "Referenced attachment URLs trimmed to fit an embed field.",
+				"example": "https://cdn.discordapp.com/attachments/example.png"
+			},
+			"reference_url": {
+				"type": "string",
+				"description": "A jump link to the referenced message.",
+				"example": "https://discord.com/channels/456789012345678901/234567890123456789/123456789012345670"
+			},
+			"reference_created_at": {
+				"type": "string",
+				"description": "The ISO timestamp of the referenced message.",
+				"example": "2026-11-15T12:00:00.000Z"
+			}
+		},
+		"message_report": {
+			"message_report_id": {
+				"type": "number",
+				"description": "The database ID of the message report.",
+				"example": 42
+			},
+			"message_report_status": {
+				"type": "string",
+				"description": "The current status of the message report.",
+				"example": "Pending"
+			},
+			"message_report_review_action": {
+				"type": "string",
+				"description": "The human-readable action taken on the report.",
+				"example": "Resolved",
+				"nullable": true
+			},
+			"message_report_message_id": {
+				"type": "string",
+				"description": "The Discord ID of the reported message.",
+				"example": "123456789012345678"
+			},
+			"message_report_channel_id": {
+				"type": "string",
+				"description": "The Discord ID of the reported message's channel.",
+				"example": "123456789012345678"
+			},
+			"message_report_message_url": {
+				"type": "string",
+				"description": "The URL of the reported message.",
+				"example": "https://discord.com/channels/123/456/789"
+			},
+			"message_report_message_content": {
+				"type": "string",
+				"description": "The stored content of the reported message.",
+				"example": "Example message content.",
+				"nullable": true
+			},
+			"message_report_message_display": {
+				"type": "string",
+				"description": "The message's content and attachments, shortened so the card's quoted messages fit together.",
+				"example": "Example message content.\nhttps://cdn.discordapp.com/attachments/example.png"
+			},
+			"message_report_message_deleter": {
+				"type": "string",
+				"description": "Who deleted the reported message, as a mention or a phrase such as \"its author or a bot\", or null while it isn't deleted.",
+				"example": "<@123456789012345678>",
+				"nullable": true
+			},
+			"message_report_message_deleted_by_moderator": {
+				"type": "boolean",
+				"description": "Whether a moderator deleted the reported message, in Discord or through Repaint.",
+				"example": false
+			},
+			"message_report_reference_deleter": {
+				"type": "string",
+				"description": "Who deleted the message it replies to, as a mention or a phrase, or null while it isn't deleted.",
+				"example": "its author or a bot",
+				"nullable": true
+			},
+			"message_report_message_edited": {
+				"type": "boolean",
+				"description": "Whether the reported message was edited while its report waited.",
+				"example": true
+			},
+			"message_report_edited_content": {
+				"type": "string",
+				"description": "The reported message's latest edit, made while its report waited, shortened so the card's quoted messages fit together.",
+				"example": "Edited message content.",
+				"nullable": true
+			},
+			"message_report_edited_at": {
+				"type": "string",
+				"description": "The ISO timestamp of the reported message's latest edit.",
+				"example": "2026-10-20T12:05:00.000Z",
+				"nullable": true
+			},
+			"message_report_edited_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp of the reported message's latest edit.",
+				"example": 1792496300,
+				"nullable": true
+			},
+			"message_report_attachment_urls": {
+				"type": "string",
+				"description": "A newline-separated list of attachments on the reported message.",
+				"example": "https://cdn.discordapp.com/attachments/example.png",
+				"nullable": true
+			},
+			"message_report_message_created_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the reported message was created.",
+				"example": "2026-10-20T12:00:00.000Z"
+			},
+			"message_report_message_created_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the reported message was created.",
+				"example": 1792496000
+			},
+			"message_report_reference_id": {
+				"type": "string",
+				"description": "The Discord ID of the referenced message.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"message_report_reference_author_id": {
+				"type": "string",
+				"description": "The Discord ID of the referenced message's author.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"message_report_reference_url": {
+				"type": "string",
+				"description": "The URL of the referenced message.",
+				"example": "https://discord.com/channels/123/456/789",
+				"nullable": true
+			},
+			"message_report_reference_content": {
+				"type": "string",
+				"description": "The stored content of the referenced message.",
+				"example": "Earlier message content.",
+				"nullable": true
+			},
+			"message_report_reference_display": {
+				"type": "string",
+				"description": "The message the reported message replies to, shortened so the card's quoted messages fit together.",
+				"example": "Earlier message content.",
+				"nullable": true
+			},
+			"message_report_reference_attachment_urls": {
+				"type": "string",
+				"description": "A newline-separated list of attachments on the referenced message.",
+				"example": "https://cdn.discordapp.com/attachments/reference.png",
+				"nullable": true
+			},
+			"message_report_reference_created_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the referenced message was created.",
+				"example": "2026-10-20T11:55:00.000Z",
+				"nullable": true
+			},
+			"message_report_reference_created_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the referenced message was created.",
+				"example": 1792495700,
+				"nullable": true
+			},
+			"message_report_reason": {
+				"type": "string",
+				"description": "The reason supplied with the report.",
+				"example": "This message breaks the server rules.",
+				"nullable": true
+			},
+			"message_report_reported_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the report was submitted.",
+				"example": "2026-10-20T12:05:00.000Z"
+			},
+			"message_report_reported_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the report was submitted.",
+				"example": 1792496300
+			},
+			"message_report_auto_disregard_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which an untouched report expires.",
+				"example": "2026-10-27T12:05:00.000Z",
+				"nullable": true
+			},
+			"message_report_auto_disregard_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which an untouched report expires.",
+				"example": 1793101500,
+				"nullable": true
+			},
+			"message_report_primary_reporter_id": {
+				"type": "string",
+				"description": "The Discord ID of the first reporter.",
+				"example": "123456789012345678"
+			},
+			"message_report_reporter_mentions": {
+				"type": "string",
+				"description": "A newline-separated list of every reporter mention.",
+				"example": "<@123456789012345678>\n<@234567890123456789>"
+			},
+			"message_report_reporter_count": {
+				"type": "number",
+				"description": "The number of unique members who reported the message.",
+				"example": 2
+			},
+			"message_report_review_message_id": {
+				"type": "string",
+				"description": "The Discord ID of the webhook review message.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"message_report_review_channel_id": {
+				"type": "string",
+				"description": "The Discord ID of the channel containing the webhook review message.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"message_report_message_deleted": {
+				"type": "boolean",
+				"description": "Whether the reported message was deleted through the review controls.",
+				"example": false
+			},
+			"message_report_can_delete_message": {
+				"type": "boolean",
+				"description": "Whether the reported message is still available for deletion.",
+				"example": true
+			},
+			"message_report_message_deleted_by": {
+				"type": "string",
+				"description": "The Discord ID of the moderator who deleted the reported message.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"message_report_reference_deleted": {
+				"type": "boolean",
+				"description": "Whether the referenced message was deleted through the review controls.",
+				"example": false
+			},
+			"message_report_can_delete_reference": {
+				"type": "boolean",
+				"description": "Whether the referenced message is still available for deletion.",
+				"example": true
+			},
+			"message_report_reference_deleted_by": {
+				"type": "string",
+				"description": "The Discord ID of the moderator who deleted the referenced message.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"message_report_resolved_by": {
+				"type": "string",
+				"description": "The Discord ID of the reviewer who completed the report.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"message_report_resolved_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the report was completed.",
+				"example": "2026-10-20T12:10:00.000Z",
+				"nullable": true
+			},
+			"message_report_resolved_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the report was completed.",
+				"example": 1792496600,
+				"nullable": true
+			},
+			"message_report_is_pending": {
+				"type": "boolean",
+				"description": "Whether the report is waiting for review.",
+				"example": true
+			},
+			"message_report_is_resolved": {
+				"type": "boolean",
+				"description": "Whether a moderator resolved the report.",
+				"example": false
+			},
+			"message_report_is_disregarded": {
+				"type": "boolean",
+				"description": "Whether a moderator disregarded the report.",
+				"example": false
+			},
+			"message_report_is_automatic": {
+				"type": "boolean",
+				"description": "Whether Repaint completed the report automatically.",
+				"example": false
+			},
+			"message_report_closed_by_ban": {
+				"type": "boolean",
+				"description": "Whether Repaint closed the report because its author was banned.",
+				"example": false
+			},
+			"message_report_closed_by_deletion": {
+				"type": "boolean",
+				"description": "Whether Repaint closed the report because its message was deleted, by the server's rule for that.",
+				"example": false
+			}
+		},
+		"user": {
+			"id": {
+				"type": "string",
+				"description": "The Discord ID of the user.",
+				"example": "123456789012345678"
+			},
+			"username": {
+				"type": "string",
+				"description": "The username of the user.",
+				"example": "example"
+			},
+			"global_display_name": {
+				"type": "string",
+				"description": "The global display name or username of the user.",
+				"example": "Example"
+			},
+			"discriminator": {
+				"type": "string",
+				"description": "The discriminator of the user.",
+				"example": "0"
+			},
+			"tag": {
+				"type": "string",
+				"description": "The Discord tag of the user.",
+				"example": "example"
+			},
+			"mention": {
+				"type": "string",
+				"description": "A Discord mention for the user.",
+				"example": "<@123456789012345678>"
+			},
+			"global_avatar_url": {
+				"type": "string",
+				"description": "The global avatar URL of the user.",
+				"example": "https://cdn.discordapp.com/avatars/123/avatar.png"
+			},
+			"global_banner_url": {
+				"type": "string",
+				"description": "The global banner URL of the user.",
+				"example": "https://cdn.discordapp.com/banners/123/banner.png",
+				"nullable": true
+			},
+			"account_created_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the user's Discord account was created.",
+				"example": "2020-01-01T00:00:00.000Z"
+			},
+			"account_created_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the user's Discord account was created.",
+				"example": 1577836800
+			},
+			"is_bot": {
+				"type": "boolean",
+				"description": "Whether the user is a bot.",
+				"example": false
+			}
+		},
+		"user_info": {
+			"target_is_member": {
+				"type": "boolean",
+				"description": "Whether the target is currently a member of the server.",
+				"example": true
+			},
+			"target_member_display_name": {
+				"type": "string",
+				"description": "The target's display name in the server.",
+				"example": "Example",
+				"nullable": true
+			},
+			"target_member_nickname": {
+				"type": "string",
+				"description": "The target's nickname in the server.",
+				"example": "Example",
+				"nullable": true
+			},
+			"target_member_avatar_url": {
+				"type": "string",
+				"description": "The target's server avatar URL, or their global avatar URL as a fallback.",
+				"example": "https://cdn.discordapp.com/guilds/123/users/456/avatars/avatar.png",
+				"nullable": true
+			},
+			"target_member_banner_url": {
+				"type": "string",
+				"description": "The target's server banner URL.",
+				"example": "https://cdn.discordapp.com/guilds/123/users/456/banners/banner.png",
+				"nullable": true
+			},
+			"target_member_joined_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the target joined the server.",
+				"example": "2024-01-01T00:00:00.000Z",
+				"nullable": true
+			},
+			"target_member_joined_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the target joined the server.",
+				"example": 1704067200,
+				"nullable": true
+			},
+			"target_member_highest_role_id": {
+				"type": "string",
+				"description": "The Discord ID of the target's highest cached role.",
+				"example": "123456789012345678",
+				"nullable": true
+			},
+			"target_member_highest_role_name": {
+				"type": "string",
+				"description": "The name of the target's highest cached role.",
+				"example": "Moderator",
+				"nullable": true
+			},
+			"target_member_role_count": {
+				"type": "number",
+				"description": "The number of roles assigned to the target.",
+				"example": 4,
+				"nullable": true
+			},
+			"target_member_timeout_expires_at": {
+				"type": "string",
+				"description": "The ISO timestamp at which the target's active timeout expires.",
+				"example": "2026-10-19T20:00:00.000Z",
+				"nullable": true
+			},
+			"target_member_timeout_expires_timestamp": {
+				"type": "number",
+				"description": "The Unix timestamp at which the target's active timeout expires.",
+				"example": 1792438400,
+				"nullable": true
+			},
+			"target_member_is_timed_out": {
+				"type": "boolean",
+				"description": "Whether the target currently has an active timeout.",
+				"example": false
+			},
+			"target_is_banned": {
+				"type": "boolean",
+				"description": "Whether the target is currently banned from the server.",
+				"example": false
+			},
+			"target_ban_reason": {
+				"type": "string",
+				"description": "The audit-log reason attached to the target's ban.",
+				"example": "Repeatedly breaking server rules.",
+				"nullable": true
+			}
+		}
+	}
+}
