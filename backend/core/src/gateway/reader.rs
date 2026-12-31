@@ -19,13 +19,13 @@ use tokio::{
 use uuid::Uuid;
 
 use crate::{
-    cache::{Cache, SavedShard},
-    gateway::Event,
+    cache::{Cache, Change, SavedShard},
+    gateway::{CAUGHT_UP, Event},
 };
 
 /// The shape of what's saved. Raise it whenever a cached type changes, so an older save is
 /// rebuilt rather than read with fields missing.
-const FORMAT: u32 = 2;
+const FORMAT: u32 = 3;
 
 /// The most entries read at once.
 const BATCH: usize = 100;
@@ -228,6 +228,13 @@ impl Reader {
                 log::duration(lasted)
             );
         }
+
+        let ready = Event {
+            kind: CAUGHT_UP.into(),
+            data: RawValue::NULL.to_owned(),
+            change: Change::None,
+        };
+        let _ = self.events.send(ready).await;
 
         loop {
             if Instant::now() >= self.save_at {

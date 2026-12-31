@@ -114,10 +114,15 @@ impl Setup {
 impl Core {
     /// Gets the channel that the next event is about.
     async fn next_channel(&mut self) -> ChannelId {
-        let event = timeout(PATIENCE, self.events.recv())
-            .await
-            .expect("an event arrives")
-            .unwrap();
+        let next = async {
+            loop {
+                let event = self.events.recv().await.unwrap();
+                if &*event.kind != CAUGHT_UP {
+                    break event;
+                }
+            }
+        };
+        let event = timeout(PATIENCE, next).await.expect("an event arrives");
         match event.change {
             Change::Channel(changed) => changed.after.unwrap().id,
             other => panic!("{} changed {other:?}", event.kind),

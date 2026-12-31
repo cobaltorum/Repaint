@@ -21,6 +21,7 @@ repaint-database.workspace = true
 repaint-responses.workspace = true
 repaint-service.workspace = true
 repaint-text.workspace = true
+reqwest = { workspace = true, features = ["multipart"] }
 rmp-serde.workspace = true
 serde.workspace = true
 serde-saphyr = { version = "3.2.0", default-features = false, features = ["deserialize"] }
@@ -28,6 +29,7 @@ serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+twilight-http-ratelimiting = "0.18.0"
 twilight-model = "0.18.0"
 uuid = { version = "1", features = ["v4"] }
 

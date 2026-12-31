@@ -3,9 +3,15 @@
 // The features that use the rest of the cache are still being ported.
 #![allow(dead_code)]
 
+mod app;
 mod cache;
+mod commands;
+mod components;
+mod discord;
 mod error_log;
+mod events;
 mod gateway;
+mod handling;
 mod ids;
 mod images;
 mod media;
@@ -13,6 +19,9 @@ mod messages;
 mod plans;
 mod settings;
 mod socket;
+#[cfg(test)]
+mod testing;
+mod variables;
 
 use std::{io, process::ExitCode, sync::Arc, time::Duration};
 
@@ -23,9 +32,12 @@ use tokio::{
     time::{self, timeout},
 };
 
+use app::App;
 use cache::Cache;
+use discord::Discord;
 use error_log::ErrorLog;
 use gateway::pulse::Pulse;
+use handling::{CommandAccess, Registration};
 use media::Media;
 use messages::Messages;
 use settings::Settings;
@@ -66,6 +78,7 @@ async fn run() -> Result<(), String> {
     let settings = gateway::Settings::read()?;
     let instance = settings::instance::load()?;
     let database_url = environment::text("DATABASE_URL").ok_or("DATABASE_URL is missing.")?;
+    let token = environment::text("BOT_TOKEN").ok_or("BOT_TOKEN is missing.")?;
     let logs_problems = environment::text("BOT_ERRORS_LOG_TO_CONSOLE").as_deref() == Some("true");
     let client = redis::Client::open(settings.redis_url.as_str())
         .map_err(|error| format!("GATEWAY_REDIS_URL can't be used: {error}."))?;
@@ -101,7 +114,7 @@ async fn run() -> Result<(), String> {
         changed_media,
     ));
     let everyones = Arc::new(Settings::new(
-        database,
+        database.clone(),
         Arc::clone(&cache),
         Arc::clone(&errors),
         media,
@@ -125,21 +138,44 @@ async fn run() -> Result<(), String> {
         }
     });
 
-    let messages = Messages::new(everyones, instance.database.messages.ttl)?;
-    let _media = Media::new();
+    let messages = Messages::new(Arc::clone(&everyones), instance.database.messages.ttl)?;
     wait_for_relay(&messages).await?;
 
-    let pulse = Arc::new(Pulse::default());
+    let discord = Arc::new(Discord::new(&token, Arc::clone(&cache))?);
+    let registration = Arc::new(Registration::new(
+        Arc::clone(&cache),
+        database.clone(),
+        Arc::clone(&discord),
+        Arc::clone(&everyones),
+    ));
+    let app = Arc::new(App {
+        access: CommandAccess::default(),
+        cache: Arc::clone(&cache),
+        database,
+        discord,
+        errors: Arc::clone(&errors),
+        media: Media::new(),
+        messages,
+        pulse: Pulse::default(),
+        registration: Arc::clone(&registration),
+        settings: everyones,
+    });
+    let registering = tokio::spawn(async move { registration.run().await });
     let watching = tokio::spawn({
-        let (client, namespace) = (client.clone(), settings.namespace.clone());
-        async move { pulse.watch(&client, &namespace, settings.shard_count).await }
+        let (app, client) = (Arc::clone(&app), client.clone());
+        let namespace = settings.namespace.clone();
+        async move {
+            let shards = settings.shard_count;
+            app.pulse.watch(&client, &namespace, shards).await
+        }
     });
 
     let (stop, stopping) = watch::channel(false);
-    let (events, mut arriving) = mpsc::channel(EVENT_CAPACITY);
+    let (events, arriving) = mpsc::channel(EVENT_CAPACITY);
     let mut shards = gateway::start(&client, &settings, &cache, &events, &stopping);
-    // Nothing handles events yet.
-    let handling = tokio::spawn(async move { while arriving.recv().await.is_some() {} });
+    // Only the shards hold on to it from here, so handling ends once they do.
+    drop(events);
+    let mut handling = tokio::spawn(events::handle_all(app, arriving));
 
     let result = tokio::select! {
         Some(ended) = shards.join_next() => Err(match ended {
@@ -155,10 +191,11 @@ async fn run() -> Result<(), String> {
     let _ = stop.send(true);
     let stopped = timeout(SHUTDOWN_TIMEOUT, async {
         while shards.join_next().await.is_some() {}
+        let _ = (&mut handling).await;
         errors.flush().await;
     })
     .await;
-    for task in [forgetting, handling, saving_errors, publishing] {
+    for task in [forgetting, handling, registering, saving_errors, publishing] {
         task.abort();
     }
     listening.abort();

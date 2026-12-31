@@ -1,0 +1,5807 @@
+{
+	"commands": [
+		{
+			"name": "Add as Evidence",
+			"aliases": [],
+			"description": "Add a transcript of a message to your latest infraction as evidence.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "Add as Evidence",
+				"type": 3,
+				"default_member_permissions": "1099511627776"
+			},
+			"strictRegistration": {
+				"name": "Add as Evidence",
+				"type": 3,
+				"default_member_permissions": "1099511627776"
+			},
+			"usage": {
+				"interaction": [
+					"Message menu → Apps → Add as Evidence"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Message menu → Apps → Add as Evidence"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "Add Note",
+			"aliases": [],
+			"description": "Write a private moderator note on a user.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "Add Note",
+				"type": 2,
+				"default_member_permissions": "8192"
+			},
+			"strictRegistration": {
+				"name": "Add Note",
+				"type": 2,
+				"default_member_permissions": "8192"
+			},
+			"usage": {
+				"interaction": [
+					"Member menu → Apps → Add Note"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Member menu → Apps → Add Note"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "avatar",
+			"aliases": [
+				"av"
+			],
+			"description": "Show a user's global and server avatars.",
+			"category": "Utility",
+			"examples": [
+				"",
+				"@member"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "avatar",
+				"description": "Show a user's global and server avatars.",
+				"type": 1,
+				"options": [
+					{
+						"name": "target",
+						"description": "The user to display. Defaults to you.",
+						"type": 6
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "avatar",
+				"description": "Show a user's global and server avatars.",
+				"type": 1,
+				"options": [
+					{
+						"name": "target",
+						"description": "The user to display. Defaults to you.",
+						"type": 6
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/avatar [target]"
+				],
+				"message": [
+					"!avatar [target]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/avatar [target]"
+				],
+				"message": [
+					"!avatar [target]"
+				]
+			}
+		},
+		{
+			"name": "ban",
+			"aliases": [
+				"b",
+				"banish"
+			],
+			"description": "Ban a user from the server, even before they join.",
+			"category": "Moderation",
+			"examples": [
+				"@member 7d Repeated harassment",
+				"123456789012345678 Raiding other servers"
+			],
+			"flags": [
+				{
+					"keys": [
+						"evidence",
+						"e"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"messages",
+						"m",
+						"purge"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"files",
+						"f"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"no-files",
+						"nf"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "ban",
+				"type": 1,
+				"description": "Ban a user from the server, even before they join.",
+				"default_member_permissions": "4",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The user to ban. They don't need to be in the server.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the ban.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "expiration",
+						"type": 3,
+						"description": "The ban duration, or a permanent expiration.",
+						"required": false
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					},
+					{
+						"name": "purge",
+						"type": 4,
+						"description": "Delete the target's last messages in this channel, from 1 to 100.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 100
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "ban",
+				"type": 1,
+				"description": "Ban a user from the server, even before they join.",
+				"default_member_permissions": "4",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The user to ban. They don't need to be in the server.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the ban.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "expiration",
+						"type": 3,
+						"description": "The ban duration, or a permanent expiration.",
+						"required": false
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					},
+					{
+						"name": "purge",
+						"type": 4,
+						"description": "Delete the target's last messages in this channel, from 1 to 100.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 100
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/ban <target> <reason> [expiration] [evidence] [file] [purge]"
+				],
+				"message": [
+					"!ban <target> [expiration] <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/ban <target> <reason> [expiration] [evidence] [file] [purge]"
+				],
+				"message": [
+					"!ban <target> [expiration] <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]"
+				]
+			}
+		},
+		{
+			"name": "clear-ban-requests",
+			"aliases": [],
+			"description": "Clear every open ban request at once.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "clear-ban-requests",
+				"type": 1,
+				"default_member_permissions": "32",
+				"description": "Clear every open ban request at once."
+			},
+			"strictRegistration": {
+				"name": "clear-ban-requests",
+				"type": 1,
+				"default_member_permissions": "32",
+				"description": "Clear every open ban request at once."
+			},
+			"usage": {
+				"interaction": [
+					"/clear-ban-requests"
+				],
+				"message": [
+					"!clear-ban-requests"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/clear-ban-requests"
+				],
+				"message": [
+					"!clear-ban-requests"
+				]
+			}
+		},
+		{
+			"name": "clear-infractions",
+			"aliases": [
+				"clear-cases",
+				"clear-warns",
+				"ci"
+			],
+			"description": "Clear a user's infractions, or only their latest or oldest few.",
+			"category": "Moderation",
+			"examples": [
+				"123456789012345678 Fresh start after an appeal",
+				"123456789012345678 --count 5",
+				"123456789012345678 --count 3 --oldest --undo"
+			],
+			"flags": [
+				{
+					"keys": [
+						"count",
+						"c"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"latest",
+						"l"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"oldest",
+						"o"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"undo-punishment",
+						"undo"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "clear-infractions",
+				"type": 1,
+				"default_member_permissions": "32",
+				"description": "Clear a user's infractions, or only their latest or oldest few.",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The user whose infractions to clear.",
+						"required": true
+					},
+					{
+						"name": "count",
+						"type": 4,
+						"description": "Only clear this many. Leave empty to clear all of them.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 1000
+					},
+					{
+						"name": "order",
+						"type": 3,
+						"description": "Which infractions a count clears. Defaults to the latest.",
+						"required": false,
+						"choices": [
+							{
+								"name": "Latest",
+								"value": "latest"
+							},
+							{
+								"name": "Oldest",
+								"value": "oldest"
+							}
+						]
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for clearing the infractions.",
+						"required": false,
+						"min_length": 1,
+						"max_length": 512
+					},
+					{
+						"name": "undo-punishment",
+						"type": 5,
+						"description": "Undo the latest active mute or ban among the cleared infractions.",
+						"required": false
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "clear-infractions",
+				"type": 1,
+				"default_member_permissions": "32",
+				"description": "Clear a user's infractions, or only their latest or oldest few.",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The user whose infractions to clear.",
+						"required": true
+					},
+					{
+						"name": "count",
+						"type": 4,
+						"description": "Only clear this many. Leave empty to clear all of them.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 1000
+					},
+					{
+						"name": "order",
+						"type": 3,
+						"description": "Which infractions a count clears. Defaults to the latest.",
+						"required": false,
+						"choices": [
+							{
+								"name": "Latest",
+								"value": "latest"
+							},
+							{
+								"name": "Oldest",
+								"value": "oldest"
+							}
+						]
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for clearing the infractions.",
+						"required": false,
+						"min_length": 1,
+						"max_length": 512
+					},
+					{
+						"name": "undo-punishment",
+						"type": 5,
+						"description": "Undo the latest active mute or ban among the cleared infractions.",
+						"required": false
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/clear-infractions <target> [count] [order] [reason] [undo-punishment]"
+				],
+				"message": [
+					"!clear-infractions <target> [--count <count>] [order] [reason] [--undo-punishment] [--latest] [--oldest]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/clear-infractions <target> [count] [order] [reason] [undo-punishment]"
+				],
+				"message": [
+					"!clear-infractions <target> [--count <count>] [order] [reason] [--undo-punishment] [--latest] [--oldest]"
+				]
+			}
+		},
+		{
+			"name": "clear-reports",
+			"aliases": [],
+			"description": "Clear every open message report at once.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "clear-reports",
+				"type": 1,
+				"default_member_permissions": "32",
+				"description": "Clear every open message report at once."
+			},
+			"strictRegistration": {
+				"name": "clear-reports",
+				"type": 1,
+				"default_member_permissions": "32",
+				"description": "Clear every open message report at once."
+			},
+			"usage": {
+				"interaction": [
+					"/clear-reports"
+				],
+				"message": [
+					"!clear-reports"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/clear-reports"
+				],
+				"message": [
+					"!clear-reports"
+				]
+			}
+		},
+		{
+			"name": "delete-infraction",
+			"aliases": [
+				"delete-case",
+				"remove-infraction",
+				"remove-case",
+				"del-infraction",
+				"del-case",
+				"di"
+			],
+			"description": "Delete a stored infraction.",
+			"category": "Moderation",
+			"examples": [
+				"123456789012345678"
+			],
+			"flags": [
+				{
+					"keys": [
+						"undo-punishment",
+						"undo",
+						"u"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "delete-infraction",
+				"type": 1,
+				"default_member_permissions": "32",
+				"description": "Delete a stored infraction.",
+				"options": [
+					{
+						"name": "id",
+						"type": 4,
+						"min_value": 1,
+						"max_value": 2147483647,
+						"description": "The infraction ID to delete.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The audit-log reason for deleting the infraction.",
+						"required": false,
+						"min_length": 1,
+						"max_length": 512
+					},
+					{
+						"name": "undo-punishment",
+						"type": 5,
+						"description": "Undo the active Discord punishment before deletion.",
+						"required": false
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "delete-infraction",
+				"type": 1,
+				"default_member_permissions": "32",
+				"description": "Delete a stored infraction.",
+				"options": [
+					{
+						"name": "id",
+						"type": 4,
+						"min_value": 1,
+						"max_value": 2147483647,
+						"description": "The infraction ID to delete.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The audit-log reason for deleting the infraction.",
+						"required": false,
+						"min_length": 1,
+						"max_length": 512
+					},
+					{
+						"name": "undo-punishment",
+						"type": 5,
+						"description": "Undo the active Discord punishment before deletion.",
+						"required": false
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/delete-infraction <id> [reason] [undo-punishment]"
+				],
+				"message": [
+					"!delete-infraction <id> [reason] [--undo-punishment]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/delete-infraction <id> [reason] [undo-punishment]"
+				],
+				"message": [
+					"!delete-infraction <id> [reason] [--undo-punishment]"
+				]
+			}
+		},
+		{
+			"name": "evidence",
+			"aliases": [
+				"proof"
+			],
+			"description": "Add evidence to an infraction, or delete evidence.",
+			"category": "Moderation",
+			"examples": [
+				"https://discord.com/channels/1/2/3",
+				"123456789012345678 https://discord.com/channels/1/2/3",
+				"add 123456789012345678 https://example.com/a.png Spammed in general",
+				"123456789012345678 --files",
+				"delete 223456789012345678 323456789012345678"
+			],
+			"flags": [
+				{
+					"keys": [
+						"files",
+						"f"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"no-files",
+						"nf"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "evidence",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "Add evidence to an infraction, or delete evidence.",
+				"options": [
+					{
+						"name": "add",
+						"description": "Add links, text or files to an infraction.",
+						"type": 1,
+						"options": [
+							{
+								"name": "evidence",
+								"type": 3,
+								"description": "Links or text backing the infraction. Separate links with spaces.",
+								"required": false,
+								"max_length": 6000
+							},
+							{
+								"name": "infraction",
+								"description": "The infraction's ID. Defaults to your last infraction.",
+								"type": 4,
+								"required": false,
+								"min_value": 1,
+								"max_value": 2147483647
+							},
+							{
+								"name": "file",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							},
+							{
+								"name": "file2",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							},
+							{
+								"name": "file3",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							},
+							{
+								"name": "file4",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							},
+							{
+								"name": "file5",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							}
+						]
+					},
+					{
+						"name": "delete",
+						"description": "Delete evidence by its ID, shown when inspecting an infraction.",
+						"type": 1,
+						"options": [
+							{
+								"name": "ids",
+								"description": "The evidence IDs, separated by spaces.",
+								"type": 3,
+								"required": true,
+								"max_length": 1000
+							}
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "evidence",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "Add evidence to an infraction, or delete evidence.",
+				"options": [
+					{
+						"name": "add",
+						"description": "Add links, text or files to an infraction.",
+						"type": 1,
+						"options": [
+							{
+								"name": "evidence",
+								"type": 3,
+								"description": "Links or text backing the infraction. Separate links with spaces.",
+								"required": false,
+								"max_length": 6000
+							},
+							{
+								"name": "infraction",
+								"description": "The infraction's ID. Defaults to your last infraction.",
+								"type": 4,
+								"required": false,
+								"min_value": 1,
+								"max_value": 2147483647
+							},
+							{
+								"name": "file",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							},
+							{
+								"name": "file2",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							},
+							{
+								"name": "file3",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							},
+							{
+								"name": "file4",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							},
+							{
+								"name": "file5",
+								"type": 11,
+								"description": "A file backing the infraction, when the server saves files as evidence.",
+								"required": false
+							}
+						]
+					},
+					{
+						"name": "delete",
+						"description": "Delete evidence by its ID, shown when inspecting an infraction.",
+						"type": 1,
+						"options": [
+							{
+								"name": "ids",
+								"description": "The evidence IDs, separated by spaces.",
+								"type": 3,
+								"required": true,
+								"max_length": 1000
+							}
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/evidence add [evidence] [infraction] [file] [file2] [file3] [file4] [file5]",
+					"/evidence delete <ids>"
+				],
+				"message": [
+					"!evidence add [evidence] [infraction] [--files] [--no-files]",
+					"!evidence delete <ids> [--files] [--no-files]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/evidence add [evidence] [infraction] [file] [file2] [file3] [file4] [file5]",
+					"/evidence delete <ids>"
+				],
+				"message": [
+					"!evidence add [evidence] [infraction] [--files] [--no-files]",
+					"!evidence delete <ids> [--files] [--no-files]"
+				]
+			}
+		},
+		{
+			"name": "help",
+			"aliases": [],
+			"description": "View available commands, aliases, and usage examples.",
+			"category": "Utility",
+			"examples": [
+				"",
+				"warn"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "help",
+				"description": "View available commands, aliases, and usage examples.",
+				"type": 1,
+				"options": [
+					{
+						"name": "command",
+						"description": "The command name or configured message alias.",
+						"type": 3,
+						"max_length": 100
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "help",
+				"description": "View available commands, aliases, and usage examples.",
+				"type": 1,
+				"options": [
+					{
+						"name": "command",
+						"description": "The command name or configured message alias.",
+						"type": 3,
+						"max_length": 100
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/help [command]"
+				],
+				"message": [
+					"!help [command]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/help [command]"
+				],
+				"message": [
+					"!help [command]"
+				]
+			}
+		},
+		{
+			"name": "highlights",
+			"aliases": [],
+			"description": "Manage your message highlight notifications.",
+			"category": "Utility",
+			"examples": [
+				"pattern add hello",
+				"channel add #general include",
+				"user add @member",
+				"list"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "highlights",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"description": "Manage your message highlight notifications.",
+				"options": [
+					{
+						"name": "pattern",
+						"description": "Manage your highlight patterns.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Add a case-insensitive regular expression.",
+								"type": 1,
+								"options": [
+									{
+										"name": "pattern",
+										"description": "The regular expression to add.",
+										"type": 3,
+										"required": true,
+										"min_length": 1,
+										"max_length": 512
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Remove a highlight pattern.",
+								"type": 1,
+								"options": [
+									{
+										"name": "pattern",
+										"description": "The exact pattern to remove.",
+										"type": 3,
+										"required": true,
+										"min_length": 1,
+										"max_length": 512
+									}
+								]
+							},
+							{
+								"name": "clear",
+								"description": "Clear all of your highlight patterns.",
+								"type": 1
+							}
+						]
+					},
+					{
+						"name": "channel",
+						"description": "Manage where your highlights can trigger.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Include or exclude a channel, thread, or category.",
+								"type": 1,
+								"options": [
+									{
+										"name": "channel",
+										"description": "The channel, thread, or category to scope.",
+										"type": 7,
+										"required": true
+									},
+									{
+										"name": "type",
+										"description": "Whether to include or exclude this location.",
+										"type": 4,
+										"required": true,
+										"choices": [
+											{
+												"name": "Include",
+												"value": 0
+											},
+											{
+												"name": "Exclude",
+												"value": 1
+											}
+										]
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Remove a channel scope.",
+								"type": 1,
+								"options": [
+									{
+										"name": "channel",
+										"description": "The channel, thread, or category to remove.",
+										"type": 7,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "clear",
+								"description": "Clear all of your highlight channel scopes.",
+								"type": 1
+							}
+						]
+					},
+					{
+						"name": "user",
+						"description": "Manage users blocked from triggering your highlights.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Block a user from triggering your highlights.",
+								"type": 1,
+								"options": [
+									{
+										"name": "user",
+										"description": "The user to block.",
+										"type": 6,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Allow a blocked user to trigger your highlights.",
+								"type": 1,
+								"options": [
+									{
+										"name": "user",
+										"description": "The user to remove from your blacklist.",
+										"type": 6,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "clear",
+								"description": "Clear your highlight user blacklist.",
+								"type": 1
+							}
+						]
+					},
+					{
+						"name": "list",
+						"description": "List your current highlight settings.",
+						"type": 1
+					},
+					{
+						"name": "clear",
+						"description": "Clear all of your highlight settings.",
+						"type": 1
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "highlights",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"description": "Manage your message highlight notifications.",
+				"options": [
+					{
+						"name": "pattern",
+						"description": "Manage your highlight patterns.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Add a case-insensitive regular expression.",
+								"type": 1,
+								"options": [
+									{
+										"name": "pattern",
+										"description": "The regular expression to add.",
+										"type": 3,
+										"required": true,
+										"min_length": 1,
+										"max_length": 512
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Remove a highlight pattern.",
+								"type": 1,
+								"options": [
+									{
+										"name": "pattern",
+										"description": "The exact pattern to remove.",
+										"type": 3,
+										"required": true,
+										"min_length": 1,
+										"max_length": 512
+									}
+								]
+							},
+							{
+								"name": "clear",
+								"description": "Clear all of your highlight patterns.",
+								"type": 1
+							}
+						]
+					},
+					{
+						"name": "channel",
+						"description": "Manage where your highlights can trigger.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Include or exclude a channel, thread, or category.",
+								"type": 1,
+								"options": [
+									{
+										"name": "channel",
+										"description": "The channel, thread, or category to scope.",
+										"type": 7,
+										"required": true
+									},
+									{
+										"name": "type",
+										"description": "Whether to include or exclude this location.",
+										"type": 4,
+										"required": true,
+										"choices": [
+											{
+												"name": "Include",
+												"value": 0
+											},
+											{
+												"name": "Exclude",
+												"value": 1
+											}
+										]
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Remove a channel scope.",
+								"type": 1,
+								"options": [
+									{
+										"name": "channel",
+										"description": "The channel, thread, or category to remove.",
+										"type": 7,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "clear",
+								"description": "Clear all of your highlight channel scopes.",
+								"type": 1
+							}
+						]
+					},
+					{
+						"name": "user",
+						"description": "Manage users blocked from triggering your highlights.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Block a user from triggering your highlights.",
+								"type": 1,
+								"options": [
+									{
+										"name": "user",
+										"description": "The user to block.",
+										"type": 6,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Allow a blocked user to trigger your highlights.",
+								"type": 1,
+								"options": [
+									{
+										"name": "user",
+										"description": "The user to remove from your blacklist.",
+										"type": 6,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "clear",
+								"description": "Clear your highlight user blacklist.",
+								"type": 1
+							}
+						]
+					},
+					{
+						"name": "list",
+						"description": "List your current highlight settings.",
+						"type": 1
+					},
+					{
+						"name": "clear",
+						"description": "Clear all of your highlight settings.",
+						"type": 1
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/highlights pattern add <pattern>",
+					"/highlights pattern remove <pattern>",
+					"/highlights pattern clear",
+					"/highlights channel add <channel> <type>",
+					"/highlights channel remove <channel>",
+					"/highlights channel clear",
+					"/highlights user add <user>",
+					"/highlights user remove <user>",
+					"/highlights user clear",
+					"/highlights list",
+					"/highlights clear"
+				],
+				"message": [
+					"!highlights pattern add <pattern>",
+					"!highlights pattern remove <pattern>",
+					"!highlights pattern clear",
+					"!highlights channel add <channel> <type>",
+					"!highlights channel remove <channel>",
+					"!highlights channel clear",
+					"!highlights user add <user>",
+					"!highlights user remove <user>",
+					"!highlights user clear",
+					"!highlights list",
+					"!highlights clear"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/highlights pattern add <pattern>",
+					"/highlights pattern remove <pattern>",
+					"/highlights pattern clear",
+					"/highlights channel add <channel> <type>",
+					"/highlights channel remove <channel>",
+					"/highlights channel clear",
+					"/highlights user add <user>",
+					"/highlights user remove <user>",
+					"/highlights user clear",
+					"/highlights list",
+					"/highlights clear"
+				],
+				"message": [
+					"!highlights pattern add <pattern>",
+					"!highlights pattern remove <pattern>",
+					"!highlights pattern clear",
+					"!highlights channel add <channel> <type>",
+					"!highlights channel remove <channel>",
+					"!highlights channel clear",
+					"!highlights user add <user>",
+					"!highlights user remove <user>",
+					"!highlights user clear",
+					"!highlights list",
+					"!highlights clear"
+				]
+			}
+		},
+		{
+			"name": "inspect-infraction",
+			"aliases": [
+				"infraction",
+				"case",
+				"inspect-case",
+				"view-infraction",
+				"infraction-info",
+				"ii"
+			],
+			"description": "View a stored infraction.",
+			"category": "Moderation",
+			"examples": [
+				"123456789012345678"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "inspect-infraction",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "View a stored infraction.",
+				"options": [
+					{
+						"name": "id",
+						"type": 4,
+						"min_value": 1,
+						"max_value": 2147483647,
+						"description": "The infraction ID to inspect.",
+						"required": true
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "inspect-infraction",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "View a stored infraction.",
+				"options": [
+					{
+						"name": "id",
+						"type": 4,
+						"min_value": 1,
+						"max_value": 2147483647,
+						"description": "The infraction ID to inspect.",
+						"required": true
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/inspect-infraction <id>"
+				],
+				"message": [
+					"!inspect-infraction <id>"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/inspect-infraction <id>"
+				],
+				"message": [
+					"!inspect-infraction <id>"
+				]
+			}
+		},
+		{
+			"name": "kick",
+			"aliases": [
+				"k",
+				"boot"
+			],
+			"description": "Remove a member from the server.",
+			"category": "Moderation",
+			"examples": [
+				"@member Repeated harassment"
+			],
+			"flags": [
+				{
+					"keys": [
+						"evidence",
+						"e"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"messages",
+						"m",
+						"purge"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"files",
+						"f"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"no-files",
+						"nf"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "kick",
+				"type": 1,
+				"description": "Remove a member from the server.",
+				"default_member_permissions": "2",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The member to kick.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the kick.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					},
+					{
+						"name": "purge",
+						"type": 4,
+						"description": "Delete the target's last messages in this channel, from 1 to 100.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 100
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "kick",
+				"type": 1,
+				"description": "Remove a member from the server.",
+				"default_member_permissions": "2",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The member to kick.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the kick.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					},
+					{
+						"name": "purge",
+						"type": 4,
+						"description": "Delete the target's last messages in this channel, from 1 to 100.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 100
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/kick <target> <reason> [evidence] [file] [purge]"
+				],
+				"message": [
+					"!kick <target> <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/kick <target> <reason> [evidence] [file] [purge]"
+				],
+				"message": [
+					"!kick <target> <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]"
+				]
+			}
+		},
+		{
+			"name": "list-infractions",
+			"aliases": [
+				"list-warnings",
+				"infractions",
+				"warnings",
+				"warns",
+				"cases",
+				"case-history"
+			],
+			"description": "View your infractions or search another user's history.",
+			"category": "Moderation",
+			"examples": [
+				"",
+				"@member --action Warn --source Manual"
+			],
+			"flags": [
+				{
+					"keys": [
+						"action",
+						"a"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"source",
+						"s"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"moderator",
+						"mod",
+						"m"
+					],
+					"takesValue": true
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "list-infractions",
+				"type": 1,
+				"description": "View your infractions or search another user's history.",
+				"options": [
+					{
+						"name": "user",
+						"type": 6,
+						"description": "The user whose infractions should be listed.",
+						"required": false
+					},
+					{
+						"name": "action",
+						"type": 3,
+						"description": "Only include one infraction action.",
+						"required": false,
+						"choices": [
+							{
+								"name": "Warn",
+								"value": "Warn"
+							},
+							{
+								"name": "Mute",
+								"value": "Mute"
+							},
+							{
+								"name": "Kick",
+								"value": "Kick"
+							},
+							{
+								"name": "Ban",
+								"value": "Ban"
+							},
+							{
+								"name": "Unmute",
+								"value": "Unmute"
+							},
+							{
+								"name": "Unban",
+								"value": "Unban"
+							}
+						]
+					},
+					{
+						"name": "source",
+						"type": 3,
+						"description": "Only include infractions from one source.",
+						"required": false,
+						"choices": [
+							{
+								"name": "Manual",
+								"value": "Manual"
+							},
+							{
+								"name": "Automatic",
+								"value": "Automatic"
+							},
+							{
+								"name": "Native",
+								"value": "Native"
+							},
+							{
+								"name": "Quick",
+								"value": "Quick"
+							}
+						]
+					},
+					{
+						"name": "moderator",
+						"type": 6,
+						"description": "Only include infractions issued by one moderator.",
+						"required": false
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "list-infractions",
+				"type": 1,
+				"description": "View your infractions or search another user's history.",
+				"options": [
+					{
+						"name": "user",
+						"type": 6,
+						"description": "The user whose infractions should be listed.",
+						"required": false
+					},
+					{
+						"name": "action",
+						"type": 3,
+						"description": "Only include one infraction action.",
+						"required": false,
+						"choices": [
+							{
+								"name": "Warn",
+								"value": "Warn"
+							},
+							{
+								"name": "Mute",
+								"value": "Mute"
+							},
+							{
+								"name": "Kick",
+								"value": "Kick"
+							},
+							{
+								"name": "Ban",
+								"value": "Ban"
+							},
+							{
+								"name": "Unmute",
+								"value": "Unmute"
+							},
+							{
+								"name": "Unban",
+								"value": "Unban"
+							}
+						]
+					},
+					{
+						"name": "source",
+						"type": 3,
+						"description": "Only include infractions from one source.",
+						"required": false,
+						"choices": [
+							{
+								"name": "Manual",
+								"value": "Manual"
+							},
+							{
+								"name": "Automatic",
+								"value": "Automatic"
+							},
+							{
+								"name": "Native",
+								"value": "Native"
+							},
+							{
+								"name": "Quick",
+								"value": "Quick"
+							}
+						]
+					},
+					{
+						"name": "moderator",
+						"type": 6,
+						"description": "Only include infractions issued by one moderator.",
+						"required": false
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/list-infractions [user] [action] [source] [moderator]"
+				],
+				"message": [
+					"!list-infractions [user] [--action <action>] [--source <source>] [--moderator <moderator>]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/list-infractions [user] [action] [source] [moderator]"
+				],
+				"message": [
+					"!list-infractions [user] [--action <action>] [--source <source>] [--moderator <moderator>]"
+				]
+			}
+		},
+		{
+			"name": "lock",
+			"aliases": [],
+			"description": "Lock a channel so the configured roles can't send messages in it.",
+			"category": "Utility",
+			"examples": [
+				"",
+				"#general Raid in progress",
+				"#general 30m Raid in progress"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "lock",
+				"description": "Lock a channel so the configured roles can't send messages in it.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "channel",
+						"description": "The channel to lock. Defaults to this channel.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							15,
+							16
+						]
+					},
+					{
+						"name": "duration",
+						"description": "How long the lock lasts, such as 30m or 2h. Lasts until unlocked by default.",
+						"type": 3,
+						"max_length": 32
+					},
+					{
+						"name": "reason",
+						"description": "The reason for locking the channel.",
+						"type": 3,
+						"max_length": 1024
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "lock",
+				"description": "Lock a channel so the configured roles can't send messages in it.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "reason",
+						"description": "The reason for locking the channel.",
+						"type": 3,
+						"max_length": 1024,
+						"required": true
+					},
+					{
+						"name": "channel",
+						"description": "The channel to lock. Defaults to this channel.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							15,
+							16
+						]
+					},
+					{
+						"name": "duration",
+						"description": "How long the lock lasts, such as 30m or 2h. Lasts until unlocked by default.",
+						"type": 3,
+						"max_length": 32
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/lock [channel] [duration] [reason]"
+				],
+				"message": [
+					"!lock [channel] [duration] [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/lock <reason> [channel] [duration]"
+				],
+				"message": [
+					"!lock [channel] [duration] <reason>"
+				]
+			}
+		},
+		{
+			"name": "lockdown",
+			"aliases": [],
+			"description": "Lock or unlock every channel configured for lockdown at once.",
+			"category": "Utility",
+			"examples": [
+				"start Raid in progress",
+				"start 2h Raid in progress",
+				"end --silent"
+			],
+			"flags": [
+				{
+					"keys": [
+						"silent",
+						"s"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"silent-announcement",
+						"sa"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "lockdown",
+				"description": "Lock or unlock every channel configured for lockdown at once.",
+				"type": 1,
+				"default_member_permissions": "16",
+				"options": [
+					{
+						"name": "start",
+						"description": "Lock every channel configured for lockdown.",
+						"type": 1,
+						"options": [
+							{
+								"name": "duration",
+								"description": "How long the lockdown lasts, such as 30m or 2h. Lasts until ended by default.",
+								"type": 3,
+								"max_length": 32
+							},
+							{
+								"name": "reason",
+								"description": "The reason for starting the lockdown.",
+								"type": 3,
+								"max_length": 1024
+							},
+							{
+								"name": "silent",
+								"description": "Don't post a notification in each channel.",
+								"type": 5
+							},
+							{
+								"name": "silent-announcement",
+								"description": "Don't post the announcement in this channel.",
+								"type": 5
+							}
+						]
+					},
+					{
+						"name": "end",
+						"description": "Unlock every channel configured for lockdown.",
+						"type": 1,
+						"options": [
+							{
+								"name": "reason",
+								"description": "The reason for ending the lockdown.",
+								"type": 3,
+								"max_length": 1024
+							},
+							{
+								"name": "silent",
+								"description": "Don't post a notification in each channel.",
+								"type": 5
+							},
+							{
+								"name": "silent-announcement",
+								"description": "Don't post the announcement in this channel.",
+								"type": 5
+							}
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "lockdown",
+				"description": "Lock or unlock every channel configured for lockdown at once.",
+				"type": 1,
+				"default_member_permissions": "16",
+				"options": [
+					{
+						"name": "start",
+						"description": "Lock every channel configured for lockdown.",
+						"type": 1,
+						"options": [
+							{
+								"name": "duration",
+								"description": "How long the lockdown lasts, such as 30m or 2h. Lasts until ended by default.",
+								"type": 3,
+								"max_length": 32
+							},
+							{
+								"name": "reason",
+								"description": "The reason for starting the lockdown.",
+								"type": 3,
+								"max_length": 1024
+							},
+							{
+								"name": "silent",
+								"description": "Don't post a notification in each channel.",
+								"type": 5
+							},
+							{
+								"name": "silent-announcement",
+								"description": "Don't post the announcement in this channel.",
+								"type": 5
+							}
+						]
+					},
+					{
+						"name": "end",
+						"description": "Unlock every channel configured for lockdown.",
+						"type": 1,
+						"options": [
+							{
+								"name": "reason",
+								"description": "The reason for ending the lockdown.",
+								"type": 3,
+								"max_length": 1024
+							},
+							{
+								"name": "silent",
+								"description": "Don't post a notification in each channel.",
+								"type": 5
+							},
+							{
+								"name": "silent-announcement",
+								"description": "Don't post the announcement in this channel.",
+								"type": 5
+							}
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/lockdown start [duration] [reason] [silent] [silent-announcement]",
+					"/lockdown end [reason] [silent] [silent-announcement]"
+				],
+				"message": [
+					"!lockdown start [duration] [reason] [--silent] [--silent-announcement]",
+					"!lockdown end [reason] [--silent] [--silent-announcement]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/lockdown start [duration] [reason] [silent] [silent-announcement]",
+					"/lockdown end [reason] [silent] [silent-announcement]"
+				],
+				"message": [
+					"!lockdown start [duration] [reason] [--silent] [--silent-announcement]",
+					"!lockdown end [reason] [--silent] [--silent-announcement]"
+				]
+			}
+		},
+		{
+			"name": "massban",
+			"aliases": [],
+			"description": "Ban up to 10 users at once, each with their own length and reason.",
+			"category": "Moderation",
+			"examples": [
+				"@member 7d Harassment\n123456789012345678 Raiding"
+			],
+			"flags": [],
+			"messageUsage": "<users> [expiration] [reason]",
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "massban",
+				"type": 1,
+				"description": "Ban up to 10 users at once, each with their own length and reason.",
+				"default_member_permissions": "4"
+			},
+			"strictRegistration": {
+				"name": "massban",
+				"type": 1,
+				"description": "Ban up to 10 users at once, each with their own length and reason.",
+				"default_member_permissions": "4"
+			},
+			"usage": {
+				"interaction": [
+					"/massban"
+				],
+				"message": [
+					"!massban <users> [expiration] [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/massban"
+				],
+				"message": [
+					"!massban <users> [expiration] [reason]"
+				]
+			}
+		},
+		{
+			"name": "masskick",
+			"aliases": [],
+			"description": "Kick up to 10 members at once, each with their own reason.",
+			"category": "Moderation",
+			"examples": [
+				"@member Spamming\n@member @member Advertising"
+			],
+			"flags": [],
+			"messageUsage": "<users> [reason]",
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "masskick",
+				"type": 1,
+				"description": "Kick up to 10 members at once, each with their own reason.",
+				"default_member_permissions": "2"
+			},
+			"strictRegistration": {
+				"name": "masskick",
+				"type": 1,
+				"description": "Kick up to 10 members at once, each with their own reason.",
+				"default_member_permissions": "2"
+			},
+			"usage": {
+				"interaction": [
+					"/masskick"
+				],
+				"message": [
+					"!masskick <users> [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/masskick"
+				],
+				"message": [
+					"!masskick <users> [reason]"
+				]
+			}
+		},
+		{
+			"name": "massmute",
+			"aliases": [],
+			"description": "Mute up to 10 members at once, each with their own length and reason.",
+			"category": "Moderation",
+			"examples": [
+				"@member 1h Spamming\n@member @member 1d Harassment"
+			],
+			"flags": [],
+			"messageUsage": "<users> [expiration] [reason]",
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "massmute",
+				"type": 1,
+				"description": "Mute up to 10 members at once, each with their own length and reason.",
+				"default_member_permissions": "1099511627776"
+			},
+			"strictRegistration": {
+				"name": "massmute",
+				"type": 1,
+				"description": "Mute up to 10 members at once, each with their own length and reason.",
+				"default_member_permissions": "1099511627776"
+			},
+			"usage": {
+				"interaction": [
+					"/massmute"
+				],
+				"message": [
+					"!massmute <users> [expiration] [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/massmute"
+				],
+				"message": [
+					"!massmute <users> [expiration] [reason]"
+				]
+			}
+		},
+		{
+			"name": "massunban",
+			"aliases": [],
+			"description": "Unban up to 10 users at once.",
+			"category": "Moderation",
+			"examples": [
+				"123456789012345678 Appeal accepted"
+			],
+			"flags": [],
+			"messageUsage": "<users> [reason]",
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "massunban",
+				"type": 1,
+				"description": "Unban up to 10 users at once.",
+				"default_member_permissions": "4"
+			},
+			"strictRegistration": {
+				"name": "massunban",
+				"type": 1,
+				"description": "Unban up to 10 users at once.",
+				"default_member_permissions": "4"
+			},
+			"usage": {
+				"interaction": [
+					"/massunban"
+				],
+				"message": [
+					"!massunban <users> [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/massunban"
+				],
+				"message": [
+					"!massunban <users> [reason]"
+				]
+			}
+		},
+		{
+			"name": "massunmute",
+			"aliases": [],
+			"description": "Unmute up to 10 members at once.",
+			"category": "Moderation",
+			"examples": [
+				"@member @member Appeal accepted"
+			],
+			"flags": [],
+			"messageUsage": "<users> [reason]",
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "massunmute",
+				"type": 1,
+				"description": "Unmute up to 10 members at once.",
+				"default_member_permissions": "1099511627776"
+			},
+			"strictRegistration": {
+				"name": "massunmute",
+				"type": 1,
+				"description": "Unmute up to 10 members at once.",
+				"default_member_permissions": "1099511627776"
+			},
+			"usage": {
+				"interaction": [
+					"/massunmute"
+				],
+				"message": [
+					"!massunmute <users> [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/massunmute"
+				],
+				"message": [
+					"!massunmute <users> [reason]"
+				]
+			}
+		},
+		{
+			"name": "masswarn",
+			"aliases": [],
+			"description": "Warn up to 10 members at once, each with their own reason.",
+			"category": "Moderation",
+			"examples": [
+				"@member Spamming emotes\n@member @member 7d Advertising"
+			],
+			"flags": [],
+			"messageUsage": "<users> [expiration] [reason]",
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "masswarn",
+				"type": 1,
+				"description": "Warn up to 10 members at once, each with their own reason.",
+				"default_member_permissions": "1099511627776"
+			},
+			"strictRegistration": {
+				"name": "masswarn",
+				"type": 1,
+				"description": "Warn up to 10 members at once, each with their own reason.",
+				"default_member_permissions": "1099511627776"
+			},
+			"usage": {
+				"interaction": [
+					"/masswarn"
+				],
+				"message": [
+					"!masswarn <users> [expiration] [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/masswarn"
+				],
+				"message": [
+					"!masswarn <users> [expiration] [reason]"
+				]
+			}
+		},
+		{
+			"name": "mute",
+			"aliases": [
+				"timeout",
+				"t"
+			],
+			"description": "Temporarily mute a member.",
+			"category": "Moderation",
+			"examples": [
+				"@member 10m Spamming"
+			],
+			"flags": [
+				{
+					"keys": [
+						"evidence",
+						"e"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"messages",
+						"m",
+						"purge"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"files",
+						"f"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"no-files",
+						"nf"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "mute",
+				"type": 1,
+				"description": "Temporarily mute a member.",
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The member to mute.",
+						"required": true
+					},
+					{
+						"name": "expiration",
+						"type": 3,
+						"description": "The mute duration, between 1 minute and 28 days.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the mute.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					},
+					{
+						"name": "purge",
+						"type": 4,
+						"description": "Delete the target's last messages in this channel, from 1 to 100.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 100
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "mute",
+				"type": 1,
+				"description": "Temporarily mute a member.",
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The member to mute.",
+						"required": true
+					},
+					{
+						"name": "expiration",
+						"type": 3,
+						"description": "The mute duration, between 1 minute and 28 days.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the mute.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					},
+					{
+						"name": "purge",
+						"type": 4,
+						"description": "Delete the target's last messages in this channel, from 1 to 100.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 100
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/mute <target> <expiration> <reason> [evidence] [file] [purge]"
+				],
+				"message": [
+					"!mute <target> <expiration> <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/mute <target> <expiration> <reason> [evidence] [file] [purge]"
+				],
+				"message": [
+					"!mute <target> <expiration> <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]"
+				]
+			}
+		},
+		{
+			"name": "nickname",
+			"aliases": [
+				"nick"
+			],
+			"description": "Set, censor, or clear a member's nickname.",
+			"category": "Utility",
+			"examples": [
+				"set @member New Name",
+				"censor @member",
+				"clear @member"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "nickname",
+				"description": "Set, censor, or clear a member's nickname.",
+				"type": 1,
+				"default_member_permissions": "134217728",
+				"options": [
+					{
+						"name": "set",
+						"description": "Set a member's nickname.",
+						"type": 1,
+						"options": [
+							{
+								"name": "member",
+								"description": "The member whose nickname changes.",
+								"type": 6,
+								"required": true
+							},
+							{
+								"name": "nickname",
+								"description": "The new nickname.",
+								"type": 3,
+								"required": true,
+								"max_length": 32
+							}
+						]
+					},
+					{
+						"name": "censor",
+						"description": "Replace a member's nickname with a neutral one, like User A1B2C3D4.",
+						"type": 1,
+						"options": [
+							{
+								"name": "member",
+								"description": "The member whose nickname changes.",
+								"type": 6,
+								"required": true
+							}
+						]
+					},
+					{
+						"name": "clear",
+						"description": "Remove a member's nickname.",
+						"type": 1,
+						"options": [
+							{
+								"name": "member",
+								"description": "The member whose nickname changes.",
+								"type": 6,
+								"required": true
+							}
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "nickname",
+				"description": "Set, censor, or clear a member's nickname.",
+				"type": 1,
+				"default_member_permissions": "134217728",
+				"options": [
+					{
+						"name": "set",
+						"description": "Set a member's nickname.",
+						"type": 1,
+						"options": [
+							{
+								"name": "member",
+								"description": "The member whose nickname changes.",
+								"type": 6,
+								"required": true
+							},
+							{
+								"name": "nickname",
+								"description": "The new nickname.",
+								"type": 3,
+								"required": true,
+								"max_length": 32
+							}
+						]
+					},
+					{
+						"name": "censor",
+						"description": "Replace a member's nickname with a neutral one, like User A1B2C3D4.",
+						"type": 1,
+						"options": [
+							{
+								"name": "member",
+								"description": "The member whose nickname changes.",
+								"type": 6,
+								"required": true
+							}
+						]
+					},
+					{
+						"name": "clear",
+						"description": "Remove a member's nickname.",
+						"type": 1,
+						"options": [
+							{
+								"name": "member",
+								"description": "The member whose nickname changes.",
+								"type": 6,
+								"required": true
+							}
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/nickname set <member> <nickname>",
+					"/nickname censor <member>",
+					"/nickname clear <member>"
+				],
+				"message": [
+					"!nickname set <member> <nickname>",
+					"!nickname censor <member>",
+					"!nickname clear <member>"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/nickname set <member> <nickname>",
+					"/nickname censor <member>",
+					"/nickname clear <member>"
+				],
+				"message": [
+					"!nickname set <member> <nickname>",
+					"!nickname censor <member>",
+					"!nickname clear <member>"
+				]
+			}
+		},
+		{
+			"name": "note",
+			"aliases": [
+				"notes"
+			],
+			"description": "Add, view, edit, or remove private moderator notes on a user.",
+			"category": "Moderation",
+			"examples": [
+				"add @member Warned verbally in voice chat.",
+				"list @member",
+				"edit 123456789012345678 Warned twice in voice chat.",
+				"remove 123456789012345678"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "note",
+				"description": "Add, view, edit, or remove private moderator notes on a user.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "add",
+						"description": "Add a note to a user.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "The user the note is about.",
+								"type": 6,
+								"required": true
+							},
+							{
+								"name": "content",
+								"description": "The note's text.",
+								"type": 3,
+								"required": true,
+								"max_length": 1000
+							}
+						]
+					},
+					{
+						"name": "list",
+						"description": "View the notes on a user.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "The user whose notes are shown.",
+								"type": 6,
+								"required": true
+							}
+						]
+					},
+					{
+						"name": "edit",
+						"description": "Replace a note's text.",
+						"type": 1,
+						"options": [
+							{
+								"name": "id",
+								"description": "The ID of the note.",
+								"type": 4,
+								"required": true,
+								"min_value": 1,
+								"max_value": 2147483647
+							},
+							{
+								"name": "content",
+								"description": "The note's text.",
+								"type": 3,
+								"required": true,
+								"max_length": 1000
+							}
+						]
+					},
+					{
+						"name": "remove",
+						"description": "Remove a note.",
+						"type": 1,
+						"options": [
+							{
+								"name": "id",
+								"description": "The ID of the note.",
+								"type": 4,
+								"required": true,
+								"min_value": 1,
+								"max_value": 2147483647
+							}
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "note",
+				"description": "Add, view, edit, or remove private moderator notes on a user.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "add",
+						"description": "Add a note to a user.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "The user the note is about.",
+								"type": 6,
+								"required": true
+							},
+							{
+								"name": "content",
+								"description": "The note's text.",
+								"type": 3,
+								"required": true,
+								"max_length": 1000
+							}
+						]
+					},
+					{
+						"name": "list",
+						"description": "View the notes on a user.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "The user whose notes are shown.",
+								"type": 6,
+								"required": true
+							}
+						]
+					},
+					{
+						"name": "edit",
+						"description": "Replace a note's text.",
+						"type": 1,
+						"options": [
+							{
+								"name": "id",
+								"description": "The ID of the note.",
+								"type": 4,
+								"required": true,
+								"min_value": 1,
+								"max_value": 2147483647
+							},
+							{
+								"name": "content",
+								"description": "The note's text.",
+								"type": 3,
+								"required": true,
+								"max_length": 1000
+							}
+						]
+					},
+					{
+						"name": "remove",
+						"description": "Remove a note.",
+						"type": 1,
+						"options": [
+							{
+								"name": "id",
+								"description": "The ID of the note.",
+								"type": 4,
+								"required": true,
+								"min_value": 1,
+								"max_value": 2147483647
+							}
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/note add <user> <content>",
+					"/note list <user>",
+					"/note edit <id> <content>",
+					"/note remove <id>"
+				],
+				"message": [
+					"!note add <user> <content>",
+					"!note list <user>",
+					"!note edit <id> <content>",
+					"!note remove <id>"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/note add <user> <content>",
+					"/note list <user>",
+					"/note edit <id> <content>",
+					"/note remove <id>"
+				],
+				"message": [
+					"!note add <user> <content>",
+					"!note list <user>",
+					"!note edit <id> <content>",
+					"!note remove <id>"
+				]
+			}
+		},
+		{
+			"name": "ping",
+			"aliases": [],
+			"description": "Get the roundtrip latency and websocket heartbeat.",
+			"category": "Utility",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "ping",
+				"type": 1,
+				"description": "Get the roundtrip latency and websocket heartbeat."
+			},
+			"strictRegistration": {
+				"name": "ping",
+				"type": 1,
+				"description": "Get the roundtrip latency and websocket heartbeat."
+			},
+			"usage": {
+				"interaction": [
+					"/ping"
+				],
+				"message": [
+					"!ping"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/ping"
+				],
+				"message": [
+					"!ping"
+				]
+			}
+		},
+		{
+			"name": "process",
+			"aliases": [
+				"stats"
+			],
+			"description": "Get information about the current process.",
+			"category": "Utility",
+			"examples": [
+				"",
+				"--automod"
+			],
+			"flags": [
+				{
+					"keys": [
+						"automod",
+						"a"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": true,
+			"runsFromMessages": true,
+			"registration": null,
+			"strictRegistration": null,
+			"usage": {
+				"interaction": [],
+				"message": [
+					"!process [--automod]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [],
+				"message": [
+					"!process [--automod]"
+				]
+			}
+		},
+		{
+			"name": "Punish Author",
+			"aliases": [],
+			"description": "Warn, mute, kick or ban a message's author, with a transcript as evidence.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "Punish Author",
+				"type": 3,
+				"default_member_permissions": "1099511627782"
+			},
+			"strictRegistration": {
+				"name": "Punish Author",
+				"type": 3,
+				"default_member_permissions": "1099511627782"
+			},
+			"usage": {
+				"interaction": [
+					"Message menu → Apps → Punish Author"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Message menu → Apps → Punish Author"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "Punish",
+			"aliases": [],
+			"description": "Warn, mute, kick or ban a member.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "Punish",
+				"type": 2,
+				"default_member_permissions": "1099511627782"
+			},
+			"strictRegistration": {
+				"name": "Punish",
+				"type": 2,
+				"default_member_permissions": "1099511627782"
+			},
+			"usage": {
+				"interaction": [
+					"Member menu → Apps → Punish"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Member menu → Apps → Punish"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "purge",
+			"aliases": [],
+			"description": "Delete up to 1,000 messages. With a user and no channel, it deletes theirs in up to 10 channels.",
+			"category": "Utility",
+			"examples": [
+				"25",
+				"50 --user @member --channel #general",
+				"1000 --user @member"
+			],
+			"flags": [
+				{
+					"keys": [
+						"user",
+						"u"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"channel",
+						"c"
+					],
+					"takesValue": true
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "purge",
+				"description": "Delete up to 1,000 messages. With a user and no channel, it deletes theirs in up to 10 channels.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "count",
+						"description": "The number of matching messages to delete, from 1 to 1,000.",
+						"type": 4,
+						"required": true,
+						"min_value": 1,
+						"max_value": 1000
+					},
+					{
+						"name": "user",
+						"description": "Only delete messages from this user, in up to 10 channels unless one is chosen.",
+						"type": 6
+					},
+					{
+						"name": "channel",
+						"description": "The channel to purge. Defaults to this one, or up to 10 channels with a user.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							10,
+							11,
+							12
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "purge",
+				"description": "Delete up to 1,000 messages. With a user and no channel, it deletes theirs in up to 10 channels.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "count",
+						"description": "The number of matching messages to delete, from 1 to 1,000.",
+						"type": 4,
+						"required": true,
+						"min_value": 1,
+						"max_value": 1000
+					},
+					{
+						"name": "user",
+						"description": "Only delete messages from this user, in up to 10 channels unless one is chosen.",
+						"type": 6
+					},
+					{
+						"name": "channel",
+						"description": "The channel to purge. Defaults to this one, or up to 10 channels with a user.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							10,
+							11,
+							12
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/purge <count> [user] [channel]"
+				],
+				"message": [
+					"!purge <count> [--user <user>] [--channel <channel>]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/purge <count> [user] [channel]"
+				],
+				"message": [
+					"!purge <count> [--user <user>] [--channel <channel>]"
+				]
+			}
+		},
+		{
+			"name": "Purge From Here",
+			"aliases": [],
+			"description": "Delete a message and everything after it, up to 100 messages.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "Purge From Here",
+				"type": 3,
+				"default_member_permissions": "8192"
+			},
+			"strictRegistration": {
+				"name": "Purge From Here",
+				"type": 3,
+				"default_member_permissions": "8192"
+			},
+			"usage": {
+				"interaction": [
+					"Message menu → Apps → Purge From Here"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Message menu → Apps → Purge From Here"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "Purge User From Here",
+			"aliases": [],
+			"description": "Delete a message and everything its author sent after it, up to 100 messages.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "Purge User From Here",
+				"type": 3,
+				"default_member_permissions": "8192"
+			},
+			"strictRegistration": {
+				"name": "Purge User From Here",
+				"type": 3,
+				"default_member_permissions": "8192"
+			},
+			"usage": {
+				"interaction": [
+					"Message menu → Apps → Purge User From Here"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Message menu → Apps → Purge User From Here"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "quick",
+			"aliases": [],
+			"description": "Manage your reaction-triggered moderation actions.",
+			"category": "Moderation",
+			"examples": [
+				"mutes add 🔇 1h Spamming --purge_amount 10",
+				"purges add 🧹 50",
+				"mutes list",
+				"purges remove 🧹"
+			],
+			"flags": [
+				{
+					"keys": [
+						"purge_amount",
+						"purge",
+						"p"
+					],
+					"takesValue": true
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "quick",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "Manage your reaction-triggered moderation actions.",
+				"options": [
+					{
+						"name": "mutes",
+						"description": "Manage your quick mute reactions.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Add a quick mute reaction.",
+								"type": 1,
+								"options": [
+									{
+										"name": "reaction",
+										"description": "The Unicode or server emoji that triggers the mute.",
+										"type": 3,
+										"required": true
+									},
+									{
+										"name": "duration",
+										"description": "The mute duration, between 1 minute and 28 days.",
+										"type": 3,
+										"required": true
+									},
+									{
+										"name": "reason",
+										"description": "The reason recorded when the mute executes.",
+										"type": 3,
+										"required": true,
+										"min_length": 1,
+										"max_length": 1024
+									},
+									{
+										"name": "purge_amount",
+										"description": "Recent target messages to delete when the mute executes.",
+										"type": 4,
+										"min_value": 0,
+										"max_value": 500
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Remove a quick mute reaction.",
+								"type": 1,
+								"options": [
+									{
+										"name": "reaction",
+										"description": "The quick mute reaction to remove.",
+										"type": 3,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "list",
+								"description": "List your quick mute reactions.",
+								"type": 1
+							},
+							{
+								"name": "clear",
+								"description": "Clear all of your quick mute reactions.",
+								"type": 1
+							}
+						]
+					},
+					{
+						"name": "purges",
+						"description": "Manage your quick purge reactions.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Add a quick purge reaction.",
+								"type": 1,
+								"options": [
+									{
+										"name": "reaction",
+										"description": "The Unicode or server emoji that triggers the purge.",
+										"type": 3,
+										"required": true
+									},
+									{
+										"name": "amount",
+										"description": "The number of recent target messages to delete.",
+										"type": 4,
+										"required": true,
+										"min_value": 1,
+										"max_value": 500
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Remove a quick purge reaction.",
+								"type": 1,
+								"options": [
+									{
+										"name": "reaction",
+										"description": "The quick purge reaction to remove.",
+										"type": 3,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "list",
+								"description": "List your quick purge reactions.",
+								"type": 1
+							},
+							{
+								"name": "clear",
+								"description": "Clear all of your quick purge reactions.",
+								"type": 1
+							}
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "quick",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "Manage your reaction-triggered moderation actions.",
+				"options": [
+					{
+						"name": "mutes",
+						"description": "Manage your quick mute reactions.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Add a quick mute reaction.",
+								"type": 1,
+								"options": [
+									{
+										"name": "reaction",
+										"description": "The Unicode or server emoji that triggers the mute.",
+										"type": 3,
+										"required": true
+									},
+									{
+										"name": "duration",
+										"description": "The mute duration, between 1 minute and 28 days.",
+										"type": 3,
+										"required": true
+									},
+									{
+										"name": "reason",
+										"description": "The reason recorded when the mute executes.",
+										"type": 3,
+										"required": true,
+										"min_length": 1,
+										"max_length": 1024
+									},
+									{
+										"name": "purge_amount",
+										"description": "Recent target messages to delete when the mute executes.",
+										"type": 4,
+										"min_value": 0,
+										"max_value": 500
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Remove a quick mute reaction.",
+								"type": 1,
+								"options": [
+									{
+										"name": "reaction",
+										"description": "The quick mute reaction to remove.",
+										"type": 3,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "list",
+								"description": "List your quick mute reactions.",
+								"type": 1
+							},
+							{
+								"name": "clear",
+								"description": "Clear all of your quick mute reactions.",
+								"type": 1
+							}
+						]
+					},
+					{
+						"name": "purges",
+						"description": "Manage your quick purge reactions.",
+						"type": 2,
+						"options": [
+							{
+								"name": "add",
+								"description": "Add a quick purge reaction.",
+								"type": 1,
+								"options": [
+									{
+										"name": "reaction",
+										"description": "The Unicode or server emoji that triggers the purge.",
+										"type": 3,
+										"required": true
+									},
+									{
+										"name": "amount",
+										"description": "The number of recent target messages to delete.",
+										"type": 4,
+										"required": true,
+										"min_value": 1,
+										"max_value": 500
+									}
+								]
+							},
+							{
+								"name": "remove",
+								"description": "Remove a quick purge reaction.",
+								"type": 1,
+								"options": [
+									{
+										"name": "reaction",
+										"description": "The quick purge reaction to remove.",
+										"type": 3,
+										"required": true
+									}
+								]
+							},
+							{
+								"name": "list",
+								"description": "List your quick purge reactions.",
+								"type": 1
+							},
+							{
+								"name": "clear",
+								"description": "Clear all of your quick purge reactions.",
+								"type": 1
+							}
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/quick mutes add <reaction> <duration> <reason> [purge_amount]",
+					"/quick mutes remove <reaction>",
+					"/quick mutes list",
+					"/quick mutes clear",
+					"/quick purges add <reaction> <amount>",
+					"/quick purges remove <reaction>",
+					"/quick purges list",
+					"/quick purges clear"
+				],
+				"message": [
+					"!quick mutes add <reaction> <duration> <reason> [--purge_amount <purge_amount>]",
+					"!quick mutes remove <reaction>",
+					"!quick mutes list",
+					"!quick mutes clear",
+					"!quick purges add <reaction> <amount>",
+					"!quick purges remove <reaction>",
+					"!quick purges list",
+					"!quick purges clear"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/quick mutes add <reaction> <duration> <reason> [purge_amount]",
+					"/quick mutes remove <reaction>",
+					"/quick mutes list",
+					"/quick mutes clear",
+					"/quick purges add <reaction> <amount>",
+					"/quick purges remove <reaction>",
+					"/quick purges list",
+					"/quick purges clear"
+				],
+				"message": [
+					"!quick mutes add <reaction> <duration> <reason> [--purge_amount <purge_amount>]",
+					"!quick mutes remove <reaction>",
+					"!quick mutes list",
+					"!quick mutes clear",
+					"!quick purges add <reaction> <amount>",
+					"!quick purges remove <reaction>",
+					"!quick purges list",
+					"!quick purges clear"
+				]
+			}
+		},
+		{
+			"name": "Report Message",
+			"aliases": [],
+			"description": "Report a message to the server moderators.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "Report Message",
+				"type": 3
+			},
+			"strictRegistration": {
+				"name": "Report Message",
+				"type": 3
+			},
+			"usage": {
+				"interaction": [
+					"Message menu → Apps → Report Message"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Message menu → Apps → Report Message"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "reports",
+			"aliases": [],
+			"description": "Manage the message report system.",
+			"category": "Moderation",
+			"examples": [
+				"search",
+				"search @member",
+				"blacklist @member 7d",
+				"leaderboard accuracy"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "reports",
+				"description": "Manage the message report system.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "blacklist",
+						"description": "Prevent a user from submitting message reports.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "The user to blacklist.",
+								"type": 6,
+								"required": true
+							},
+							{
+								"name": "duration",
+								"description": "How long, between 1 minute and 1 year. Leave empty to block until unblacklisted.",
+								"type": 3,
+								"required": false
+							}
+						]
+					},
+					{
+						"name": "unblacklist",
+						"description": "Allow a user to submit message reports again.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "The user to unblacklist.",
+								"type": 6,
+								"required": true
+							}
+						]
+					},
+					{
+						"name": "search",
+						"description": "Search pending message reports.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "Only show messages authored by this user.",
+								"type": 6,
+								"required": false
+							}
+						]
+					},
+					{
+						"name": "leaderboard",
+						"description": "View report-system leaderboards.",
+						"type": 1,
+						"options": [
+							{
+								"name": "query",
+								"description": "The leaderboard to display.",
+								"type": 3,
+								"required": true,
+								"choices": [
+									{
+										"name": "Most Accurate Reporters",
+										"value": "accuracy"
+									},
+									{
+										"name": "Most Active Reporters",
+										"value": "activity"
+									},
+									{
+										"name": "Most Reported Users",
+										"value": "reported"
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "reports",
+				"description": "Manage the message report system.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "blacklist",
+						"description": "Prevent a user from submitting message reports.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "The user to blacklist.",
+								"type": 6,
+								"required": true
+							},
+							{
+								"name": "duration",
+								"description": "How long, between 1 minute and 1 year. Leave empty to block until unblacklisted.",
+								"type": 3,
+								"required": false
+							}
+						]
+					},
+					{
+						"name": "unblacklist",
+						"description": "Allow a user to submit message reports again.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "The user to unblacklist.",
+								"type": 6,
+								"required": true
+							}
+						]
+					},
+					{
+						"name": "search",
+						"description": "Search pending message reports.",
+						"type": 1,
+						"options": [
+							{
+								"name": "user",
+								"description": "Only show messages authored by this user.",
+								"type": 6,
+								"required": false
+							}
+						]
+					},
+					{
+						"name": "leaderboard",
+						"description": "View report-system leaderboards.",
+						"type": 1,
+						"options": [
+							{
+								"name": "query",
+								"description": "The leaderboard to display.",
+								"type": 3,
+								"required": true,
+								"choices": [
+									{
+										"name": "Most Accurate Reporters",
+										"value": "accuracy"
+									},
+									{
+										"name": "Most Active Reporters",
+										"value": "activity"
+									},
+									{
+										"name": "Most Reported Users",
+										"value": "reported"
+									}
+								]
+							}
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/reports blacklist <user> [duration]",
+					"/reports unblacklist <user>",
+					"/reports search [user]",
+					"/reports leaderboard <query>"
+				],
+				"message": [
+					"!reports blacklist <user> [duration]",
+					"!reports unblacklist <user>",
+					"!reports search [user]",
+					"!reports leaderboard <query>"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/reports blacklist <user> [duration]",
+					"/reports unblacklist <user>",
+					"/reports search [user]",
+					"/reports leaderboard <query>"
+				],
+				"message": [
+					"!reports blacklist <user> [duration]",
+					"!reports unblacklist <user>",
+					"!reports search [user]",
+					"!reports leaderboard <query>"
+				]
+			}
+		},
+		{
+			"name": "request",
+			"aliases": [],
+			"description": "Request a moderation action.",
+			"category": "Moderation",
+			"examples": [
+				"ban @member 7d Repeated harassment"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "request",
+				"type": 1,
+				"description": "Request a moderation action.",
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "ban",
+						"type": 1,
+						"description": "Request a ban for a user.",
+						"options": [
+							{
+								"name": "target",
+								"type": 6,
+								"description": "The user to request a ban for.",
+								"required": true
+							},
+							{
+								"name": "reason",
+								"type": 3,
+								"description": "The reason for the ban request.",
+								"required": true,
+								"min_length": 1,
+								"max_length": 1024
+							},
+							{
+								"name": "duration",
+								"type": 3,
+								"description": "The requested ban duration, or a permanent expiration.",
+								"required": false
+							}
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "request",
+				"type": 1,
+				"description": "Request a moderation action.",
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "ban",
+						"type": 1,
+						"description": "Request a ban for a user.",
+						"options": [
+							{
+								"name": "target",
+								"type": 6,
+								"description": "The user to request a ban for.",
+								"required": true
+							},
+							{
+								"name": "reason",
+								"type": 3,
+								"description": "The reason for the ban request.",
+								"required": true,
+								"min_length": 1,
+								"max_length": 1024
+							},
+							{
+								"name": "duration",
+								"type": 3,
+								"description": "The requested ban duration, or a permanent expiration.",
+								"required": false
+							}
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/request ban <target> <reason> [duration]"
+				],
+				"message": [
+					"!request ban <target> [duration] <reason>"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/request ban <target> <reason> [duration]"
+				],
+				"message": [
+					"!request ban <target> [duration] <reason>"
+				]
+			}
+		},
+		{
+			"name": "Request Ban",
+			"aliases": [],
+			"description": "Request a ban for a user.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "reply",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "Request Ban",
+				"type": 2,
+				"default_member_permissions": "1099511627776"
+			},
+			"strictRegistration": {
+				"name": "Request Ban",
+				"type": 2,
+				"default_member_permissions": "1099511627776"
+			},
+			"usage": {
+				"interaction": [
+					"Member menu → Apps → Request Ban"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Member menu → Apps → Request Ban"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "search-messages",
+			"aliases": [
+				"search",
+				"find-messages"
+			],
+			"description": "Search users' stored messages as a transcript and text file.",
+			"category": "Utility",
+			"examples": [
+				"50 @member",
+				"100 @member -u @second @third -c #general #off-topic",
+				"200 @member --before 123456789012345678"
+			],
+			"flags": [
+				{
+					"keys": [
+						"before",
+						"b"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"after",
+						"a"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"user",
+						"u"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"channel",
+						"c"
+					],
+					"takesValue": true
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "search-messages",
+				"description": "Search users' stored messages as a transcript and text file.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "count",
+						"description": "The number of messages to find, from 1 to 500.",
+						"type": 4,
+						"required": true,
+						"min_value": 1,
+						"max_value": 500
+					},
+					{
+						"name": "user",
+						"description": "The user whose messages to search.",
+						"type": 6,
+						"required": true
+					},
+					{
+						"name": "user-2",
+						"description": "Another user whose messages to include.",
+						"type": 6
+					},
+					{
+						"name": "user-3",
+						"description": "Another user whose messages to include.",
+						"type": 6
+					},
+					{
+						"name": "user-4",
+						"description": "Another user whose messages to include.",
+						"type": 6
+					},
+					{
+						"name": "user-5",
+						"description": "Another user whose messages to include.",
+						"type": 6
+					},
+					{
+						"name": "channel",
+						"description": "Only search this channel. Defaults to every channel you can read.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "channel-2",
+						"description": "Another channel to search.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "channel-3",
+						"description": "Another channel to search.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "channel-4",
+						"description": "Another channel to search.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "channel-5",
+						"description": "Another channel to search.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "before",
+						"description": "A message ID or link. Only older messages are included.",
+						"type": 3,
+						"max_length": 200
+					},
+					{
+						"name": "after",
+						"description": "A message ID or link. Only newer messages are included.",
+						"type": 3,
+						"max_length": 200
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "search-messages",
+				"description": "Search users' stored messages as a transcript and text file.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "count",
+						"description": "The number of messages to find, from 1 to 500.",
+						"type": 4,
+						"required": true,
+						"min_value": 1,
+						"max_value": 500
+					},
+					{
+						"name": "user",
+						"description": "The user whose messages to search.",
+						"type": 6,
+						"required": true
+					},
+					{
+						"name": "user-2",
+						"description": "Another user whose messages to include.",
+						"type": 6
+					},
+					{
+						"name": "user-3",
+						"description": "Another user whose messages to include.",
+						"type": 6
+					},
+					{
+						"name": "user-4",
+						"description": "Another user whose messages to include.",
+						"type": 6
+					},
+					{
+						"name": "user-5",
+						"description": "Another user whose messages to include.",
+						"type": 6
+					},
+					{
+						"name": "channel",
+						"description": "Only search this channel. Defaults to every channel you can read.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "channel-2",
+						"description": "Another channel to search.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "channel-3",
+						"description": "Another channel to search.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "channel-4",
+						"description": "Another channel to search.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "channel-5",
+						"description": "Another channel to search.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							10,
+							11,
+							12
+						]
+					},
+					{
+						"name": "before",
+						"description": "A message ID or link. Only older messages are included.",
+						"type": 3,
+						"max_length": 200
+					},
+					{
+						"name": "after",
+						"description": "A message ID or link. Only newer messages are included.",
+						"type": 3,
+						"max_length": 200
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/search-messages <count> <user> [user-2] [user-3] [user-4] [user-5] [channel] [channel-2] [channel-3] [channel-4] [channel-5] [before] [after]"
+				],
+				"message": [
+					"!search-messages <count> <--user <user>> [user-2] [user-3] [user-4] [user-5] [--channel <channel>] [channel-2] [channel-3] [channel-4] [channel-5] [--before <before>] [--after <after>]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/search-messages <count> <user> [user-2] [user-3] [user-4] [user-5] [channel] [channel-2] [channel-3] [channel-4] [channel-5] [before] [after]"
+				],
+				"message": [
+					"!search-messages <count> <--user <user>> [user-2] [user-3] [user-4] [user-5] [--channel <channel>] [channel-2] [channel-3] [channel-4] [channel-5] [--before <before>] [--after <after>]"
+				]
+			}
+		},
+		{
+			"name": "slowmode",
+			"aliases": [
+				"sm"
+			],
+			"description": "View or change a text channel's slowmode.",
+			"category": "Utility",
+			"examples": [
+				"10s",
+				"0 #general"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "slowmode",
+				"description": "View or change a text channel's slowmode.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "time",
+						"description": "Duration such as 10s, +5s, or -5s. Use 0 to disable; omit to view.",
+						"type": 3,
+						"max_length": 64
+					},
+					{
+						"name": "channel",
+						"description": "The text channel. Defaults to this channel.",
+						"type": 7,
+						"channel_types": [
+							0
+						]
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "slowmode",
+				"description": "View or change a text channel's slowmode.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "time",
+						"description": "Duration such as 10s, +5s, or -5s. Use 0 to disable; omit to view.",
+						"type": 3,
+						"max_length": 64
+					},
+					{
+						"name": "channel",
+						"description": "The text channel. Defaults to this channel.",
+						"type": 7,
+						"channel_types": [
+							0
+						]
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/slowmode [time] [channel]"
+				],
+				"message": [
+					"!slowmode [time] [channel]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/slowmode [time] [channel]"
+				],
+				"message": [
+					"!slowmode [time] [channel]"
+				]
+			}
+		},
+		{
+			"name": "template",
+			"aliases": [],
+			"description": "Wipe a server you own and rebuild it as a test server, with Repaint's settings pointed at it.",
+			"category": "Utility",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": true,
+			"runsFromMessages": true,
+			"registration": null,
+			"strictRegistration": null,
+			"usage": {
+				"interaction": [],
+				"message": [
+					"!template"
+				]
+			},
+			"strictUsage": {
+				"interaction": [],
+				"message": [
+					"!template"
+				]
+			}
+		},
+		{
+			"name": "unban",
+			"aliases": [
+				"ub",
+				"unbanish"
+			],
+			"description": "Remove a user's server ban.",
+			"category": "Moderation",
+			"examples": [
+				"123456789012345678 Appeal accepted"
+			],
+			"flags": [
+				{
+					"keys": [
+						"evidence",
+						"e"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"files",
+						"f"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"no-files",
+						"nf"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "unban",
+				"type": 1,
+				"description": "Remove a user's server ban.",
+				"default_member_permissions": "4",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The user to unban.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the unban.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "unban",
+				"type": 1,
+				"description": "Remove a user's server ban.",
+				"default_member_permissions": "4",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The user to unban.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the unban.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/unban <target> <reason> [evidence] [file]"
+				],
+				"message": [
+					"!unban <target> <reason> [--evidence <evidence>] [--files] [--no-files]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/unban <target> <reason> [evidence] [file]"
+				],
+				"message": [
+					"!unban <target> <reason> [--evidence <evidence>] [--files] [--no-files]"
+				]
+			}
+		},
+		{
+			"name": "unlock",
+			"aliases": [],
+			"description": "Unlock a channel, restoring the permissions its lock removed.",
+			"category": "Utility",
+			"examples": [
+				"",
+				"#general Raid is over"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "unlock",
+				"description": "Unlock a channel, restoring the permissions its lock removed.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "channel",
+						"description": "The channel to unlock. Defaults to this channel.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							15,
+							16
+						]
+					},
+					{
+						"name": "reason",
+						"description": "The reason for unlocking the channel.",
+						"type": 3,
+						"max_length": 1024
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "unlock",
+				"description": "Unlock a channel, restoring the permissions its lock removed.",
+				"type": 1,
+				"default_member_permissions": "8192",
+				"options": [
+					{
+						"name": "channel",
+						"description": "The channel to unlock. Defaults to this channel.",
+						"type": 7,
+						"channel_types": [
+							0,
+							5,
+							2,
+							13,
+							15,
+							16
+						]
+					},
+					{
+						"name": "reason",
+						"description": "The reason for unlocking the channel.",
+						"type": 3,
+						"max_length": 1024
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/unlock [channel] [reason]"
+				],
+				"message": [
+					"!unlock [channel] [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/unlock [channel] [reason]"
+				],
+				"message": [
+					"!unlock [channel] [reason]"
+				]
+			}
+		},
+		{
+			"name": "unmute",
+			"aliases": [
+				"untimeout",
+				"um",
+				"ut"
+			],
+			"description": "Remove a member's active mute.",
+			"category": "Moderation",
+			"examples": [
+				"@member Appeal accepted"
+			],
+			"flags": [
+				{
+					"keys": [
+						"evidence",
+						"e"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"files",
+						"f"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"no-files",
+						"nf"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "unmute",
+				"type": 1,
+				"description": "Remove a member's active mute.",
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The member whose mute should be removed.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for removing the mute.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "unmute",
+				"type": 1,
+				"description": "Remove a member's active mute.",
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The member whose mute should be removed.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for removing the mute.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/unmute <target> <reason> [evidence] [file]"
+				],
+				"message": [
+					"!unmute <target> <reason> [--evidence <evidence>] [--files] [--no-files]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/unmute <target> <reason> [evidence] [file]"
+				],
+				"message": [
+					"!unmute <target> <reason> [--evidence <evidence>] [--files] [--no-files]"
+				]
+			}
+		},
+		{
+			"name": "update-infraction-expiration",
+			"aliases": [
+				"infraction-expiration",
+				"update-case-expiration",
+				"case-expiration",
+				"expiration",
+				"update-expiration",
+				"ue"
+			],
+			"description": "Change an infraction's expiration, or your last one's.",
+			"category": "Moderation",
+			"examples": [
+				"7d",
+				"123456789012345678 7d"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "update-infraction-expiration",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "Change an infraction's expiration, or your last one's.",
+				"options": [
+					{
+						"name": "expiration",
+						"type": 3,
+						"description": "The new duration or a permanent-duration keyword.",
+						"required": true
+					},
+					{
+						"name": "id",
+						"type": 4,
+						"min_value": 1,
+						"max_value": 2147483647,
+						"description": "The infraction ID to update. Defaults to your last infraction.",
+						"required": false
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The audit-log reason for changing the punishment.",
+						"required": false,
+						"min_length": 1,
+						"max_length": 512
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "update-infraction-expiration",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "Change an infraction's expiration, or your last one's.",
+				"options": [
+					{
+						"name": "expiration",
+						"type": 3,
+						"description": "The new duration or a permanent-duration keyword.",
+						"required": true
+					},
+					{
+						"name": "id",
+						"type": 4,
+						"min_value": 1,
+						"max_value": 2147483647,
+						"description": "The infraction ID to update. Defaults to your last infraction.",
+						"required": false
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The audit-log reason for changing the punishment.",
+						"required": false,
+						"min_length": 1,
+						"max_length": 512
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/update-infraction-expiration <expiration> [id] [reason]"
+				],
+				"message": [
+					"!update-infraction-expiration <expiration> [id] [reason]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/update-infraction-expiration <expiration> [id] [reason]"
+				],
+				"message": [
+					"!update-infraction-expiration <expiration> [id] [reason]"
+				]
+			}
+		},
+		{
+			"name": "update-infraction-reason",
+			"aliases": [
+				"infraction-reason",
+				"update-case-reason",
+				"case-reason",
+				"reason",
+				"ur"
+			],
+			"description": "Change the reason stored on an infraction, or on your last one.",
+			"category": "Moderation",
+			"examples": [
+				"Updated reason",
+				"123456789012345678 Updated reason"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "update-infraction-reason",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "Change the reason stored on an infraction, or on your last one.",
+				"options": [
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The new infraction reason.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "id",
+						"type": 4,
+						"min_value": 1,
+						"max_value": 2147483647,
+						"description": "The infraction ID to update. Defaults to your last infraction.",
+						"required": false
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "update-infraction-reason",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"description": "Change the reason stored on an infraction, or on your last one.",
+				"options": [
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The new infraction reason.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "id",
+						"type": 4,
+						"min_value": 1,
+						"max_value": 2147483647,
+						"description": "The infraction ID to update. Defaults to your last infraction.",
+						"required": false
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/update-infraction-reason <reason> [id]"
+				],
+				"message": [
+					"!update-infraction-reason <reason> [id]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/update-infraction-reason <reason> [id]"
+				],
+				"message": [
+					"!update-infraction-reason <reason> [id]"
+				]
+			}
+		},
+		{
+			"name": "userinfo",
+			"aliases": [
+				"whois",
+				"ui"
+			],
+			"description": "Show information about a user.",
+			"category": "Utility",
+			"examples": [
+				"",
+				"@member"
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "userinfo",
+				"description": "Show information about a user.",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "target",
+						"description": "The user to display. Defaults to you.",
+						"type": 6
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "userinfo",
+				"description": "Show information about a user.",
+				"type": 1,
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "target",
+						"description": "The user to display. Defaults to you.",
+						"type": 6
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/userinfo [target]"
+				],
+				"message": [
+					"!userinfo [target]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/userinfo [target]"
+				],
+				"message": [
+					"!userinfo [target]"
+				]
+			}
+		},
+		{
+			"name": "User Info",
+			"aliases": [],
+			"description": "Show information about a user.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "User Info",
+				"type": 2,
+				"default_member_permissions": "1099511627776"
+			},
+			"strictRegistration": {
+				"name": "User Info",
+				"type": 2,
+				"default_member_permissions": "1099511627776"
+			},
+			"usage": {
+				"interaction": [
+					"Member menu → Apps → User Info"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Member menu → Apps → User Info"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "View Infractions",
+			"aliases": [],
+			"description": "View a user's infractions.",
+			"category": "Moderation",
+			"examples": [
+				""
+			],
+			"flags": [],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": false,
+			"registration": {
+				"name": "View Infractions",
+				"type": 2,
+				"default_member_permissions": "1099511627776"
+			},
+			"strictRegistration": {
+				"name": "View Infractions",
+				"type": 2,
+				"default_member_permissions": "1099511627776"
+			},
+			"usage": {
+				"interaction": [
+					"Member menu → Apps → View Infractions"
+				],
+				"message": []
+			},
+			"strictUsage": {
+				"interaction": [
+					"Member menu → Apps → View Infractions"
+				],
+				"message": []
+			}
+		},
+		{
+			"name": "warn",
+			"aliases": [
+				"w"
+			],
+			"description": "Record a warning for a user.",
+			"category": "Moderation",
+			"examples": [
+				"@member Please keep the chat on topic"
+			],
+			"flags": [
+				{
+					"keys": [
+						"evidence",
+						"e"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"messages",
+						"m",
+						"purge"
+					],
+					"takesValue": true
+				},
+				{
+					"keys": [
+						"files",
+						"f"
+					],
+					"takesValue": false
+				},
+				{
+					"keys": [
+						"no-files",
+						"nf"
+					],
+					"takesValue": false
+				}
+			],
+			"messageUsage": null,
+			"acknowledgement": "defer",
+			"isDeveloper": false,
+			"runsFromMessages": true,
+			"registration": {
+				"name": "warn",
+				"type": 1,
+				"description": "Record a warning for a user.",
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The target user to warn.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the warning.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "expiration",
+						"type": 3,
+						"description": "The expiration time for the warning (e.g., '7d' for 7 days).",
+						"required": false
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					},
+					{
+						"name": "purge",
+						"type": 4,
+						"description": "Delete the target's last messages in this channel, from 1 to 100.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 100
+					}
+				]
+			},
+			"strictRegistration": {
+				"name": "warn",
+				"type": 1,
+				"description": "Record a warning for a user.",
+				"default_member_permissions": "1099511627776",
+				"options": [
+					{
+						"name": "target",
+						"type": 6,
+						"description": "The target user to warn.",
+						"required": true
+					},
+					{
+						"name": "reason",
+						"type": 3,
+						"description": "The reason for the warning.",
+						"required": true,
+						"min_length": 1,
+						"max_length": 1024
+					},
+					{
+						"name": "expiration",
+						"type": 3,
+						"description": "The expiration time for the warning (e.g., '7d' for 7 days).",
+						"required": false
+					},
+					{
+						"name": "evidence",
+						"type": 3,
+						"description": "Links or text backing the infraction. Separate links with spaces.",
+						"required": false,
+						"max_length": 6000
+					},
+					{
+						"name": "file",
+						"type": 11,
+						"description": "A file backing the infraction, when the server saves files as evidence.",
+						"required": false
+					},
+					{
+						"name": "purge",
+						"type": 4,
+						"description": "Delete the target's last messages in this channel, from 1 to 100.",
+						"required": false,
+						"min_value": 1,
+						"max_value": 100
+					}
+				]
+			},
+			"usage": {
+				"interaction": [
+					"/warn <target> <reason> [expiration] [evidence] [file] [purge]"
+				],
+				"message": [
+					"!warn <target> [expiration] <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]"
+				]
+			},
+			"strictUsage": {
+				"interaction": [
+					"/warn <target> <reason> [expiration] [evidence] [file] [purge]"
+				],
+				"message": [
+					"!warn <target> [expiration] <reason> [--evidence <evidence>] [--messages <purge>] [--files] [--no-files]"
+				]
+			}
+		}
+	],
+	"messages": [
+		{
+			"text": "",
+			"words": [],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": null,
+			"values": []
+		},
+		{
+			"text": "one two  three",
+			"words": [
+				"one",
+				"two",
+				"three"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "one two  three",
+			"values": [
+				{
+					"string": "one",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "two",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "three",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "--silent rest of   it",
+			"words": [
+				"rest",
+				"of",
+				"it"
+			],
+			"silent": true,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "rest of   it",
+			"values": [
+				{
+					"string": "rest",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "of",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "it",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "-s —reason spam 123456789012345678",
+			"words": [
+				"123456789012345678"
+			],
+			"silent": true,
+			"reason": "spam",
+			"reasons": [
+				"spam"
+			],
+			"from": [],
+			"rest": "123456789012345678",
+			"values": [
+				{
+					"string": "123456789012345678",
+					"number": 123456789012345680,
+					"id": null,
+					"boolean": null,
+					"duration": "123456789012345678",
+					"relativeDuration": "123456789012345678",
+					"user": "123456789012345678",
+					"channel": "123456789012345678"
+				}
+			]
+		},
+		{
+			"text": "--reason=a:b --reason second",
+			"words": [],
+			"silent": false,
+			"reason": "second",
+			"reasons": [
+				"a:b",
+				"second"
+			],
+			"from": [],
+			"rest": null,
+			"values": []
+		},
+		{
+			"text": "--reason: x --reason= y -r",
+			"words": [
+				"--reason:",
+				"x",
+				"--reason=",
+				"y",
+				"-r"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "--reason: x --reason= y -r",
+			"values": [
+				{
+					"string": "--reason:",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "x",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "--reason=",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "y",
+					"number": null,
+					"id": null,
+					"boolean": true,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "-r",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "--unknown value --silent=yes",
+			"words": [
+				"--unknown",
+				"value",
+				"--silent=yes"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "--unknown value --silent=yes",
+			"values": [
+				{
+					"string": "--unknown",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "value",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "--silent=yes",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "--from <@123456789012345678> 123456789012345679 no",
+			"words": [
+				"no"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [
+				"<@123456789012345678>",
+				"123456789012345679"
+			],
+			"rest": "no",
+			"values": [
+				{
+					"string": "no",
+					"number": null,
+					"id": null,
+					"boolean": false,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "--from no 1",
+			"words": [
+				"--from",
+				"no",
+				"1"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "--from no 1",
+			"values": [
+				{
+					"string": "--from",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "no",
+					"number": null,
+					"id": null,
+					"boolean": false,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "1",
+					"number": 1,
+					"id": 1,
+					"boolean": null,
+					"duration": "1",
+					"relativeDuration": "1",
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "--from --silent",
+			"words": [
+				"--from"
+			],
+			"silent": true,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "--from",
+			"values": [
+				{
+					"string": "--from",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "-- - — --=x",
+			"words": [
+				"--",
+				"-",
+				"—",
+				"--=x"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "-- - — --=x",
+			"values": [
+				{
+					"string": "--",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "-",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "—",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "--=x",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "a\nb  c --silent\nd",
+			"words": [
+				"a\nb",
+				"c",
+				"--silent\nd"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "a\nb  c --silent\nd",
+			"values": [
+				{
+					"string": "a\nb",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "c",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "--silent\nd",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "--reason --silent tail",
+			"words": [
+				"--reason",
+				"tail"
+			],
+			"silent": true,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "--reason tail",
+			"values": [
+				{
+					"string": "--reason",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "tail",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "--silent --silent \"quoted words\" 'x'",
+			"words": [
+				"\"quoted",
+				"words\"",
+				"'x'"
+			],
+			"silent": true,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "\"quoted words\" 'x'",
+			"values": [
+				{
+					"string": "\"quoted",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "words\"",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "'x'",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "—s --s=1 -reason:hello",
+			"words": [
+				"--s=1"
+			],
+			"silent": true,
+			"reason": "hello",
+			"reasons": [
+				"hello"
+			],
+			"from": [],
+			"rest": "--s=1",
+			"values": [
+				{
+					"string": "--s=1",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "5 5.5 1e3 0x10 NaN abc 1h30m +10m -5m permanent",
+			"words": [
+				"5",
+				"5.5",
+				"1e3",
+				"0x10",
+				"NaN",
+				"abc",
+				"1h30m",
+				"+10m",
+				"-5m",
+				"permanent"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "5 5.5 1e3 0x10 NaN abc 1h30m +10m -5m permanent",
+			"values": [
+				{
+					"string": "5",
+					"number": 5,
+					"id": 5,
+					"boolean": null,
+					"duration": "5",
+					"relativeDuration": "5",
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "5.5",
+					"number": 5.5,
+					"id": null,
+					"boolean": null,
+					"duration": "5.5",
+					"relativeDuration": "5.5",
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "1e3",
+					"number": 1000,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "0x10",
+					"number": 16,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "NaN",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "abc",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "1h30m",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "+10m",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": "+10m",
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "-5m",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": "-5m",
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "permanent",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": "permanent",
+					"relativeDuration": "permanent",
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "yes NO Enabled off maybe",
+			"words": [
+				"yes",
+				"NO",
+				"Enabled",
+				"off",
+				"maybe"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "yes NO Enabled off maybe",
+			"values": [
+				{
+					"string": "yes",
+					"number": null,
+					"id": null,
+					"boolean": true,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "NO",
+					"number": null,
+					"id": null,
+					"boolean": false,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "Enabled",
+					"number": null,
+					"id": null,
+					"boolean": true,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "off",
+					"number": null,
+					"id": null,
+					"boolean": false,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "maybe",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				}
+			]
+		},
+		{
+			"text": "<#123456789012345678> <@!123456789012345678> <@&123456789012345678> 1234567890123456",
+			"words": [
+				"<#123456789012345678>",
+				"<@!123456789012345678>",
+				"<@&123456789012345678>",
+				"1234567890123456"
+			],
+			"silent": false,
+			"reason": null,
+			"reasons": [],
+			"from": [],
+			"rest": "<#123456789012345678> <@!123456789012345678> <@&123456789012345678> 1234567890123456",
+			"values": [
+				{
+					"string": "<#123456789012345678>",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": "123456789012345678"
+				},
+				{
+					"string": "<@!123456789012345678>",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": "123456789012345678",
+					"channel": null
+				},
+				{
+					"string": "<@&123456789012345678>",
+					"number": null,
+					"id": null,
+					"boolean": null,
+					"duration": null,
+					"relativeDuration": null,
+					"user": null,
+					"channel": null
+				},
+				{
+					"string": "1234567890123456",
+					"number": 1234567890123456,
+					"id": null,
+					"boolean": null,
+					"duration": "1234567890123456",
+					"relativeDuration": "1234567890123456",
+					"user": null,
+					"channel": null
+				}
+			]
+		}
+	]
+}

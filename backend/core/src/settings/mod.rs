@@ -27,7 +27,7 @@ use crate::{
     ids::{GuildId, UserId},
     plans::Plan,
 };
-pub use guild::GuildSettings;
+pub use guild::{GuildSettings, RenderError};
 use kept::Kept;
 pub use kept::LoadError;
 pub use user::UserSettings;
@@ -198,7 +198,9 @@ async fn load_guild(
 
         error!("Server {id}'s settings are broken, so it gets the defaults: {problem}.");
         #[expect(clippy::expect_used, reason = "a test compiles the defaults")]
-        build(initial()).expect("the defaults can be used")
+        let mut settings = build(initial()).expect("the defaults can be used");
+        settings.is_broken = true;
+        settings
     });
     reading.await.map_err(|_| LoadError::Crashed)
 }

@@ -1,8 +1,11 @@
 //! Addresses of the images on Discord's servers.
 
 use crate::{
-    cache::{guild::Guild, member::User},
-    ids::UserId,
+    cache::{
+        guild::Guild,
+        member::{Member, User},
+    },
+    ids::{GuildId, UserId},
 };
 
 const ORIGIN: &str = "https://cdn.discordapp.com";
@@ -24,6 +27,25 @@ pub fn user_banner(user: &User) -> Option<String> {
     Some(image("banners", user.id.get(), hash))
 }
 
+/// Gets the avatar a member has in one server, or else their own.
+pub fn member_avatar(guild_id: GuildId, member: &Member) -> String {
+    match &member.avatar {
+        Some(hash) => member_image(guild_id, member, "avatars", hash),
+        None => avatar(&member.user),
+    }
+}
+
+/// Gets the banner a member has in one server.
+pub fn member_banner(guild_id: GuildId, member: &Member) -> Option<String> {
+    let hash = member.banner.as_deref()?;
+    Some(member_image(guild_id, member, "banners", hash))
+}
+
+fn member_image(guild_id: GuildId, member: &Member, folder: &str, hash: &str) -> String {
+    let folder = format!("guilds/{guild_id}/users/{}/{folder}", member.id());
+    address(&folder, hash)
+}
+
 pub fn guild_icon(guild: &Guild) -> Option<String> {
     let hash = guild.icon.as_deref()?;
     Some(image("icons", guild.id.get(), hash))
@@ -35,11 +57,15 @@ pub fn guild_banner(guild: &Guild) -> Option<String> {
 }
 
 fn image(folder: &str, id: u64, hash: &str) -> String {
+    address(&format!("{folder}/{id}"), hash)
+}
+
+fn address(folder: &str, hash: &str) -> String {
     // Discord marks animated images in their name.
     let extension = if hash.starts_with("a_") {
         "gif"
     } else {
         "webp"
     };
-    format!("{ORIGIN}/{folder}/{id}/{hash}.{extension}")
+    format!("{ORIGIN}/{folder}/{hash}.{extension}")
 }

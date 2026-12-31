@@ -2,18 +2,18 @@
 
 use std::time::Duration;
 
-use diesel::{ExpressionMethods, QueryDsl};
+use diesel::QueryDsl;
 use diesel_async::{RunQueryDsl, SimpleAsyncConnection};
 use repaint_config::tiers::Tier;
 use repaint_database::tables::{bot_error, config};
 use repaint_responses::{Object, Rendered, definitions};
-use repaint_service::testing::postgres_server;
 use serde_json::json;
 use tokio::time::sleep;
 
-use super::{guild::RenderError, *};
+use super::*;
+use crate::testing::{self, save_settings as save};
 
-const GUILD: u64 = 123_456_789_012_345_678;
+const GUILD: u64 = 100_000_000_000_000_001;
 
 struct Setup {
     settings: Arc<Settings>,
@@ -24,24 +24,7 @@ struct Setup {
 
 /// Prepares settings in an empty database of the test's own.
 async fn set_up(name: &str) -> Setup {
-    let server = postgres_server();
-    let admin = Database::new(&format!("{server}/postgres")).unwrap();
-    let mut attempts = 0;
-    let mut connection = loop {
-        match admin.get().await {
-            Ok(connection) => break connection,
-            Err(error) if attempts == 300 => panic!("PostgreSQL doesn't start: {error}"),
-            Err(_) => attempts += 1,
-        }
-        sleep(Duration::from_millis(100)).await;
-    };
-    let create = format!("CREATE DATABASE {name}");
-    connection.batch_execute(&create).await.unwrap();
-
-    let address = format!("{server}/{name}");
-    repaint_database::migrate(&address).await.unwrap();
-    let database = Database::new(&address).unwrap();
-
+    let database = testing::database(name).await;
     let cache = Arc::new(Cache::new());
     let ready = json!({
         "user": { "id": "9", "username": "Repaint", "avatar": "a_1" },
@@ -63,18 +46,6 @@ async fn set_up(name: &str) -> Setup {
         database,
         media,
     }
-}
-
-async fn save(database: &Database, data: &Value) {
-    let mut connection = database.get().await.unwrap();
-    diesel::insert_into(config::table)
-        .values((config::id.eq(GUILD.to_string()), config::data.eq(data)))
-        .on_conflict(config::id)
-        .do_update()
-        .set(config::data.eq(data))
-        .execute(&mut connection)
-        .await
-        .unwrap();
 }
 
 fn changed() -> Notice {

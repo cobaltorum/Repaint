@@ -4,13 +4,14 @@ use std::sync::Arc;
 
 use repaint_config::{Guild, tiers::Limit};
 use repaint_responses::{
-    Compiled, Object, Rendered, RenderedText, TemplateError, VariableError, definition,
+    Compiled, Kind, Object, Rendered, RenderedText, TemplateError, VariableError, definition,
 };
 
 use super::{common, messages::Messages};
 use crate::{
     cache::Cache,
     error_log::{ErrorLog, Problem, Report},
+    handling::{Failure, Reply, running_usage},
     ids::GuildId,
     plans::Plan,
 };
@@ -29,6 +30,8 @@ pub struct GuildSettings {
     pub id: GuildId,
     pub data: Guild,
     pub plan: Plan,
+    /// Whether these are the defaults, since what the server saved can't be used.
+    pub is_broken: bool,
     messages: Messages,
     cache: Arc<Cache>,
     errors: Arc<ErrorLog>,
@@ -47,6 +50,7 @@ impl GuildSettings {
             messages: Messages::compile(&data, &plan.limits)?,
             data,
             plan,
+            is_broken: false,
             cache,
             errors,
         })
@@ -64,6 +68,12 @@ impl GuildSettings {
     /// Fills in one of Repaint's messages, in the server's version if it has one.
     pub fn render(&self, key: &str, variables: Object) -> Result<Rendered, RenderError> {
         self.fill(self.response(key)?, key, variables)
+    }
+
+    /// Fills in one of Repaint's messages as the answer to a command or button.
+    pub fn reply(&self, key: &str, variables: Object) -> Result<Reply, Failure> {
+        let kind = definition(key).map_or(Kind::Normal, |definition| definition.kind);
+        Ok(Reply::new(self.render(key, variables)?, kind))
     }
 
     /// Fills in one of Repaint's messages as it is without the server's changes.
@@ -173,6 +183,13 @@ impl GuildSettings {
     fn add_common(&self, message: &Compiled, key: &str, variables: &mut Object) {
         let used = message.variables().keys();
         common::add(variables, used, &self.cache, self.id, key);
+
+        let is_explained = ["command_usage", "command_help"]
+            .iter()
+            .any(|name| message.variables().contains_key(*name));
+        if let Some(me) = self.cache.me().filter(|_| is_explained) {
+            running_usage(variables, &self.data, me.user.id);
+        }
     }
 }
 

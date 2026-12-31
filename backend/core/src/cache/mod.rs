@@ -3,7 +3,7 @@
 //! current. It only holds what Repaint reads.
 
 pub mod channel;
-mod fields;
+pub mod fields;
 pub mod guild;
 pub mod member;
 mod permissions;
@@ -13,6 +13,7 @@ mod tests;
 mod update;
 
 use std::{
+    cmp::Reverse,
     collections::HashMap,
     sync::{
         Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard,
@@ -154,6 +155,16 @@ impl Cache {
             .get(&guild_id)
             .map(|state| state.roles.values().cloned().collect())
             .unwrap_or_default()
+    }
+
+    /// Gets a member's highest role, which is the server's own when they have no other.
+    pub fn highest_role(&self, guild_id: GuildId, member: &Member) -> Option<Arc<Role>> {
+        let state = self.read();
+        let roles = &state.guilds.get(&guild_id)?.roles;
+        let ids = member.roles.iter().copied().chain([guild_id.cast()]);
+        ids.filter_map(|id| roles.get(&id))
+            .max_by_key(|role| (role.position, Reverse(role.id)))
+            .cloned()
     }
 
     /// Gets a member who was seen lately. None doesn't mean they aren't in the server.

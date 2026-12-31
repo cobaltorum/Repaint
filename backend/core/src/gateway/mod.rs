@@ -18,6 +18,10 @@ use tokio::{
 use crate::cache::{Cache, Change};
 use reader::Reader;
 
+/// The name of the event that's made up once everything a shard missed is in the cache. Those
+/// events themselves aren't passed on.
+pub const CAUGHT_UP: &str = "CAUGHT_UP";
+
 /// Something that happened on Discord while Repaint was running.
 #[derive(Debug)]
 pub struct Event {

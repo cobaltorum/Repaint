@@ -16,6 +16,9 @@ pub struct User {
     pub id: UserId,
     pub username: Box<str>,
     pub global_name: Option<Box<str>>,
+    /// Only bots still have one. Everyone else has 0.
+    #[serde(default, with = "discriminator")]
+    pub discriminator: u16,
     pub avatar: Option<Box<str>>,
     /// Discord leaves this out of most events, so none doesn't mean there's no banner.
     pub banner: Option<Box<str>>,
@@ -29,6 +32,36 @@ impl User {
     /// Gets the name that servers show for people without a nickname.
     pub fn display_name(&self) -> &str {
         self.global_name.as_deref().unwrap_or(&self.username)
+    }
+
+    /// Gets the discriminator the way Discord writes it.
+    pub fn discriminator(&self) -> String {
+        match self.discriminator {
+            0 => "0".to_owned(),
+            number => format!("{number:04}"),
+        }
+    }
+
+    /// Gets the username, with the discriminator if there is one.
+    pub fn tag(&self) -> String {
+        match self.discriminator {
+            0 => self.username.to_string(),
+            _ => format!("{}#{}", self.username, self.discriminator()),
+        }
+    }
+}
+
+/// Discord sends discriminators as text.
+mod discriminator {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(number: &u16, output: S) -> Result<S::Ok, S::Error> {
+        output.collect_str(number)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(input: D) -> Result<u16, D::Error> {
+        let text = Option::<Box<str>>::deserialize(input)?;
+        Ok(text.and_then(|text| text.parse().ok()).unwrap_or_default())
     }
 }
 
@@ -57,6 +90,8 @@ pub struct Member {
     pub avatar_decoration_data: Option<Box<AvatarDecoration>>,
     pub roles: Box<[RoleId]>,
     pub joined_at: Option<Timestamp>,
+    /// Since when they boost the server.
+    pub premium_since: Option<Timestamp>,
     pub communication_disabled_until: Option<Timestamp>,
 }
 
@@ -90,6 +125,8 @@ pub struct MemberPatch {
     #[serde(default, deserialize_with = "present")]
     joined_at: Option<Option<Timestamp>>,
     #[serde(default, deserialize_with = "present")]
+    premium_since: Option<Option<Timestamp>>,
+    #[serde(default, deserialize_with = "present")]
     communication_disabled_until: Option<Option<Timestamp>>,
 }
 
@@ -122,6 +159,10 @@ impl MemberPatch {
                 .or_else(|| known.map(|member| member.roles.clone()))
                 .unwrap_or_default(),
             joined_at: pick(self.joined_at, known.map(|member| &member.joined_at)),
+            premium_since: pick(
+                self.premium_since,
+                known.map(|member| &member.premium_since),
+            ),
             communication_disabled_until: pick(
                 self.communication_disabled_until,
                 known.map(|member| &member.communication_disabled_until),

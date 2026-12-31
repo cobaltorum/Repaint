@@ -322,6 +322,31 @@ impl Cache {
         })
     }
 
+    /// Remembers a member Discord was asked for.
+    ///
+    /// # Returns
+    ///
+    /// The member, or none when the answer doesn't say who it is.
+    pub fn remember_member(&self, guild_id: GuildId, member: MemberPatch) -> Option<Arc<Member>> {
+        let now = self.now();
+        self.write().set_member(guild_id, member, None, now)
+    }
+
+    /// Remembers a user Discord was asked for.
+    pub fn remember_user(&self, user: User) -> Arc<User> {
+        let now = self.now();
+        self.write().remember_user(user, now)
+    }
+
+    /// Remembers a channel or thread Discord was asked for.
+    pub fn remember_channel(&self, guild_id: GuildId, channel: Channel) -> Arc<Channel> {
+        let channel = Arc::new(channel);
+        if let Some(guild) = self.write().guilds.get_mut(&guild_id) {
+            guild.channels.insert(channel.id, Arc::clone(&channel));
+        }
+        channel
+    }
+
     /// Forgets the servers of one shard.
     pub fn forget_shard(&self, shard_id: u32, shard_count: u32) {
         self.write()
