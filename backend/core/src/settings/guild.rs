@@ -9,6 +9,7 @@ use repaint_responses::{
 
 use super::{common, messages::Messages};
 use crate::{
+    automod::ServerRules,
     cache::Cache,
     error_log::{ErrorLog, Problem, Report},
     handling::{Failure, Reply, running_usage},
@@ -32,6 +33,8 @@ pub struct GuildSettings {
     pub plan: Plan,
     /// Whether these are the defaults, since what the server saved can't be used.
     pub is_broken: bool,
+    /// Its automod rules and blocked names, ready to be used.
+    pub automod: ServerRules,
     messages: Messages,
     cache: Arc<Cache>,
     errors: Arc<ErrorLog>,
@@ -51,6 +54,7 @@ impl GuildSettings {
             data,
             plan,
             is_broken: false,
+            automod: ServerRules::default(),
             cache,
             errors,
         })

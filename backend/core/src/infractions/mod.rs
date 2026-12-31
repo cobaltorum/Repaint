@@ -38,6 +38,7 @@ use crate::{
     text::shorten,
     variables::{iso, member_variables, object, person_variables, seconds},
 };
+pub use automatic::Automatic;
 pub use change::Undone;
 pub use clear::{
     BUTTONS as CLEAR_BUTTONS, ClearRequest, MAX_COUNT as MAX_CLEAR_COUNT, PendingClear,

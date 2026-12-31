@@ -1900,8 +1900,10 @@ dependencies = [
  "jiff",
  "redis",
  "regex-automata",
+ "repaint-automod",
  "repaint-config",
  "repaint-database",
+ "repaint-pattern",
  "repaint-responses",
  "repaint-service",
  "repaint-storage",
@@ -1917,6 +1919,7 @@ dependencies = [
  "tokio-util",
  "twilight-http-ratelimiting",
  "twilight-model",
+ "unicode-normalization",
  "uuid",
 ]
 

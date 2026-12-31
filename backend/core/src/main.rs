@@ -6,6 +6,7 @@
 mod actions;
 mod app;
 mod audit_log;
+mod automod;
 mod ban_requests;
 mod busy;
 mod cache;
@@ -21,6 +22,7 @@ mod ids;
 mod images;
 mod infractions;
 mod jobs;
+mod join_protection;
 mod locks;
 mod logging;
 mod media;
@@ -32,6 +34,7 @@ mod permissions;
 mod plans;
 mod purge;
 mod quick_actions;
+mod recent;
 mod reports;
 mod reviews;
 mod search;
@@ -57,6 +60,7 @@ use tokio_util::task::TaskTracker;
 
 use app::App;
 use audit_log::AuditLog;
+use automod::Automod;
 use cache::Cache;
 use deletions::Deletions;
 use discord::Discord;
@@ -184,10 +188,13 @@ async fn run() -> Result<(), String> {
     let tasks = TaskTracker::new();
     let transcripts = Transcripts::from_environment()?;
     let downloads = discord::downloader()?;
+    let automod = Automod::start()
+        .map_err(|error| format!("The automod threads can't be started: {error}."))?;
     let app = Arc::new_cyclic(|own| App {
         own: own.clone(),
         access: CommandAccess::default(),
         audit: Arc::clone(&audit),
+        automod,
         cache: Arc::clone(&cache),
         cleanup_rules: CleanupRules::default(),
         clears: Prompts::default(),

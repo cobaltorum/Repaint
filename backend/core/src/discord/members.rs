@@ -7,7 +7,7 @@ use twilight_http_ratelimiting::Method;
 use super::{Discord, DiscordError, Request};
 use crate::{
     cache::member::{Member, MemberPatch, User},
-    ids::{GuildId, UserId},
+    ids::{GuildId, RoleId, UserId},
 };
 
 /// A user who's banned from a server.
@@ -54,6 +54,18 @@ impl Discord {
         let request = Request::new(Method::Patch, path).json(changes)?;
         let changed: MemberPatch = self.send(request.reason(reason)).await?;
         Ok(self.cache.remember_member(guild_id, changed))
+    }
+
+    pub async fn add_role(
+        &self,
+        guild_id: GuildId,
+        id: UserId,
+        role_id: RoleId,
+        reason: &str,
+    ) -> Result<(), DiscordError> {
+        let path = format!("guilds/{guild_id}/members/{id}/roles/{role_id}");
+        let request = Request::new(Method::Put, path).reason(Some(reason));
+        self.send::<IgnoredAny>(request).await.map(drop)
     }
 
     pub async fn kick(

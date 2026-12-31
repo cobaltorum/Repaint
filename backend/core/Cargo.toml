@@ -21,8 +21,10 @@ getrandom = "0.4.4"
 jiff.workspace = true
 redis.workspace = true
 regex-automata.workspace = true
+repaint-automod.workspace = true
 repaint-config.workspace = true
 repaint-database.workspace = true
+repaint-pattern.workspace = true
 repaint-responses.workspace = true
 repaint-service.workspace = true
 repaint-storage.workspace = true
@@ -38,6 +40,7 @@ tokio.workspace = true
 tokio-util = { version = "0.7.20", features = ["rt"] }
 twilight-http-ratelimiting = "0.18.0"
 twilight-model = "0.18.0"
+unicode-normalization.workspace = true
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]

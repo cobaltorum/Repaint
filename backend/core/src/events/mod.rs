@@ -1,6 +1,7 @@
 //! What happens when Discord says that something happened, one file for each event.
 
 mod audit_log_entry_create;
+mod auto_moderation_execution;
 mod caught_up;
 mod channel;
 mod command_permissions_update;
@@ -48,6 +49,7 @@ fn is_handled(kind: &str) -> bool {
         kind,
         CAUGHT_UP
             | "APPLICATION_COMMAND_PERMISSIONS_UPDATE"
+            | "AUTO_MODERATION_ACTION_EXECUTION"
             | "CHANNEL_CREATE"
             | "CHANNEL_DELETE"
             | "CHANNEL_UPDATE"
@@ -81,6 +83,7 @@ async fn handle(app: Arc<App>, event: Event) {
             Ok(())
         }
         "APPLICATION_COMMAND_PERMISSIONS_UPDATE" => command_permissions_update::handle(&app, data),
+        "AUTO_MODERATION_ACTION_EXECUTION" => auto_moderation_execution::handle(&app, data).await,
         "CHANNEL_CREATE" => channel::handle(&app, Server::Create, data, change).await,
         "CHANNEL_UPDATE" | "THREAD_UPDATE" => {
             channel::handle(&app, Server::Update, data, change).await

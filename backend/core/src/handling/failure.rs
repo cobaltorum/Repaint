@@ -51,6 +51,7 @@ pub struct Place<'a> {
     pub target_id: Option<Id<GenericMarker>>,
     pub command: Option<&'a str>,
     pub response_key: Option<&'a str>,
+    pub rule_id: Option<&'a str>,
 }
 
 impl Place<'_> {
@@ -138,6 +139,7 @@ impl App {
                 channel_id: place.channel_id,
                 target_id: place.target_id,
                 response_key: place.response_key,
+                rule_id: place.rule_id,
                 ..Report::new(guild_id, problem, &operation)
             }));
         }

@@ -14,6 +14,9 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
 
     let result = async {
         let settings = app.settings.guild(message.guild_id).await?;
+        if app.check_message(&settings, &message, false).await {
+            return Ok(());
+        }
         run_message(app, &message, &settings).await
     };
     if let Err(failure) = result.await {

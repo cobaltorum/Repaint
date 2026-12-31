@@ -7,6 +7,7 @@ use tokio_util::task::TaskTracker;
 
 use crate::{
     audit_log::AuditLog,
+    automod::Automod,
     cache::Cache,
     deletions::Deletions,
     discord::Discord,
@@ -30,6 +31,7 @@ use crate::{
 pub struct App {
     pub access: CommandAccess,
     pub audit: Arc<AuditLog>,
+    pub automod: Automod,
     pub cache: Arc<Cache>,
     pub clears: Prompts<PendingClear>,
     pub cleanup_rules: CleanupRules,

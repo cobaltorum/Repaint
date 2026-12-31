@@ -8,6 +8,7 @@ use std::{sync::Arc, time::Duration};
 
 use diesel::ExpressionMethods;
 use diesel_async::{RunQueryDsl, SimpleAsyncConnection};
+use repaint_config::Settings as _;
 use repaint_database::{Database, tables::config};
 use repaint_service::{protocol::messages::StoredMessage, testing::postgres_server};
 use serde_json::{Value, json};
@@ -17,6 +18,7 @@ use tokio_util::task::TaskTracker;
 use crate::{
     app::App,
     audit_log::AuditLog,
+    automod::Automod,
     cache::Cache,
     deletions::Deletions,
     discord::testing::FakeDiscord,
@@ -82,6 +84,19 @@ pub async fn save_settings(database: &Database, data: &Value) {
         .unwrap();
 }
 
+/// Adds to the settings of the server that tests are in.
+pub async fn change_settings(app: &App, change: impl FnOnce(&mut Value) + Send) {
+    let id = GUILD.parse().unwrap();
+    let settings = app.settings.guild(id).await.unwrap();
+    let mut data = serde_json::to_value(&settings.data).unwrap();
+    change(&mut data);
+    let data = repaint_config::Guild::read(data).unwrap();
+    app.settings
+        .change_guild(id, |own| *own = data)
+        .await
+        .unwrap();
+}
+
 /// Repaint in one server, with a stand-in for Discord.
 pub async fn app(name: &str) -> (Arc<App>, FakeDiscord) {
     let (app, discord, _) = app_with_messages(name).await;
@@ -133,6 +148,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         own: own.clone(),
         access: CommandAccess::default(),
         audit: Arc::new(AuditLog::new(database.clone(), Arc::clone(&settings))),
+        automod: Automod::start().unwrap(),
         cache,
         cleanup_rules: CleanupRules::default(),
         clears: Prompts::default(),

@@ -15,10 +15,11 @@ use crate::{
     app::App,
     discord::{File, Webhook, WebhookMessage},
     error_log::{Problem, Report},
-    handling::Place,
+    handling::{Failure, Place},
     ids::{ChannelId, GuildId, RoleId, UserId},
     settings::GuildSettings,
 };
+pub use messages::message_url;
 
 /// What a log is about, which decides where it goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -223,24 +224,33 @@ impl App {
             }
         };
 
+        self.post_to_webhooks(webhooks, &body, files, place, "Send a server log.")
+            .await
+    }
+
+    /// Posts a message to each of a server's webhooks. One that fails is reported, and doesn't
+    /// stop the others.
+    pub async fn post_to_webhooks(
+        &self,
+        webhooks: &[SavedWebhook],
+        body: &Object,
+        files: &[File],
+        place: Place<'_>,
+        operation: &str,
+    ) -> Vec<WebhookMessage> {
         let sending = webhooks.iter().map(async |webhook| {
             let place = Place {
                 channel_id: webhook.channel_id.parse().ok(),
                 ..place
             };
             let Some(webhook) = Webhook::parse(&webhook.url) else {
-                self.errors.record(Report {
-                    channel_id: place.channel_id,
-                    target_id: place.target_id,
-                    response_key: place.response_key,
-                    ..Report::new(settings.id, Problem::InvalidWebhook, "Send a server log.")
-                });
+                self.report(&Failure::Setting(Problem::InvalidWebhook), operation, place);
                 return None;
             };
-            match self.discord.post(&webhook, &body, files).await {
+            match self.discord.post(&webhook, body, files).await {
                 Ok(message) => Some(message),
                 Err(error) => {
-                    self.report(&error.into(), "Send a server log.", place);
+                    self.report(&error.into(), operation, place);
                     None
                 }
             }
