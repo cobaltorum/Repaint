@@ -23,7 +23,9 @@ use tokio::{
 use twilight_gateway::queue::InMemoryQueue;
 use twilight_gateway::{ConfigBuilder, Intents, Session, Shard, ShardId};
 
-use crate::{messages::Saves, statuses::Statuses, stream::read_ends};
+use repaint_service::stream::read_ends;
+
+use crate::{messages::Saves, statuses::Statuses};
 use connection::Connection;
 use control::Request;
 use owned::Owned;

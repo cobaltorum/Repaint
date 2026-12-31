@@ -12,10 +12,12 @@ pub(crate) mod tests;
 use std::{fs, path::PathBuf, sync::Arc, time::Duration};
 
 use redis::aio::ConnectionManager;
-use repaint_service::{Address, environment, listen};
+use repaint_service::{
+    Address, environment, listen,
+    stream::{read_ends, stream_key},
+};
 use tokio::task::JoinHandle;
 
-use crate::stream::{read_ends, stream_key};
 pub use events::{MessageEvent, parse_event};
 pub use requests::Context;
 pub use shard::Saves;

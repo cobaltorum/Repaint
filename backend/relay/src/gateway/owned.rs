@@ -4,12 +4,14 @@
 use std::{collections::HashMap, time::Duration};
 
 use redis::aio::ConnectionManager;
-use repaint_service::{info, warning};
+use repaint_service::{
+    info,
+    stream::{StreamId, stream_key},
+    warning,
+};
 use serde::{Deserialize, Serialize};
 use tokio::time::{self, Instant};
 use uuid::Uuid;
-
-use crate::stream::{StreamId, stream_key};
 
 /// How long a shard stays owned after the owner last said so. A relay that crashed blocks the
 /// next one for this long.

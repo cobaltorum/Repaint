@@ -7,7 +7,6 @@
 
 use std::{borrow::Cow, time::Duration};
 
-use redis::{AsyncConnectionConfig, Value};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use tokio::sync::{mpsc, watch};
@@ -15,22 +14,15 @@ use tokio::sync::{mpsc, watch};
 use repaint_service::{
     info,
     log::{self, Outage},
+    stream::{self, StreamId, stream_key},
     warning,
 };
-
-/// How long an `XREAD` waits for new entries.
-const BLOCK_MS: u64 = 1_000;
 
 /// The most entries one `XREAD` returns.
 const BATCH_SIZE: usize = 200;
 
 /// How long a reader waits before retrying after Redis fails.
 const RETRY_DELAY: Duration = Duration::from_secs(1);
-
-/// Gets the Redis key of a shard's stream, as discord-core's relay names it.
-pub fn stream_key(namespace: &str, shard_id: u32) -> String {
-    format!("{namespace}:{{shard:{shard_id}}}:stream")
-}
 
 /// One attachment of a new message.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -132,19 +124,12 @@ pub async fn read_shard(
     mut stopping: watch::Receiver<bool>,
 ) {
     let key = stream_key(&namespace, shard_id);
-    // XREAD BLOCK holds the connection, so it needs a response timeout longer than the block.
-    let config = AsyncConnectionConfig::new()
-        .set_connection_timeout(Some(Duration::from_secs(5)))
-        .set_response_timeout(Some(Duration::from_millis(BLOCK_MS + 5_000)));
     let mut outage = Outage::default();
-    let mut cursor: Option<String> = None;
+    let mut cursor: Option<StreamId> = None;
     let mut invalid_entries = 0u64;
 
     while !*stopping.borrow() {
-        let mut connection = match client
-            .get_multiplexed_async_connection_with_config(&config)
-            .await
-        {
+        let mut connection = match stream::connect(&client).await {
             Ok(connection) => connection,
             Err(error) => {
                 if let Some(progress) = outage.fail() {
@@ -165,23 +150,9 @@ pub async fn read_shard(
         }
 
         if cursor.is_none() {
-            let newest: Result<Value, _> = redis::cmd("XREVRANGE")
-                .arg(&key)
-                .arg("+")
-                .arg("-")
-                .arg("COUNT")
-                .arg(1)
-                .query_async(&mut connection)
-                .await;
-
-            match newest
-                .map_err(|error| error.to_string())
-                .and_then(parse_entries)
-            {
-                Ok(entries) => {
-                    let start = entries
-                        .last()
-                        .map_or_else(|| "0-0".to_owned(), |(id, _)| id.clone());
+            match stream::read_newest(&mut connection, &key).await {
+                Ok(newest) => {
+                    let start = newest.map_or_else(StreamId::default, |(id, _)| id);
                     info!("Shard {shard_id} is reading {key} for attachments from {start}.");
                     cursor = Some(start);
                 }
@@ -198,27 +169,15 @@ pub async fn read_shard(
         }
 
         loop {
-            let from = cursor.clone().expect("the cursor is set before reading");
-            let mut command = redis::cmd("XREAD");
-            command
-                .arg("COUNT")
-                .arg(BATCH_SIZE)
-                .arg("BLOCK")
-                .arg(BLOCK_MS)
-                .arg("STREAMS")
-                .arg(&key)
-                .arg(&from);
-            let read = command.query_async::<Value>(&mut connection);
+            let from = cursor.expect("the cursor is set before reading");
+            let read = stream::read_new(&mut connection, &key, from, BATCH_SIZE);
 
-            let reply = tokio::select! {
-                reply = read => reply,
+            let entries = tokio::select! {
+                entries = read => entries,
                 _ = stopping.changed() => return,
             };
 
-            let entries = match reply
-                .map_err(|error| error.to_string())
-                .and_then(parse_read)
-            {
+            let entries = match entries {
                 Ok(entries) => entries,
                 Err(error) => {
                     if let Some(progress) = outage.fail() {
@@ -262,95 +221,6 @@ async fn pause(stopping: &mut watch::Receiver<bool>) {
     tokio::select! {
         _ = tokio::time::sleep(RETRY_DELAY) => {}
         _ = stopping.changed() => {}
-    }
-}
-
-/// Reads an `XREAD` reply: none when it timed out, otherwise one stream's entries.
-fn parse_read(reply: Value) -> Result<Vec<(String, Option<String>)>, String> {
-    let streams = match reply {
-        Value::Nil => return Ok(Vec::new()),
-        Value::Array(streams) => streams,
-        // RESP3 replies with a map of stream names to entries.
-        Value::Map(streams) => streams
-            .into_iter()
-            .map(|(key, entries)| Value::Array(vec![key, entries]))
-            .collect(),
-        other => return Err(format!("unexpected XREAD reply {other:?}")),
-    };
-
-    // Some Redis-compatible services unwrap the single stream's [name, entries] pair.
-    let streams = if matches!(
-        streams.first(),
-        Some(Value::BulkString(_) | Value::SimpleString(_))
-    ) {
-        vec![Value::Array(streams)]
-    } else {
-        streams
-    };
-
-    let mut entries = Vec::new();
-
-    for stream in streams {
-        let Value::Array(mut pair) = stream else {
-            return Err("unexpected XREAD stream".to_owned());
-        };
-        if pair.len() != 2 {
-            return Err("unexpected XREAD stream".to_owned());
-        }
-
-        entries.extend(parse_entries(pair.pop().expect("the pair has two values"))?);
-    }
-
-    Ok(entries)
-}
-
-/// Reads a list of stream entries, each an ID and its field/value list.
-fn parse_entries(reply: Value) -> Result<Vec<(String, Option<String>)>, String> {
-    let entries = match reply {
-        Value::Nil => return Ok(Vec::new()),
-        Value::Array(entries) => entries,
-        other => return Err(format!("unexpected stream entries {other:?}")),
-    };
-
-    entries
-        .into_iter()
-        .map(|entry| {
-            let Value::Array(entry) = entry else {
-                return Err("unexpected stream entry".to_owned());
-            };
-            let [id, fields] =
-                <[Value; 2]>::try_from(entry).map_err(|_| "unexpected stream entry".to_owned())?;
-            let id = text(id).ok_or_else(|| "invalid stream entry ID".to_owned())?;
-            let fields = match fields {
-                Value::Array(fields) => fields,
-                Value::Map(fields) => fields
-                    .into_iter()
-                    .flat_map(|(key, value)| [key, value])
-                    .collect(),
-                _ => return Err("unexpected stream entry fields".to_owned()),
-            };
-
-            let mut fields = fields.into_iter();
-            let mut data = None;
-
-            while let (Some(name), Some(value)) = (fields.next(), fields.next()) {
-                if text(name).as_deref() == Some("data") {
-                    data = text(value);
-                }
-            }
-
-            Ok((id, data))
-        })
-        .collect()
-}
-
-/// Reads a Redis string reply.
-fn text(value: Value) -> Option<String> {
-    match value {
-        Value::BulkString(bytes) => String::from_utf8(bytes).ok(),
-        Value::SimpleString(text) => Some(text),
-        Value::VerbatimString { text, .. } => Some(text),
-        _ => None,
     }
 }
 
@@ -419,34 +289,5 @@ mod tests {
     #[test]
     fn refuses_entries_that_are_not_json() {
         assert!(parse_attachments("not json").is_err());
-    }
-
-    fn bulk(text: &str) -> Value {
-        Value::BulkString(text.as_bytes().to_vec())
-    }
-
-    #[test]
-    fn reads_an_xread_reply() {
-        let entry = |id: &str, data: &str| {
-            Value::Array(vec![bulk(id), Value::Array(vec![bulk("data"), bulk(data)])])
-        };
-        let reply = Value::Array(vec![Value::Array(vec![
-            bulk("repaint:{shard:0}:stream"),
-            Value::Array(vec![entry("1-0", "a"), entry("1-1", "b")]),
-        ])]);
-
-        assert_eq!(
-            parse_read(reply).unwrap(),
-            [
-                ("1-0".into(), Some("a".into())),
-                ("1-1".into(), Some("b".into()))
-            ]
-        );
-        assert!(parse_read(Value::Nil).unwrap().is_empty());
-    }
-
-    #[test]
-    fn names_streams_like_discord_core() {
-        assert_eq!(stream_key("repaint", 3), "repaint:{shard:3}:stream");
     }
 }

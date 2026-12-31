@@ -1,8 +1,12 @@
-//! What the services share: log lines, settings from the environment, and their sockets.
+//! What the services share: log lines, settings from the environment, their sockets, and reading
+//! Discord's events.
 
 pub mod environment;
 mod listen;
 pub mod log;
+pub mod stream;
+#[cfg(feature = "testing")]
+pub mod testing;
 
 pub use listen::{Address, Connection, listen};
 

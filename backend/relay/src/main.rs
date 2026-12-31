@@ -4,7 +4,6 @@
 mod gateway;
 mod messages;
 mod statuses;
-mod stream;
 
 use std::{io, process::ExitCode, time::Duration};
 

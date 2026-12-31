@@ -19,13 +19,12 @@ use tokio::{
     time::{self, Instant},
 };
 
-use crate::{
-    messages::{
-        events::{MessageEvent, parse_entry},
-        stats::Stats,
-        store::Store,
-    },
-    stream::{StreamId, read_between},
+use repaint_service::stream::{StreamId, read_between};
+
+use crate::messages::{
+    events::{MessageEvent, parse_entry},
+    stats::Stats,
+    store::Store,
 };
 
 /// How long a shard waits before trying again after the disk or Redis fails.

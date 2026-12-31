@@ -181,7 +181,7 @@ async fn entries(setup: &Setup, count: usize) -> Vec<Value> {
 }
 
 fn stream_key(setup: &Setup) -> String {
-    crate::stream::stream_key(&setup.namespace, 0)
+    repaint_service::stream::stream_key(&setup.namespace, 0)
 }
 
 fn sequences(entries: &[Value]) -> Vec<u64> {

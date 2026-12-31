@@ -1363,6 +1363,17 @@ dependencies = [
 [[package]]
 name = "repaint-core"
 version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "redis",
+ "repaint-service",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+ "tokio",
+ "twilight-model",
+ "uuid",
+]
 
 [[package]]
 name = "repaint-media"
@@ -1432,6 +1443,7 @@ name = "repaint-service"
 version = "0.1.0"
 dependencies = [
  "dotenvy",
+ "redis",
  "tokio",
 ]
 

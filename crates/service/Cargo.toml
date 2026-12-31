@@ -10,6 +10,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Starts throwaway servers for tests.
+testing = []
+
 [dependencies]
 dotenvy.workspace = true
+redis.workspace = true
 tokio.workspace = true

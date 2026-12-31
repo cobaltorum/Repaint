@@ -7,12 +7,9 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::Serialize;
 use std::{collections::HashSet, path::Path};
 
-use repaint_service::info;
+use repaint_service::{info, stream::StreamId};
 
-use crate::{
-    messages::events::{MessageEvent, NewMessage, created_at},
-    stream::StreamId,
-};
+use crate::messages::events::{MessageEvent, NewMessage, created_at};
 
 /// The most rows one expiry statement removes, so lookups can run between chunks.
 pub const EXPIRY_CHUNK_SIZE: usize = 500;

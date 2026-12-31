@@ -1,18 +1,15 @@
 //! Stored messages with real files and a real Redis, in a container that removes itself. They need
 //! Docker.
 
-use std::{
-    process::Command,
-    sync::OnceLock,
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 use redis::aio::ConnectionManager;
+use repaint_service::{stream::StreamId, testing::redis_server};
 use serde::{Serialize, de::DeserializeOwned};
 use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream};
 
 use super::*;
-use crate::{messages::events::parse_event, stream::StreamId};
+use crate::messages::events::parse_event;
 
 const DAY_MS: i64 = 86_400_000;
 /// Noon on 2026-12-20.
@@ -22,33 +19,6 @@ const GUILD: &str = "400000000000000001";
 /// Gets the lowest ID a message sent at a time can have.
 fn first_id_at(milliseconds: i64) -> i64 {
     (milliseconds - 1_420_070_400_000) << 22
-}
-
-/// Starts a container that stops and removes itself after ten minutes.
-fn start_container(image: &str, port: u16, command: &str) -> String {
-    let run = |arguments: &[&str]| {
-        let output = Command::new("docker")
-            .args(arguments)
-            .output()
-            .expect("Docker is installed");
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        String::from_utf8_lossy(&output.stdout).trim().to_owned()
-    };
-    let publish = format!("127.0.0.1::{port}");
-    let id = run(&[
-        "run", "-d", "--rm", "-p", &publish, image, "timeout", "600", command,
-    ]);
-    let address = run(&["port", &id, &port.to_string()]);
-    address.lines().next().expect("the port is open").to_owned()
-}
-
-fn redis_server() -> &'static str {
-    static ADDRESS: OnceLock<String> = OnceLock::new();
-    ADDRESS.get_or_init(|| start_container("redis:8-alpine", 6379, "redis-server"))
 }
 
 /// A folder and namespace of one test's own.
