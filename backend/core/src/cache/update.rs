@@ -44,8 +44,15 @@ pub struct Changed<Value> {
 struct GuildPayload {
     id: GuildId,
     name: Box<str>,
+    description: Option<Box<str>>,
     icon: Option<Box<str>>,
+    banner: Option<Box<str>>,
     owner_id: UserId,
+    rules_channel_id: Option<ChannelId>,
+    system_channel_id: Option<ChannelId>,
+    #[serde(default, deserialize_with = "or_default")]
+    preferred_locale: Box<str>,
+    premium_subscription_count: Option<u32>,
     #[serde(default, deserialize_with = "or_default")]
     premium_tier: u8,
     #[serde(default, deserialize_with = "or_default")]
@@ -334,8 +341,14 @@ impl State {
         let guild = Arc::new(Guild {
             id,
             name: payload.name,
+            description: payload.description,
             icon: payload.icon,
+            banner: payload.banner,
             owner_id: payload.owner_id,
+            rules_channel_id: payload.rules_channel_id,
+            system_channel_id: payload.system_channel_id,
+            preferred_locale: payload.preferred_locale,
+            premium_subscription_count: payload.premium_subscription_count,
             premium_tier: payload.premium_tier,
             emojis: payload.emojis,
             unavailable: false,

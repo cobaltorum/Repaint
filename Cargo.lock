@@ -1715,12 +1715,21 @@ dependencies = [
 name = "repaint-core"
 version = "0.1.0"
 dependencies = [
+ "diesel",
+ "diesel-async",
  "futures-util",
+ "jiff",
  "redis",
+ "repaint-config",
+ "repaint-database",
+ "repaint-responses",
  "repaint-service",
+ "repaint-text",
  "rmp-serde",
  "serde",
  "serde_json",
+ "sha2",
+ "thiserror",
  "tokio",
  "twilight-model",
  "uuid",

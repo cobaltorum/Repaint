@@ -8,7 +8,7 @@ use twilight_model::{
 
 use crate::{
     cache::fields::{all_bits, or_default},
-    ids::{GuildId, RoleId, UserId},
+    ids::{ChannelId, GuildId, RoleId, UserId},
 };
 
 /// A server.
@@ -16,8 +16,17 @@ use crate::{
 pub struct Guild {
     pub id: GuildId,
     pub name: Box<str>,
+    pub description: Option<Box<str>>,
     pub icon: Option<Box<str>>,
+    pub banner: Option<Box<str>>,
     pub owner_id: UserId,
+    pub rules_channel_id: Option<ChannelId>,
+    pub system_channel_id: Option<ChannelId>,
+    /// The language its members mostly use, such as `en-US`.
+    #[serde(default, deserialize_with = "or_default")]
+    pub preferred_locale: Box<str>,
+    /// How many boosts the server has.
+    pub premium_subscription_count: Option<u32>,
     /// How far members boosted the server, which decides how large its files may be.
     #[serde(default, deserialize_with = "or_default")]
     pub premium_tier: u8,

@@ -25,7 +25,7 @@ use crate::{
 
 /// The shape of what's saved. Raise it whenever a cached type changes, so an older save is
 /// rebuilt rather than read with fields missing.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 
 /// The most entries read at once.
 const BATCH: usize = 100;

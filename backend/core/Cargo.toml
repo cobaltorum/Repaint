@@ -11,15 +11,24 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+diesel.workspace = true
+diesel-async.workspace = true
+futures-util.workspace = true
+jiff.workspace = true
 redis.workspace = true
+repaint-config.workspace = true
+repaint-database.workspace = true
+repaint-responses.workspace = true
 repaint-service.workspace = true
+repaint-text.workspace = true
 rmp-serde.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
 tokio.workspace = true
 twilight-model = "0.18.0"
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
-futures-util = "0.3.34"
 repaint-service = { workspace = true, features = ["testing"] }

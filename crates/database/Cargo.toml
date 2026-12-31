@@ -11,10 +11,10 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-diesel = { version = "2.4.1", default-features = false, features = ["std", "postgres_backend", "64-column-tables", "jiff", "serde_json"] }
-diesel-async = { version = "0.10.1", features = ["deadpool", "postgres"] }
-futures-util = "0.3.34"
-jiff = "1.1.1"
+diesel.workspace = true
+diesel-async.workspace = true
+futures-util.workspace = true
+jiff.workspace = true
 repaint-service.workspace = true
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde_json.workspace = true
