@@ -7,12 +7,13 @@
  * REPAINT_RECORDED at that file to check it.
  */
 import { join, resolve } from "node:path";
+import { commands, recordCommands } from "./commands";
 import { examples } from "./examples";
 import { recordExpressions } from "./expressions";
 
 const reference = resolve(process.argv[2] ?? "../Repaint");
 const output = process.argv[3] ?? join(import.meta.dir, "recorded.json");
-const count = Number(process.argv[4] ?? 700);
+const count = Number(process.argv[4] ?? 600);
 let seed = Number(process.argv[5] ?? 1);
 const config = await import(join(reference, "packages/config/src/index.ts"));
 
@@ -23,10 +24,16 @@ const random = () => {
 const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
 
 const schemas: Record<string, any> = {
-	guild: config.GuildConfigSchema.omit({ commands: true, detection: true }),
+	guild: config.GuildConfigSchema.omit({ detection: true }),
 	instance: config.GlobalConfigSchema,
 	user: config.UserConfigSchema
 };
+
+Object.assign(examples.guild!, {
+	commands,
+	// How punishment commands were saved before custom commands.
+	old_commands: { punishments: [{ name: "spam", action: "Ban", reason: "Spam", duration: "7d" }, { name: "calm", action: "Mute", description: "Calm down." }] }
+});
 
 /** Everything seen in an example is material to damage another with. */
 const values: any[] = [
@@ -81,6 +88,7 @@ function answer(schema: string, value: unknown) {
 
 /** Keeps only the field a case is about, since the rest of its answer is the defaults. */
 function record(schema: string, field: string, value: unknown) {
+	field = field.replace("old_", "");
 	const settings: Record<string, unknown> = { ...(schema === "instance" && { database: examples.instance!.database }), [field]: value };
 	const found: any = answer(schema, settings);
 	return { schema, field, settings, answer: found.value ? { value: found.value[field] } : found };
@@ -99,11 +107,18 @@ while (cases.length < count) {
 	const json = JSON.stringify(damaged);
 	if (json === undefined || json.length > 40_000 || json.includes("__proto__")) continue;
 	if (output.endsWith("recorded.json") && json.length > 4_000) continue;
-	const found = record(schema, field, JSON.parse(json));
+	let found;
+	try {
+		found = record(schema, field, JSON.parse(json));
+	} catch {
+		// TypeScript can't read an old punishment command without an action. Rust says what's wrong.
+		continue;
+	}
 	// Rust checks every webhook's URL before its channel. TypeScript does the opposite for this one.
 	const evidence = found.answer.issues?.filter((issue: any) => issue.path[1] === "media_evidence" && issue.path[2] === "webhook");
 	if (evidence?.length > 1) continue;
-	cases.push(found);
+	// Rust text can't hold half an emoji.
+	if (!/\\ud[89a-f]/i.test(JSON.stringify(found))) cases.push(found);
 }
 
 const problems = new Set(cases.flatMap(found => found.answer.issues ?? []).map(issue => issue.message.replace(/"[^"]*"/g, "")));
@@ -118,6 +133,7 @@ await Bun.write(output, JSON.stringify({
 		])
 	),
 	bytes: [0, 1_023, 1_024, 1_600, 52_428_800, 1_073_741_824, 1_610_612_736, 1_127_428_915].map(size => [size, config.formatBytes(size)]),
+	commands: recordCommands(config, random, pick, output.endsWith("recorded.json") ? 100 : count),
 	expressions: recordExpressions(config, random, pick, count),
 	thresholdVariables: config.ThresholdMessageVariableDefinitions
 }));

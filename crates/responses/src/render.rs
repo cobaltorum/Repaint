@@ -1,5 +1,7 @@
 use std::borrow::Cow;
+use std::sync::Arc;
 
+use indexmap::IndexMap;
 use repaint_text::{format_number, trim};
 use serde_json::Value;
 use thiserror::Error;
@@ -72,6 +74,11 @@ impl<'a> Values<'a> {
 }
 
 impl Compiled {
+    /// The variables it needs values for.
+    pub fn variables(&self) -> &IndexMap<String, Arc<VariableDefinition>> {
+        &self.variables
+    }
+
     /// Fills the template in and checks the message against Discord's limits. Long values are
     /// shortened rather than stopping the whole message.
     pub fn render(&self, variables: &Object) -> Result<Rendered, VariableError> {

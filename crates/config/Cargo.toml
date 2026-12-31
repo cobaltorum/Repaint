@@ -8,6 +8,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+indexmap.workspace = true
 regex-automata.workspace = true
 repaint-pattern.workspace = true
 repaint-responses.workspace = true

@@ -78,13 +78,20 @@ macro_rules! variants {
 
             #[allow(dead_code)]
             pub(crate) fn rule() -> $crate::rules::Rule {
-                static RULE: $crate::rules::Kept = $crate::rules::Kept::new(|| {
-                    $crate::rules::variants(vec![$((
-                        stringify!($variant),
-                        $crate::rules::variant::<$type>(stringify!($variant)),
-                    ),)*])
-                });
+                static RULE: $crate::rules::Kept =
+                    $crate::rules::Kept::new(|| $name::rule_with(Vec::new));
                 $crate::rules::Rule::shared(|| &RULE)
+            }
+
+            /// The rule for something that has these settings and `shared` ones.
+            #[allow(dead_code)]
+            pub(crate) fn rule_with(
+                shared: fn() -> $crate::rules::Fields,
+            ) -> $crate::rules::Rule {
+                $crate::rules::variants(vec![$((
+                    stringify!($variant),
+                    $crate::rules::variant::<$type>(stringify!($variant), shared()),
+                ),)*])
             }
         }
     )*};

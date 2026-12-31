@@ -16,14 +16,21 @@ pub fn revision(settings: &Value) -> String {
     hash
 }
 
-/// Writes JSON as JavaScript does, with sorted keys.
-pub(crate) fn stable_json(value: &Value) -> String {
+/// Writes JSON as JavaScript does.
+pub(crate) fn json_text(value: &Value) -> String {
     let mut json = String::new();
-    write_value(value, &mut json);
+    write_value(value, false, &mut json);
     json
 }
 
-fn write_value(value: &Value, json: &mut String) {
+/// The same, with sorted keys.
+pub(crate) fn stable_json(value: &Value) -> String {
+    let mut json = String::new();
+    write_value(value, true, &mut json);
+    json
+}
+
+fn write_value(value: &Value, sorts: bool, json: &mut String) {
     match value {
         Value::Number(number) => {
             json.push_str(&format_number(number.as_f64().unwrap_or_default()));
@@ -34,25 +41,27 @@ fn write_value(value: &Value, json: &mut String) {
                 if index > 0 {
                     json.push(',');
                 }
-                write_value(item, json);
+                write_value(item, sorts, json);
             }
             json.push(']');
         }
         Value::Object(fields) => {
             let mut keys: Vec<&String> = fields.keys().collect();
-            keys.sort_by_cached_key(|key| {
-                (
-                    array_index(key).unwrap_or(u32::MAX),
-                    key.encode_utf16().collect::<Vec<_>>(),
-                )
-            });
+            if sorts {
+                keys.sort_by_cached_key(|key| {
+                    (
+                        array_index(key).unwrap_or(u32::MAX),
+                        key.encode_utf16().collect::<Vec<_>>(),
+                    )
+                });
+            }
             json.push('{');
             for (index, key) in keys.into_iter().enumerate() {
                 if index > 0 {
                     json.push(',');
                 }
                 let _ = write!(json, "{}:", Value::from(key.as_str()));
-                write_value(&fields[key], json);
+                write_value(&fields[key], sorts, json);
             }
             json.push('}');
         }

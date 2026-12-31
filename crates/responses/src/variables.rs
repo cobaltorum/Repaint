@@ -58,6 +58,13 @@ impl Variables {
         self.0.iter().rev().find_map(|group| group.get(name))
     }
 
+    /// Every variable's name. One that's replaced comes up twice.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.0
+            .iter()
+            .flat_map(|group| group.keys().map(String::as_str))
+    }
+
     /// Every variable, as one group.
     pub fn merged(&self) -> VariableGroup {
         let mut merged = VariableGroup::new();

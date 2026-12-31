@@ -74,6 +74,11 @@ pub fn is_truthy(value: &Value) -> bool {
     }
 }
 
+/// Writes a value as joining it to text does. Nothing is empty text.
+pub fn to_text(value: &Value) -> String {
+    Operand::from(value).text()
+}
+
 impl Operand {
     pub(super) fn is_truthy(&self) -> bool {
         match self {

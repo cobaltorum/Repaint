@@ -2,6 +2,7 @@ use serde_json::json;
 
 use crate::automod::Automod;
 use crate::ban_requests::BanRequests;
+use crate::commands::Commands;
 use crate::dashboard::Dashboard;
 use crate::dictionaries::{Dictionary, dictionaries};
 use crate::highlights::Highlights;
@@ -27,6 +28,7 @@ settings! {
         pub infractions: Infractions = Infractions::rule().filled(),
         pub ban_requests: BanRequests = BanRequests::rule().filled(),
         pub message_reports: MessageReports = MessageReports::rule().filled(),
+        pub commands: Commands = Commands::rule_with_old().filled(),
         pub highlights: Highlights = Highlights::rule().filled(),
         pub quick_actions: QuickActions = QuickActions::rule().filled(),
         pub lockdown: Lockdown = Lockdown::rule().filled(),

@@ -177,7 +177,7 @@ fn actions_with_roles() -> Rule {
 }
 
 fn messages() -> Rule {
-    list(variant::<CreateMessage>("CreateMessage"))
+    list(variant::<CreateMessage>("CreateMessage", Vec::new()))
         .at_most(10)
         .or_empty()
 }

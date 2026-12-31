@@ -41,6 +41,14 @@ enum Stops {
 pub struct Issues(Vec<Issue>);
 
 impl Issues {
+    pub(crate) fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub(crate) fn into_vec(self) -> Vec<Issue> {
+        self.0
+    }
+
     pub fn add(&mut self, path: impl Into<Vec<PathPart>>, message: impl Into<String>) {
         self.0.push(Issue {
             path: path.into(),
@@ -56,7 +64,7 @@ pub struct Rule {
     checks: Vec<Check>,
 }
 
-type Fields = Vec<(&'static str, Rule)>;
+pub(crate) type Fields = Vec<(&'static str, Rule)>;
 
 enum Kind {
     Text,
@@ -81,6 +89,8 @@ enum Kind {
     Default(Box<Rule>, Value),
     /// Fills in a value, then checks it, so its own fields are filled in too.
     Prefault(Box<Rule>, Value),
+    /// Changes a value before it's checked.
+    Before(Box<Rule>, fn(Value) -> Value),
     /// Changes a value that passed.
     Then(Box<Rule>, fn(Value, &mut Issues) -> Option<Value>),
     /// A declared type's rule, built once.
@@ -244,6 +254,10 @@ impl Rule {
         Self::of(Kind::Then(Box::new(self), change))
     }
 
+    pub(crate) fn before(self, change: fn(Value) -> Value) -> Self {
+        Self::of(Kind::Before(Box::new(self), change))
+    }
+
     /// Checks a value and fills in what's missing.
     pub fn apply(&self, value: Value) -> Result<Value, Vec<Issue>> {
         let mut payload = Payload::new(Some(value));
@@ -300,13 +314,22 @@ pub(crate) fn object(fields: Fields) -> Rule {
     })
 }
 
+/// An object that refuses any other fields.
+pub(crate) fn strict_object(fields: Fields) -> Rule {
+    Rule::of(Kind::Object {
+        fields,
+        strict: true,
+    })
+}
+
 pub(crate) fn variants(variants: Vec<(&'static str, Rule)>) -> Rule {
     Rule::of(Kind::Variants(variants))
 }
 
-/// The rule for settings that also say which kind they are.
-pub(crate) fn variant<T: Settings>(kind: &'static str) -> Rule {
+/// The rule for settings that also say which kind they are, and fields every kind has.
+pub(crate) fn variant<T: Settings>(kind: &'static str, shared: Fields) -> Rule {
     let mut fields = vec![("type", one_of([kind]))];
+    fields.extend(shared);
     fields.extend(T::fields());
     T::checks(object(fields))
 }

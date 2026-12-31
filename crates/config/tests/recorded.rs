@@ -2,6 +2,10 @@
 
 use std::collections::HashMap;
 
+use repaint_config::commands::BUILT_IN_COMMANDS;
+use repaint_config::custom_commands::{
+    CustomCommand, DONE_TEMPLATE, MessageKind, Preset, TestInput, base_variables,
+};
 use repaint_config::expressions::{Expression, Outside, Type, function_names, is_truthy};
 use repaint_config::instance::Instance;
 use repaint_config::thresholds::THRESHOLD_VARIABLES;
@@ -21,7 +25,27 @@ struct Recorded {
     limits: HashMap<String, Value>,
     bytes: Vec<(i64, String)>,
     threshold_variables: Value,
+    commands: RecordedCommands,
     expressions: Expressions,
+}
+
+#[derive(Deserialize)]
+struct RecordedCommands {
+    cases: Vec<CommandCase>,
+    presets: HashMap<String, Value>,
+    responses: HashMap<String, Value>,
+    done: Value,
+    built_in: Vec<Value>,
+    variables: Vec<(Value, Value)>,
+}
+
+#[derive(Deserialize)]
+struct CommandCase {
+    command: Value,
+    input: TestInput,
+    issues: Value,
+    scopes: Option<Value>,
+    test: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -120,23 +144,11 @@ fn runs_expressions_like_the_typescript_version() {
         let answer = match Expression::compile(source, resolve) {
             Err(error) => json!(error),
             Ok(expression) => {
-                // record.ts replaces the time and chance with the same numbers.
-                let mut seed: u64 = 1;
-                let mut outside = Outside {
-                    now: 1_767_225_600,
-                    random: &mut || {
-                        seed = seed * 48_271 % 2_147_483_647;
-                        seed as f64 / 2_147_483_647.0
-                    },
+                let value = match with_outside(|outside| expression.evaluate(&values, outside)) {
+                    Ok(value) => json!([value, is_truthy(&value)]),
+                    Err(error) => json!(error.to_string()),
                 };
-                json!({
-                    "type": expression.kind,
-                    "variables": expression.variables,
-                    "value": match expression.evaluate(&values, &mut outside) {
-                        Ok(value) => json!([value, is_truthy(&value)]),
-                        Err(error) => json!(error.to_string()),
-                    },
-                })
+                json!({ "type": expression.kind, "variables": expression.variables, "value": value })
             }
         };
         if !is_same(&answer, expected) {
@@ -147,6 +159,115 @@ fn runs_expressions_like_the_typescript_version() {
         }
     }
     assert_eq!(wrong, 0, "of {} expressions differ", cases.len());
+}
+
+/// Runs something with the time and chance that the recording had.
+fn with_outside<T>(run: impl FnOnce(&mut Outside<'_>) -> T) -> T {
+    let mut seed: u64 = 1;
+    run(&mut Outside {
+        now: 1_767_225_600,
+        random: &mut || {
+            seed = seed * 48_271 % 2_147_483_647;
+            seed as f64 / 2_147_483_647.0
+        },
+    })
+}
+
+#[test]
+fn runs_custom_commands_like_the_typescript_version() {
+    let recorded = recorded().commands;
+    let mut wrong = 0;
+    for case in &recorded.cases {
+        let answer = answer_command(case);
+        let expected = [
+            &case.issues,
+            case.scopes.as_ref().unwrap_or(&Value::Null),
+            case.test.as_ref().unwrap_or(&Value::Null),
+        ];
+        let mut pairs = answer.iter().zip(expected);
+        if let Some((is, not)) = pairs.find(|(is, not)| !is_same(is, not)) {
+            wrong += 1;
+            if wrong <= 10 {
+                let (is, not) = first_difference(is, not);
+                eprintln!("{}\n  is {is:.900}\n  not {not:.900}\n", case.command);
+            }
+        }
+    }
+    assert_eq!(wrong, 0, "of {} commands differ", recorded.cases.len());
+
+    for preset in Preset::ALL {
+        let name = json!(preset);
+        let expected = &recorded.presets[name.as_str().expect("it's text")];
+        assert_eq!(preset.command("preset"), *expected);
+    }
+    for kind in MessageKind::ALL {
+        let name = json!(kind);
+        let responses = kind
+            .responses()
+            .map(|(key, label)| json!({ "key": key, "label": label }));
+        assert_eq!(
+            json!(responses.collect::<Vec<_>>()),
+            recorded.responses[name.as_str().expect("it's text")]
+        );
+    }
+    assert_eq!(*DONE_TEMPLATE, recorded.done);
+
+    assert_eq!(BUILT_IN_COMMANDS.len(), recorded.built_in.len());
+    for (command, expected) in BUILT_IN_COMMANDS.iter().zip(recorded.built_in) {
+        let mut command = json!(command);
+        let fields = command.as_object_mut().expect("it's an object");
+        fields.retain(|_, value| *value != json!(false) && !value.is_null());
+        assert_eq!(command, expected);
+    }
+
+    for (command, mut expected) in recorded.variables {
+        let command = CustomCommand::read(command).expect("the example passes");
+        let last = format!("steps.{}", command.steps.len());
+        for definition in expected
+            .as_object_mut()
+            .expect("it's an object")
+            .values_mut()
+        {
+            let definition = definition.as_object_mut().expect("it's an object");
+            definition.retain(|key, value| key != "nullable" || *value == json!(true));
+        }
+        assert_eq!(json!(command.scopes()[&last]), expected);
+    }
+}
+
+fn answer_command(case: &CommandCase) -> [Value; 3] {
+    // Reading checks the steps, so a command with problems is only read as far as its shape.
+    let (command, issues) = match CustomCommand::read(case.command.clone()) {
+        Ok(command) => (command, Value::Null),
+        Err(issues) => return [json!(issues), json!(case.scopes), json!(case.test)],
+    };
+
+    let scopes: serde_json::Map<String, Value> = command
+        .scopes()
+        .iter()
+        .map(|(path, scope)| {
+            let added = scope.iter().filter(|(name, definition)| {
+                base_variables()
+                    .get(*name)
+                    .is_none_or(|base| base != *definition)
+            });
+            let names = added.map(|(name, definition)| {
+                let kind = json!(definition.kind);
+                let nullable = if definition.nullable { "?" } else { "" };
+                format!("{name} {}{nullable}", kind.as_str().unwrap_or_default())
+            });
+            (path.clone(), json!(names.collect::<Vec<_>>()))
+        })
+        .collect();
+
+    let mut test = json!(with_outside(|outside| command.test(&case.input, outside)));
+    let expected = case.test.as_ref().expect("a command that passes is tested");
+    if expected.get("entries").is_none() {
+        test.as_object_mut()
+            .expect("it's an object")
+            .shift_remove("entries");
+    }
+    [issues, scopes.into(), test]
 }
 
 /// The first parts of two answers that differ.

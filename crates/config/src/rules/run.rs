@@ -173,6 +173,10 @@ impl Kind {
                 payload.value.get_or_insert_with(|| value.clone());
                 inner.run(payload);
             }
+            Self::Before(inner, change) => {
+                payload.value = payload.value.take().map(change);
+                inner.run(payload);
+            }
             Self::Then(inner, change) => {
                 inner.run(payload);
                 if !payload.issues.is_empty() {

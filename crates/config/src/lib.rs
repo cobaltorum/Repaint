@@ -6,6 +6,8 @@
 mod actions;
 pub mod automod;
 pub mod ban_requests;
+pub mod commands;
+pub mod custom_commands;
 pub mod dashboard;
 pub mod dictionaries;
 pub mod disguises;
@@ -30,6 +32,7 @@ pub mod thresholds;
 pub mod tiers;
 pub mod transcripts;
 pub mod user;
+mod variables;
 
 pub use actions::{
     AUTOMOD_VARIABLES, ChangeRoles, Delivery, INFRACTION_VARIABLES, MAX_MESSAGE_DELETE_DELAY,

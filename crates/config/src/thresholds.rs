@@ -2,9 +2,7 @@
 
 use std::sync::{Arc, LazyLock};
 
-use repaint_responses::{
-    Object, VariableDefinition, VariableGroup, VariableType, Variables, variable_group,
-};
+use repaint_responses::{Object, VariableGroup, Variables};
 use serde_json::{Value, json};
 
 use crate::actions::{
@@ -13,6 +11,7 @@ use crate::actions::{
 use crate::automod::{Ban, Kick, Mute, Warning, check_infraction_choice, identifier};
 use crate::infractions::check_message;
 use crate::rules::{Issues, Rule, choices, int, list, settings, switch, variants};
+use crate::variables::{or_empty, shared_group, variable};
 
 /// The most actions one threshold can run.
 pub const MAX_THRESHOLD_ACTIONS: usize = 10;
@@ -20,58 +19,32 @@ pub const MAX_THRESHOLD_ACTIONS: usize = 10;
 /// What a threshold's messages can say: the infraction that reached it, its member, Repaint as
 /// the one who acted, and the threshold.
 pub static THRESHOLD_VARIABLES: LazyLock<Variables> = LazyLock::new(|| {
-    let variable = |kind, description: &str, example: Value, nullable| {
-        Arc::new(VariableDefinition {
-            kind,
-            description: description.to_owned(),
-            example,
-            nullable,
-            items: VariableGroup::new(),
-        })
-    };
+    let (window, definition) = variable(
+        "threshold_window",
+        "The time the infractions must fall within, or nothing without a limit.",
+        "7 days",
+    );
     let threshold = VariableGroup::from_iter([
-        (
-            "threshold_count".to_owned(),
-            variable(
-                VariableType::Number,
-                "How many infractions the threshold needs.",
-                json!(3),
-                false,
-            ),
+        variable(
+            "threshold_count",
+            "How many infractions the threshold needs.",
+            3,
         ),
-        (
-            "threshold_window".to_owned(),
-            variable(
-                VariableType::String,
-                "The time the infractions must fall within, or nothing without a limit.",
-                json!("7 days"),
-                true,
-            ),
+        (window, or_empty(&definition)),
+        variable(
+            "threshold_action",
+            "The kind of infraction the threshold counts.",
+            "Warn",
         ),
-        (
-            "threshold_action".to_owned(),
-            variable(
-                VariableType::String,
-                "The kind of infraction the threshold counts.",
-                json!("Warn"),
-                false,
-            ),
-        ),
-        (
-            "threshold_type".to_owned(),
-            variable(
-                VariableType::String,
-                "Whether the threshold counts moderators' or automatic infractions.",
-                json!("Manual"),
-                false,
-            ),
+        variable(
+            "threshold_type",
+            "Whether the threshold counts moderators' or automatic infractions.",
+            "Manual",
         ),
     ]);
 
-    let mut groups: Vec<_> = ["common", "executor_member", "target_member", "infraction"]
-        .iter()
-        .filter_map(|name| variable_group(name).cloned())
-        .collect();
+    let shared = ["common", "executor_member", "target_member", "infraction"];
+    let mut groups: Vec<_> = shared.map(|name| shared_group(name).clone()).into();
     groups.push(Arc::new(threshold));
     Variables::new(groups)
 });

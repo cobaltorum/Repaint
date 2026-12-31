@@ -14,7 +14,7 @@ use serde::Serialize;
 use serde_json::Value;
 use thiserror::Error;
 
-pub use evaluate::{EvaluationError, Outside, is_truthy};
+pub use evaluate::{EvaluationError, Outside, is_truthy, to_text};
 pub use functions::names as function_names;
 use parse::{Node, Parser};
 
