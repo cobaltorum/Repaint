@@ -6,8 +6,8 @@ use serde_json::json;
 use twilight_model::guild::Permissions;
 
 use super::{
-    Arguments, ChannelRefusal, Failure, IncomingMessage, Place, run_interaction::report_follow_up,
-    usage::RUNNING,
+    AnyCommand, Arguments, ChannelRefusal, Failure, IncomingMessage, Place, Reply,
+    run_interaction::report_follow_up, usage::RUNNING,
 };
 use crate::{
     app::App,
@@ -43,10 +43,11 @@ pub async fn run_message(
     };
     // Nothing is said when it's off, since the message may be for another bot with the same
     // prefix.
-    let (Some(run), Some(member)) = (command.on_message, &message.member) else {
+    let name = command.name();
+    let Some(member) = message.member.as_ref() else {
         return Ok(());
     };
-    if !settings.data.is_command_on(command.name) {
+    if !command.can_be_typed() || !settings.data.is_command_on(name) {
         return Ok(());
     }
 
@@ -61,10 +62,10 @@ pub async fn run_message(
         return Ok(());
     }
 
-    let refusal = if !app.may_use(settings, member, command).await? {
+    let refusal = if !app.may_use(settings, member, &command).await? {
         Some("command.permission_denied")
     } else {
-        let refusal = app.refusal_in(settings, member, &channel, command).await?;
+        let refusal = app.refusal_in(settings, member, &channel, &command).await?;
         refusal.map(|refusal| match refusal {
             ChannelRefusal::Server => "command.server_permission_denied",
             ChannelRefusal::Channel => "command.channel_permission_denied",
@@ -76,7 +77,7 @@ pub async fn run_message(
     let mut is_input_deleted = false;
     let reply = if let Some(key) = refusal {
         let mut variables = member_variables("executor", &app.cache, settings.id, member);
-        variables.insert("command_name".to_owned(), command.name.into());
+        variables.insert("command_name".to_owned(), name.into());
         if key != "command.permission_denied" {
             variables.insert("channel_id".to_owned(), channel.id.to_string().into());
             variables.insert("channel_name".to_owned(), json!(channel.name));
@@ -87,7 +88,7 @@ pub async fn run_message(
         }
         settings.reply(key, variables)?
     } else {
-        if let Some(after) = settings.delete_input_after(command.name) {
+        if let Some(after) = settings.delete_input_after(name) {
             is_input_deleted = true;
             if after <= 0 {
                 let _ = app
@@ -99,15 +100,30 @@ pub async fn run_message(
             }
         }
 
-        let arguments = Arguments::new(settings.id, trim(parameters), command.flags);
+        let parameters = trim(parameters);
+        let run = async {
+            match &command {
+                AnyCommand::BuiltIn(command) => {
+                    let Some(run) = command.on_message else {
+                        return Ok(Reply::none());
+                    };
+                    let arguments = Arguments::new(settings.id, parameters, command.flags);
+                    run(app, message, arguments, settings).await
+                }
+                AnyCommand::Custom(command) => {
+                    let done = command.run_typed(app, message, parameters, settings);
+                    done.await.map(|()| Reply::none())
+                }
+            }
+        };
         RUNNING
-            .scope((command, true), run(app, message, arguments, settings))
+            .scope((command.clone(), true), run)
             .await
             .unwrap_or_else(|failure| {
                 let place = Place {
                     guild_id: Some(settings.id),
                     channel_id: Some(channel.id),
-                    command: Some(command.name),
+                    command: Some(name),
                     ..Place::default()
                 };
                 let operation = "An error occurred while executing a command from a message.";
@@ -130,7 +146,7 @@ pub async fn run_message(
             let sent = discord
                 .create_message(channel.id, &body, &reply.files)
                 .await?;
-            if let Some(after) = settings.delete_reply_after(command.name, reply.kind) {
+            if let Some(after) = settings.delete_reply_after(name, reply.kind) {
                 delete_later(app, sent.channel_id, sent.id, after);
             }
         }

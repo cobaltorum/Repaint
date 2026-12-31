@@ -12,6 +12,7 @@ mod busy;
 mod cache;
 mod commands;
 mod components;
+mod custom_commands;
 mod deletions;
 mod discord;
 mod error_log;
@@ -149,7 +150,7 @@ async fn run() -> Result<(), String> {
 
     let (media, changed_media) = mpsc::unbounded_channel();
     let publishing = tokio::spawn(settings::publish_media_settings(
-        redis,
+        redis.clone(),
         settings.namespace.clone(),
         changed_media,
     ));
@@ -215,6 +216,7 @@ async fn run() -> Result<(), String> {
         open_clears: Prompts::default(),
         pulse: Pulse::default(),
         purging: Purging::default(),
+        redis,
         registration: Arc::clone(&registration),
         quick_actions: QuickActions::default(),
         reports: Reports::default(),

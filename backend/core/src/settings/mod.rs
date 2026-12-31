@@ -1,7 +1,7 @@
 //! The settings of servers and users. They're loaded when they're first needed, and again after
 //! the dashboard, a command, or another program changes them.
 
-mod common;
+pub mod common;
 mod guild;
 pub mod instance;
 mod kept;

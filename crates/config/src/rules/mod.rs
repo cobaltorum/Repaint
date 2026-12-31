@@ -14,7 +14,7 @@ pub use repaint_responses::PathPart;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 
-pub(crate) use check::json_number;
+pub use check::json_number;
 pub(crate) use declare::{choices, settings, variants};
 use run::Payload;
 

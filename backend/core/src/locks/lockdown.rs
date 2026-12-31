@@ -189,7 +189,7 @@ impl App {
         if let Some(replier) = replier {
             let key = pick("lockdown.started", "lockdown.ended");
             replier.send(settings.render(key, variables)?).await?;
-            replier.finish().await;
+            replier.finish(|| None).await;
         }
         Ok(Reply::none())
     }

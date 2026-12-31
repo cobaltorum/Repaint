@@ -47,10 +47,11 @@ fn describes_commands_like_the_typescript_version() {
         let flags = flags
             .map(|flag| json!({ "keys": flag.keys, "takesValue": flag.takes_value }))
             .collect::<Vec<_>>();
+        let any = AnyCommand::BuiltIn(command);
         let usage = |settings: &Guild| {
             json!({
-                "interaction": usage(command, settings, "!", false),
-                "message": usage(command, settings, "!", true),
+                "interaction": usage(&any, settings, "!", false),
+                "message": usage(&any, settings, "!", true),
             })
         };
         let settings = initial::<Guild>();
@@ -66,8 +67,8 @@ fn describes_commands_like_the_typescript_version() {
             "acknowledgement": if command.answers_itself { "reply" } else { "defer" },
             "isDeveloper": false,
             "runsFromMessages": command.on_message.is_some(),
-            "registration": guild_registration(command, &settings),
-            "strictRegistration": guild_registration(command, &strict),
+            "registration": guild_registration(&any, &settings),
+            "strictRegistration": guild_registration(&any, &strict),
             "usage": usage(&settings),
             "strictUsage": usage(&strict),
         });

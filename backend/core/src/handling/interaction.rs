@@ -245,7 +245,8 @@ impl Interaction {
         self.is_answered.store(true, Ordering::Relaxed);
     }
 
-    fn option(&self, name: &str) -> Option<&Value> {
+    /// Gets what was given for an option, as Discord sends it.
+    pub fn option(&self, name: &str) -> Option<&Value> {
         let option = self.options.iter().find(|option| option.name == name)?;
         option.value.as_ref()
     }

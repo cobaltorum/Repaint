@@ -10,7 +10,7 @@ use crate::{
         member::{Member, User},
     },
     discord::Discord,
-    ids::{ChannelId, GuildId, UserId},
+    ids::{ChannelId, GuildId, RoleId, UserId},
     infractions::Person,
 };
 
@@ -199,6 +199,14 @@ pub fn parse_channel_id(text: &str) -> Option<ChannelId> {
     parse_id(mention.unwrap_or(text))
 }
 
+/// Reads a role's mention or ID.
+pub fn parse_role_id(text: &str) -> Option<RoleId> {
+    let mention = text
+        .strip_prefix("<@&")
+        .and_then(|text| text.strip_suffix('>'));
+    parse_id(mention.unwrap_or(text))
+}
+
 fn parse_id<Kind>(text: &str) -> Option<Id<Kind>> {
     let is_id = (17..=20).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_digit());
     text.parse().ok().filter(|_| is_id)
@@ -264,7 +272,7 @@ fn without_prefix(word: &str) -> Option<&str> {
     PREFIXES.iter().find_map(|prefix| word.strip_prefix(prefix))
 }
 
-fn find<'a>(key: &str, flags: &'a [Flag], takes_value: bool) -> Option<&'a Flag> {
+fn find<'a>(key: &str, flags: &'a [Flag<'a>], takes_value: bool) -> Option<&'a Flag<'a>> {
     flags
         .iter()
         .find(|flag| flag.takes_value == takes_value && flag.keys.contains(&key))
@@ -276,7 +284,7 @@ fn switch<'a>(word: &'a str, flags: &[Flag]) -> Option<&'a str> {
 }
 
 /// Reads a flag whose value should follow.
-fn value_key<'a>(word: &str, flags: &'a [Flag]) -> Option<&'a Flag> {
+fn value_key<'a>(word: &str, flags: &'a [Flag<'a>]) -> Option<&'a Flag<'a>> {
     find(without_prefix(word)?, flags, true)
 }
 

@@ -136,6 +136,17 @@ pub fn user_info_variables(
     variables
 }
 
+/// Renames variables, such as `user_name` to `args.member.name`.
+pub fn with_prefix(variables: Object, old: &str, new: &str) -> Object {
+    let variables = variables.into_iter();
+    variables
+        .map(|(name, value)| {
+            let name = name.strip_prefix(old).unwrap_or(&name);
+            (format!("{new}{name}"), value)
+        })
+        .collect()
+}
+
 fn add(variables: &mut Object, prefix: &str, own: Value) {
     if let Value::Object(own) = own {
         variables.extend(

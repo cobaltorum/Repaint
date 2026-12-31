@@ -15,6 +15,7 @@ enum Callback {
     Reply = 4,
     DeferReply = 5,
     DeferUpdate = 6,
+    Update = 7,
     Suggest = 8,
     Modal = 9,
 }
@@ -51,6 +52,15 @@ impl Discord {
             .await
     }
 
+    /// Changes the message a button or menu is on.
+    pub async fn update_message(
+        &self,
+        interaction: &Interaction,
+        body: &Object,
+    ) -> Result<(), DiscordError> {
+        self.answer(interaction, Callback::Update, body, &[]).await
+    }
+
     pub async fn show_modal(
         &self,
         interaction: &Interaction,
@@ -80,6 +90,23 @@ impl Discord {
         let path = original(interaction);
         let request = Request::new(Method::Patch, path).json(body)?;
         self.send(request.files(files)).await
+    }
+
+    /// Changes one of an interaction's messages, after the interaction itself is gone.
+    ///
+    /// # Arguments
+    ///
+    /// * `message` - The message's ID, or `@original` for the first.
+    pub async fn edit_with_token(
+        &self,
+        application_id: &str,
+        token: &str,
+        message: &str,
+        body: &Object,
+    ) -> Result<SentMessage, DiscordError> {
+        let path = format!("webhooks/{application_id}/{token}/messages/{message}");
+        self.send(Request::new(Method::Patch, path).json(body)?)
+            .await
     }
 
     pub async fn delete_reply(&self, interaction: &Interaction) -> Result<(), DiscordError> {

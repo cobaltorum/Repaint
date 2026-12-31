@@ -22,7 +22,6 @@ use twilight_model::id::{
 use super::{Failure, queries, usage::guild_registration};
 use crate::{
     cache::{Cache, Me},
-    commands,
     discord::{Discord, DiscordError},
     ids::GuildId,
     settings::{GuildSettings, Settings},
@@ -336,13 +335,13 @@ impl Registration {
 
 /// Describes the commands that are on in a server, by name.
 fn registrations(settings: &GuildSettings) -> Vec<Value> {
-    let mut commands: Vec<_> = commands::ALL
-        .iter()
-        .filter(|command| settings.data.is_command_on(command.name))
+    let commands = settings.commands();
+    let mut commands: Vec<_> = commands
+        .filter(|command| settings.data.is_command_on(command.name()))
         .collect();
-    commands.sort_by_key(|command| command.name);
+    commands.sort_by(|one, other| one.name().cmp(other.name()));
+    let commands = commands.iter();
     commands
-        .into_iter()
         .map(|command| guild_registration(command, &settings.data))
         .collect()
 }

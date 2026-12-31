@@ -27,7 +27,11 @@ pub async fn handle(
             channel_id: Some(channel.id),
             ..Place::server(guild_id)
         };
-        app.report(&failure, "Release an adaptive slowmode changed by hand.", place);
+        app.report(
+            &failure,
+            "Release an adaptive slowmode changed by hand.",
+            place,
+        );
     }
     if let Err(failure) = app.log_channel(event, guild_id, changed).await {
         app.report(&failure, "Log a channel's change.", Place::server(guild_id));

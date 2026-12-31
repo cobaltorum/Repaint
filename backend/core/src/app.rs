@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Weak};
 
+use redis::aio::ConnectionManager;
 use repaint_database::Database;
 use tokio_util::task::TaskTracker;
 
@@ -54,6 +55,8 @@ pub struct App {
     pub open_clears: Prompts<reviews::PendingClear>,
     pub pulse: Pulse,
     pub purging: Purging,
+    /// The Redis the relay uses, for what has to outlast a restart.
+    pub redis: ConnectionManager,
     pub registration: Arc<Registration>,
     pub quick_actions: QuickActions,
     pub reports: Reports,

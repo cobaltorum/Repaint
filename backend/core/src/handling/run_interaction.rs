@@ -3,7 +3,7 @@ use std::{sync::Arc, time::Duration};
 use repaint_responses::{Object, Rendered};
 use serde_json::json;
 
-use super::{Failure, Interaction, Place, Reply, find_command, usage::RUNNING};
+use super::{AnyCommand, Failure, Interaction, Place, Reply, usage::RUNNING};
 use crate::{
     app::App, discord::EPHEMERAL, ids::MessageId, settings::GuildSettings,
     variables::member_variables,
@@ -22,7 +22,7 @@ pub async fn run_interaction(
         ..Place::default()
     };
 
-    let reply = match find_command(name) {
+    let reply = match settings.command(name) {
         None => {
             let failure = Failure::Other("Repaint has no such command".to_owned());
             app.report(&failure, "Received an unknown application command.", place)
@@ -36,14 +36,23 @@ pub async fn run_interaction(
         }
         Some(command) => {
             let run = async {
-                if !command.answers_itself {
-                    let is_private = settings.is_private(name);
-                    app.discord.defer_reply(interaction, is_private).await?;
+                let is_private = settings.is_private(name);
+                match &command {
+                    AnyCommand::BuiltIn(command) => {
+                        if !command.answers_itself {
+                            app.discord.defer_reply(interaction, is_private).await?;
+                        }
+                        (command.on_interaction)(app, interaction, &settings).await
+                    }
+                    AnyCommand::Custom(command) => {
+                        app.discord.defer_reply(interaction, is_private).await?;
+                        command.run_picked(app, interaction, &settings).await?;
+                        Ok(Reply::none())
+                    }
                 }
-                (command.on_interaction)(app, interaction, &settings).await
             };
             RUNNING
-                .scope((command, false), run)
+                .scope((command.clone(), false), run)
                 .await
                 .unwrap_or_else(|failure| {
                     app.report(
@@ -157,6 +166,15 @@ pub fn hide(body: &mut Object) {
 
 /// Suggests values for the option someone is typing.
 pub async fn suggest(app: &Arc<App>, interaction: &Arc<Interaction>) -> Result<(), Failure> {
+    let settings = app.settings.guild(interaction.guild_id).await?;
+    let name = &interaction.command;
     // Only servers' own commands suggest anything.
-    Ok(app.discord.suggest(interaction, &[]).await?)
+    let command = settings.custom_command(name);
+    let suggested = match (command, interaction.focused()) {
+        (Some(command), Some((option, typed))) if settings.data.is_command_on(name) => {
+            command.suggest(&settings, option, &typed)
+        }
+        _ => Vec::new(),
+    };
+    Ok(app.discord.suggest(interaction, &suggested).await?)
 }

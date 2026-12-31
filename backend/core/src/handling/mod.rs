@@ -21,8 +21,8 @@ mod tests;
 mod usage;
 
 pub use access::{ChannelRefusal, CommandAccess};
-pub use arguments::{Arguments, parse_channel_id, parse_user_id};
-pub use command::{Command, Flag, find_command};
+pub use arguments::{Arguments, parse_channel_id, parse_role_id, parse_user_id};
+pub use command::{AnyCommand, Command, Flag, find_command};
 pub use component::{Component, CustomId, run_component};
 pub use failure::{Failure, Place};
 pub use interaction::{Interaction, InteractionKind};

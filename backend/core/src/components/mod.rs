@@ -5,6 +5,7 @@ mod ban_request_denial;
 mod ban_request_form;
 mod clear_infractions_button;
 mod clear_open_button;
+mod custom_command_prompt;
 mod infraction_pages;
 mod infraction_search;
 mod mass_punish_form;
@@ -29,6 +30,7 @@ pub const ALL: &[&Component] = &[
     &ban_request_form::BAN_REQUEST_FORM,
     &clear_infractions_button::CLEAR_INFRACTIONS_BUTTON,
     &clear_open_button::CLEAR_OPEN_BUTTON,
+    &custom_command_prompt::CUSTOM_COMMAND_PROMPT,
     &infraction_pages::INFRACTION_PAGES,
     &infraction_search::INFRACTION_SEARCH,
     &mass_punish_form::MASS_PUNISH_FORM,

@@ -10,10 +10,11 @@ use twilight_model::{
     id::{Id, marker::GenericMarker},
 };
 
-use super::{Command, Failure, Reply, find_command};
+use super::{AnyCommand, Command, Failure, Reply, find_command};
 use crate::{
     app::App,
     cache::{channel::Channel, member::Member},
+    custom_commands::CustomCommand,
     discord::{CommandPermission, PermissionTarget},
     ids::{ChannelId, GuildId},
     settings::GuildSettings,
@@ -23,6 +24,41 @@ use crate::{
 /// A server's rules by the command they're for. Those for every command are under Repaint's own
 /// ID.
 type Rules = RwLock<HashMap<Id<GenericMarker>, Vec<CommandPermission>>>;
+
+/// What's checked to know who may use a command.
+#[derive(Clone, Copy)]
+pub struct Gate<'a> {
+    name: &'a str,
+    /// What members need, unless the server says otherwise.
+    permissions: Option<Permissions>,
+}
+
+impl<'a> From<&'a Command> for Gate<'a> {
+    fn from(command: &'a Command) -> Self {
+        Self {
+            name: command.name,
+            permissions: command.permissions,
+        }
+    }
+}
+
+impl<'a> From<&'a Arc<CustomCommand>> for Gate<'a> {
+    fn from(command: &'a Arc<CustomCommand>) -> Self {
+        Self {
+            name: command.name(),
+            permissions: command.permissions(),
+        }
+    }
+}
+
+impl<'a> From<&'a AnyCommand> for Gate<'a> {
+    fn from(command: &'a AnyCommand) -> Self {
+        match command {
+            AnyCommand::BuiltIn(command) => (*command).into(),
+            AnyCommand::Custom(command) => command.into(),
+        }
+    }
+}
 
 /// Why a command can't be used in a channel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,8 +116,9 @@ impl App {
         &self,
         settings: &GuildSettings,
         member: &Member,
-        command: &Command,
+        command: impl Into<Gate<'_>>,
     ) -> Result<bool, Failure> {
+        let command = command.into();
         let permissions = self.cache.permissions(settings.id, member);
         if permissions.contains(Permissions::ADMINISTRATOR) {
             return Ok(true);
@@ -102,8 +139,9 @@ impl App {
         settings: &GuildSettings,
         member: &Member,
         channel: &Channel,
-        command: &Command,
+        command: impl Into<Gate<'_>>,
     ) -> Result<Option<ChannelRefusal>, Failure> {
+        let command = command.into();
         let permissions = self.cache.permissions(settings.id, member);
         if permissions.contains(Permissions::ADMINISTRATOR) {
             return Ok(None);
@@ -170,7 +208,7 @@ impl App {
     async fn rules(
         &self,
         guild_id: GuildId,
-        command: &Command,
+        command: Gate<'_>,
     ) -> Result<(Vec<CommandPermission>, bool), Failure> {
         let Some(me) = self.cache.me() else {
             return Ok((Vec::new(), false));

@@ -83,6 +83,32 @@ impl App {
         Ok(queries::list_of(&mut connection, guild_id, target_id, order, limit).await?)
     }
 
+    /// Gets someone's latest infractions.
+    ///
+    /// # Arguments
+    ///
+    /// * `actions` - The only kinds to get. Every kind when it's empty.
+    pub async fn latest_infractions_of(
+        &self,
+        guild_id: GuildId,
+        target_id: UserId,
+        actions: &[InfractionAction],
+        includes_ended: bool,
+        limit: i64,
+    ) -> Result<Vec<Infraction>, Failure> {
+        let mut connection = self.database.get().await?;
+        let connection = &mut connection;
+        let found = queries::latest_of(
+            connection,
+            guild_id,
+            target_id,
+            actions,
+            includes_ended,
+            limit,
+        );
+        Ok(found.await?)
+    }
+
     pub async fn set_infraction_reason(
         &self,
         guild_id: GuildId,

@@ -8,6 +8,7 @@ use tokio::{task::JoinSet, time};
 
 use crate::{
     app::App,
+    custom_commands,
     handling::{Failure, Place},
     infractions, locks, reports, reviews, slowmode, transcripts,
 };
@@ -41,6 +42,14 @@ fn jobs(database: &Database) -> Vec<Job> {
             database.reports.expiration_job_interval,
             |app| Box::pin(async move { reports::end_reports(&app).await }),
         ),
+        job(
+            "delete old runs of custom commands",
+            database.bot_errors.cleanup_interval,
+            |app| Box::pin(async move { custom_commands::delete_old_runs(&app).await }),
+        ),
+        job("go on with custom commands", 30_000.0, |app| {
+            Box::pin(async move { custom_commands::continue_sessions(&app).await })
+        }),
         job("remind reviewers", 60_000.0, |app| {
             Box::pin(async move { reviews::remind_all(&app).await })
         }),

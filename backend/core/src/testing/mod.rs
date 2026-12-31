@@ -8,6 +8,7 @@ use std::{sync::Arc, time::Duration};
 
 use diesel::ExpressionMethods;
 use diesel_async::{RunQueryDsl, SimpleAsyncConnection};
+use redis::aio::{ConnectionManager, ConnectionManagerConfig};
 use repaint_config::Settings as _;
 use repaint_database::{Database, tables::config};
 use repaint_service::{protocol::messages::StoredMessage, testing::postgres_server};
@@ -99,6 +100,13 @@ pub async fn change_settings(app: &App, change: impl FnOnce(&mut Value) + Send) 
         .unwrap();
 }
 
+/// Connects to the tests' Redis once something asks for it.
+fn redis_connection() -> ConnectionManager {
+    let address = format!("redis://{}", repaint_service::testing::redis_server());
+    let client = redis::Client::open(address).unwrap();
+    ConnectionManager::new_lazy_with_config(client, ConnectionManagerConfig::new()).unwrap()
+}
+
 /// Repaint in one server, with a stand-in for Discord.
 pub async fn app(name: &str) -> (Arc<App>, FakeDiscord) {
     let (app, discord, _) = app_with_messages(name).await;
@@ -167,6 +175,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         open_clears: Prompts::default(),
         pulse: Pulse::default(),
         purging: Purging::default(),
+        redis: redis_connection(),
         registration: Arc::new(registration),
         quick_actions: QuickActions::default(),
         reports: Reports::default(),

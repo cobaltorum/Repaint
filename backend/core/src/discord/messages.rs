@@ -233,4 +233,35 @@ impl Discord {
         let request = Request::new(Method::Delete, path).reason(reason);
         self.send::<IgnoredAny>(request).await.map(drop)
     }
+
+    pub async fn pin_message(
+        &self,
+        channel_id: ChannelId,
+        id: MessageId,
+        reason: &str,
+    ) -> Result<(), DiscordError> {
+        self.change_pin(Method::Put, channel_id, id, reason).await
+    }
+
+    pub async fn unpin_message(
+        &self,
+        channel_id: ChannelId,
+        id: MessageId,
+        reason: &str,
+    ) -> Result<(), DiscordError> {
+        self.change_pin(Method::Delete, channel_id, id, reason)
+            .await
+    }
+
+    async fn change_pin(
+        &self,
+        method: Method,
+        channel_id: ChannelId,
+        id: MessageId,
+        reason: &str,
+    ) -> Result<(), DiscordError> {
+        let path = format!("channels/{channel_id}/messages/pins/{id}");
+        let request = Request::new(method, path).reason(Some(reason));
+        self.send::<IgnoredAny>(request).await.map(drop)
+    }
 }

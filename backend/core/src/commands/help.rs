@@ -5,8 +5,7 @@ use serde_json::json;
 use crate::{
     app::App,
     cache::{channel::Channel, member::Member},
-    commands,
-    handling::{Command, Failure, Reply, message_prefix, usage},
+    handling::{AnyCommand, Command, Failure, Reply, message_prefix, usage},
     ids::ChannelId,
     settings::GuildSettings,
     variables::object,
@@ -78,34 +77,37 @@ async fn help(
     if let Some(name) = name.map(repaint_text::trim).filter(|name| !name.is_empty()) {
         let name = name.strip_prefix('/').unwrap_or(name).to_lowercase();
         let command = settings.find_typed(&name).or_else(|| {
-            let mut commands = commands::ALL.iter().copied();
-            commands.find(|command| command.name.to_lowercase() == name)
+            let mut commands = settings.commands();
+            commands.find(|command| command.name().to_lowercase() == name)
         });
         return match command {
-            Some(command) if is_visible(app, settings, command, member, &channel).await? => {
-                describe(settings, command, &prefix)
+            Some(command) if is_visible(app, settings, &command, member, &channel).await? => {
+                describe(settings, &command, &prefix)
             }
             _ => settings.reply("help.not_found", object!({})),
         };
     }
 
     let mut visible = Vec::new();
-    for command in commands::ALL {
-        if is_visible(app, settings, command, member, &channel).await? {
-            visible.push(*command);
+    for command in settings.commands() {
+        if is_visible(app, settings, &command, member, &channel).await? {
+            visible.push(command);
         }
     }
     // Like a dictionary: capital letters only matter between names that are otherwise the same.
-    visible.sort_by_key(|command| (command.name.to_lowercase(), Reverse(command.name)));
+    visible.sort_by_cached_key(|command| {
+        let name = command.name();
+        (name.to_lowercase(), Reverse(name.to_owned()))
+    });
 
     let mut fields = Vec::new();
     for category in ["Moderation", "Utility", "Custom Commands"] {
         let mut names = String::new();
         for command in visible
             .iter()
-            .filter(|command| command.category == category)
+            .filter(|command| command.category() == category)
         {
-            let name = format!("`{}`", command.name);
+            let name = format!("`{}`", command.name());
             if names.len() + name.len() + 2 > MAX_FIELD {
                 let commands = std::mem::take(&mut names);
                 fields.push(json!({ "name": category, "commands": commands }));
@@ -124,11 +126,11 @@ async fn help(
         .iter()
         .map(|command| {
             json!({
-                "name": command.name,
-                "category": command.category,
-                "description": command.description,
+                "name": command.name(),
+                "category": command.category(),
+                "description": command.description(),
                 "aliases": aliases(settings, command),
-                "custom": false,
+                "custom": matches!(command, AnyCommand::Custom(_)),
             })
         })
         .collect();
@@ -145,11 +147,11 @@ async fn help(
 async fn is_visible(
     app: &App,
     settings: &GuildSettings,
-    command: &Command,
+    command: &AnyCommand,
     member: &Member,
     channel: &Channel,
 ) -> Result<bool, Failure> {
-    Ok(settings.data.is_command_on(command.name)
+    Ok(settings.data.is_command_on(command.name())
         && app.may_use(settings, member, command).await?
         && app
             .refusal_in(settings, member, channel, command)
@@ -157,45 +159,55 @@ async fn is_visible(
             .is_none())
 }
 
-fn aliases(settings: &GuildSettings, command: &Command) -> String {
-    match command.on_message {
-        Some(_) => settings.aliases(command).join(", "),
-        None => String::new(),
+fn aliases(settings: &GuildSettings, command: &AnyCommand) -> String {
+    if command.can_be_typed() {
+        settings.aliases(command).join(", ")
+    } else {
+        String::new()
     }
 }
 
-fn describe(settings: &GuildSettings, command: &Command, prefix: &str) -> Result<Reply, Failure> {
+fn describe(
+    settings: &GuildSettings,
+    command: &AnyCommand,
+    prefix: &str,
+) -> Result<Reply, Failure> {
     let slash = usage(command, &settings.data, prefix, false).join("\n");
     let examples = if command.menu().is_some() {
         slash.clone()
     } else {
-        let prefix = if command.on_message.is_some() {
-            prefix
-        } else {
-            "/"
+        let prefix = if command.can_be_typed() { prefix } else { "/" };
+        let examples = match command {
+            AnyCommand::BuiltIn(command) => command.examples,
+            AnyCommand::Custom(_) => &[""],
         };
-        let examples = command.examples.iter();
-        let examples = examples.map(|example| format!("{prefix}{} {example}", command.name));
+        let examples = examples.iter();
+        let examples = examples.map(|example| format!("{prefix}{} {example}", command.name()));
         let examples: Vec<_> = examples
             .map(|example| example.trim_end().to_owned())
             .collect();
         examples.join("\n")
     };
 
+    let is_custom = matches!(command, AnyCommand::Custom(_));
+    let (action, reason, duration) = match command {
+        AnyCommand::Custom(command) => command.punishment(),
+        AnyCommand::BuiltIn(_) => None,
+    }
+    .unwrap_or_default();
     settings.reply(
         "help.command",
         object!({
-            "help_command": command.name,
-            "help_description": command.description,
+            "help_command": command.name(),
+            "help_description": command.description(),
             "help_aliases": aliases(settings, command),
             "help_application_usage": slash,
             "help_message_usage": usage(command, &settings.data, prefix, true).join("\n"),
             "help_examples": examples,
-            // Servers' own commands say more.
-            "help_custom": false,
-            "help_action": "",
-            "help_reason": null,
-            "help_duration": null,
+            "help_custom": is_custom,
+            "help_action": action,
+            "help_reason": reason,
+            "help_duration": duration,
         }),
     )
 }

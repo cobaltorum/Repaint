@@ -11,6 +11,7 @@ use super::{common, messages::Messages};
 use crate::{
     automod::ServerRules,
     cache::Cache,
+    custom_commands::CustomCommand,
     error_log::{ErrorLog, Problem, Report},
     handling::{Failure, Reply, running_usage},
     ids::GuildId,
@@ -35,6 +36,8 @@ pub struct GuildSettings {
     pub is_broken: bool,
     /// Its automod rules and blocked names, ready to be used.
     pub automod: ServerRules,
+    /// The commands it built, as far as they're on and its plan reaches.
+    pub custom: Vec<Arc<CustomCommand>>,
     messages: Messages,
     cache: Arc<Cache>,
     errors: Arc<ErrorLog>,
@@ -48,8 +51,10 @@ impl GuildSettings {
         cache: Arc<Cache>,
         errors: Arc<ErrorLog>,
     ) -> Result<Self, TemplateError> {
+        let custom = CustomCommand::all(&data, plan.limits.get(Limit::CustomCommands));
         Ok(Self {
             id,
+            custom,
             messages: Messages::compile(&data, &plan.limits)?,
             data,
             plan,
@@ -110,6 +115,16 @@ impl GuildSettings {
         message
             .map(|message| self.fill(message, &format!("automod.{id}"), variables))
             .transpose()
+    }
+
+    /// Fills in a message of one of the server's own commands.
+    pub fn render_custom(
+        &self,
+        message: &Compiled,
+        key: &str,
+        variables: Object,
+    ) -> Result<Rendered, RenderError> {
+        self.fill(message, key, variables)
     }
 
     /// Fills in a message sent after a punishment.

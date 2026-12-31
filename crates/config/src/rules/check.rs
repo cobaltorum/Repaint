@@ -171,7 +171,7 @@ pub(super) fn whole_as_integer(number: &mut Number) {
 }
 
 /// Writes a number as JavaScript does, where infinite ones turn into null.
-pub(crate) fn json_number(number: f64) -> Value {
+pub fn json_number(number: f64) -> Value {
     Number::from_f64(number).map_or(Value::Null, |mut number| {
         whole_as_integer(&mut number);
         number.into()

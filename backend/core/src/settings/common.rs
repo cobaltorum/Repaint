@@ -23,7 +23,8 @@ pub fn add(
     }
 }
 
-fn describe(cache: &Cache, guild_id: GuildId, key: &str) -> Object {
+/// Describes the server, the bot, and the time.
+pub fn describe(cache: &Cache, guild_id: GuildId, key: &str) -> Object {
     let guild = cache.guild(guild_id);
     let guild = guild.as_deref();
     let now = SystemTime::now();

@@ -48,4 +48,4 @@ pub use dictionary_checks::{Contents, DictionaryUse, read_dictionaries};
 pub use guild::Guild;
 pub use requirements::{Need, NeededPermission, Requirement};
 pub use revision::revision;
-pub use rules::{Issue, PathPart, Rule, Settings, initial};
+pub use rules::{Issue, PathPart, Rule, Settings, initial, json_number};

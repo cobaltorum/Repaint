@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use twilight_model::guild::Permissions;
 
 use super::{Arguments, Failure, IncomingMessage, Interaction, Reply};
-use crate::{app::App, commands, settings::GuildSettings};
+use crate::{app::App, commands, custom_commands::CustomCommand, settings::GuildSettings};
 
 /// Runs a command from Discord's own command menu.
 pub type OnInteraction = for<'a> fn(
@@ -35,7 +35,7 @@ pub struct Command {
     pub permissions: Option<Permissions>,
     /// The options Discord shows, as its API takes them.
     pub options: Option<fn() -> Value>,
-    pub flags: &'static [Flag],
+    pub flags: &'static [Flag<'static>],
     /// How it's typed, where that isn't clear from its options.
     pub message_usage: Option<&'static str>,
     /// Whether it answers Discord itself, rather than showing that Repaint is thinking.
@@ -46,16 +46,16 @@ pub struct Command {
 
 /// An option that's typed as `--name`.
 #[derive(Clone, Copy, Debug)]
-pub struct Flag {
-    pub keys: &'static [&'static str],
+pub struct Flag<'a> {
+    pub keys: &'a [&'a str],
     pub takes_value: bool,
     /// Takes every value that follows, for as long as this accepts them.
     pub accepts: Option<fn(&str) -> bool>,
 }
 
-impl Flag {
+impl<'a> Flag<'a> {
     /// A flag that's there or not.
-    pub const fn switch(keys: &'static [&'static str]) -> Self {
+    pub const fn switch(keys: &'a [&'a str]) -> Self {
         Self {
             keys,
             takes_value: false,
@@ -64,7 +64,7 @@ impl Flag {
     }
 
     /// A flag with a value after it.
-    pub const fn value(keys: &'static [&'static str]) -> Self {
+    pub const fn value(keys: &'a [&'a str]) -> Self {
         Self {
             keys,
             takes_value: true,
@@ -117,6 +117,78 @@ impl Command {
     }
 }
 
+/// One of Repaint's commands, or one the server built.
+#[derive(Clone)]
+pub enum AnyCommand {
+    BuiltIn(&'static Command),
+    Custom(Arc<CustomCommand>),
+}
+
+impl AnyCommand {
+    pub fn name(&self) -> &str {
+        match self {
+            Self::BuiltIn(command) => command.name,
+            Self::Custom(command) => command.name(),
+        }
+    }
+
+    pub fn description(&self) -> &str {
+        match self {
+            Self::BuiltIn(command) => command.description,
+            Self::Custom(command) => &command.data.description,
+        }
+    }
+
+    pub fn category(&self) -> &'static str {
+        match self {
+            Self::BuiltIn(command) => command.category,
+            Self::Custom(_) => "Custom Commands",
+        }
+    }
+
+    /// Whether it also works as a message.
+    pub fn can_be_typed(&self) -> bool {
+        match self {
+            Self::BuiltIn(command) => command.on_message.is_some(),
+            Self::Custom(_) => true,
+        }
+    }
+
+    pub fn menu(&self) -> Option<Menu> {
+        match self {
+            Self::BuiltIn(command) => command.menu(),
+            Self::Custom(_) => None,
+        }
+    }
+
+    /// The options Discord shows, as its API takes them.
+    pub fn options(&self) -> Vec<Value> {
+        match self {
+            Self::BuiltIn(command) => match command.options.map(|options| options()) {
+                Some(Value::Array(options)) => options,
+                _ => Vec::new(),
+            },
+            Self::Custom(command) => command.options(),
+        }
+    }
+
+    /// Hands over the options that are typed by name.
+    pub fn with_flags<Answer>(&self, use_flags: impl FnOnce(&[Flag]) -> Answer) -> Answer {
+        match self {
+            Self::BuiltIn(command) => use_flags(command.flags),
+            Self::Custom(command) => command.with_flags(use_flags),
+        }
+    }
+
+    /// Describes it the way Discord registers it.
+    pub fn registration(&self) -> Value {
+        match self {
+            Self::BuiltIn(command) => command.registration(),
+            Self::Custom(command) => command.registration(),
+        }
+    }
+}
+
 /// Gets a built-in command by its own name.
 pub fn find_command(name: &str) -> Option<&'static Command> {
     commands::ALL
@@ -127,21 +199,41 @@ pub fn find_command(name: &str) -> Option<&'static Command> {
 
 impl GuildSettings {
     /// What a command can be called in this server's messages.
-    pub fn aliases(&self, command: &Command) -> Vec<&str> {
-        let overrides = self.data.commands.overrides.get(command.name);
+    pub fn aliases<'a>(&'a self, command: &'a AnyCommand) -> Vec<&'a str> {
+        let overrides = self.data.commands.overrides.get(command.name());
         match overrides.and_then(|overrides| overrides.aliases.as_ref()) {
             Some(aliases) => aliases.iter().map(String::as_str).collect(),
-            None => command.default_aliases().to_vec(),
+            None => match command {
+                AnyCommand::BuiltIn(command) => command.default_aliases().to_vec(),
+                AnyCommand::Custom(command) => {
+                    command.data.aliases.iter().map(String::as_str).collect()
+                }
+            },
         }
     }
 
+    /// Gets one of the commands the server built, unless it's off.
+    pub fn custom_command(&self, name: &str) -> Option<&Arc<CustomCommand>> {
+        self.custom.iter().find(|command| command.name() == name)
+    }
+
+    /// Gets every command there is in this server, on or off.
+    pub fn commands(&self) -> impl Iterator<Item = AnyCommand> {
+        let built_in = commands::ALL.iter().copied().map(AnyCommand::BuiltIn);
+        built_in.chain(self.custom.iter().cloned().map(AnyCommand::Custom))
+    }
+
+    /// Gets a command by its own name.
+    pub fn command(&self, name: &str) -> Option<AnyCommand> {
+        let custom = || self.custom_command(name).cloned().map(AnyCommand::Custom);
+        find_command(name).map(AnyCommand::BuiltIn).or_else(custom)
+    }
+
     /// Gets a command by what it's called in this server's messages.
-    pub fn find_typed(&self, name: &str) -> Option<&'static Command> {
-        find_command(name).or_else(|| {
-            commands::ALL
-                .iter()
-                .find(|command| self.aliases(command).contains(&name))
-                .copied()
+    pub fn find_typed(&self, name: &str) -> Option<AnyCommand> {
+        self.command(name).or_else(|| {
+            let mut commands = self.commands();
+            commands.find(|command| self.aliases(command).contains(&name))
         })
     }
 
@@ -151,13 +243,18 @@ impl GuildSettings {
             return true;
         }
         let overrides = self.data.commands.overrides.get(command);
+        let own = || self.custom_command(command)?.data.ephemeral;
         overrides
             .and_then(|overrides| overrides.ephemeral)
+            .or_else(own)
             .unwrap_or(self.data.commands.ephemeral)
     }
 
     /// How long until the message that ran a command is deleted, in milliseconds.
     pub fn delete_input_after(&self, command: &str) -> Option<i64> {
+        if let Some(custom) = self.custom_command(command) {
+            return custom.data.delete_input_after;
+        }
         let overrides = self.data.commands.overrides.get(command)?;
         overrides.delete_input_after.flatten()
     }
@@ -166,6 +263,9 @@ impl GuildSettings {
     pub fn delete_reply_after(&self, command: &str, kind: repaint_responses::Kind) -> Option<i64> {
         if kind == repaint_responses::Kind::Error {
             return self.data.responses.error_delete_after_ms;
+        }
+        if let Some(custom) = self.custom_command(command) {
+            return custom.data.delete_output_after;
         }
         let overrides = self.data.commands.overrides.get(command)?;
         overrides.delete_output_after.flatten()

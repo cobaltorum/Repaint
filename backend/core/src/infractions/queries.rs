@@ -295,6 +295,31 @@ pub async fn list_of(
     found.load(connection).await
 }
 
+/// Gets someone's latest infractions, of every kind when no actions are given.
+pub async fn latest_of(
+    connection: &mut AsyncPgConnection,
+    guild_id: GuildId,
+    target_id: UserId,
+    actions: &[InfractionAction],
+    includes_ended: bool,
+    limit: i64,
+) -> QueryResult<Vec<Infraction>> {
+    let mut found = infraction::table
+        .filter(infraction::guild_id.eq(guild_id.to_string()))
+        .filter(infraction::target_id.eq(target_id.to_string()))
+        .order((infraction::created_at.desc(), infraction::id.desc()))
+        .limit(limit)
+        .into_boxed();
+    if !actions.is_empty() {
+        found = found.filter(infraction::action.eq_any(actions));
+    }
+    if !includes_ended {
+        let ends_later = infraction::expires_at.gt(Timestamp::now());
+        found = found.filter(infraction::expires_at.is_null().or(ends_later));
+    }
+    found.load(connection).await
+}
+
 /// Which infractions a list shows.
 #[derive(Clone, Copy)]
 pub struct Listed {
