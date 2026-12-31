@@ -1,5 +1,6 @@
 use futures_util::future::BoxFuture;
-use repaint_responses::{Kind, Object, Rendered};
+use repaint_responses::{Kind, Object, Rendered, with_control_rows};
+use serde_json::Value;
 
 use super::Failure;
 use crate::discord::File;
@@ -40,5 +41,13 @@ impl Reply {
             shortened: false,
         };
         Self::new(message, Kind::Error)
+    }
+
+    /// Puts Repaint's own buttons and menus below the message, in place of any it had.
+    pub fn with_rows(mut self, rows: Vec<Value>) -> Self {
+        if let Some(Rendered::Ready { body, .. }) = &mut self.message {
+            *body = with_control_rows(std::mem::take(body), rows);
+        }
+        self
     }
 }

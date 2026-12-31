@@ -7,7 +7,6 @@ use std::{
 
 use futures_util::future::join_all;
 use repaint_config::infractions::MediaEvidence;
-use repaint_responses::Rendered;
 use repaint_service::warning;
 use reqwest::Url;
 use serde_json::{Value, json};
@@ -21,7 +20,7 @@ use crate::{
     app::App,
     cache::member::Member,
     discord::{Attachment, ReceivedMessage},
-    handling::{Arguments, Failure, Flag, IncomingMessage},
+    handling::{Arguments, Failure, Flag, IncomingMessage, Reply},
     ids::GuildId,
     settings::GuildSettings,
     variables::{member_variables, object},
@@ -258,7 +257,7 @@ impl Saved {
         app: &App,
         executor: &Member,
         infraction_id: i32,
-    ) -> Result<Option<Rendered>, Failure> {
+    ) -> Result<Option<Reply>, Failure> {
         if self.failed.is_empty() {
             return Ok(None);
         }
@@ -279,7 +278,7 @@ impl Saved {
             "file_limit_mb": file_limit(app, settings.id) / MEGABYTE,
             "failed_files": failed,
         }));
-        Ok(Some(settings.render("evidence.files_failed", variables)?))
+        settings.reply("evidence.files_failed", variables).map(Some)
     }
 }
 

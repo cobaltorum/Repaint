@@ -74,6 +74,31 @@ impl App {
         }
     }
 
+    /// Tells a member that their infraction changed, and logs that.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - What the change's messages are called, such as `delete_infraction`.
+    pub fn follow_change(
+        self: &Arc<Self>,
+        settings: &Arc<GuildSettings>,
+        infraction: &Infraction,
+        change: ManagementNotification,
+        name: &'static str,
+        variables: Object,
+    ) {
+        let (app, settings) = (Arc::clone(self), Arc::clone(settings));
+        let target_id = infraction.target_id;
+        self.tasks.spawn(async move {
+            let (told, logged) = (format!("{name}.user_notify"), format!("logging.{name}"));
+            let notified =
+                app.notify_changed(&settings, target_id, change, &told, variables.clone());
+            let category = Category::Infractions;
+            let logs = app.send_log(&settings, category, &logged, variables, &[]);
+            tokio::join!(notified, logs);
+        });
+    }
+
     async fn notify(&self, settings: &GuildSettings, id: UserId, key: &str, variables: Object) {
         let place = Place {
             response_key: Some(key),

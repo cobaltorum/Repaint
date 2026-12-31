@@ -8,7 +8,7 @@ use crate::{app::App, components, settings::GuildSettings};
 
 pub type OnComponent = for<'a> fn(
     &'a Arc<App>,
-    &'a Interaction,
+    &'a Arc<Interaction>,
     &'a Arc<GuildSettings>,
 ) -> BoxFuture<'a, Result<Reply, Failure>>;
 

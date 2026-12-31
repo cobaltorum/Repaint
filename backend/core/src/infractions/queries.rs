@@ -295,6 +295,55 @@ pub async fn list_of(
     found.load(connection).await
 }
 
+/// Which infractions a list shows.
+#[derive(Clone, Copy)]
+pub struct Listed {
+    pub guild_id: GuildId,
+    pub target_id: UserId,
+    pub action: Option<InfractionAction>,
+    /// The flag they have, where none inside means those a moderator gave.
+    pub flag: Option<Option<InfractionFlag>>,
+    pub executor_id: Option<UserId>,
+}
+
+fn listed(listed: Listed) -> infraction::BoxedQuery<'static, diesel::pg::Pg> {
+    let mut found = infraction::table
+        .filter(infraction::guild_id.eq(listed.guild_id.to_string()))
+        .filter(infraction::target_id.eq(listed.target_id.to_string()))
+        .into_boxed();
+    if let Some(action) = listed.action {
+        found = found.filter(infraction::action.eq(action));
+    }
+    match listed.flag {
+        Some(Some(flag)) => found = found.filter(infraction::flag.eq(flag)),
+        Some(None) => found = found.filter(infraction::flag.is_null()),
+        None => {}
+    }
+    if let Some(executor_id) = listed.executor_id {
+        found = found.filter(infraction::executor_id.eq(executor_id.to_string()));
+    }
+    found
+}
+
+pub async fn count_listed(connection: &mut AsyncPgConnection, which: Listed) -> QueryResult<i64> {
+    listed(which).count().get_result(connection).await
+}
+
+/// Gets part of a list, newest first.
+pub async fn list_listed(
+    connection: &mut AsyncPgConnection,
+    which: Listed,
+    skipped: i64,
+    limit: i64,
+) -> QueryResult<Vec<Infraction>> {
+    listed(which)
+        .order((infraction::created_at.desc(), infraction::id.desc()))
+        .offset(skipped)
+        .limit(limit)
+        .load(connection)
+        .await
+}
+
 pub async fn delete(
     connection: &mut AsyncPgConnection,
     guild_id: GuildId,

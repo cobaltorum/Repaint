@@ -2,6 +2,7 @@
 //! database runs in a container that removes itself, so these need Docker.
 
 mod relay;
+mod scene;
 
 use std::{sync::Arc, time::Duration};
 
@@ -21,7 +22,7 @@ use crate::{
     discord::testing::FakeDiscord,
     error_log::ErrorLog,
     gateway::pulse::Pulse,
-    handling::{CommandAccess, Registration},
+    handling::{CommandAccess, Prompts, Registration},
     infractions::Following,
     media::Media,
     messages::Messages,
@@ -31,6 +32,7 @@ use crate::{
 };
 
 pub use relay::{FakeRelay, set_token};
+pub use scene::{HOOK, Scene, TARGET, scene};
 
 /// The bot, and its application.
 pub const ME: &str = "900000000000000009";
@@ -129,6 +131,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         audit: Arc::new(AuditLog::new(database.clone(), Arc::clone(&settings))),
         cache,
         cleanup_rules: CleanupRules::default(),
+        clears: Prompts::default(),
         database,
         deletions: Deletions::default(),
         discord,

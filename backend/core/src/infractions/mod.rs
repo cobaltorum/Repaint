@@ -4,7 +4,11 @@ mod after;
 pub mod asked;
 mod automatic;
 mod change;
+mod clear;
 mod evidence;
+mod form;
+mod list;
+mod mass;
 mod native;
 mod punish;
 mod purge;
@@ -20,7 +24,7 @@ use jiff::Timestamp;
 use repaint_config::infractions::InfractionKind;
 use repaint_database::tables::{InfractionAction, InfractionFlag};
 use repaint_responses::{Object, RenderedText};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{
     app::App,
@@ -34,13 +38,20 @@ use crate::{
     text::shorten,
     variables::{iso, member_variables, object, person_variables, seconds},
 };
-pub use evidence::{
-    EVIDENCE_FLAG, EvidenceFiles, FILES_FLAG, NO_FILES_FLAG, NewEvidence, evidence_option,
-    evidence_variables, file_option, sweep_files,
+pub use change::Undone;
+pub use clear::{
+    BUTTONS as CLEAR_BUTTONS, ClearRequest, MAX_COUNT as MAX_CLEAR_COUNT, PendingClear,
 };
+pub use evidence::{
+    EVIDENCE_FLAG, EvidenceFiles, FILES_FLAG, MessageEvidence, NO_FILES_FLAG, NewEvidence,
+    evidence_option, evidence_variables, file_option, log_links, sweep_files,
+};
+pub use form::{FORM as PUNISH_FORM, open_form, punish_from_form};
+pub use list::{BUTTONS as PAGE_BUTTONS, Filters, Source, parse_action};
+pub use mass::{FORM as MASS_FORM, ask_for_list, punish_all, punish_typed_list};
 pub use native::Native;
-pub use punish::Punishment;
-pub use purge::PURGE_FLAG;
+pub use punish::{Punishment, until};
+pub use purge::{PURGE_FLAG, PURGE_PERMISSIONS, PurgeRequest};
 pub use queries::Order;
 pub use removals::end_punishments;
 
@@ -48,7 +59,7 @@ pub use removals::end_punishments;
 pub const MAX_REASON_LENGTH: usize = 1_024;
 
 /// The longest reason Discord's audit log takes.
-const MAX_AUDIT_REASON_LENGTH: usize = 512;
+pub const MAX_AUDIT_REASON_LENGTH: usize = 512;
 
 /// A punishment, or the end of one.
 #[derive(Clone, Debug, PartialEq, Queryable)]
@@ -112,6 +123,18 @@ pub struct Following {
     actions: Lines<(GuildId, UserId)>,
     /// The files kept for each infraction.
     files: Lines<(GuildId, i32)>,
+}
+
+/// The option for an infraction's ID.
+pub fn record_id_option(name: &str, description: &str, is_required: bool) -> Value {
+    json!({
+        "name": name,
+        "type": 4,
+        "min_value": 1,
+        "max_value": i32::MAX,
+        "description": description,
+        "required": is_required,
+    })
 }
 
 /// Gets how the settings name a punishment.
@@ -246,6 +269,10 @@ impl App {
         executor: &Member,
         infraction: &Infraction,
     ) -> Option<String> {
+        // Discord isn't told about warnings.
+        if infraction.action == InfractionAction::Warn {
+            return None;
+        }
         let mut variables = infraction_variables(infraction);
         let executor = member_variables("executor", &self.cache, settings.id, executor);
         variables.extend(executor);

@@ -1,6 +1,7 @@
 //! What backs an infraction: links, text, and files.
 
 mod files;
+mod message;
 mod queries;
 mod upload;
 
@@ -32,6 +33,7 @@ use crate::{
     variables::{member_variables, object, person_variables, seconds},
 };
 pub use files::sweep_files;
+pub use message::MessageEvidence;
 pub use upload::{
     EvidenceFiles, FILES_FLAG, MediaUpload, NO_FILES_FLAG, RunningUpload, file_option,
 };

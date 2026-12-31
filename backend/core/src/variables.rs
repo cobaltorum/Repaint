@@ -154,6 +154,11 @@ pub fn iso(time: Timestamp) -> String {
     time.strftime("%Y-%m-%dT%H:%M:%S.%3fZ").to_string()
 }
 
+/// Writes a time for text files, where Discord's own times don't show.
+pub fn utc_date(time: Timestamp) -> String {
+    time.strftime("%Y-%m-%d %H:%M UTC").to_string()
+}
+
 /// Gets the seconds since 1970, which Discord's own times are written with.
 pub fn seconds(time: Timestamp) -> i64 {
     time.as_millisecond().div_euclid(1_000)

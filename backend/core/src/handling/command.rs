@@ -11,7 +11,7 @@ use crate::{app::App, commands, settings::GuildSettings};
 /// Runs a command from Discord's own command menu.
 pub type OnInteraction = for<'a> fn(
     &'a Arc<App>,
-    &'a Interaction,
+    &'a Arc<Interaction>,
     &'a Arc<GuildSettings>,
 ) -> BoxFuture<'a, Result<Reply, Failure>>;
 

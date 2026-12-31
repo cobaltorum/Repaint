@@ -3,7 +3,7 @@
 mod changes;
 mod channels;
 mod members;
-mod messages;
+pub mod messages;
 mod roles;
 #[cfg(test)]
 mod tests;

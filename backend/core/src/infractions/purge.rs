@@ -120,6 +120,11 @@ impl App {
 }
 
 impl PreparedPurge {
+    /// Whether it's only about the message that was replied to.
+    pub(super) fn is_only_replied(&self) -> bool {
+        self.replied_id.is_some() && self.count == 1
+    }
+
     /// Deletes the messages, and gets the evidence for that.
     pub(super) async fn run(self, app: Arc<App>, settings: Arc<GuildSettings>) -> Vec<NewEvidence> {
         let purged = self.delete(&app, &settings).await;

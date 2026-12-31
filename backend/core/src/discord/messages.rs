@@ -170,6 +170,26 @@ impl Discord {
         self.send(request.files(files)).await
     }
 
+    pub async fn message(
+        &self,
+        channel_id: ChannelId,
+        id: MessageId,
+    ) -> Result<Option<ReceivedMessage>, DiscordError> {
+        self.find(format!("channels/{channel_id}/messages/{id}"))
+            .await
+    }
+
+    pub async fn edit_message(
+        &self,
+        channel_id: ChannelId,
+        id: MessageId,
+        body: &Object,
+    ) -> Result<SentMessage, DiscordError> {
+        let path = format!("channels/{channel_id}/messages/{id}");
+        self.send(Request::new(Method::Patch, path).json(body)?)
+            .await
+    }
+
     /// Deletes 2 to 100 messages that are at most 14 days old.
     pub async fn delete_messages(
         &self,

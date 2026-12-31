@@ -50,6 +50,19 @@ impl App {
         Ok(queries::latest_by(&mut connection, guild_id, executor_id).await?)
     }
 
+    /// Gets an infraction, or the last one a moderator gave when they named none.
+    pub async fn infraction_or_latest(
+        &self,
+        guild_id: GuildId,
+        id: Option<i32>,
+        executor_id: UserId,
+    ) -> Result<Option<Infraction>, Failure> {
+        match id {
+            Some(id) => self.infraction(guild_id, id).await,
+            None => self.latest_infraction_by(guild_id, executor_id).await,
+        }
+    }
+
     pub async fn count_infractions(
         &self,
         guild_id: GuildId,

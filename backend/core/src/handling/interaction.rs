@@ -20,6 +20,7 @@ use crate::{
     },
     discord::{Attachment, ReceivedMessage},
     ids::{ChannelId, GuildId, MessageId, UserId, created_at},
+    infractions::Person,
 };
 
 /// What someone did in Discord's own interface.
@@ -262,8 +263,24 @@ impl Interaction {
         self.members.get(&self.picked(name)?)
     }
 
+    /// Gets who was picked, whether they're in the server or not.
+    pub fn picked_person(&self, name: &str) -> Option<Person> {
+        let member = self.picked_member(name).cloned().map(Person::Member);
+        member.or_else(|| self.picked_user(name).cloned().map(Person::User))
+    }
+
+    /// Gets the ID of an infraction, note or something else that's counted.
+    pub fn record_id(&self, name: &str) -> Option<i32> {
+        self.integer(name)?.try_into().ok()
+    }
+
     pub fn picked_file(&self, name: &str) -> Option<&Attachment> {
         self.attachments.get(&self.picked(name)?)
+    }
+
+    /// Gets the user a menu was opened on.
+    pub fn target_user(&self) -> Option<&Arc<User>> {
+        self.users.get(&self.target_id?.cast())
     }
 
     /// Gets the message a menu was opened on.
@@ -271,7 +288,7 @@ impl Interaction {
         self.messages.get(&self.target_id?.cast())
     }
 
-    /// Gets what was typed in a form's field.
+    /// Gets what was typed or picked in a form's field.
     pub fn field(&self, custom_id: &str) -> Option<&str> {
         self.fields.get(custom_id).map(String::as_str)
     }
@@ -288,10 +305,10 @@ impl Interaction {
     }
 }
 
-/// Finds a form's text fields, which are inside rows and labels.
+/// Finds a form's fields, which are inside rows and labels. Those with choices have one.
 fn read_fields(component: &Value, fields: &mut HashMap<String, String>) {
-    if let (Some(id), Some(value)) = (component["custom_id"].as_str(), component["value"].as_str())
-    {
+    let value = component.get("value").unwrap_or(&component["values"][0]);
+    if let (Some(id), Some(value)) = (component["custom_id"].as_str(), value.as_str()) {
         fields.insert(id.to_owned(), value.to_owned());
     }
     let inner = component["components"].as_array();

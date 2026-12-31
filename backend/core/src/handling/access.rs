@@ -10,13 +10,14 @@ use twilight_model::{
     id::{Id, marker::GenericMarker},
 };
 
-use super::{Command, Failure};
+use super::{Command, Failure, Reply, find_command};
 use crate::{
     app::App,
     cache::{channel::Channel, member::Member},
     discord::{CommandPermission, PermissionTarget},
-    ids::GuildId,
+    ids::{ChannelId, GuildId},
     settings::GuildSettings,
+    variables::{member_variables, object},
 };
 
 /// A server's rules by the command they're for. Those for every command are under Repaint's own
@@ -124,6 +125,45 @@ impl App {
             Some(false) => Some(ChannelRefusal::AllCommands),
             _ => None,
         })
+    }
+
+    /// Checks whether a member may use a command in a channel, for what does the same as the command
+    /// in another way.
+    ///
+    /// # Returns
+    ///
+    /// The reply that says they may not.
+    pub async fn command_refusal(
+        &self,
+        settings: &GuildSettings,
+        member: &Member,
+        channel_id: Option<ChannelId>,
+        name: &str,
+    ) -> Result<Option<Reply>, Failure> {
+        let refuse = |key| {
+            let mut variables = member_variables("executor", &self.cache, settings.id, member);
+            variables.extend(object!({ "command_name": name }));
+            settings.reply(key, variables).map(Some)
+        };
+        let command = find_command(name)
+            .ok_or_else(|| Failure::Other(format!("Repaint has no command \"{name}\"")))?;
+        if !settings.data.is_command_on(name) {
+            return refuse("command.disabled");
+        }
+        if !self.may_use(settings, member, command).await? {
+            return refuse("command.permission_denied");
+        }
+        let channel = match channel_id {
+            Some(id) => self.discord.channel(settings.id, id).await.ok().flatten(),
+            None => None,
+        };
+        if let Some(channel) = channel {
+            let refusal = self.refusal_in(settings, member, &channel, command);
+            if refusal.await?.is_some() {
+                return refuse("command.permission_denied");
+            }
+        }
+        Ok(None)
     }
 
     /// Gets the rules that count for a command, and whether they're its own.

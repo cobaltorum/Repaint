@@ -333,7 +333,13 @@ async fn registers_commands_once() {
     );
     let registered = asked.iter().rfind(|asked| asked.what == put).unwrap();
     // It's off until a server turns it on.
-    assert_eq!(registered.body[0]["name"], "avatar");
+    let registered = registered.body.as_array().unwrap();
+    assert!(registered.iter().any(|command| command["name"] == "ping"));
+    assert!(
+        registered
+            .iter()
+            .all(|command| command["name"] != "User Info")
+    );
 
     let mut id = None;
     for _ in 0..100 {

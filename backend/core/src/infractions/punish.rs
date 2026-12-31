@@ -11,8 +11,9 @@ use serde_json::{Value, json};
 use twilight_model::guild::Permissions;
 
 use super::{
-    Infraction, MAX_REASON_LENGTH, NewEvidence, Person, evidence::MediaUpload, evidence_variables,
-    infraction_variables, key, purge::PreparedPurge, queries, queries::NewInfraction,
+    Infraction, MAX_REASON_LENGTH, MessageEvidence, NewEvidence, Person, evidence::MediaUpload,
+    evidence_variables, infraction_variables, key, purge::PreparedPurge, queries,
+    queries::NewInfraction,
 };
 use crate::{
     app::App,
@@ -37,6 +38,8 @@ pub struct Punishment {
     pub actor: Option<Actor>,
     pub evidence: Vec<NewEvidence>,
     pub media: Option<MediaUpload>,
+    /// A message to keep as evidence once they're punished, before any is deleted.
+    pub message: Option<MessageEvidence>,
     /// The target's messages to delete once they're punished.
     pub purge: Option<PreparedPurge>,
 }
@@ -61,6 +64,7 @@ impl Punishment {
             actor: None,
             evidence: Vec::new(),
             media: None,
+            message: None,
             purge: None,
         }
     }
@@ -216,9 +220,10 @@ impl App {
         self.audit.record(Event::punished(&infraction, actor));
 
         // It starts now that they're punished, and the answer doesn't wait for it.
-        let purged = data.purge.map(|purge| {
+        let (message, purge) = (data.message, data.purge);
+        let purged = (message.is_some() || purge.is_some()).then(|| {
             let (app, own) = (Arc::clone(self), Arc::clone(settings));
-            self.tasks.spawn(purge.run(app, own))
+            self.tasks.spawn(keep_and_purge(app, own, message, purge))
         });
         let reply = settings.reply(&format!("{}.done", key(action)), variables.clone())?;
         let (app, own) = (Arc::clone(self), Arc::clone(settings));
@@ -388,13 +393,35 @@ impl App {
                         .await?;
                 }
             }
-            saved.explain(settings, self, executor, id)
+            let failure = saved.explain(settings, self, executor, id)?;
+            Ok(failure.and_then(|reply| reply.message))
         };
         shown.await.unwrap_or_else(|failure| {
             self.report(&failure, "Show a punishment's files in its log.", place);
             None
         })
     }
+}
+
+/// Keeps a message, deletes others, and gets the evidence for both.
+async fn keep_and_purge(
+    app: Arc<App>,
+    settings: Arc<GuildSettings>,
+    message: Option<MessageEvidence>,
+    purge: Option<PreparedPurge>,
+) -> Vec<NewEvidence> {
+    let mut evidence = Vec::new();
+    let is_kept = message.is_some();
+    if let Some(message) = message {
+        evidence.push(message.save(&app, &settings).await);
+    }
+    if let Some(purge) = purge {
+        // A purge of only that message would repeat its transcript.
+        let repeats = is_kept && purge.is_only_replied();
+        let purged = purge.run(app, settings).await;
+        evidence.extend(purged.into_iter().filter(|_| !repeats));
+    }
+    evidence
 }
 
 /// Works out when a punishment ends, or why it can't be given.
@@ -430,7 +457,7 @@ fn find_expiration(
 }
 
 /// Gets the time a number of milliseconds from now, or none when it's too far away to write down.
-pub(super) fn until(milliseconds: f64) -> Option<Timestamp> {
+pub fn until(milliseconds: f64) -> Option<Timestamp> {
     let now = Timestamp::now().as_millisecond();
     Timestamp::from_millisecond(now.checked_add(milliseconds as i64)?).ok()
 }

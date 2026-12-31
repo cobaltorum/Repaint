@@ -53,7 +53,7 @@ use deletions::Deletions;
 use discord::Discord;
 use error_log::ErrorLog;
 use gateway::pulse::Pulse;
-use handling::{CommandAccess, Registration};
+use handling::{CommandAccess, Prompts, Registration};
 use infractions::Following;
 use media::Media;
 use messages::Messages;
@@ -177,6 +177,7 @@ async fn run() -> Result<(), String> {
         audit: Arc::clone(&audit),
         cache: Arc::clone(&cache),
         cleanup_rules: CleanupRules::default(),
+        clears: Prompts::default(),
         database,
         deletions: Deletions::default(),
         discord,
