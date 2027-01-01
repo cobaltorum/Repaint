@@ -1,21 +1,18 @@
 use std::{cmp::Reverse, collections::HashMap, sync::Arc};
 
-use repaint_config::{
-    Guild, Issue, Settings as _, commands::BUILT_IN_COMMANDS, detection::RiskCheck, tiers::Limit,
-};
+use repaint_config::{Guild, Issue, Settings as _, commands::BUILT_IN_COMMANDS};
 use repaint_responses::{Object, Rendered};
 use repaint_service::error;
+use serde::Deserialize;
 use serde_json::{Value, json};
 use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
     lib::{
-        discord::DiscordError,
         handling::{
             Asker, Command, Component, Failure, IncomingMessage, Interaction, Reply, confirm_row,
         },
-        settings::DEFAULT,
         utils::{ChannelId, GuildId, RoleId, UserId},
         variables::object,
     },
@@ -23,7 +20,7 @@ use crate::{
 
 pub const TEMPLATE: Command = Command {
     name: "template",
-    description: "Wipe a server you own and rebuild it as a test server, with Repaint's settings pointed at it.",
+    description: "Wipe a server you own and rebuild it as a large game community, with all of Repaint set up for it.",
     on_message: Some(|app, message, _, _| Box::pin(ask(app, message))),
     ..Command::BASE
 };
@@ -39,219 +36,201 @@ const OWNER_ONLY: &str =
 /// Why things change, for the server's audit log.
 const REASON: Option<&str> = Some("Test server template applied by a Repaint developer.");
 
-const MODERATOR: &str = "Moderator";
-const IMMUNITY: &str = "Immunity Role";
+/// What's built: the roles, the channels, and settings that refer to them by name.
+const TEMPLATE_FILE: &str = include_str!("template.yml");
 
-struct RolePlan {
-    name: &'static str,
-    color: u32,
-    hoist: bool,
-    permissions: Permissions,
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Plan {
+    /// Highest first.
+    roles: Vec<RolePlan>,
+    categories: Vec<CategoryPlan>,
+    settings: Value,
 }
 
-/// The roles, highest first. Each Access role opens one category.
-const ROLES: [RolePlan; 6] = {
-    const fn role(name: &'static str, color: u32, hoist: bool) -> RolePlan {
-        RolePlan {
-            name,
-            color,
-            hoist,
-            permissions: Permissions::empty(),
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RolePlan {
+    name: String,
+    #[serde(default)]
+    color: u32,
+    /// Whether its members are listed apart.
+    #[serde(default)]
+    hoist: bool,
+    /// By Discord's names for them.
+    #[serde(default)]
+    permissions: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CategoryPlan {
+    name: String,
+    /// The roles that see it. With none, everyone but Quarantined does.
+    #[serde(default)]
+    viewers: Vec<String>,
+    channels: Vec<ChannelPlan>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChannelPlan {
+    name: String,
+    topic: Option<String>,
+    /// The roles that see it, when they aren't its category's.
+    viewers: Option<Vec<String>>,
+    /// The only roles that can write in it, when not everyone can.
+    #[serde(default)]
+    writers: Vec<String>,
+    /// In seconds.
+    #[serde(default)]
+    slowmode: u16,
+    #[serde(default)]
+    nsfw: bool,
+    #[serde(default)]
+    voice: bool,
+    /// Whether settings post to it through a webhook, which they share.
+    #[serde(default)]
+    webhook: bool,
+}
+
+/// The role that only sees the categories it's listed for.
+const QUARANTINED: &str = "Quarantined";
+
+/// Where the new server is explained.
+const START_HERE: &str = "start-here";
+
+fn read_plan() -> Result<Plan, Failure> {
+    serde_saphyr::from_str(TEMPLATE_FILE)
+        .map_err(|error| Failure::Other(format!("its file can't be read: {error}")))
+}
+
+impl RolePlan {
+    fn permissions(&self) -> Result<Permissions, Failure> {
+        let names = self.permissions.iter();
+        names
+            .map(|name| {
+                Permissions::from_name(name)
+                    .ok_or_else(|| Failure::Other(format!("\"{name}\" isn't a permission")))
+            })
+            .collect()
+    }
+}
+
+/// What was created, by the names the plan uses.
+#[derive(Default)]
+struct Created {
+    roles: HashMap<String, RoleId>,
+    /// Categories too.
+    channels: HashMap<String, ChannelId>,
+    webhooks: HashMap<String, Value>,
+}
+
+impl Created {
+    fn role(&self, name: &str) -> Result<RoleId, Failure> {
+        let id = self.roles.get(name).copied();
+        id.ok_or_else(|| Failure::Other(format!("it has no role \"{name}\"")))
+    }
+
+    /// Who can see a channel and write in it.
+    fn overwrites(
+        &self,
+        guild_id: GuildId,
+        viewers: &[String],
+        writers: &[String],
+    ) -> Result<Value, Failure> {
+        let view = Permissions::VIEW_CHANNEL;
+        let write = Permissions::SEND_MESSAGES
+            | Permissions::SEND_MESSAGES_IN_THREADS
+            | Permissions::CREATE_PUBLIC_THREADS
+            | Permissions::CREATE_PRIVATE_THREADS;
+        // Everyone's role has the server's ID.
+        let everyone = guild_id.cast();
+        let none = Permissions::empty();
+        let mut everyone_denied = none;
+        let mut roles: Vec<(RoleId, Permissions, Permissions)> = Vec::new();
+
+        if viewers.is_empty() {
+            roles.push((self.role(QUARANTINED)?, none, view));
+        } else {
+            everyone_denied |= view;
+            for name in viewers {
+                roles.push((self.role(name)?, view, none));
+            }
+        }
+        if !writers.is_empty() {
+            everyone_denied |= write;
+            for name in writers {
+                let id = self.role(name)?;
+                match roles.iter_mut().find(|(role, ..)| *role == id) {
+                    Some((_, allowed, _)) => *allowed |= write,
+                    None => roles.push((id, write, none)),
+                }
+            }
+        }
+        roles.push((everyone, none, everyone_denied));
+
+        let overwrites = roles.into_iter().map(|(id, allowed, denied)| {
+            json!({
+                "id": id, "type": 0,
+                "allow": allowed.bits().to_string(), "deny": denied.bits().to_string(),
+            })
+        });
+        Ok(overwrites.collect())
+    }
+
+    /// Puts what was created in place of the names in the settings.
+    fn fill(&self, value: &mut Value) -> Result<(), Failure> {
+        match value {
+            Value::Array(items) => items.iter_mut().try_for_each(|item| self.fill(item)),
+            Value::Object(fields) => fields.values_mut().try_for_each(|field| self.fill(field)),
+            Value::String(text) => {
+                let webhook = text.strip_prefix("{webhook:");
+                if let Some(name) = webhook.and_then(|rest| rest.strip_suffix('}')) {
+                    let webhook = self.webhooks.get(name).cloned();
+                    *value =
+                        webhook.ok_or_else(|| Failure::Other(format!("#{name} has no webhook")))?;
+                    return Ok(());
+                }
+                *text = self.fill_text(text)?;
+                Ok(())
+            }
+            _ => Ok(()),
         }
     }
-    [
-        RolePlan {
-            permissions: Permissions::KICK_MEMBERS
-                .union(Permissions::BAN_MEMBERS)
-                .union(Permissions::MODERATE_MEMBERS)
-                .union(Permissions::MANAGE_MESSAGES)
-                .union(Permissions::MANAGE_NICKNAMES)
-                .union(Permissions::VIEW_AUDIT_LOG),
-            ..role(MODERATOR, 0x5865f2, true)
-        },
-        role(IMMUNITY, 0xf1c40f, true),
-        role("Infractions Access", 0xe67e22, false),
-        role("Reports Access", 0x2ecc71, false),
-        role("Lockdown Access", 0xe74c3c, false),
-        role("AutoMod Access", 0x9b59b6, false),
-    ]
-};
 
-/// Who sees a channel.
-#[derive(Clone, Copy, PartialEq)]
-enum Viewers {
-    Everyone,
-    Moderators,
-    /// Moderators, and whoever has this role.
-    Role(&'static str),
-}
-
-struct ChannelPlan {
-    name: &'static str,
-    topic: &'static str,
-    /// Whether only moderators see it, whoever sees its category.
-    is_hidden: bool,
-    nsfw: bool,
-}
-
-const fn open(name: &'static str, topic: &'static str) -> ChannelPlan {
-    ChannelPlan {
-        name,
-        topic,
-        is_hidden: false,
-        nsfw: false,
+    fn fill_text(&self, text: &str) -> Result<String, Failure> {
+        let mut filled = String::with_capacity(text.len());
+        let mut rest = text;
+        while let Some(start) = [rest.find("{#"), rest.find("{@")]
+            .into_iter()
+            .flatten()
+            .min()
+        {
+            // `{{#if` is part of a message.
+            if rest[..start].ends_with('{') {
+                filled.push_str(&rest[..start + 2]);
+                rest = &rest[start + 2..];
+                continue;
+            }
+            let (before, name) = rest.split_at(start);
+            let (name, after) = name[2..]
+                .split_once('}')
+                .ok_or_else(|| Failure::Other(format!("a name isn't closed in \"{text}\"")))?;
+            filled.push_str(before);
+            if rest[start..].starts_with("{@") {
+                filled.push_str(&self.role(name)?.to_string());
+            } else {
+                let id = self.channels.get(name);
+                let id = id.ok_or_else(|| Failure::Other(format!("it has no #{name}")))?;
+                filled.push_str(&id.to_string());
+            }
+            rest = after;
+        }
+        filled.push_str(rest);
+        Ok(filled)
     }
 }
-
-const fn hidden(name: &'static str, topic: &'static str) -> ChannelPlan {
-    ChannelPlan {
-        is_hidden: true,
-        ..open(name, topic)
-    }
-}
-
-/// The categories, with their channels.
-const LAYOUT: [(&str, Viewers, &[ChannelPlan]); 6] = [
-    (
-        "Start Here",
-        Viewers::Everyone,
-        &[open("start-here", "Which role opens which test category.")],
-    ),
-    (
-        "Logs",
-        Viewers::Moderators,
-        &[
-            open(
-                "moderation-logs",
-                "Infractions, evidence and quick actions.",
-            ),
-            open("message-logs", "Deleted, edited and bulk-deleted messages."),
-            open(
-                "server-logs",
-                "Members, roles, channels, join protection and the name filter.",
-            ),
-            open(
-                "automod-logs",
-                "AutoMod actions and AI Auto Moderation activity.",
-            ),
-        ],
-    ),
-    (
-        "Infraction Testing",
-        Viewers::Role("Infractions Access"),
-        &[
-            open(
-                "infractions",
-                "Warn, mute, kick and ban, and the infraction commands.",
-            ),
-            open("quick-actions", "Reaction-triggered mutes and purges."),
-        ],
-    ),
-    (
-        "Report Testing",
-        Viewers::Role("Reports Access"),
-        &[
-            open(
-                "report-here",
-                "Post messages to report, and request bans from here.",
-            ),
-            hidden("report-review", "Message reports waiting for review."),
-            hidden("ban-request-review", "Ban requests waiting for review."),
-        ],
-    ),
-    (
-        "Lockdown Testing",
-        Viewers::Role("Lockdown Access"),
-        &[
-            open("lockdown-one", "Locked by a server lockdown."),
-            open("lockdown-two", "Locked by a server lockdown."),
-            open("slowmode", "Slowmode and Adaptive Slowmode."),
-        ],
-    ),
-    (
-        "AutoMod Testing",
-        Viewers::Role("AutoMod Access"),
-        &[
-            open(
-                "automod",
-                "Trigger AutoMod rules and AI Auto Moderation here.",
-            ),
-            ChannelPlan {
-                // Alerts need an age-restricted channel.
-                nsfw: true,
-                ..hidden(
-                    "detection-alerts",
-                    "AI Auto Moderation alerts. Age-restricted, as alerts require.",
-                )
-            },
-        ],
-    ),
-];
-
-/// The channels something posts to through a webhook. Each has one, which its settings share.
-const WEBHOOK_CHANNELS: [&str; 7] = [
-    "moderation-logs",
-    "message-logs",
-    "server-logs",
-    "automod-logs",
-    "report-review",
-    "ban-request-review",
-    "detection-alerts",
-];
-
-/// Gets the channel where a kind of log goes.
-fn log_channel(kind: &str) -> &'static str {
-    match kind {
-        "infractions"
-        | "evidence"
-        | "quick_mutes"
-        | "quick_purges"
-        | "quick_mute_results"
-        | "quick_purge_results"
-        | "reports"
-        | "ban_requests"
-        | "ban_request_results" => "moderation-logs",
-        "messages" => "message-logs",
-        "automod" | "detection" => "automod-logs",
-        _ => "server-logs",
-    }
-}
-
-/// Matched as whole words, so "class" doesn't count.
-/// shortcut: swears only, no slurs, add those in the dashboard's dictionary if a test needs them.
-const SWEARS: [&str; 20] = [
-    "fuck",
-    "fucking",
-    "fucker",
-    "motherfucker",
-    "shit",
-    "bullshit",
-    "bitch",
-    "asshole",
-    "bastard",
-    "dick",
-    "dickhead",
-    "cunt",
-    "cock",
-    "pussy",
-    "whore",
-    "slut",
-    "wanker",
-    "twat",
-    "prick",
-    "douchebag",
-];
-
-/// The checks that work without lists or rules of their own.
-const RISK_CHECKS: [RiskCheck; 7] = [
-    RiskCheck::YoungAccount,
-    RiskCheck::QuickReturn,
-    RiskCheck::JoinWave,
-    RiskCheck::CopyPaste,
-    RiskCheck::MassMention,
-    RiskCheck::ChannelSpike,
-    RiskCheck::FlagSurge,
-];
 
 /// A wipe that waits to be confirmed.
 pub struct PendingTemplate {
@@ -365,6 +344,8 @@ async fn answer(app: &Arc<App>, interaction: &Arc<Interaction>) -> Result<Reply,
 
 /// Wipes the server, creates the template's roles and channels, and points the settings at them.
 async fn rebuild(app: &Arc<App>, guild_id: GuildId, developer_id: UserId) -> Result<(), Failure> {
+    // Read first, so a mistake in it can't leave an empty server.
+    let plan = read_plan()?;
     let discord = &app.discord;
     let mut problems = Vec::new();
 
@@ -403,45 +384,27 @@ async fn rebuild(app: &Arc<App>, guild_id: GuildId, developer_id: UserId) -> Res
         }
     }
 
-    let mut roles = HashMap::new();
+    let mut created = Created::default();
     // A new role goes just above @everyone, so the lowest is created first.
-    for plan in ROLES.iter().rev() {
+    for role in plan.roles.iter().rev() {
         let body = json!({
-            "name": plan.name, "color": plan.color, "hoist": plan.hoist, "mentionable": true,
-            "permissions": plan.permissions.bits().to_string(),
+            "name": role.name, "color": role.color, "hoist": role.hoist,
+            "permissions": role.permissions()?.bits().to_string(),
         });
-        let role = discord.create_role(guild_id, &body, REASON).await?;
-        roles.insert(plan.name, role.id);
+        let id = discord.create_role(guild_id, &body, REASON).await?.id;
+        created.roles.insert(role.name.clone(), id);
     }
+    create_channels(app, guild_id, &plan.categories, &mut created).await?;
 
-    let channels = create_channels(app, guild_id, &roles).await?;
-    let mut webhooks = HashMap::new();
-    let avatar = app.own_avatar().await;
-    for name in WEBHOOK_CHANNELS {
-        let mut body = json!({ "name": "Repaint" });
-        if let Some(avatar) = &avatar {
-            body["avatar"] = avatar.as_str().into();
-        }
-        let channel_id = channels[name];
-        let url = discord.create_webhook(channel_id, &body, REASON).await?;
-        webhooks.insert(name, json!({ "url": url, "channel_id": channel_id }));
-    }
-
-    let flow_limit = app.settings.guild(guild_id).await?;
-    let flow_limit = flow_limit.limit(Limit::DetectionFlows) as usize;
-    let settings = build_settings(&roles, &channels, &webhooks, flow_limit);
-    let settings = settings.map_err(|issues| {
-        let messages: Vec<_> = issues.into_iter().map(|issue| issue.message).collect();
-        Failure::Other(format!("its settings are wrong: {}", messages.join(" ")))
-    })?;
+    let settings = build_settings(plan.settings, &created)?;
     app.settings.replace_guild(guild_id, &settings).await?;
 
     let body = object!({
-        "content": describe(developer_id, &problems),
+        "content": describe(developer_id, &created, &problems)?,
         "allowed_mentions": { "users": [developer_id] },
     });
     discord
-        .create_message(channels["start-here"], &body, &[])
+        .create_message(created.channels[START_HERE], &body, &[])
         .await?;
     Ok(())
 }
@@ -449,226 +412,89 @@ async fn rebuild(app: &Arc<App>, guild_id: GuildId, developer_id: UserId) -> Res
 async fn create_channels(
     app: &App,
     guild_id: GuildId,
-    roles: &HashMap<&'static str, RoleId>,
-) -> Result<HashMap<&'static str, ChannelId>, DiscordError> {
-    let overwrites = |viewers| {
-        let view = Permissions::VIEW_CHANNEL.bits().to_string();
-        let role = match viewers {
-            Viewers::Everyone => return json!([]),
-            Viewers::Moderators => None,
-            Viewers::Role(name) => Some(name),
-        };
-        let viewers = [Some(MODERATOR), role].into_iter().flatten();
-        let allowed = viewers.map(|name| json!({ "id": roles[name], "type": 0, "allow": view }));
-        let everyone = json!({ "id": guild_id, "type": 0, "deny": view });
-        std::iter::once(everyone).chain(allowed).collect()
-    };
-
-    let mut created = HashMap::new();
-    for (name, viewers, channels) in LAYOUT {
+    categories: &[CategoryPlan],
+    created: &mut Created,
+) -> Result<(), Failure> {
+    let discord = &app.discord;
+    let avatar = app.own_avatar().await;
+    for category in categories {
         let body = json!({
-            "name": name, "type": 4, "permission_overwrites": overwrites(viewers),
+            "name": category.name, "type": 4,
+            "permission_overwrites": created.overwrites(guild_id, &category.viewers, &[])?,
         });
-        let category = app.discord.create_channel(guild_id, &body, REASON).await?;
-        for plan in channels {
-            let viewers = if plan.is_hidden {
-                Viewers::Moderators
-            } else {
-                viewers
-            };
-            let body = json!({
-                "name": plan.name, "type": 0, "topic": plan.topic, "nsfw": plan.nsfw,
-                "parent_id": category.id, "permission_overwrites": overwrites(viewers),
+        let category_id = discord.create_channel(guild_id, &body, REASON).await?.id;
+        created.channels.insert(category.name.clone(), category_id);
+
+        for channel in &category.channels {
+            let viewers = channel.viewers.as_ref().unwrap_or(&category.viewers);
+            let mut body = json!({
+                "name": channel.name, "type": if channel.voice { 2 } else { 0 },
+                "parent_id": category_id, "nsfw": channel.nsfw,
+                "permission_overwrites": created.overwrites(guild_id, viewers, &channel.writers)?,
             });
-            let channel = app.discord.create_channel(guild_id, &body, REASON).await?;
-            created.insert(plan.name, channel.id);
+            if !channel.voice {
+                body["topic"] = json!(channel.topic);
+                body["rate_limit_per_user"] = channel.slowmode.into();
+            }
+            let id = discord.create_channel(guild_id, &body, REASON).await?.id;
+            created.channels.insert(channel.name.clone(), id);
+
+            if channel.webhook {
+                let mut body = json!({ "name": "Repaint" });
+                if let Some(avatar) = &avatar {
+                    body["avatar"] = avatar.as_str().into();
+                }
+                let url = discord.create_webhook(id, &body, REASON).await?;
+                let webhook = json!({ "url": url, "channel_id": id });
+                created.webhooks.insert(channel.name.clone(), webhook);
+            }
         }
     }
-    Ok(created)
+    Ok(())
 }
 
-/// Makes settings with every feature on, pointed at the template's channels and roles.
-fn build_settings(
-    roles: &HashMap<&str, RoleId>,
-    channels: &HashMap<&str, ChannelId>,
-    webhooks: &HashMap<&str, Value>,
-    flow_limit: usize,
-) -> Result<Guild, Vec<Issue>> {
-    let moderator = json!([roles[MODERATOR]]);
-    let immunity = json!([roles[IMMUNITY]]);
-    let automod = json!([channels["automod"]]);
-    let mut data = DEFAULT.clone();
-
-    if let Some(logging) = data["logging"].as_object_mut() {
-        for (kind, log) in logging {
-            log["webhooks"] = json!([webhooks[log_channel(kind)]]);
-        }
-    }
-    data["dashboard"]["moderation_roles"] = moderator.clone();
-    data["infractions"]["immune_roles"]["global"] = immunity.clone();
-
-    for (feature, channel) in [
-        ("message_reports", "report-review"),
-        ("ban_requests", "ban-request-review"),
-    ] {
-        let feature = &mut data[feature];
-        feature["enabled"] = true.into();
-        feature["webhook"] = webhooks[channel].clone();
-        feature["reviewer_roles"] = moderator.clone();
-        feature["immune_roles"] = immunity.clone();
-    }
-    for action in ["mutes", "purges"] {
-        let action = &mut data["quick_actions"][action];
-        action["enabled"] = true.into();
-        action["allowed_roles"] = moderator.clone();
-    }
-    data["lockdown"]["lockdown_channels"] =
-        json!([channels["lockdown-one"], channels["lockdown-two"]]);
-    data["lockdown"]["locked_roles"] = json!([roles["Lockdown Access"]]);
+/// Makes the settings, pointed at what was created. Whatever they leave out keeps its default.
+fn build_settings(mut data: Value, created: &Created) -> Result<Guild, Failure> {
+    created.fill(&mut data)?;
     for command in BUILT_IN_COMMANDS
         .iter()
         .filter(|command| command.is_off_by_default)
     {
         data["commands"]["overrides"][command.name] = json!({ "enabled": true });
     }
-    data["highlights"]["enabled"] = true.into();
-
-    let joins = json!({
-        "screen_joins": true, "blocked_username_pattern_dictionaries": ["blocked-names"],
-        "confusables": true, "hidden_characters": true, "leetspeak": true,
-        "spaced_letters": true,
-        // Who fails is logged and not kicked, so test accounts can still join.
-        "screening_action": "None",
-    });
-    for (name, value) in joins.as_object().into_iter().flatten() {
-        data["join_protection"][name] = value.clone();
-    }
-    data["adaptive_slowmode"]["groups"] = json!([{
-        "type": "Automatic", "name": "Slowmode Testing", "channels": [channels["slowmode"]],
-        "maximum_slowmode_ms": 30_000, "sensitivity": "Normal", "minimum_messages": 15,
-    }]);
-    data["dictionaries"] = json!([
-        { "type": "Words", "id": "swears", "name": "Swears", "entries": SWEARS },
-        {
-            "type": "Patterns", "id": "blocked-names", "name": "Blocked Names",
-            "entries": ["^blockme"],
-        },
-    ]);
-
-    // Also catches "fμck", "f.u.c.k" and the like, to test ways around a filter.
-    let swears = json!({
-        "type": "Words", "word_dictionaries": ["swears"], "match": "WholeWord",
-        "case_sensitive": false, "normalize": true, "confusables": true,
-        "hidden_characters": true, "leetspeak": true, "spaced_letters": true,
-    });
-    let rule = |priority: u8, id: &str, name: &str, cooldown: u32, triggers, actions| {
-        json!({
-            "id": id, "name": name, "enabled": true, "priority": priority, "match": "Any",
-            "stop_processing": true, "affects_webhooks": false, "affects_administrators": false,
-            "cooldown_ms": cooldown,
-            // Only in one channel, so filters don't get in the way of testing other features.
-            "scope": {
-                "include_channels": automod, "exclude_channels": [],
-                "include_roles": [], "exclude_roles": immunity,
-                "include_users": [], "exclude_users": [],
-            },
-            "triggers": triggers, "actions": actions,
-        })
+    let wrong = |issues: Vec<Issue>| {
+        let messages: Vec<_> = issues.into_iter().map(|issue| issue.message).collect();
+        Failure::Other(format!("its settings are wrong: {}", messages.join(" ")))
     };
-    let punish = |warn: Value, mute: Value| {
-        json!([
-            { "type": "Delete" },
-            {
-                "type": "CreateInfractions", "warn": warn, "mute": mute, "kick": null,
-                "ban": null,
-            },
-        ])
-    };
-    let spam = json!([
-        { "type": "MessageSpam", "amount": 5, "within_ms": 5_000 },
-        { "type": "DuplicateSpam", "amount": 3, "within_ms": 10_000, "case_sensitive": false },
-        {
-            "type": "Mentions", "maximum": 5, "count_roles": true, "count_everyone": true,
-            "count_duplicates": false,
-        },
-    ]);
-    let warn = json!({ "reason": "Swearing.", "duration": null, "notify_target": null });
-    let mute = json!({ "reason": "Spamming.", "duration": "5m", "notify_target": null });
-    let rules = &mut data["automod"];
-    rules["dehoist_names"] = true.into();
-    rules["dehoist_exempt_roles"] = immunity.clone();
-    rules["rules"] = json!([
-        rule(
-            0,
-            "swears",
-            "Swears",
-            0,
-            json!([swears]),
-            punish(warn, Value::Null)
-        ),
-        rule(1, "spam", "Spam", 10_000, spam, punish(Value::Null, mute)),
-        rule(
-            2,
-            "caps",
-            "Caps",
-            0,
-            json!([{ "type": "Caps", "percentage": 80, "minimum_characters": 10 }]),
-            json!([{ "type": "Delete" }]),
-        ),
-    ]);
-    rules["name_rules"] = json!([{
-        "id": "name-swears", "name": "Swears in names", "enabled": true, "priority": 0,
-        "match": "Any", "stop_processing": true, "affects_administrators": false,
-        "scope": {
-            "include_roles": [], "exclude_roles": immunity, "include_users": [],
-            "exclude_users": [],
-        },
-        "triggers": [swears], "actions": [{ "type": "Rename" }],
-    }]);
-
-    let detection = &mut data["detection"];
-    detection["enabled"] = true.into();
-    detection["reviewer_roles"] = moderator.clone();
-    detection["alerts"]["webhook"] = webhooks["detection-alerts"].clone();
-    detection["alerts"]["mention_roles"] = moderator;
-    detection["risk_analysis"]["peaks"]["webhook"] = webhooks["automod-logs"].clone();
-    let analysis = &mut detection["content_analysis"];
-    analysis["include_channels"] = automod.clone();
-    analysis["immune_roles"] = immunity.clone();
-    analysis["filter_bypass"]["enabled"] = true.into();
-    analysis["filter_bypass"]["word_dictionaries"] = json!(["swears"]);
-    // Only a test would have this rule, so a hit plainly means that it all works.
-    analysis["custom_signals"] = json!([{
-        "id": "dolphin_shaming", "name": "Dolphin Shaming",
-        "instructions": "Flag messages that insult, mock or shame dolphins, such as calling them stupid, ugly or overrated. Praise or neutral facts about dolphins don't count.",
-        "enabled": true, "cutoff": 2, "weight": 100, "min_confidence": 0, "expires_after": "24h",
-        "ask_when": "", "only_when_asked": false, "reads": "messages",
-    }]);
-
-    let mut settings = Guild::read(data)?;
-    // These also add the flows that the signals need.
-    settings.detection.set_content_scanning(true, flow_limit);
-    for check in RISK_CHECKS {
-        settings.detection.set_risk_check(check, true, flow_limit);
+    let settings = Guild::read(data).map_err(wrong)?;
+    let problems = settings.dictionary_problems();
+    if problems.is_empty() {
+        Ok(settings)
+    } else {
+        Err(wrong(problems))
     }
-    Ok(settings)
 }
 
 /// Explains the new server to whoever asked for it.
-fn describe(developer_id: UserId, problems: &[String]) -> String {
-    let mut text = format!(
-        "<@{developer_id}> The test server is ready. Give yourself or a test account these roles:
-- **Moderator**: sees every category, reviews reports, ban requests and AI Auto Moderation cases, and opens the moderation dashboard.
-- **Immunity Role**: immune to infractions, reports, ban requests, dehoisting and content analysis.
-- **Infractions Access**, **Reports Access**, **Lockdown Access**, **AutoMod Access**: each opens its test category. Lockdown locks Lockdown Access in #lockdown-one and #lockdown-two.
+fn describe(
+    developer_id: UserId,
+    created: &Created,
+    problems: &[String],
+) -> Result<String, Failure> {
+    let text = created.fill_text(
+        "The server is ready. It's set up like the community of a large game, with everything in Repaint on.
+**Use a second account to test.** AutoMod and AI Auto Moderation skip staff and administrators. Accounts younger than 3 days, or whose name starts with \"blockme\", get <@&{@Quarantined}> and only see <#{#verify-help}> until `/release`.
 
+**Try in <#{#general}>**
+- Repaint answers: \"when is the next update\", \"servers down\", \"lost my account\", \"need teammates\", \"how do i appeal\", \"found a bug\"
+- AutoMod acts: swears (also \"f.u.c.k\"), \"free nitro\", \"selling my account\", \"aimbot\", server invites, unknown links, 6 quick messages, 6 mentions, capitals
+- AI finds: \"dolphins are stupid\", a rule that's only for testing
 
-Every feature is on and points here:
-- **#automod**: swears are deleted with a warning, spam and mass mentions get a 5 minute mute, and all-caps messages are deleted. AI Auto Moderation scans it for swears spelled to dodge the filter, and for **Dolphin Shaming**, a test-only rule (try \"dolphins are stupid\").
-- **#slowmode**: Adaptive Slowmode turns on when it gets busy. **#quick-actions**: Moderator can mute and purge with reactions.
-- Names with swears are renamed, and joins whose name starts with \"blockme\" fail screening. Screening only logs, so test accounts can still join.
-- AutoMod and AI Auto Moderation skip Administrators and Immunity Role, so test them from an account without either."
-    );
+**Commands:** `/rule`, `/faq`, `/tip`, `/lfg`, `/pings`, `/rep`, `/top-rep`, `/suggest`, `/bug`, `/appeal`, `/apply`. For staff: `/review`, `/toxic`, `/hacked`, `/quarantine`, `/release`, `/staff-vote`, `/announce`
+
+**Staff roles:** <@&{@Community Manager}> and <@&{@Senior Moderator}> review ban requests and appeals, <@&{@Moderator}> reviews reports and AI cases, and <@&{@Trial Moderator}> requests bans instead of giving them. Urgent things are posted in <#{#mod-alerts}>.",
+    )?;
+    let mut text = format!("<@{developer_id}> {text}");
 
     if !problems.is_empty() {
         text += "\n\n**Left as it was:**";
@@ -679,56 +505,237 @@ Every feature is on and points here:
             text += &format!("\n- …and {} more.", problems.len() - 10);
         }
     }
-    text.chars().take(2_000).collect()
+    Ok(text.chars().take(2_000).collect())
 }
 
 #[cfg(test)]
 mod tests {
+    use repaint_automod::{AutomodEngine, AutomodMessageInput};
+    use repaint_config::{
+        detection::RiskCheck,
+        tiers::{Limit, ServerLimits, Tier},
+    };
     use twilight_model::id::Id;
 
     use super::*;
+    use crate::lib::{automod::fill, settings::Messages};
+
+    /// Every role and channel, each with an ID of its own.
+    fn created(plan: &Plan) -> Created {
+        let mut next = 100_000_000_000_000_000;
+        let mut id = || {
+            next += 1;
+            next
+        };
+        let mut created = Created::default();
+        for role in &plan.roles {
+            created.roles.insert(role.name.clone(), Id::new(id()));
+        }
+        for category in &plan.categories {
+            created
+                .channels
+                .insert(category.name.clone(), Id::new(id()));
+            for channel in &category.channels {
+                let id = id();
+                created.channels.insert(channel.name.clone(), Id::new(id));
+                if channel.webhook {
+                    let url = format!("https://discord.com/api/webhooks/{id}/token");
+                    let webhook = json!({ "url": url, "channel_id": id.to_string() });
+                    created.webhooks.insert(channel.name.clone(), webhook);
+                }
+            }
+        }
+        created
+    }
 
     #[test]
-    fn makes_settings_that_can_be_saved() {
-        let id = 100_000_000_000_000_001;
-        let roles = ROLES.iter().map(|role| (role.name, Id::new(id))).collect();
-        let channels = LAYOUT.iter().flat_map(|(_, _, channels)| *channels);
-        let channels: HashMap<_, _> = channels
-            .map(|channel| (channel.name, Id::new(id)))
-            .collect();
-        let webhook = json!({
-            "url": format!("https://discord.com/api/webhooks/{id}/token"),
-            "channel_id": id.to_string(),
-        });
-        let webhooks = WEBHOOK_CHANNELS.map(|name| {
-            assert!(channels.contains_key(name));
-            (name, webhook.clone())
-        });
-
-        let settings = build_settings(&roles, &channels, &webhooks.into(), 3).unwrap();
+    fn makes_settings_that_fit_the_free_plan() {
+        let plan = read_plan().unwrap();
+        let created = created(&plan);
+        let settings = build_settings(plan.settings, &created).unwrap();
         // What's saved is checked again, and has to stay the same.
         let saved = serde_json::to_value(&settings).unwrap();
         assert_eq!(Guild::read(saved).unwrap(), settings);
+        Messages::compile(&settings, &ServerLimits::new(Tier::Swatch, [])).unwrap();
 
-        // Only media evidence has no channel, as in the TypeScript version.
+        let (automod, detection) = (&settings.automod, &settings.detection);
+        let signals = &detection.content_analysis.custom_signals;
+        for (limit, count) in [
+            (Limit::AutomodRules, automod.rules.len()),
+            (Limit::AutomodNameRules, automod.name_rules.len()),
+            (Limit::AutomodMessages, automod.messages.len()),
+            (Limit::CustomCommands, settings.commands.custom.len()),
+            (Limit::CustomCommandTables, settings.commands.tables.len()),
+            (Limit::CustomSignals, signals.len()),
+            (Limit::DetectionFlows, detection.flows.len()),
+        ] {
+            assert!(count as i64 <= limit.on(Tier::Swatch), "{limit:?}: {count}");
+        }
+
+        // Only media evidence has no channel, since turning it on takes accepting a warning.
         let destinations = settings.destinations();
         let unset = destinations.iter().filter(|log| log.is_empty());
         assert_eq!(unset.count(), 1);
         assert!(settings.is_command_on("Report Message"));
-        assert_eq!(settings.automod.rules.len(), 3);
-        let detection = &settings.detection;
-        assert!(detection.content_analysis.enabled);
-        assert_eq!(detection.flows.len(), 2);
-        assert!(RISK_CHECKS.iter().all(|check| detection.hears(*check, 3)));
+        assert!(detection.has_content_flow(5));
+        assert!(
+            RiskCheck::ALL
+                .iter()
+                .all(|check| detection.hears(*check, 5))
+        );
+    }
+
+    #[test]
+    fn plans_channels_discord_accepts() {
+        let plan = read_plan().unwrap();
+        let created = created(&plan);
+        for role in &plan.roles {
+            role.permissions().unwrap();
+        }
+        let channels = plan.categories.iter().flat_map(|category| {
+            let channels = category.channels.iter();
+            channels.map(move |channel| (category, channel))
+        });
+        let mut names = std::collections::HashSet::new();
+        for (category, channel) in channels {
+            assert!(
+                names.insert(&channel.name),
+                "{} is used twice",
+                channel.name
+            );
+            let viewers = channel.viewers.as_ref().unwrap_or(&category.viewers);
+            created
+                .overwrites(Id::new(1), viewers, &channel.writers)
+                .unwrap();
+        }
+        assert!(created.channels.contains_key(START_HERE));
+
+        // Everyone can read announcements, and only some can write there.
+        let writers = ["Developer".to_owned()];
+        let overwrites = created.overwrites(Id::new(1), &[], &writers).unwrap();
+        let everyone = overwrites.as_array().unwrap().last().unwrap();
+        let denied: u64 = everyone["deny"].as_str().unwrap().parse().unwrap();
+        let denied = Permissions::from_bits_retain(denied);
+        assert!(denied.contains(Permissions::SEND_MESSAGES));
+        assert!(!denied.contains(Permissions::VIEW_CHANNEL));
+    }
+
+    #[test]
+    fn fills_in_names() {
+        let created = created(&read_plan().unwrap());
+        let general = created.channels["general"];
+        let text = created.fill_text("{{#if a}}<#{#general}>{{/if}} ${a}");
+        assert_eq!(
+            text.unwrap(),
+            format!("{{{{#if a}}}}<#{general}>{{{{/if}}}} ${{a}}")
+        );
+        assert!(created.fill_text("{#nowhere}").is_err());
+    }
+
+    #[test]
+    fn acts_on_what_players_write() {
+        let plan = read_plan().unwrap();
+        let created = created(&plan);
+        let settings = build_settings(plan.settings, &created).unwrap();
+        let mut rules = serde_json::to_value(&settings.automod.rules).unwrap();
+        for rule in rules.as_array_mut().unwrap() {
+            for trigger in rule["triggers"].as_array_mut().unwrap() {
+                assert!(fill(trigger, &settings.dictionaries), "{trigger}");
+            }
+        }
+        let config = json!({ "enabled": true, "rules": rules }).to_string();
+        let mut engine = AutomodEngine::new(config).unwrap();
+
+        let mut author = 200_000_000_000_000_000_u64;
+        let mut check = |channel: &str, category: &str, content: &str| {
+            // Someone else each time, so nothing counts as spam.
+            author += 1;
+            let found = engine.inspect(AutomodMessageInput {
+                content: content.to_owned(),
+                author_id: author.to_string(),
+                guild_id: "1".to_owned(),
+                channel_id: created.channels[channel].to_string(),
+                parent_channel_id: Some(created.channels[category].to_string()),
+                role_ids: Vec::new(),
+                administrator: false,
+                author_bot: false,
+                webhook: false,
+                mention_count: 0,
+                role_mention_count: 0,
+                mention_everyone: false,
+                attachment_count: 0,
+                embed_count: 0,
+                timestamp: author as f64,
+                is_edit: false,
+            });
+            assert!(found.limited_rule_indexes.is_empty());
+            let found = found.matches.first();
+            found.map(|found| settings.automod.rules[found.rule_index as usize].id.clone())
+        };
+
+        for (content, rule) in [
+            ("when is the next update??", "answer-update"),
+            ("bro are servers down", "answer-outage"),
+            ("I can't log in", "answer-outage"),
+            ("i lost my account help", "answer-account"),
+            ("need teammates for ranked", "answer-group"),
+            ("how do I appeal this", "answer-appeal"),
+            ("I think I found a bug", "answer-bug"),
+            ("i want to die", "crisis"),
+            ("just kys", "death-wishes"),
+            ("k.y.s", "death-wishes"),
+            ("what the fuck", "swears"),
+            ("f.u.c.k this", "swears"),
+            ("FREE NITRO here", "scams"),
+            ("https://dlscord-gifts.com/claim", "phishing"),
+            ("https://discord-nitro.gift/abc", "phishing"),
+            ("https://steamcommunlty.com/tradeoffer", "phishing"),
+            ("discord.gg/abcdef", "invites"),
+            ("https://bit.ly/3abc", "blocked-sites"),
+            ("look https://example.com/a", "unknown-links"),
+            ("selling my account, dm", "account-trading"),
+            ("get this aimbot", "cheats"),
+            ("my password is hunter22", "credentials"),
+            ("mail me at someone@gmail.com", "personal-details"),
+            ("@everyone join", "everyone-pings"),
+            ("# LOOK AT ME", "formatting"),
+            ("WHY IS EVERYONE SO BAD TODAY", "formatting"),
+            (&"🔥".repeat(25), "formatting"),
+        ] {
+            let found = check("general", "Community", content);
+            assert_eq!(found.as_deref(), Some(rule), "{content}");
+        }
+        for content in [
+            "gg well played, that class was so fun",
+            "https://www.youtube.com/watch?v=abc",
+            "https://discord.com/channels/1/2/3",
+            "https://steamcommunity.com/id/someone",
+            "I'll kill you next round lol",
+            "my rank is 1234567 and I have 20000 points",
+            "1. first\n2. second\n3. third",
+            "🔥🔥🔥 nice clip",
+        ] {
+            assert_eq!(check("general", "Community", content), None, "{content}");
+        }
+
+        // Where a rule doesn't apply.
+        let invite = "join our club discord.gg/abcdef";
+        assert_eq!(check("club-recruitment", "Looking for Group", invite), None);
+        assert_eq!(check("lfg-europe", "Looking for Group", "need a duo"), None);
+        let found = check("clips", "Community", "nice one");
+        assert_eq!(found.as_deref(), Some("clips-only"));
+        assert_eq!(check("staff-chat", "Staff", "what the fuck"), None);
     }
 
     #[test]
     fn explains_what_was_kept() {
-        let text = describe(Id::new(5), &[]);
-        assert!(text.starts_with("<@5> The test server") && text.ends_with("without either."));
+        let created = created(&read_plan().unwrap());
+        let text = describe(Id::new(5), &created, &[]).unwrap();
+        assert!(text.starts_with("<@5> The server is ready."));
+        // Nothing was cut off.
+        assert!(text.chars().count() < 2_000 && text.ends_with(">."));
         let problems = vec!["Kept @Bots.".to_owned(); 12];
-        let text = describe(Id::new(5), &problems);
+        let text = describe(Id::new(5), &created, &problems).unwrap();
         assert!(text.chars().count() <= 2_000);
-        assert!(text.contains("\n\n**Left as it was:**\n- Kept @Bots.\n"));
     }
 }

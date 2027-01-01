@@ -206,7 +206,7 @@ fn fill_names<'a>(
 }
 
 /// Puts what a message trigger looks for into it, or gets false if there's nothing.
-fn fill(trigger: &mut Value, dictionaries: &[Dictionary]) -> bool {
+pub(crate) fn fill(trigger: &mut Value, dictionaries: &[Dictionary]) -> bool {
     let (field, name, holds) = match trigger["type"].as_str() {
         Some("Words") => ("word_dictionaries", "words", Holds::Words),
         Some("Regex") => ("pattern_dictionaries", "patterns", Holds::Patterns),

@@ -1,0 +1,1461 @@
+# What /template builds: the community server of a large competitive game.
+#
+# In the settings, {#name} is the ID of a channel or category, {@name} the ID of a role, and
+# {webhook:name} the webhook of a channel that has one. Everything fits the free plan's limits.
+
+# Highest first.
+roles:
+  - name: Community Manager
+    color: 0xe74c3c
+    hoist: true
+    permissions: [MANAGE_GUILD, MANAGE_ROLES, MANAGE_CHANNELS, MANAGE_MESSAGES, MANAGE_NICKNAMES, MANAGE_THREADS, KICK_MEMBERS, BAN_MEMBERS, MODERATE_MEMBERS, VIEW_AUDIT_LOG, MENTION_EVERYONE]
+  - name: Senior Moderator
+    color: 0xe67e22
+    hoist: true
+    permissions: [MANAGE_CHANNELS, MANAGE_MESSAGES, MANAGE_NICKNAMES, MANAGE_THREADS, KICK_MEMBERS, BAN_MEMBERS, MODERATE_MEMBERS, VIEW_AUDIT_LOG]
+  - name: Moderator
+    color: 0x5865f2
+    hoist: true
+    permissions: [MANAGE_MESSAGES, MANAGE_NICKNAMES, MANAGE_THREADS, KICK_MEMBERS, BAN_MEMBERS, MODERATE_MEMBERS, VIEW_AUDIT_LOG]
+  # They request bans instead of giving them.
+  - name: Trial Moderator
+    color: 0x3498db
+    hoist: true
+    permissions: [MANAGE_MESSAGES, MODERATE_MEMBERS]
+  - { name: Developer, color: 0x1abc9c, hoist: true }
+  - { name: Content Creator, color: 0x9b59b6, hoist: true }
+  - { name: Veteran, color: 0xf1c40f }
+  - { name: Update Pings }
+  - { name: Event Pings }
+  - { name: Esports Pings }
+  - { name: Giveaway Pings }
+  # Only sees the Quarantine category.
+  - { name: Quarantined, color: 0x546e7a }
+
+# A category without `viewers` is open to everyone except Quarantined. A channel with `writers` is
+# read-only for everyone else.
+categories:
+  - name: Information
+    channels:
+      - { name: rules, topic: "Read these first. /rule shows one of them.", writers: [Community Manager] }
+      - { name: announcements, topic: "News from the team.", writers: [Community Manager, Developer] }
+      - { name: patch-notes, topic: "What changed in each update.", writers: [Community Manager, Developer] }
+      - { name: server-status, topic: "Outages and maintenance.", writers: [Community Manager, Developer] }
+  - name: Community
+    channels:
+      - { name: general, topic: "Talk about the game." }
+      - { name: strategy, topic: "Builds, maps and team compositions." }
+      - { name: off-topic, topic: "Everything else." }
+      - { name: clips, topic: "Clips and screenshots only. Talk about them in #general." }
+      - { name: fan-art, topic: "Your own art." }
+      - { name: creator-showcase, topic: "Content Creators share their videos and streams here.", writers: [Content Creator] }
+      - { name: bot-commands, topic: "Use commands here." }
+  - name: Looking for Group
+    channels:
+      - { name: lfg-americas, topic: "Find teammates with /lfg.", slowmode: 30 }
+      - { name: lfg-europe, topic: "Find teammates with /lfg.", slowmode: 30 }
+      - { name: lfg-asia-pacific, topic: "Find teammates with /lfg.", slowmode: 30 }
+      - { name: club-recruitment, topic: "Clubs looking for members. Invites are allowed here.", slowmode: 300 }
+  - name: Esports
+    channels:
+      - { name: match-chat, topic: "Live matches. Slowmode rises on match days." }
+      - { name: tournaments, topic: "Community tournaments and scrims." }
+  - name: Languages
+    channels:
+      - { name: español }
+      - { name: português }
+      - { name: français }
+      - { name: deutsch }
+      - { name: 日本語 }
+  - name: Support
+    channels:
+      - { name: support, topic: "Account, purchase and technical questions." }
+      - { name: bug-reports, topic: "Report bugs with /bug." }
+      - { name: feedback, topic: "Suggestions sent with /suggest." }
+  - name: Voice
+    channels:
+      - { name: Lobby, voice: true }
+      - { name: Squad 1, voice: true }
+      - { name: Squad 2, voice: true }
+      - { name: Squad 3, voice: true }
+  - name: Quarantine
+    viewers: [Quarantined, Community Manager, Senior Moderator, Moderator, Trial Moderator]
+    channels:
+      - { name: verify-help, topic: "Your account needs a quick check by a moderator." }
+  - name: Staff
+    viewers: [Community Manager, Senior Moderator, Moderator, Trial Moderator]
+    channels:
+      - { name: start-here, topic: "How this server is set up." }
+      - { name: staff-chat }
+      - { name: staff-commands }
+      - { name: mod-alerts, topic: "Escalations, raids and anything urgent." }
+      - { name: report-review, topic: "Message reports waiting for review.", webhook: true }
+      - { name: ban-request-review, topic: "Ban requests waiting for review.", webhook: true }
+      # Alerts need an age-restricted channel.
+      - { name: detection-alerts, topic: "AI Auto Moderation cases.", nsfw: true, webhook: true }
+      - { name: bug-triage, topic: "Bugs sent with /bug." }
+      - { name: appeals-review, topic: "Appeals sent with /appeal.", viewers: [Community Manager, Senior Moderator] }
+      - { name: staff-applications, topic: "Applications sent with /apply.", viewers: [Community Manager, Senior Moderator] }
+  - name: Logs
+    viewers: [Community Manager, Senior Moderator, Moderator]
+    channels:
+      - { name: infraction-logs, topic: "Infractions and evidence.", webhook: true }
+      - { name: review-logs, topic: "Closed reports, ban requests and quick actions.", webhook: true }
+      - { name: automod-logs, topic: "AutoMod alerts, and raids and spikes while they last.", webhook: true }
+      - { name: detection-logs, topic: "AI Auto Moderation cases, without flagged content.", webhook: true }
+      - { name: message-logs, topic: "Deleted and edited messages.", webhook: true }
+      - { name: member-logs, topic: "Joins, leaves and profile changes.", webhook: true }
+      - { name: join-logs, topic: "Join protection and the name filter.", webhook: true }
+      - { name: server-logs, topic: "Channel and role changes.", webhook: true }
+
+settings:
+  dashboard:
+    roles: ["{@Community Manager}"]
+    moderation_roles: ["{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}"]
+
+  logging:
+    automod: { webhooks: ["{webhook:automod-logs}"] }
+    infractions: { webhooks: ["{webhook:infraction-logs}"] }
+    evidence: { webhooks: ["{webhook:infraction-logs}"] }
+    quick_mutes: { webhooks: ["{webhook:review-logs}"] }
+    quick_purges: { webhooks: ["{webhook:review-logs}"] }
+    quick_mute_results: { webhooks: ["{webhook:review-logs}"] }
+    quick_purge_results: { webhooks: ["{webhook:review-logs}"] }
+    reports: { webhooks: ["{webhook:review-logs}"] }
+    ban_requests: { webhooks: ["{webhook:review-logs}"] }
+    ban_request_results: { webhooks: ["{webhook:review-logs}"] }
+    messages:
+      webhooks: ["{webhook:message-logs}"]
+      ignore_bots: true
+      ignored_channels: ["{#bot-commands}", "{#Staff}", "{#Logs}"]
+    members: { webhooks: ["{webhook:member-logs}"], ignore_bots: true }
+    channels: { webhooks: ["{webhook:server-logs}"] }
+    roles: { webhooks: ["{webhook:server-logs}"] }
+    join_protection: { webhooks: ["{webhook:join-logs}"] }
+    name_filter: { webhooks: ["{webhook:join-logs}"] }
+    detection: { webhooks: ["{webhook:detection-logs}"] }
+
+  infractions:
+    immune_roles:
+      global: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+    evidence_manager_roles: ["{@Community Manager}", "{@Senior Moderator}"]
+    message_evidence_count: 10
+    defaults: { warning_expiration: 30d, mute_expiration: 1h }
+    thresholds:
+      # Given by moderators.
+      - id: warns-3
+        action: Warn
+        count: 3
+        time_window: 2592000000
+        actions:
+          - type: CreateInfractions
+            mute: { reason: "3 warnings in 30 days.", duration: 6h }
+      - id: warns-5
+        action: Warn
+        count: 5
+        time_window: 2592000000
+        actions:
+          - type: CreateInfractions
+            mute: { reason: "5 warnings in 30 days.", duration: 3d }
+          - type: CreateMessage
+            channel_id: "{#mod-alerts}"
+            template: &reached
+              content: "${target_mention} (`${target_id}`) reached **${threshold_count} ${threshold_action}** infractions within ${threshold_window}. Look at their history with `!infractions ${target_id}`."
+      - id: mutes-4
+        action: Mute
+        count: 4
+        time_window: 5184000000
+        repeat_punishment: true
+        actions:
+          - type: CreateInfractions
+            ban: { reason: "4 mutes in 60 days.", duration: 30d, delete_message_seconds: 0 }
+          - { type: CreateMessage, channel_id: "{#mod-alerts}", template: *reached }
+      # Given by Repaint. These count over less time, since filters make mistakes.
+      - id: auto-warns-3
+        action: Warn
+        type: Automatic
+        count: 3
+        time_window: 3600000
+        actions:
+          - type: CreateInfractions
+            mute: { reason: "Repeatedly broke AutoMod's rules.", duration: 30m }
+      - id: auto-warns-6
+        action: Warn
+        type: Automatic
+        count: 6
+        time_window: 86400000
+        actions:
+          - type: CreateInfractions
+            mute: { reason: "Repeatedly broke AutoMod's rules.", duration: 1d }
+          - { type: CreateMessage, channel_id: "{#mod-alerts}", template: *reached }
+      - id: auto-mutes-3
+        action: Mute
+        type: Automatic
+        count: 3
+        time_window: 604800000
+        actions:
+          - type: CreateInfractions
+            mute: { reason: "3 automatic mutes in 7 days.", duration: 7d }
+          - { type: CreateMessage, channel_id: "{#mod-alerts}", template: *reached }
+          - type: DirectMessage
+            template:
+              content: "You were muted in **${guild_name}** for a week because AutoMod had to mute you three times in 7 days. If that's a mistake, use `/appeal` in the server."
+
+  message_reports:
+    enabled: true
+    webhook: "{webhook:report-review}"
+    reason_modal: { title: Report a message, label: "What's wrong with it?", placeholder: "Harassment, cheating, scams…" }
+    auto_disregard_after: 3d
+    automation:
+      delete_message_on_resolve: true
+      on_message_deleted: { repaint: resolve, reviewer: resolve, moderator: resolve, ban: resolve }
+    immune_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+    reviewer_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}"]
+    reminder: { enabled: true, after_ms: 1800000, repeat_ms: 7200000, mention_roles: ["{@Moderator}"] }
+
+  ban_requests:
+    enabled: true
+    webhook: "{webhook:ban-request-review}"
+    automatically_timeout: true
+    immune_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+    notify_roles: ["{@Senior Moderator}"]
+    reviewer_roles: ["{@Community Manager}", "{@Senior Moderator}"]
+    delete_message_seconds: 86400
+    reminder: { enabled: true, after_ms: 3600000, repeat_ms: 14400000, mention_roles: ["{@Senior Moderator}"] }
+
+  quick_actions:
+    mutes:
+      enabled: true
+      allowed_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}"]
+      channel_scopes: [{ channel_id: "{#Staff}", type: Exclude }, { channel_id: "{#Logs}", type: Exclude }]
+    purges:
+      enabled: true
+      allowed_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}"]
+      channel_scopes: [{ channel_id: "{#Staff}", type: Exclude }, { channel_id: "{#Logs}", type: Exclude }]
+
+  highlights: { enabled: true }
+
+  lockdown:
+    enforce_reason: true
+    lockdown_channels: ["{#general}", "{#strategy}", "{#off-topic}", "{#clips}", "{#fan-art}", "{#bot-commands}", "{#lfg-americas}", "{#lfg-europe}", "{#lfg-asia-pacific}", "{#club-recruitment}", "{#match-chat}", "{#tournaments}", "{#español}", "{#português}", "{#français}", "{#deutsch}", "{#日本語}", "{#support}", "{#bug-reports}"]
+
+  adaptive_slowmode:
+    groups:
+      - type: Automatic
+        name: Main chats
+        channels: ["{#general}", "{#strategy}", "{#off-topic}"]
+        maximum_slowmode_ms: 30000
+      - type: Automatic
+        name: Language chats
+        channels: ["{#español}", "{#português}", "{#français}", "{#deutsch}", "{#日本語}"]
+        maximum_slowmode_ms: 15000
+        sensitivity: High
+        minimum_messages: 10
+      # A match is always busy, so its own pace says nothing.
+      - type: Thresholds
+        name: Match days
+        channels: ["{#match-chat}"]
+        triggers:
+          - { messages: 20, authors: 8, slowmode_ms: 3000 }
+          - { messages: 50, authors: 15, slowmode_ms: 10000 }
+          - { messages: 120, authors: 25, slowmode_ms: 30000 }
+
+  join_protection:
+    screen_joins: true
+    minimum_account_age_ms: 259200000
+    blocked_username_pattern_dictionaries: [blocked-names]
+    confusables: true
+    hidden_characters: true
+    leetspeak: true
+    spaced_letters: true
+    # Quarantined instead of kicked, so real new players can still get in.
+    screening_action: AddRoles
+    screening_roles: ["{@Quarantined}"]
+
+  dictionaries:
+    # Matched as whole words, so "class" doesn't count.
+    # shortcut: no slurs, since this file is public. Add them in the dashboard.
+    - type: Words
+      id: swears
+      name: Swears
+      entries: [fuck, fucks, fucked, fucking, fucker, motherfucker, stfu, shit, shitty, bullshit, bitch, bitches, asshole, bastard, dick, dickhead, cunt, cock, pussy, whore, slut, wanker, twat, prick, douchebag]
+    - type: Words
+      id: death-wishes
+      name: Death Wishes
+      entries: [kys, kill yourself, kill urself, kill yourselves, neck yourself, neck urself, hang yourself, hang urself, go die, drink bleach, hope you die, hope u die, end your life, nobody would miss you]
+    - type: Words
+      id: scam-offers
+      name: Scam Offers
+      entries: [free nitro, nitro for free, free gems, free skins, free coins, free points, gem generator, gems generator, points generator, coin generator, claim your gift, claim your prize, steam gift, gift card giveaway, crypto giveaway, double your crypto, earn from home, earn in 24 hours, telegram me, message me on telegram, message me on whatsapp, dm me to earn, first 10 people, only pay me when]
+    - type: Words
+      id: cheats
+      name: Cheats
+      entries: [aimbot, aim bot, aimbots, wallhack, wallhacks, wall hack, triggerbot, trigger bot, esp hack, mod menu, modded apk, private server apk, undetected cheat, undetected cheats, undetected hack, free hacks, hwid spoofer, spoofer for sale, cheat loader]
+    - type: Words
+      id: account-trading
+      name: Account Trading and Boosting
+      entries: [selling account, selling my account, selling acc, selling my acc, buying account, buying acc, buy my account, account for sale, acc for sale, trading account, trading accounts, trading my account, wts acc, wtb acc, wtt acc, elo boost, elo boosting, rank boost, rank boosting, boosting service, cheap boost, carry service, paid carry]
+    # Questions and phrases that Repaint answers.
+    - type: Words
+      id: ask-outage
+      name: "Phrases: Outages"
+      entries: [servers down, server down, servers are down, server is down, servers offline, are the servers, "can't connect", cant connect, "can't log in", cant log in, "can't login", cant login, login error, connection error, stuck on loading, stuck in queue, high ping today]
+    - type: Words
+      id: ask-update
+      name: "Phrases: Updates"
+      entries: [when is the next update, whens the next update, "when's the next update", when update, next update when, when is the update, when is the next season, "when's the next season", next season when, when new season, what changed in the update, where are the patch notes, when is the patch]
+    - type: Words
+      id: ask-account
+      name: "Phrases: Accounts and Purchases"
+      entries: [lost my account, recover my account, get my account back, account got hacked, account was hacked, my account got stolen, forgot my password, missing gems, missing purchase, "didn't get my purchase", didnt get my purchase, want a refund, get a refund, refund my, charged twice, contact support, how do i contact support]
+    - type: Words
+      id: ask-group
+      name: "Phrases: Looking for Group"
+      entries: [lfg, need teammates, need a team, looking for teammates, looking for a team, looking for team, need a duo, need duo, looking for duo, need a trio, anyone want to play, anyone wanna play, who wants to play, who wanna play, need one more, need 1 more, need 2 more]
+    - type: Words
+      id: ask-appeal
+      name: "Phrases: Appeals"
+      entries: [how do i appeal, how to appeal, where do i appeal, can i appeal, want to appeal, appeal my ban, appeal my mute, why was i muted, why was i warned, why did i get muted, why did i get warned, why am i muted, unfair mute, unfair warn]
+    - type: Words
+      id: ask-bug
+      name: "Phrases: Bugs"
+      entries: [found a bug, there is a bug, "there's a bug", theres a bug, is this a bug, is this bug, game keeps crashing, game crashed, game crashes, keeps crashing, black screen, report a bug, where do i report bugs]
+    - type: Words
+      id: crisis
+      name: "Phrases: Someone in Crisis"
+      entries: [i want to die, i wanna die, i want to kill myself, i wanna kill myself, going to kill myself, gonna kill myself, i want to end my life, "i don't want to live anymore", i dont want to live anymore, thinking about suicide, i am suicidal, im suicidal, "i'm suicidal", i want to hurt myself, i keep hurting myself]
+    - type: Domains
+      id: trusted-sites
+      name: Trusted Sites
+      entries: [discord.com, discordapp.com, discord.gg, discordapp.net, youtube.com, youtu.be, twitch.tv, kick.com, twitter.com, x.com, reddit.com, redd.it, tiktok.com, instagram.com, tenor.com, giphy.com, klipy.com, imgur.com, medal.tv, streamable.com, liquipedia.net, wikipedia.org, spotify.com, steampowered.com, steamcommunity.com, epicgames.com, playstation.com, xbox.com, nintendo.com, apple.com, play.google.com, riotgames.com, playvalorant.com, supercell.com, brawlstars.com, brawlify.com, tracker.gg, vlr.gg]
+    - type: Domains
+      id: blocked-sites
+      name: Link Shorteners and IP Grabbers
+      entries: [grabify.link, iplogger.org, iplogger.com, iplogger.ru, 2no.co, yip.su, blasze.com, ps3cfw.com, bit.ly, tinyurl.com, cutt.ly, rb.gy, is.gd, shorturl.at, adf.ly, t.me, telegram.me, wa.me]
+    - type: Patterns
+      id: phishing
+      name: Phishing Links
+      entries:
+        - '(?:dlscord|disc0rd|discorcl|dicsord|discrod|disocrd|discorb|dlsc0rd)[a-z0-9_-]*\.[a-z]{2,}'
+        - 'discord[a-z0-9_-]*-?(?:nitro|gift|airdrop|promo)[a-z0-9_-]*\.(?:com|gift|ru|xyz|site|online|click|link|info|club|shop)'
+        - '(?:steamcommun[a-z]{0,3}t[a-z]?y[a-z0-9_-]+|steamcomunity|steamcommunlty|stearncommunity|steancommunity|steamcommunitty)\.[a-z]{2,}'
+        - '(?:free|claim|get)[a-z0-9_-]*(?:gems|nitro|skins|points|coins)[a-z0-9_-]*\.[a-z]{2,}'
+    - type: Patterns
+      id: credentials
+      name: Passwords and Tokens
+      entries:
+        - '[a-z0-9_-]{24,28}\.[a-z0-9_-]{6}\.[a-z0-9_-]{27,40}'
+        - '\b(?:my\s+)?(?:password|passwort|contraseña)\s*(?:is|:|=)\s*\S{6,}'
+    - type: Patterns
+      id: personal-details
+      name: Personal Details
+      entries:
+        - '\b[a-z0-9_.+-]+@(?:gmail|hotmail|outlook|yahoo|icloud|proton|protonmail|live|gmx)\.[a-z]{2,}\b'
+        - '(?:^|\s)\+[0-9]{1,3}[\s.-]?\(?[0-9]{2,4}\)?(?:[\s.-]?[0-9]{2,4}){2,3}\b'
+        - '\b(?:my|his|her|their)\s+(?:home\s+)?address\s+is\b'
+    - type: Patterns
+      id: invites
+      name: Server Invites
+      entries:
+        - '(?:discord(?:app)?\.com/invite|discord\.gg|dsc\.gg|discord\.me|invite\.gg)/[a-z0-9_-]+'
+    - type: Patterns
+      id: everyone-pings
+      name: Everyone Pings
+      entries: ['(?:^|\s)@(?:everyone|here)\b']
+    - type: Patterns
+      id: disruptive-formatting
+      name: Disruptive Formatting
+      entries:
+        - '(?:<a?:[a-z0-9_]+:[0-9]+>\s*){15}'
+        - '(?:[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}][\x{FE0F}\x{200D} ]*){20}'
+        - '(?:\n\s*){15}'
+        - '[\x{300}-\x{36F}]{6}'
+        - '(?:\|\|[^|]{1,5}\|\|\s*){8}'
+        - '(?m)^#{1,2} \S'
+    - type: Patterns
+      id: blocked-names
+      name: Blocked Names
+      entries:
+        - '(?:discord\.gg|t\.me|https?://|www\.)'
+        - '(?:free|cheap)\s*(?:nitro|gems|skins|coins|points|boost)'
+        - '(?:elo|rank)\s*boost'
+        # Only to test screening: join with a name that starts with it.
+        - '^blockme'
+    - type: Patterns
+      id: staff-names
+      name: Staff Impersonation
+      entries:
+        - '\b(?:official|game|discord|player)\s*(?:support|staff|admin|moderator)\b'
+        - '\bcommunity\s*manager\b'
+
+  automod:
+    dehoist_names: true
+    dehoist_exempt_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+
+    messages:
+      # Posted in the automod log.
+      - id: alert
+        template: &alert
+          embeds:
+            - title: "${automod_rule_name}"
+              color: 0xe67e22
+              description: "{{#if message_content}}${message_content|truncate:1500}{{else}}No text.{{/if}}"
+              fields:
+                - { name: Member, value: "${target_mention} (`${target_id}`)", inline: true }
+                - { name: Channel, value: "<#${message_channel_id}>", inline: true }
+      # Passwords and personal details stay out of the log.
+      - id: alert-private
+        template:
+          embeds:
+            - title: "${automod_rule_name}"
+              color: 0xe67e22
+              description: "The message isn't shown because it holds private details."
+              fields:
+                - { name: Member, value: "${target_mention} (`${target_id}`)", inline: true }
+                - { name: Channel, value: "<#${message_channel_id}>", inline: true }
+      - id: alert-name
+        template:
+          content: "**${automod_rule_name}**: ${target_mention} (`${target_id}`) was renamed."
+      # Posted in the staff's own channels.
+      - id: urgent-crisis
+        template:
+          content: "<@&{@Moderator}> ${target_mention} (`${target_id}`) may be in crisis: ${message_url}\nRepaint sent them where to find help. Check on them, be kind, and don't punish them for it."
+          allowed_mentions: { roles: ["{@Moderator}"] }
+      - id: outage-note
+        template:
+          content: "${target_mention} says something is down: ${message_url}"
+      # Short notes in the channel, deleted again.
+      - { id: note-swears, template: { content: "${target_mention}, please watch your language. Players of all ages are here." } }
+      - { id: note-invites, template: { content: "${target_mention}, server invites only go in <#{#club-recruitment}>." } }
+      - { id: note-links, template: { content: "${target_mention}, that site isn't on our list of trusted sites. Ask a moderator if it should be." } }
+      - { id: note-format, template: { content: "${target_mention}, please keep messages easy to read: no walls of text, capitals, headings or emojis." } }
+      - { id: note-everyone, template: { content: "${target_mention}, please don't try to ping everyone." } }
+      - { id: note-clips, template: { content: "${target_mention}, this channel is for clips and screenshots only. Talk about them in <#{#general}>." } }
+      - { id: note-trading, template: { content: "${target_mention}, buying, selling, trading or boosting accounts isn't allowed and can get your game account banned." } }
+      # Answers to common questions.
+      - id: answer-outage
+        template:
+          embeds: [{ title: Trouble connecting?, color: 0x3498db, description: "Current outages and maintenance are in <#{#server-status}>. Nothing there? Restart the game and check your connection, then ask in <#{#support}>." }]
+      - id: answer-update
+        template:
+          embeds: [{ title: Updates and seasons, color: 0x3498db, description: "Dates are posted in <#{#announcements}> as soon as they're set, and every change is in <#{#patch-notes}>. Use `/pings` to hear about them first." }]
+      - id: answer-account
+        template:
+          embeds: [{ title: Account or purchase problems, color: 0x3498db, description: "Only the game's own support can look into your account: **Settings › Help and Support** in the game. Ask general questions in <#{#support}>.\n\n**Nobody from our team will ever ask for your password or message you first.**" }]
+      - id: answer-group
+        template:
+          embeds: [{ title: Looking for teammates?, color: 0x2ecc71, description: "Use `/lfg` and Repaint posts it in your region: <#{#lfg-americas}>, <#{#lfg-europe}> or <#{#lfg-asia-pacific}>." }]
+      - id: answer-appeal
+        template:
+          embeds: [{ title: Appeals, color: 0x3498db, description: "Use `/appeal` and a senior moderator will look at it. For a ban in the game itself, contact support in the game: we can't see or lift those." }]
+      - id: answer-bug
+        template:
+          embeds: [{ title: Found a bug?, color: 0x3498db, description: "Send it with `/bug` so the developers get everything they need. Known problems are in <#{#server-status}>." }]
+      # Direct messages.
+      - id: dm-crisis
+        template:
+          content: "Hi. A message you wrote in **${guild_name}** sounded like you might be having a really hard time. If that's so, you don't have to handle it alone. https://findahelpline.com lists free, confidential lines you can call or text in your country. If you're in danger right now, please call your local emergency number.\n\nYou aren't in trouble, and a moderator may check in with you."
+      - id: dm-compromised
+        template:
+          content: "Your account posted a scam in **${guild_name}**, so it was muted. If that wasn't you, someone else has your account:\n1. Change your Discord password, which signs out everyone else.\n2. Turn on two-factor authentication.\n3. Remove apps you don't know under **Settings › Authorized Apps**.\n\nThen use `/appeal` in the server."
+      - id: dm-credentials
+        template:
+          content: "Repaint deleted your message in **${guild_name}** because it looked like it had a password or token in it. Change it now: others may have seen it."
+      - id: dm-personal
+        template:
+          content: "Repaint deleted your message in **${guild_name}** because it had personal details in it, such as a phone number or email address. Please don't share those in public, whoever they belong to."
+
+    # The highest priority is checked first, and a match stops there.
+    rules:
+      - id: crisis
+        name: Someone in crisis
+        priority: 250
+        cooldown_ms: 3600000
+        scope: &members
+          exclude_channels: ["{#Staff}", "{#Logs}"]
+          exclude_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+        triggers:
+          - { type: Words, word_dictionaries: [crisis], match: WholeWord }
+        actions:
+          - { type: DirectMessage, message_id: dm-crisis }
+          - { type: CreateMessage, message_id: urgent-crisis, channel_id: "{#mod-alerts}" }
+
+      - id: phishing
+        name: Phishing
+        priority: 240
+        scope: *members
+        triggers:
+          - { type: Regex, pattern_dictionaries: [phishing], confusables: true, hidden_characters: true }
+        actions:
+          - { type: Delete }
+          - { type: Alert, message_id: alert }
+          - { type: DirectMessage, message_id: dm-compromised }
+          - type: CreateInfractions
+            mute: { reason: "Posting a phishing link. The account may be compromised.", duration: 7d, notify_target: false }
+
+      - id: credentials
+        name: Passwords and tokens
+        priority: 230
+        scope: *members
+        triggers:
+          - { type: Regex, pattern_dictionaries: [credentials] }
+        actions:
+          - { type: Delete }
+          - { type: DirectMessage, message_id: dm-credentials }
+          - { type: Alert, message_id: alert-private }
+
+      - id: death-wishes
+        name: Telling someone to hurt themselves
+        priority: 220
+        scope: *members
+        triggers:
+          - { type: Words, word_dictionaries: [death-wishes], match: WholeWord, confusables: true, hidden_characters: true, leetspeak: true, spaced_letters: true }
+        actions:
+          - { type: Delete }
+          - { type: Alert, message_id: alert }
+          - type: CreateInfractions
+            warn: { reason: "Telling someone to hurt themselves." }
+            mute: { reason: "Telling someone to hurt themselves.", duration: 1d }
+
+      - id: scams
+        name: Scam offers
+        priority: 210
+        scope: *members
+        triggers:
+          - { type: Words, word_dictionaries: [scam-offers], match: WholeWord, confusables: true, hidden_characters: true, leetspeak: true }
+        actions:
+          - { type: Delete }
+          - { type: Alert, message_id: alert }
+          - type: CreateInfractions
+            mute: { reason: "Posting a scam.", duration: 12h }
+
+      - id: mass-mentions
+        name: Mass mentions
+        priority: 200
+        cooldown_ms: 5000
+        scope: *members
+        triggers:
+          - { type: Mentions, maximum: 5 }
+        actions:
+          - { type: Delete }
+          - { type: Alert, message_id: alert }
+          - type: CreateInfractions
+            mute: { reason: "Mentioning too many people.", duration: 1h }
+
+      - id: message-spam
+        name: Message spam
+        priority: 190
+        cooldown_ms: 10000
+        scope: *members
+        triggers:
+          - { type: MessageSpam, amount: 6, within_ms: 5000 }
+          - { type: MessageSpam, amount: 20, within_ms: 30000 }
+        actions:
+          - { type: Delete }
+          - { type: Alert, message_id: alert }
+          - type: CreateInfractions
+            mute: { reason: "Spamming.", duration: 10m }
+
+      - id: repeated-messages
+        name: Repeated messages
+        priority: 180
+        cooldown_ms: 10000
+        scope: *members
+        triggers:
+          - { type: DuplicateSpam, amount: 3, within_ms: 15000 }
+          - { type: DuplicateSpam, amount: 5, within_ms: 600000 }
+        actions:
+          - { type: Delete }
+          - type: CreateInfractions
+            warn: { reason: "Posting the same message again and again.", duration: 7d }
+
+      - id: attachment-spam
+        name: Attachment spam
+        priority: 170
+        cooldown_ms: 10000
+        scope: *members
+        triggers:
+          - { type: AttachmentSpam, amount: 10, within_ms: 20000 }
+        actions:
+          - { type: Delete }
+          - { type: Alert, message_id: alert }
+          - type: CreateInfractions
+            mute: { reason: "Spamming files.", duration: 10m }
+
+      - id: personal-details
+        name: Personal details
+        priority: 160
+        scope: *members
+        triggers:
+          - { type: Regex, pattern_dictionaries: [personal-details] }
+        actions:
+          - { type: Delete }
+          - { type: DirectMessage, message_id: dm-personal }
+          - { type: Alert, message_id: alert-private }
+
+      - id: blocked-sites
+        name: Link shorteners and IP grabbers
+        priority: 150
+        scope: *members
+        triggers:
+          - { type: Links, mode: Block, domain_dictionaries: [blocked-sites] }
+        actions:
+          - { type: Delete }
+          - { type: Alert, message_id: alert }
+          - type: CreateInfractions
+            warn: { reason: "Posting a link that hides where it goes.", duration: 14d }
+
+      - id: invites
+        name: Server invites
+        priority: 140
+        scope:
+          exclude_channels: ["{#Staff}", "{#Logs}", "{#club-recruitment}"]
+          exclude_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}", "{@Content Creator}"]
+        triggers:
+          - { type: Regex, pattern_dictionaries: [invites], hidden_characters: true }
+        actions:
+          - { type: Delete }
+          - { type: CreateMessage, message_id: note-invites, delete_after_ms: 10000 }
+          - type: CreateInfractions
+            warn: { reason: "Advertising a server.", duration: 14d }
+
+      - id: cheats
+        name: Cheats
+        priority: 130
+        scope: *members
+        triggers:
+          - { type: Words, word_dictionaries: [cheats], match: WholeWord, confusables: true, hidden_characters: true }
+        actions:
+          # People also talk about cheaters, so a moderator decides.
+          - { type: Delete }
+          - { type: Alert, message_id: alert }
+
+      - id: account-trading
+        name: Account trading and boosting
+        priority: 120
+        scope: *members
+        triggers:
+          - { type: Words, word_dictionaries: [account-trading], match: WholeWord, confusables: true, hidden_characters: true }
+        actions:
+          - { type: Delete }
+          - { type: CreateMessage, message_id: note-trading, delete_after_ms: 15000 }
+          - type: CreateInfractions
+            warn: { reason: "Trading or boosting accounts.", duration: 30d }
+
+      - id: swears
+        name: Swears
+        priority: 110
+        scope: *members
+        triggers:
+          - &swears { type: Words, word_dictionaries: [swears], match: WholeWord, confusables: true, hidden_characters: true, leetspeak: true, spaced_letters: true }
+        actions:
+          - { type: Delete }
+          - { type: CreateMessage, message_id: note-swears, delete_after_ms: 8000 }
+          - type: CreateInfractions
+            warn: { reason: "Swearing.", duration: 1d, notify_target: false }
+
+      - id: everyone-pings
+        name: Everyone pings
+        priority: 100
+        scope: *members
+        triggers:
+          - { type: Regex, pattern_dictionaries: [everyone-pings] }
+        actions:
+          - { type: Delete }
+          - { type: CreateMessage, message_id: note-everyone, delete_after_ms: 8000 }
+
+      - id: clips-only
+        name: Clips only
+        priority: 90
+        scope:
+          include_channels: ["{#clips}"]
+          exclude_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+        triggers:
+          - { type: Content, allow: [Links, Attachments, Embeds] }
+        actions:
+          - { type: Delete }
+          - { type: CreateMessage, message_id: note-clips, delete_after_ms: 8000 }
+
+      - id: unknown-links
+        name: Links to unknown sites
+        priority: 80
+        scope:
+          exclude_channels: ["{#Staff}", "{#Logs}", "{#creator-showcase}"]
+          exclude_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}", "{@Content Creator}", "{@Veteran}"]
+        triggers:
+          - { type: Links, mode: Allow, domain_dictionaries: [trusted-sites] }
+        actions:
+          - { type: Delete }
+          - { type: CreateMessage, message_id: note-links, delete_after_ms: 10000 }
+
+      - id: formatting
+        name: Hard to read messages
+        priority: 70
+        scope:
+          exclude_channels: ["{#Staff}", "{#Logs}", "{#bot-commands}", "{#tournaments}", "{#club-recruitment}"]
+          exclude_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+        triggers:
+          - { type: Regex, pattern_dictionaries: [disruptive-formatting] }
+          - { type: Caps, percentage: 80, minimum_characters: 20 }
+          - { type: MessageLength, maximum: 1500 }
+        actions:
+          - { type: Delete }
+          - { type: CreateMessage, message_id: note-format, delete_after_ms: 8000 }
+
+      # Phrases Repaint answers. Each member gets the same answer at most every 10 minutes.
+      - id: answer-outage
+        name: "Answer: outages"
+        priority: 60
+        cooldown_ms: 600000
+        scope: &public
+          include_channels: ["{#Community}", "{#Looking for Group}", "{#Esports}", "{#Support}"]
+          exclude_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+        triggers:
+          - { type: Words, word_dictionaries: [ask-outage], match: WholeWord }
+        actions:
+          - { type: CreateMessage, message_id: answer-outage, reference_id: "${message_id}", delete_after_ms: 60000 }
+          # Many of these at once mean that something really is down.
+          - { type: CreateMessage, message_id: outage-note, channel_id: "{#bug-triage}" }
+
+      - id: answer-account
+        name: "Answer: accounts and purchases"
+        priority: 50
+        cooldown_ms: 600000
+        scope: *public
+        triggers:
+          - { type: Words, word_dictionaries: [ask-account], match: WholeWord }
+        actions:
+          - { type: CreateMessage, message_id: answer-account, reference_id: "${message_id}", delete_after_ms: 60000 }
+
+      - id: answer-appeal
+        name: "Answer: appeals"
+        priority: 40
+        cooldown_ms: 600000
+        scope: *public
+        triggers:
+          - { type: Words, word_dictionaries: [ask-appeal], match: WholeWord }
+        actions:
+          - { type: CreateMessage, message_id: answer-appeal, reference_id: "${message_id}", delete_after_ms: 60000 }
+
+      - id: answer-bug
+        name: "Answer: bugs"
+        priority: 30
+        cooldown_ms: 600000
+        scope: *public
+        triggers:
+          - { type: Words, word_dictionaries: [ask-bug], match: WholeWord }
+        actions:
+          - { type: CreateMessage, message_id: answer-bug, reference_id: "${message_id}", delete_after_ms: 60000 }
+
+      - id: answer-update
+        name: "Answer: updates"
+        priority: 20
+        cooldown_ms: 600000
+        scope: *public
+        triggers:
+          - { type: Words, word_dictionaries: [ask-update], match: WholeWord }
+        actions:
+          - { type: CreateMessage, message_id: answer-update, reference_id: "${message_id}", delete_after_ms: 60000 }
+
+      - id: answer-group
+        name: "Answer: looking for group"
+        priority: 10
+        cooldown_ms: 600000
+        scope:
+          include_channels: ["{#Community}", "{#Esports}", "{#Support}"]
+          exclude_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+        triggers:
+          - { type: Words, word_dictionaries: [ask-group], match: WholeWord }
+        actions:
+          - { type: CreateMessage, message_id: answer-group, reference_id: "${message_id}", delete_after_ms: 30000 }
+
+    name_rules:
+      - id: name-death-wishes
+        name: Death wishes in names
+        priority: 40
+        scope: &names
+          exclude_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+        triggers:
+          - { type: Words, word_dictionaries: [death-wishes], match: WholeWord, confusables: true, hidden_characters: true, leetspeak: true }
+        actions:
+          - { type: Rename }
+          - { type: Alert, message_id: alert-name }
+          - type: CreateInfractions
+            warn: { reason: "An offensive name." }
+      - id: name-staff
+        name: Names that pose as staff
+        priority: 30
+        scope: *names
+        triggers:
+          - { type: Regex, pattern_dictionaries: [staff-names], confusables: true, hidden_characters: true }
+        actions:
+          - { type: Rename }
+          - { type: Alert, message_id: alert-name }
+      - id: name-ads
+        name: Advertising in names
+        priority: 20
+        scope: *names
+        triggers:
+          - { type: Regex, pattern_dictionaries: [blocked-names] }
+        actions: [{ type: Rename }]
+      - id: name-swears
+        name: Swears in names
+        priority: 10
+        scope: *names
+        triggers: [*swears]
+        actions: [{ type: Rename }]
+
+  detection:
+    enabled: true
+    reviewer_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}"]
+    report_signals: true
+    alerts:
+      webhook: "{webhook:detection-alerts}"
+      mention_roles: ["{@Moderator}"]
+      mention_again: band
+    account_content:
+      surfaces: { username: true, display_name: true, nickname: true, custom_status: true }
+
+    content_analysis:
+      enabled: true
+      reuse_results: true
+      # A busy server has far more messages than scans, so they go where the risk is.
+      sampling: true
+      rescan_edits: true
+      rescan_hot_channels: true
+      exclude_channels: ["{#Information}", "{#Staff}", "{#Logs}", "{#bot-commands}"]
+      immune_roles: ["{@Community Manager}", "{@Senior Moderator}", "{@Moderator}", "{@Trial Moderator}", "{@Developer}"]
+      media_when: "member.joined_hours < 168 || member.active_infractions > 0"
+      filter_bypass:
+        enabled: true
+        word_dictionaries: [swears, death-wishes]
+        cutoff: 2.5
+      custom_signals:
+        - id: harassment
+          name: Harassment
+          instructions: "Flag messages that insult, demean or bully another person in the chat, or keep going after someone who asked them to stop. Trash talk about gameplay, such as 'you got destroyed' or 'this team is so bad', complaints about the game or its developers, and friendly banter that both sides join don't count."
+          weight: 60
+          min_confidence: 0.5
+          expires_after: 3d
+        - id: hate_speech
+          name: Hate Speech
+          instructions: "Flag attacks on people for their race, ethnicity, nationality, religion, disability, gender, sexual orientation or similar, including slurs in any spelling, coded phrases, and praise of hateful groups. Quoting one to report it doesn't count."
+          weight: 120
+          min_confidence: 0.5
+          expires_after: 7d
+          reads: both
+        - id: threats
+          name: Threats
+          instructions: "Flag real threats to hurt, find, swat, hack or expose someone. Threats that are clearly about the game, such as 'I'll kill you next round', don't count."
+          cutoff: 2.5
+          weight: 150
+          min_confidence: 0.5
+          expires_after: 7d
+        - id: grooming
+          name: Grooming
+          instructions: "Many members are minors. Flag an apparent adult who asks a minor for their age, photos, location or a private chat, makes sexual or romantic remarks to them, asks them to keep secrets, or offers gifts for contact. Players asking teammates to join a game or voice chat don't count."
+          cutoff: 1.5
+          weight: 150
+          expires_after: 14d
+        - id: doxxing
+          name: Doxxing
+          instructions: "Flag sharing or threatening to share someone else's private details: real name with other details, address, school, workplace, phone number or private photos. Names of public figures and professional players don't count."
+          weight: 150
+          min_confidence: 0.5
+          expires_after: 7d
+        - id: sexual_content
+          name: Sexual Content
+          instructions: "Flag sexual remarks, requests or descriptions, and offers of adult content. This is a server for players of 13 and up. Mild jokes without a sexual description don't count."
+          weight: 90
+          min_confidence: 0.5
+          expires_after: 3d
+          reads: both
+        - id: scam
+          name: Scams
+          instructions: "Flag attempts to trick members out of money, accounts or passwords: fake giveaways, free currency or skins, 'I accidentally reported you', requests to vote or test a game through a link, and offers to buy, sell or boost accounts. Warning others about a scam doesn't count."
+          weight: 110
+          min_confidence: 0.5
+          expires_after: 7d
+          reads: both
+          # Scammers are new or hacked accounts. Regulars cost fewer questions this way.
+          ask_when: "member.joined_hours < 720 || member.active_infractions > 0"
+        - id: cheating
+          name: Selling or Sharing Cheats
+          instructions: "Flag offering, selling, sharing or asking where to get cheats, hacks, exploits, modified clients or ban evasion tools. Accusing someone of cheating or discussing anti-cheat news doesn't count."
+          weight: 70
+          min_confidence: 0.5
+          expires_after: 3d
+        - id: pile_on
+          name: Pile-on
+          instructions: "Flag when several people attack or mock one person together in this conversation. A disagreement where both sides take part doesn't count."
+          weight: 90
+          only_when_asked: true
+        # Only a test would have this rule, so a hit plainly means that it all works.
+        - id: dolphin_shaming
+          name: Dolphin Shaming
+          instructions: "Flag messages that insult, mock or shame dolphins, such as calling them stupid, ugly or overrated. Praise or neutral facts about dolphins don't count."
+          weight: 100
+
+    risk_analysis:
+      young_account: { enabled: true, younger_than_days: 14 }
+      banned_name: { enabled: true, alike_percent: 85, compare_avatars: true }
+      quick_return: { enabled: true }
+      linked_banned: { enabled: true }
+      join_wave: { enabled: true, joins: 25, within_seconds: 30 }
+      copy_paste: { enabled: true, members: 3 }
+      mass_mention: { enabled: true, mentions: 6 }
+      channel_spike: { enabled: true, messages_per_minute: 120, times_usual: 5 }
+      flag_surge: { enabled: true }
+      hostile_channel: { enabled: true, mean_score: 0.45, messages: 30 }
+      name_rule: { enabled: true }
+      join_screen: { enabled: true }
+      peaks: { webhook: "{webhook:automod-logs}", mention_roles: ["{@Senior Moderator}"], repeat_after_minutes: 30 }
+
+    flows:
+      # What people say to each other. The worst kinds have a flow of their own.
+      - id: content
+        name: Toxicity
+        listens: { sources: [Content] }
+        threshold: 60
+        overflow: expire_oldest
+        safety: { min_action_confidence: 0.75 }
+        on_signal:
+          - type: Switch
+            value: signal.kind
+            cases:
+              - values: [repaint.content.custom.threats, repaint.content.custom.grooming, repaint.content.custom.doxxing, repaint.content.custom.scam, repaint.content.custom.cheating]
+                steps: [{ type: Ignore }]
+          # Regulars get the benefit of the doubt.
+          - type: If
+            condition: 'contains(member.roles, "{@Veteran}") && signal.confidence < 0.7'
+            then: [{ type: Ignore }]
+        levels:
+          - min_score: 60
+            review: manual
+            steps:
+              - type: If
+                condition: case.signals >= 2
+                then: [{ type: AskJev, signal: pile_on, messages: 15 }]
+              - { type: Notify }
+              - { type: Log }
+              - { type: DeleteContent }
+              - { type: Infraction, action: Warn, duration: 30d }
+          - min_score: 180
+            review: automatic
+            steps:
+              - { type: DeleteContent }
+              - type: If
+                condition: member.active_infractions >= 2
+                then: [{ type: Infraction, action: Mute, duration: 1d }]
+                else: [{ type: Infraction, action: Mute, duration: 1h }]
+              - { type: Notify }
+              - { type: Log }
+          - min_score: 350
+            review: manual
+            steps:
+              - { type: DeleteContent }
+              - { type: Infraction, action: Ban, duration: 30d, reason: "Repeated severe toxicity." }
+              - { type: Notify }
+              - { type: Log }
+        on_review:
+          confirmed: [{ type: Log }]
+          false_positive: [{ type: Log }]
+
+      # Always decided by a person.
+      - id: safety
+        name: Player Safety
+        listens:
+          kinds: [repaint.content.custom.threats, repaint.content.custom.grooming, repaint.content.custom.doxxing]
+        levels:
+          - min_score: 100
+            review: manual
+            steps:
+              - { type: Escalate }
+              - { type: DeleteContent }
+              - { type: Infraction, action: Ban, reason: "A threat to another player's safety." }
+              - { type: Notify }
+              - { type: Log }
+
+      - id: scams
+        name: Scams and Cheats
+        listens:
+          kinds: [repaint.content.custom.scam, repaint.content.custom.cheating, repaint.risk.copy_paste, repaint.risk.mass_mention]
+        threshold: 70
+        overflow: close_automatically
+        safety: { min_action_confidence: 0.7 }
+        levels:
+          - min_score: 70
+            review: manual
+            steps:
+              - { type: Notify }
+              - { type: Log }
+              - { type: DeleteContent }
+              - { type: Infraction, action: Mute, duration: 1d }
+          - min_score: 110
+            review: automatic
+            steps:
+              # A regular who suddenly posts a scam was likely hacked, so a person looks first.
+              - type: If
+                condition: member.joined_hours > 720 && member.active_infractions == 0
+                then: [{ type: Escalate }]
+              - { type: DeleteContent }
+              - { type: Infraction, action: Mute, duration: 7d, reason: "Posting scams or cheats. The account may be compromised." }
+              - { type: Notify }
+              - { type: Log }
+
+      - id: risk
+        name: Raids and Ban Evasion
+        listens: { sources: [Risk] }
+        threshold: 60
+        overflow: expire_oldest
+        on_signal:
+          # These are in Scams and Cheats.
+          - type: If
+            condition: 'signal.kind == "repaint.risk.copy_paste" || signal.kind == "repaint.risk.mass_mention"'
+            then: [{ type: Ignore }]
+        levels:
+          - min_score: 60
+            review: manual
+            steps:
+              - { type: Notify }
+              - { type: Log }
+          - min_score: 130
+            review: manual
+            steps:
+              - type: If
+                condition: 'contains(case.kinds, "repaint.risk.linked_banned") || contains(case.kinds, "repaint.risk.banned_name")'
+                then:
+                  - { type: Escalate }
+                  - { type: Infraction, action: Ban, reason: "Evading a ban." }
+                else:
+                  - { type: Infraction, action: Kick, reason: "Suspected raid account." }
+              - { type: Notify }
+              - { type: Log }
+
+      # Two members reporting someone is worth a look.
+      - id: reports
+        name: Reported Members
+        listens: { sources: [Report] }
+        threshold: 80
+        min_kinds: 1
+        levels:
+          - min_score: 80
+            review: manual
+            steps:
+              - { type: AskJev, signal: pile_on, messages: 20 }
+              - { type: Notify }
+              - { type: Log }
+          - min_score: 160
+            review: manual
+            steps:
+              - { type: Escalate }
+              - { type: DeleteContent }
+              - { type: Infraction, action: Mute, duration: 6h }
+              - { type: Notify }
+              - { type: Log }
+
+  responses: { error_delete_after_ms: 10000 }
+
+  commands:
+    tables:
+      - name: rules
+        description: The server's rules, by number.
+        entries:
+          - { key: "1", value: "**Be respectful.** No harassment, hate speech, threats or personal attacks. Trash talk stays about the game." }
+          - { key: "2", value: "**Keep it safe for 13 and up.** Nothing sexual, gory or otherwise adult, also not in your name or picture." }
+          - { key: "3", value: "**No spam.** No floods, repeated messages, mass mentions or walls of text." }
+          - { key: "4", value: "**No cheats.** Don't share, sell or ask for hacks, exploits or modified clients." }
+          - { key: "5", value: "**No trading.** Don't buy, sell, trade or boost accounts." }
+          - { key: "6", value: "**No advertising.** Club invites go in <#{#club-recruitment}>. Don't advertise in direct messages either." }
+          - { key: "7", value: "**Protect your privacy.** Don't share personal details, yours or anyone else's. Staff never ask for your password." }
+          - { key: "8", value: "**Listen to the staff.** Disagree with a decision? Use `/appeal` instead of arguing in chat." }
+      - name: faq
+        description: Answers to common questions, for /faq.
+        entries:
+          - { key: crossplay, value: "You can play with friends on every platform. Link your account under **Settings › Account** to keep your progress." }
+          - { key: refunds, value: "Refunds are handled by the store you bought from, or by support in the game. Moderators can't help with payments." }
+          - { key: lost account, value: "Open **Settings › Help and Support** in the game on any device and choose **Lost account**. Have your player tag ready." }
+          - { key: reporting players, value: "Report cheaters from their profile in the game. For messages here, right-click the message and choose **Apps › Report Message**." }
+          - { key: ranked, value: "Ranked resets at the start of each season. Your new rank depends on where you finished." }
+          - { key: lag, value: "Use Wi-Fi close to the router or a cable, close other apps, and check <#{#server-status}> for outages." }
+          - { key: creator program, value: "Apply on the game's website. Accepted creators get the <@&{@Content Creator}> role and can post in <#{#creator-showcase}>." }
+          - { key: tournaments, value: "Community tournaments are announced in <#{#tournaments}>. Use `/pings` to hear about them." }
+      - name: tips
+        description: A random one for /tip.
+        entries:
+          - { key: aim, value: "Warm up for ten minutes before you play ranked. It's worth more than one extra match." }
+          - { key: map, value: "Look at the map every few seconds. Most fights are lost before they start." }
+          - { key: team, value: "Two okay players who stay together beat two great ones who don't." }
+          - { key: tilt, value: "Lost three in a row? Take a break. The ranks are still there tomorrow." }
+          - { key: comms, value: "Say where, how many and how hurt. Everything else can wait." }
+          - { key: replay, value: "Watch one of your own losses a week, and look for the first mistake instead of the last." }
+
+    custom:
+      # For everyone.
+      - name: rule
+        description: Show one of the server's rules.
+        arguments:
+          - { name: rule, description: Its number., type: string, required: true, autocomplete: rules }
+        steps:
+          - { type: Lookup, id: found, table: rules, key: "${args.rule}" }
+          - type: If
+            condition: "!steps.found.found"
+            then: [{ type: Fail, template: { content: "There's no rule **${args.rule}**." } }]
+          - { type: Reply, template: { embeds: [{ title: "Rule ${steps.found.key}", color: 0xe74c3c, description: "${steps.found.value}" }] } }
+
+      - name: faq
+        description: Answer a common question.
+        arguments:
+          - { name: topic, description: What it's about., type: text, required: true, autocomplete: faq }
+        steps:
+          - { type: Lookup, id: found, table: faq, key: "${args.topic}" }
+          - type: If
+            condition: "!steps.found.found"
+            then: [{ type: Fail, template: { content: "There's no answer about that yet. Ask in <#{#support}>." } }]
+          - { type: Reply, template: { embeds: [{ title: "${steps.found.key|capitalize}", color: 0x3498db, description: "${steps.found.value}" }] } }
+
+      - name: tip
+        description: Get a random tip.
+        cooldown: { scope: channel, duration: 15s }
+        steps:
+          - { type: Lookup, id: tip, table: tips, random: true }
+          - { type: Reply, template: { content: "💡 ${steps.tip.value}" } }
+
+      - name: lfg
+        description: Look for teammates in your region.
+        aliases: [looking-for-group]
+        ephemeral: true
+        cooldown: { scope: user, duration: 5m, bypass_roles: ["{@Moderator}"] }
+        arguments:
+          - name: region
+            description: Where you play.
+            type: choice
+            required: true
+            # Each region's value is its channel.
+            choices:
+              - { name: Americas, value: "{#lfg-americas}" }
+              - { name: Europe, value: "{#lfg-europe}" }
+              - { name: Asia-Pacific, value: "{#lfg-asia-pacific}" }
+          - name: mode
+            description: What you want to play.
+            type: choice
+            required: true
+            choices:
+              - { name: Ranked, value: Ranked }
+              - { name: Casual, value: Casual }
+              - { name: Scrims, value: Scrims }
+              - { name: Events, value: Events }
+          - { name: players, description: How many you need., type: integer, required: true, min: 1, max: 9 }
+          - { name: note, description: "Your rank, language or anything else.", type: text, max: 200 }
+        steps:
+          - type: SendMessage
+            id: post
+            channel: args.region
+            template:
+              embeds:
+                - title: "${args.mode.name}: ${args.players} more"
+                  color: 0x2ecc71
+                  description: "${executor_mention} is looking for teammates.{{#if args.note}}\n> ${args.note}{{/if}}"
+          - { type: Reply, template: { content: "Posted in <#${args.region}>. Good luck!" } }
+
+      - name: pings
+        description: Choose what you get pinged about.
+        ephemeral: true
+        steps:
+          - type: Prompt
+            id: pings
+            input: menu
+            placeholder: Choose one or more
+            max_choices: 4
+            template: { content: "What do you want to hear about? Use `/pings-off` to stop all of them." }
+            choices:
+              - { value: updates, label: Updates, description: Patch notes and new seasons., steps: [{ type: AddRoles, user: executor_id, roles: ["{@Update Pings}"] }] }
+              - { value: events, label: Events, description: Events in the game and here., steps: [{ type: AddRoles, user: executor_id, roles: ["{@Event Pings}"] }] }
+              - { value: esports, label: Esports, description: Matches and tournaments., steps: [{ type: AddRoles, user: executor_id, roles: ["{@Esports Pings}"] }] }
+              - { value: giveaways, label: Giveaways, description: Giveaways from the team., steps: [{ type: AddRoles, user: executor_id, roles: ["{@Giveaway Pings}"] }] }
+          - { type: Reply, template: { content: "Done. You'll be pinged about those." } }
+
+      - name: pings-off
+        description: Stop getting pinged.
+        ephemeral: true
+        steps:
+          - { type: RemoveRoles, user: executor_id, roles: ["{@Update Pings}", "{@Event Pings}", "{@Esports Pings}", "{@Giveaway Pings}"] }
+          - { type: Reply, template: { content: "Done. You won't be pinged anymore." } }
+
+      - name: rep
+        description: Thank a good teammate.
+        cooldown: { scope: user, duration: 1h }
+        arguments:
+          - { name: member, description: Who helped you., type: member, required: true }
+        steps:
+          - type: If
+            condition: args.member == executor_id || args.member.is_bot
+            then: [{ type: Fail, template: { content: "Choose another player." } }]
+          - { type: Remember, scope: member, user: args.member, key: rep, operation: add, value: "1" }
+          - { type: Recall, id: total, scope: member, user: args.member, key: rep }
+          - { type: Reply, template: { content: "👍 ${executor_mention} thanks ${args.member.mention}, who now has **${steps.total.value}** rep." } }
+
+      - name: top-rep
+        description: See the best teammates.
+        cooldown: { scope: channel, duration: 30s }
+        steps:
+          - { type: Leaderboard, id: top, key: rep, limit: 10 }
+          - type: If
+            condition: steps.top.count == 0
+            then:
+              - { type: Reply, template: { content: "Nobody has any rep yet. Thank someone with `/rep`." } }
+              - { type: Stop }
+          - type: Reply
+            template:
+              embeds:
+                - title: Best teammates
+                  color: 0xf1c40f
+                  description:
+                    $each: steps.top.entries
+                    $as: entry
+                    $template: "**${entry.rank}.** ${entry.user_mention} with ${entry.value}"
+                    $separator: "\n"
+
+      - name: suggest
+        description: Suggest something for the game or server.
+        ephemeral: true
+        cooldown: { scope: user, duration: 30m }
+        arguments:
+          - { name: idea, description: Your idea., type: text, required: true, min: 20, max: 1000 }
+        steps:
+          - type: SendMessage
+            channel: '"{#feedback}"'
+            template:
+              embeds: [{ title: "Suggestion from ${executor_display_name}", color: 0x9b59b6, description: "${args.idea}", footer: { text: "${executor_id}" } }]
+          - { type: Reply, template: { content: "Thank you! It's in <#{#feedback}>." } }
+
+      - name: bug
+        description: Report a bug to the developers.
+        ephemeral: true
+        cooldown: { scope: user, duration: 5m }
+        steps:
+          - type: Prompt
+            id: report
+            template: { content: "Please check <#{#server-status}> first. It may be known already." }
+            choices:
+              - value: write
+                label: Write the report
+                style: Primary
+                form:
+                  title: Bug report
+                  fields:
+                    - { name: summary, label: What went wrong?, max_length: 200 }
+                    - { name: steps, label: How can we make it happen?, style: paragraph, min_length: 20, max_length: 1000 }
+                    - { name: device, label: Device and game version, max_length: 200 }
+          - type: SendMessage
+            channel: '"{#bug-triage}"'
+            template:
+              embeds:
+                - title: "${steps.report.form.summary}"
+                  color: 0xe67e22
+                  description: "${steps.report.form.steps}"
+                  fields:
+                    - { name: Device and version, value: "${steps.report.form.device}", inline: true }
+                    - { name: From, value: "${executor_mention} (`${executor_id}`)", inline: true }
+          - { type: Reply, template: { content: "Sent to the developers. Thank you!" } }
+
+      - name: appeal
+        description: Appeal a warning or mute.
+        ephemeral: true
+        cooldown: { scope: user, duration: 1d }
+        steps:
+          - type: Prompt
+            id: appeal
+            expires_after_ms: 1800000
+            template: { content: "A senior moderator reads every appeal. You can send one a day." }
+            choices:
+              - value: write
+                label: Write an appeal
+                style: Primary
+                form:
+                  title: Appeal
+                  fields:
+                    - { name: case, label: Infraction number (if you know it), required: false, max_length: 20 }
+                    - { name: why, label: Why should we change it?, style: paragraph, min_length: 30, max_length: 1500 }
+          - { type: GetInfractions, id: history, user: executor_id, limit: 5 }
+          - type: SendMessage
+            channel: '"{#appeals-review}"'
+            template:
+              embeds:
+                - title: "Appeal from ${executor_display_name}"
+                  color: 0x3498db
+                  description: "${steps.appeal.form.why}"
+                  fields:
+                    - { name: Member, value: "${executor_mention} (`${executor_id}`)", inline: true }
+                    - { name: Infraction, value: "{{#if steps.appeal.form.case}}${steps.appeal.form.case}{{else}}Not given{{/if}}", inline: true }
+                    - { name: Recent infractions, value: "${steps.history.count}", inline: true }
+          - { type: Reply, template: { content: "Sent. You'll hear from us." } }
+
+      - name: apply
+        description: Apply to become a moderator.
+        ephemeral: true
+        cooldown: { scope: user, duration: 1d }
+        steps:
+          - { type: GetInfractions, id: history, user: executor_id, limit: 1, include_inactive: false }
+          - type: If
+            condition: steps.history.count > 0
+            then: [{ type: Fail, template: { content: "You can apply once you have no active infractions." } }]
+          - type: Prompt
+            id: apply
+            expires_after_ms: 3600000
+            template: { content: "You need to be 16 or older. It takes about ten minutes." }
+            choices:
+              - value: start
+                label: Start
+                style: Success
+                form:
+                  title: Moderator application
+                  fields:
+                    - { name: age, label: Are you 16 or older?, max_length: 50 }
+                    - { name: timezone, label: Time zone and languages, max_length: 200 }
+                    - { name: why, label: Why do you want to help?, style: paragraph, min_length: 100, max_length: 1500 }
+                    - { name: case, label: Two regulars insult each other. What now?, style: paragraph, min_length: 50, max_length: 1000 }
+          - type: SendMessage
+            channel: '"{#staff-applications}"'
+            template:
+              embeds:
+                - title: "Application from ${executor_display_name}"
+                  color: 0x2ecc71
+                  description: "${steps.apply.form.why}"
+                  fields:
+                    - { name: Member, value: "${executor_mention} (`${executor_id}`)" }
+                    - { name: 16 or older, value: "${steps.apply.form.age}", inline: true }
+                    - { name: Time zone and languages, value: "${steps.apply.form.timezone}", inline: true }
+                    - { name: Two regulars insult each other, value: "${steps.apply.form.case}" }
+          - { type: Reply, template: { content: "Sent. Thank you! We'll message you if it's a fit." } }
+
+      # For staff.
+      - name: review
+        description: Sum up a member before you act.
+        permissions: [ModerateMembers]
+        ephemeral: true
+        arguments:
+          - { name: member, description: Who to look at., type: member, required: true }
+        steps:
+          - { type: GetInfractions, id: history, user: args.member, limit: 5 }
+          - { type: Recall, id: rep, scope: member, user: args.member, key: rep }
+          - type: Reply
+            template:
+              embeds:
+                - title: "${args.member.display_name}"
+                  color: 0x5865f2
+                  description: "Account from <t:${args.member.account_created_timestamp}:R>, joined <t:${args.member.joined_timestamp}:R>.\nRep: **{{#if steps.rep.found}}${steps.rep.value}{{else}}0{{/if}}**. Latest infractions: **${steps.history.count}**."
+                  fields:
+                    $each: steps.history.infractions
+                    $as: entry
+                    $template: { name: "${entry.title}", value: "${entry.value}" }
+
+      - name: toxic
+        description: Punish toxicity, harder each time.
+        permissions: [ModerateMembers]
+        arguments:
+          - { name: member, description: Who was toxic., type: member, required: true }
+          - { name: reason, description: What they did., type: text, required: true, max: 500 }
+        steps:
+          - { type: GetInfractions, id: history, user: args.member, limit: 25, actions: [Warn, Mute, Kick, Ban], include_inactive: false }
+          - type: If
+            condition: steps.history.count == 0
+            then:
+              - { type: Punish, action: Warn, user: args.member, reason: "Toxicity: ${args.reason}", duration: 30d, respond: true }
+            else:
+              - type: If
+                condition: steps.history.count < 3
+                then:
+                  - { type: Punish, action: Mute, user: args.member, reason: "Toxicity: ${args.reason}", duration: 3h, respond: true }
+                else:
+                  - { type: Punish, action: Mute, user: args.member, reason: "Repeated toxicity: ${args.reason}", duration: 3d, respond: true }
+
+      - name: hacked
+        description: Mute a compromised account and tell its owner.
+        permissions: [ModerateMembers]
+        arguments:
+          - { name: member, description: Whose account posts scams., type: member, required: true }
+        steps:
+          - { type: Punish, action: Mute, user: args.member, reason: "Compromised account.", duration: 7d, respond: true }
+          - type: DirectMessage
+            user: args.member
+            on_error: continue
+            template: { content: "Someone else seems to be using your account in **${guild_name}**, so it's muted. Change your Discord password, turn on two-factor authentication, and then use `/appeal` in the server." }
+
+      - name: quarantine
+        description: Hide the server from a member until staff checked them.
+        permissions: [ModerateMembers]
+        arguments:
+          - { name: member, description: Who to quarantine., type: member, required: true }
+        steps:
+          - { type: AddRoles, user: args.member, roles: ["{@Quarantined}"] }
+          - { type: SendMessage, channel: '"{#verify-help}"', template: { content: "${args.member.mention}, a moderator wants to check your account. Please wait here.", allowed_mentions: { parse: [users] } } }
+          - { type: Reply, template: { content: "${args.member.mention} (`${args.member}`) only sees <#{#verify-help}> now. Undo it with `/release`." } }
+
+      - name: release
+        description: Let a quarantined member back in.
+        permissions: [ModerateMembers]
+        arguments:
+          - { name: member, description: Who passed the check., type: member, required: true }
+        steps:
+          - { type: RemoveRoles, user: args.member, roles: ["{@Quarantined}"] }
+          - { type: Reply, template: { content: "${args.member.mention} (`${args.member}`) can see the server again." } }
+
+      - name: staff-vote
+        description: Ask the staff a yes or no question for an hour.
+        permissions: [ModerateMembers]
+        arguments:
+          - { name: question, description: What to ask., type: text, required: true, max: 300 }
+        steps:
+          - type: Prompt
+            id: vote
+            template: { content: "## ${args.question}\nOpen for one hour." }
+            allowed: members_with_access
+            presses: many
+            expires_after_ms: 3600000
+            choices:
+              - value: "yes"
+                label: "Yes"
+                style: Success
+                steps:
+                  - { type: Remember, scope: server, key: "vote.${steps.vote.session}.yes", operation: add, value: "1" }
+                  - { type: Reply, ephemeral: true, template: { content: "You voted yes." } }
+              - value: "no"
+                label: "No"
+                style: Danger
+                steps:
+                  - { type: Remember, scope: server, key: "vote.${steps.vote.session}.no", operation: add, value: "1" }
+                  - { type: Reply, ephemeral: true, template: { content: "You voted no." } }
+            expired:
+              - { type: Recall, id: "yes", scope: server, key: "vote.${steps.vote.session}.yes" }
+              - { type: Recall, id: "no", scope: server, key: "vote.${steps.vote.session}.no" }
+              - { type: SetVariable, name: "yes", value: "coalesce(number(steps.yes.value), 0)" }
+              - { type: SetVariable, name: "no", value: "coalesce(number(steps.no.value), 0)" }
+              - { type: SendMessage, channel: channel_id, template: { content: "**${args.question}**\nYes: **${vars.yes}**, no: **${vars.no}**" } }
+              - { type: Forget, scope: server, key: "vote.${steps.vote.session}.yes" }
+              - { type: Forget, scope: server, key: "vote.${steps.vote.session}.no" }
+
+      - name: announce
+        description: Write an announcement and ping Update Pings.
+        permissions: [ManageGuild]
+        ephemeral: true
+        steps:
+          - type: Prompt
+            id: write
+            template: { content: "It's posted in <#{#announcements}> and pings <@&{@Update Pings}>." }
+            choices:
+              - value: write
+                label: Write it
+                style: Primary
+                form:
+                  title: Announcement
+                  fields:
+                    - { name: title, label: Title, max_length: 200 }
+                    - { name: text, label: Text, style: paragraph, max_length: 3500 }
+          - type: SendMessage
+            channel: '"{#announcements}"'
+            template:
+              content: "<@&{@Update Pings}>"
+              embeds: [{ title: "${steps.write.form.title}", color: 0xe74c3c, description: "${steps.write.form.text}" }]
+              allowed_mentions: { roles: ["{@Update Pings}"] }
+          - { type: Reply, template: { content: "Posted in <#{#announcements}>." } }
