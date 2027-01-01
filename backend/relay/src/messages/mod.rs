@@ -46,8 +46,8 @@ impl Settings {
                 .unwrap_or_else(|| "data/messages".to_owned())
                 .into(),
             options: Options {
-                batch_size: number("MESSAGES_BATCH_SIZE", 500, 1, 5_000)? as usize,
-                capacity: number("MESSAGES_QUEUE_CAPACITY", 4_096, 1, 1_000_000)? as usize,
+                batch_size: number("MESSAGES_BATCH_SIZE", 5_000, 1, 5_000)? as usize,
+                capacity: number("MESSAGES_QUEUE_CAPACITY", 16_384, 1, 1_000_000)? as usize,
                 patience: Duration::from_millis(number(
                     "MESSAGES_READ_BARRIER_MS",
                     1_000,
@@ -318,6 +318,9 @@ struct CatchUp {
     started: Instant,
     reported: Instant,
     entries: u64,
+    /// How much time the entries span that left the stream before they were saved.
+    lost: Duration,
+    warned: Option<Instant>,
 }
 
 impl Shard {
@@ -469,6 +472,8 @@ impl Shard {
             started: Instant::now(),
             reported: Instant::now(),
             entries: 0,
+            lost: Duration::ZERO,
+            warned: None,
         };
         let mut is_open = true;
 
@@ -479,6 +484,10 @@ impl Shard {
             }
 
             let is_working = self.catch_up_once(&mut progress).await;
+            let is_due = |warned: Instant| warned.elapsed() >= CATCH_UP_REPORT;
+            if progress.warned.is_none_or(is_due) {
+                self.report_lost(&mut progress);
+            }
 
             // Everything Discord sent meanwhile is in the stream, so only requests are kept.
             loop {
@@ -508,6 +517,7 @@ impl Shard {
             if !is_working {
                 if !is_open || self.missed.has_changed().is_err() {
                     // Stopping: the rest is still in the stream.
+                    self.report_lost(&mut progress);
                     return false;
                 }
                 time::sleep(RETRY_DELAY.min(self.options.patience.max(Duration::from_millis(50))))
@@ -515,6 +525,7 @@ impl Shard {
             }
         }
 
+        self.report_lost(&mut progress);
         while let Some((_, work)) = self.waiting.pop_front() {
             self.answer(work);
         }
@@ -536,12 +547,13 @@ impl Shard {
             read_between(
                 &mut self.redis,
                 &self.key,
-                (self.position, self.head),
-                self.options.batch_size,
+                // The last saved entry comes along, since without it some after it may be gone too.
+                (self.position.previous(), self.head),
+                self.options.batch_size + 1,
             ),
         )
         .await;
-        let entries = match read {
+        let mut entries = match read {
             Ok(Ok(entries)) => entries,
             Ok(Err(error)) => {
                 self.report_failure(&error);
@@ -552,6 +564,12 @@ impl Shard {
                 return false;
             }
         };
+
+        let first = entries.first().map_or(self.head, |(id, _)| *id);
+        let lost = lost_between(self.position, first);
+        if first == self.position {
+            entries.remove(0);
+        }
 
         // Nothing left up to the head means the stream was trimmed or emptied past it.
         let last = entries.last().map_or(self.head, |(id, _)| *id);
@@ -564,6 +582,8 @@ impl Shard {
             return false;
         }
 
+        // Counted once saved, so trying again doesn't count it twice.
+        progress.lost += lost;
         progress.entries += count;
         if progress.reported.elapsed() >= CATCH_UP_REPORT {
             progress.reported = Instant::now();
@@ -589,6 +609,20 @@ impl Shard {
         })
     }
 
+    /// Warns about what's gone for good since the last warning.
+    fn report_lost(&self, progress: &mut CatchUp) {
+        if progress.lost.is_zero() {
+            return;
+        }
+        warning!(
+            "Shard {} fell too far behind: up to {} of messages and deletions left the stream before they were saved, so they're missing from stored messages.",
+            self.id,
+            log::duration(progress.lost)
+        );
+        progress.lost = Duration::ZERO;
+        progress.warned = Some(Instant::now());
+    }
+
     fn report_failure(&mut self, problem: &str) {
         if let Some(progress) = self.outage.fail() {
             error!(
@@ -607,6 +641,17 @@ impl Shard {
             );
         }
     }
+}
+
+/// How much time may be missing from the stream between the last saved entry and the first one
+/// that's still there. It's none when the last saved one is there too, since the oldest go first.
+fn lost_between(saved: StreamId, first: StreamId) -> Duration {
+    // A new file has nothing saved, so nothing can be missing after it.
+    if first == saved || saved == StreamId::default() {
+        return Duration::ZERO;
+    }
+    let gap = first.milliseconds.saturating_sub(saved.milliseconds);
+    Duration::from_millis(gap.max(1))
 }
 
 // Finds what changes stored messages in what Discord sends.
@@ -1021,6 +1066,22 @@ mod tests {
         format!(
             r#"{{"version":1,"kind":"dispatch","shardId":0,"epoch":"e","sequence":4,"packet":{{"op":0,"t":"{kind}","s":4,"d":{payload}}}}}"#
         )
+    }
+
+    #[test]
+    fn notices_what_left_the_stream() {
+        let id = |milliseconds| StreamId {
+            milliseconds,
+            sequence: 3,
+        };
+        assert_eq!(lost_between(id(5_000), id(5_000)), Duration::ZERO);
+        assert_eq!(lost_between(StreamId::default(), id(5_000)), Duration::ZERO);
+        assert_eq!(lost_between(id(5_000), id(9_000)), Duration::from_secs(4));
+        let same_time = StreamId {
+            sequence: 9,
+            ..id(5_000)
+        };
+        assert!(!lost_between(id(5_000), same_time).is_zero());
     }
 
     #[test]

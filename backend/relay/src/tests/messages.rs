@@ -454,7 +454,9 @@ async fn saves_everything_after_writing_fails_for_a_while() {
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "it takes a minute and only prints numbers"]
 async fn measures_a_busy_server() {
-    let mut relay = Setup::new("busy").await.start().await;
+    let mut setup = Setup::new("busy").await;
+    setup.settings.options = Settings::read().unwrap().options;
+    let mut relay = setup.start().await;
     let text = "a message of about the length people write in chat, give or take a few words";
     let start = first_id_at(NOON - 13 * DAY_MS);
     let step = (first_id_at(NOON) - start) / 1_000_000;
@@ -527,6 +529,35 @@ async fn measures_a_busy_server() {
     relay.get(&[first]).await;
     println!("60,000 live ones in {:?}", started.elapsed());
     println!("slowest get, recent, search, usage: {slowest:?}");
+
+    // As many as the stream keeps, all missed.
+    let mut id = StreamId::default();
+    for chunk in 0..100 {
+        let mut adding = redis::pipe();
+        for index in chunk * 1_000..(chunk + 1) * 1_000 {
+            let author = (index % 5_000 + 1).to_string();
+            let mut payload = message(first + 60_000 + index, &author, text);
+            payload["channel_id"] = (index % 200 + 1).to_string().into();
+            let entry = serde_json::json!({
+                "kind": "dispatch", "packet": { "t": "MESSAGE_CREATE", "d": payload }
+            });
+            // Times after those above, which were made up.
+            adding
+                .cmd("XADD")
+                .arg(&relay.key)
+                .arg(format!("{}-1", NOON + 60_000 + index))
+                .arg("data")
+                .arg(entry.to_string());
+        }
+        let ids: Vec<String> = adding.query_async(&mut relay.redis).await.unwrap();
+        id = StreamId::parse(ids.last().unwrap()).unwrap();
+    }
+    let started = Instant::now();
+    relay.messages.saves[0].miss(id);
+    while relay.get(&[first + 159_999]).await.is_empty() {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    println!("caught up on 100,000 in {:?}", started.elapsed());
 
     let started = Instant::now();
     let no_guilds: Vec<String> = Vec::new();

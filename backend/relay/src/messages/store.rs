@@ -181,6 +181,17 @@ impl Store {
         connection
             .busy_timeout(std::time::Duration::from_secs(5))
             .map_err(to_error)?;
+        // Counting each server's usage in a trigger makes SQLite copy every page it changes to a
+        // temporary file first, which took longer than saving the messages.
+        for (setting, value) in [
+            ("temp_store", 2),              // in memory
+            ("cache_size", -64 * 1024),     // KiB
+            ("wal_autocheckpoint", 16_000), // pages of 4 KiB
+        ] {
+            connection
+                .pragma_update(None, setting, value)
+                .map_err(to_error)?;
+        }
 
         migrate(&mut connection, path)?;
 
