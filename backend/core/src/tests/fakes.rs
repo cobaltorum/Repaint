@@ -24,11 +24,14 @@ use tokio::{
 
 use crate::lib::{cache::Cache, discord::Discord};
 
-/// Lets tests connect to services. Their token is 32 bytes of 7.
+/// Lets tests connect to services, and to the dashboard's API. Their token is 32 bytes of 7.
 pub fn set_token() {
     static ONCE: Once = Once::new();
     // SAFETY: only tests that called this read it, and each waits for this to finish first.
-    ONCE.call_once(|| unsafe { std::env::set_var("SERVICE_TOKEN", "7".repeat(32)) });
+    ONCE.call_once(|| unsafe {
+        std::env::set_var("SERVICE_TOKEN", "7".repeat(32));
+        std::env::set_var("DASHBOARD_API_TOKEN", "7".repeat(32));
+    });
 }
 
 #[derive(Clone, Default)]

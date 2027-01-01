@@ -1,10 +1,12 @@
 //! What tests share: a database of their own, a stand-in for Discord, and everything on top. The
 //! database runs in a container that removes itself, so these need Docker.
 
+mod apis;
 mod automod;
 mod cache;
 mod commands;
 mod custom_commands;
+mod detection;
 mod events;
 pub mod fakes;
 mod gateway;

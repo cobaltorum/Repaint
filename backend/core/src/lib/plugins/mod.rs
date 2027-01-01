@@ -42,6 +42,7 @@ use repaint_text::parse_duration;
 use reqwest::Url;
 use serde_json::{Value, json};
 use tokio::{
+    net::TcpListener,
     sync::{Semaphore, watch},
     time::timeout,
 };
@@ -129,6 +130,11 @@ pub async fn serve(app: Arc<App>, stopping: watch::Receiver<bool>) -> Result<(),
     let port = app.plugins.settings.port;
     let listener = listen(port).await?;
     info!("Answering plugin apps on port {port}.");
+    serve_on(app, listener, stopping).await;
+    Ok(())
+}
+
+pub async fn serve_on(app: Arc<App>, listener: TcpListener, stopping: watch::Receiver<bool>) {
     let handle = move |request, caller| {
         let app = Arc::clone(&app);
         async move {
@@ -142,7 +148,6 @@ pub async fn serve(app: Arc<App>, stopping: watch::Receiver<bool>) -> Result<(),
         }
     };
     http::serve(listener, stopping, handle).await;
-    Ok(())
 }
 
 // What calls are refused for.

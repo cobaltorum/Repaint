@@ -10,7 +10,7 @@ use std::{
     time::Duration,
 };
 
-use http_body_util::{BodyExt, Full, LengthLimitError, Limited};
+use http_body_util::{BodyExt, Full};
 use hyper::{
     Request, Response, StatusCode,
     body::{Body, Bytes, Incoming},
@@ -41,6 +41,10 @@ const HEAD_TIMEOUT: Duration = Duration::from_secs(10);
 const BODY_TIMEOUT: Duration = Duration::from_secs(15);
 
 const MAX_HEADERS: usize = 50;
+
+/// How much of a body that's too large is still read. Closing a connection with more on its way
+/// breaks it, and the caller never sees why it was refused.
+const MAX_DISCARDED: usize = 1_024 * 1_024;
 
 /// What a request is answered with.
 pub struct Answer {
@@ -158,15 +162,33 @@ pub enum BodyError {
     Broken,
 }
 
-pub async fn read_body(body: Incoming, most: usize) -> Result<Bytes, BodyError> {
-    if body.size_hint().lower() > most as u64 {
+pub async fn read_body(mut body: Incoming, most: usize) -> Result<Bytes, BodyError> {
+    let end = most + MAX_DISCARDED;
+    if body.size_hint().lower() > end as u64 {
         return Err(BodyError::TooLarge);
     }
-    match timeout(BODY_TIMEOUT, Limited::new(body, most).collect()).await {
-        Ok(Ok(body)) => Ok(body.to_bytes()),
-        Ok(Err(error)) if error.is::<LengthLimitError>() => Err(BodyError::TooLarge),
-        Ok(Err(_)) | Err(_) => Err(BodyError::Broken),
-    }
+    let read = async {
+        let (mut kept, mut size) = (Vec::new(), 0);
+        while let Some(frame) = body.frame().await {
+            let Ok(data) = frame.map_err(|_| BodyError::Broken)?.into_data() else {
+                continue;
+            };
+            size += data.len();
+            if size > end {
+                break;
+            }
+            if size <= most {
+                kept.extend_from_slice(&data);
+            }
+        }
+        match size > most {
+            true => Err(BodyError::TooLarge),
+            false => Ok(kept.into()),
+        }
+    };
+    timeout(BODY_TIMEOUT, read)
+        .await
+        .unwrap_or(Err(BodyError::Broken))
 }
 
 /// Reads a header, with the values of repeated ones joined.

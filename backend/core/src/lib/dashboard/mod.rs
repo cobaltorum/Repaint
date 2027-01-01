@@ -30,6 +30,7 @@ use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::{
+    net::TcpListener,
     sync::{Semaphore, watch},
     time::{Instant, timeout_at},
 };
@@ -115,6 +116,11 @@ pub async fn serve(app: Arc<App>, mut stopping: watch::Receiver<bool>) -> Result
     }
     let listener = listen(port).await?;
     info!("Answering the dashboard on port {port}.");
+    serve_on(app, listener, stopping).await;
+    Ok(())
+}
+
+pub async fn serve_on(app: Arc<App>, listener: TcpListener, stopping: watch::Receiver<bool>) {
     let handle = move |request, _| {
         let app = Arc::clone(&app);
         async move {
@@ -133,7 +139,6 @@ pub async fn serve(app: Arc<App>, mut stopping: watch::Receiver<bool>) -> Result
         }
     };
     http::serve(listener, stopping, handle).await;
-    Ok(())
 }
 
 /// Why a request isn't answered.

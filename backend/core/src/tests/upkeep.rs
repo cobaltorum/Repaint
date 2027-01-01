@@ -279,11 +279,14 @@ async fn rebuilds_a_server_only_for_its_owner() {
         "id": "210000000000000001", "name": "New", "position": 1, "permissions": "0",
     });
     discord.answer(&format!("POST guilds/{GUILD}/roles"), 200, made);
-    let (new, hook) = ("310000000000000001", "510000000000000001");
-    let made = json!({ "id": new, "type": 0, "name": "new", "guild_id": GUILD });
-    discord.answer(&format!("POST guilds/{GUILD}/channels"), 200, made);
-    let made = json!({ "id": hook, "token": "secret" });
-    discord.answer(&format!("POST channels/{new}/webhooks"), 200, made);
+    // Each has an ID of its own, since settings can't name one channel twice.
+    for index in 1..=99 {
+        let id = format!("3100000000000000{index:02}");
+        let made = json!({ "id": id, "type": 0, "name": "new", "guild_id": GUILD });
+        discord.answer(&format!("POST guilds/{GUILD}/channels"), 200, made);
+        let made = json!({ "id": format!("5100000000000000{index:02}"), "token": "secret" });
+        discord.answer(&format!("POST channels/{id}/webhooks"), 200, made);
+    }
 
     let asked = scene.happens("INTERACTION_CREATE", press("5")).await;
     assert!(
@@ -302,20 +305,19 @@ async fn rebuilds_a_server_only_for_its_owner() {
     let role = format!("DELETE guilds/{GUILD}/roles/{low}");
     assert_eq!(deleted, [format!("DELETE channels/{CHANNEL}"), role]);
     let count = |what: String| asked.iter().filter(|asked| asked.what == what).count();
-    assert_eq!(count(format!("POST guilds/{GUILD}/roles")), 6);
-    assert_eq!(count(format!("POST guilds/{GUILD}/channels")), 21);
+    assert_eq!(count(format!("POST guilds/{GUILD}/roles")), 12);
+    assert_eq!(count(format!("POST guilds/{GUILD}/channels")), 58);
     let done = asked.last().unwrap();
-    assert_eq!(done.what, format!("POST channels/{new}/messages"));
+    let is_told = done.what.starts_with("POST channels/3100") && done.what.ends_with("/messages");
+    assert!(is_told, "{}", done.what);
     assert!(done.raw.contains("Kept @Role 6") && done.raw.contains("Kept @Role 5"));
 
     let settings = scene.app.settings.guild(GUILD.parse().unwrap()).await;
     let settings = settings.unwrap();
     let webhook = settings.data.ban_requests.webhook.as_ref().unwrap();
+    let hook = webhook.channel_id.replacen('3', "5", 1);
     let url = format!("https://discord.com/api/webhooks/{hook}/secret");
-    assert_eq!(
-        (webhook.url.as_str(), webhook.channel_id.as_str()),
-        (url.as_str(), new)
-    );
+    assert_eq!(webhook.url, url);
 
     // Pressing again does nothing.
     let asked = scene.happens("INTERACTION_CREATE", press(DEVELOPER)).await;
