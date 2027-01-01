@@ -5,26 +5,100 @@
 //! while they last, and when they end, instead of on every retry.
 
 use std::{
+    borrow::Cow,
     fmt,
+    sync::OnceLock,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
     Info,
     Warn,
     Error,
 }
 
+/// A line that was just written.
+pub struct Line<'a> {
+    pub time: SystemTime,
+    pub level: Level,
+    pub message: &'a str,
+    /// What users are told to mention when they report the problem.
+    pub id: Option<&'a str>,
+}
+
+type Listener = Box<dyn Fn(&Line<'_>) + Send + Sync>;
+
+static LISTENER: OnceLock<Listener> = OnceLock::new();
+
+/// Also hands every line to this from now on. Only the first call counts.
+pub fn listen(listener: impl Fn(&Line<'_>) + Send + Sync + 'static) {
+    let _ = LISTENER.set(Box::new(listener));
+}
+
 /// Writes one line to standard error, which Docker and Dokploy collect.
 pub fn write(level: Level, message: fmt::Arguments<'_>) {
-    let level = match level {
+    write_line(level, message, None);
+}
+
+/// Writes an error that users can mention by its ID.
+pub fn write_error(id: &str, message: fmt::Arguments<'_>) {
+    write_line(Level::Error, message, Some(id));
+}
+
+fn write_line(level: Level, message: fmt::Arguments<'_>, id: Option<&str>) {
+    let message = message.to_string();
+    let message = &hide_webhook_tokens(&message);
+    let time = SystemTime::now();
+    let name = match level {
         Level::Info => "INFO ",
         Level::Warn => "WARN ",
         Level::Error => "ERROR",
     };
 
-    eprintln!("{} {level} {message}", timestamp(SystemTime::now()));
+    let shown_id = id.map(|id| format!(" (ID {id})")).unwrap_or_default();
+    eprintln!("{} {name} {message}{shown_id}", timestamp(time));
+    if let Some(listener) = LISTENER.get() {
+        listener(&Line {
+            time,
+            level,
+            message,
+            id,
+        });
+    }
+}
+
+/// Takes the tokens out of the addresses of webhooks and interactions, since anyone who has one
+/// can post with it.
+pub fn hide_webhook_tokens(text: &str) -> Cow<'_, str> {
+    const START: &str = "/webhooks/";
+    if !text.contains(START) {
+        return text.into();
+    }
+
+    let mut parts = text.split(START);
+    let mut hidden = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        hidden += START;
+        let secret = part.split_once('/').filter(|(id, _)| {
+            (17..=20).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit())
+        });
+        let Some((id, rest)) = secret else {
+            hidden += part;
+            continue;
+        };
+        let is_token =
+            |character: char| character.is_ascii_alphanumeric() || "_.-".contains(character);
+        let after = rest.trim_start_matches(is_token);
+        hidden += id;
+        hidden += if after.len() < rest.len() {
+            "/[REDACTED]"
+        } else {
+            "/"
+        };
+        hidden += after;
+    }
+    hidden.into()
 }
 
 /// Writes a line at this level.
@@ -225,5 +299,19 @@ mod tests {
         let time = UNIX_EPOCH + Duration::from_millis(1_795_987_114_749);
         assert_eq!(timestamp(time), "2026-11-29T21:18:34.749Z");
         assert_eq!(timestamp(UNIX_EPOCH), "1970-01-01T00:00:00.000Z");
+    }
+
+    #[test]
+    fn hides_webhook_tokens() {
+        let id = "500000000000000001";
+        let text = format!(
+            "https://discord.com/api/webhooks/{id}/a_b-C.9/messages/1, /webhooks/{id}/x and /webhooks/1/y"
+        );
+        assert_eq!(
+            hide_webhook_tokens(&text),
+            format!(
+                "https://discord.com/api/webhooks/{id}/[REDACTED]/messages/1, /webhooks/{id}/[REDACTED] and /webhooks/1/y"
+            )
+        );
     }
 }

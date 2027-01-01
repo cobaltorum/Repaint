@@ -2,6 +2,7 @@
 
 use std::{collections::HashMap, sync::Mutex, time::Duration};
 
+use base64::{Engine, prelude::BASE64_STANDARD as STANDARD};
 use jiff::Timestamp;
 use repaint_config::tiers::StorageKind;
 use repaint_service::{
@@ -24,6 +25,8 @@ use crate::{
 
 /// How long reading a message's media may take.
 const FRAMES_TIMEOUT: Duration = Duration::from_secs(45);
+
+const AVATAR_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// How much longer a fingerprint may take than its download.
 const PRINT_MARGIN: Duration = Duration::from_secs(5);
@@ -86,6 +89,20 @@ pub fn avatar(user: &User) -> String {
 
 fn default_avatar(id: UserId) -> String {
     format!("{ORIGIN}/embed/avatars/{}.png", (id.get() >> 22) % 6)
+}
+
+impl App {
+    /// Downloads Repaint's avatar for a new webhook, as a data URL. None when that fails, since
+    /// webhooks work without one.
+    pub async fn own_avatar(&self) -> Option<String> {
+        let address = avatar(&self.cache.me()?.user);
+        // Discord's default format loses the avatar's transparency and detail.
+        let (address, _) = address.rsplit_once('.')?;
+        let request = self.downloads.get(format!("{address}.png?size=512"));
+        let found = request.timeout(AVATAR_TIMEOUT).send().await.ok()?;
+        let image = found.error_for_status().ok()?.bytes().await.ok()?;
+        Some(format!("data:image/png;base64,{}", STANDARD.encode(image)))
+    }
 }
 
 pub fn user_banner(user: &User) -> Option<String> {

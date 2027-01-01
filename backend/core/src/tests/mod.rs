@@ -13,6 +13,7 @@ mod infractions;
 mod locks;
 mod logging;
 mod settings;
+mod upkeep;
 
 use std::{sync::Arc, time::Duration};
 
@@ -59,6 +60,9 @@ pub const GUILD: &str = "100000000000000001";
 pub const CHANNEL: &str = "300000000000000001";
 /// How long messages are kept, in milliseconds.
 const KEPT: f64 = 7.0 * 86_400_000.0;
+
+/// Who may use the commands for developers.
+pub const DEVELOPER: &str = "400000000000000008";
 
 /// A role that may time members out.
 pub const MODERATORS: &str = "200000000000000002";
@@ -136,6 +140,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         Arc::clone(&cache),
         Arc::clone(&errors),
         mpsc::unbounded_channel().0,
+        mpsc::unbounded_channel().0,
     ));
 
     let ready = json!({
@@ -174,6 +179,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         clears: Prompts::default(),
         database,
         deletions: Deletions::default(),
+        developers: vec![DEVELOPER.parse().unwrap()],
         discord,
         downloads: crate::lib::discord::downloader().unwrap(),
         errors,
@@ -190,8 +196,10 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         quick_actions: QuickActions::default(),
         reports: Reports::default(),
         settings,
+        shard_count: 1,
         slowmodes: Slowmodes::default(),
         tasks: TaskTracker::new(),
+        templates: Prompts::default(),
         transcripts: Transcripts::new(None, None),
     });
     (app, fake, relay)

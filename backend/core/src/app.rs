@@ -6,27 +6,31 @@ use redis::aio::ConnectionManager;
 use repaint_database::Database;
 use tokio_util::task::TaskTracker;
 
-use crate::lib::{
-    audit_log::AuditLog,
-    automod::Automod,
-    cache::Cache,
-    deletions::Deletions,
-    discord::Discord,
-    error_log::ErrorLog,
-    gateway::Pulse,
-    handling::{CommandAccess, Prompts, Registration},
-    highlights::Highlights,
-    infractions::{Following, PendingClear},
-    locks::Locks,
-    media::{CleanupRules, Media},
-    messages::Messages,
-    purge::Purging,
-    quick_actions::QuickActions,
-    reports::Reports,
-    reviews,
-    settings::Settings,
-    slowmode::Slowmodes,
-    transcripts::Transcripts,
+use crate::{
+    commands::PendingTemplate,
+    lib::{
+        audit_log::AuditLog,
+        automod::Automod,
+        cache::Cache,
+        deletions::Deletions,
+        discord::Discord,
+        error_log::ErrorLog,
+        gateway::Pulse,
+        handling::{CommandAccess, Prompts, Registration},
+        highlights::Highlights,
+        infractions::{Following, PendingClear},
+        locks::Locks,
+        media::{CleanupRules, Media},
+        messages::Messages,
+        purge::Purging,
+        quick_actions::QuickActions,
+        reports::Reports,
+        reviews,
+        settings::Settings,
+        slowmode::Slowmodes,
+        transcripts::Transcripts,
+        utils::UserId,
+    },
 };
 
 /// Everything that's shared.
@@ -39,6 +43,8 @@ pub struct App {
     pub cleanup_rules: CleanupRules,
     pub database: Database,
     pub deletions: Deletions,
+    /// Who can use the commands for developers.
+    pub developers: Vec<UserId>,
     pub discord: Arc<Discord>,
     /// Gets files that Discord hosts. It follows no redirects, so it can't be sent elsewhere.
     pub downloads: reqwest::Client,
@@ -60,8 +66,11 @@ pub struct App {
     pub quick_actions: QuickActions,
     pub reports: Reports,
     pub settings: Arc<Settings>,
+    pub shard_count: u32,
     pub slowmodes: Slowmodes,
     /// What goes on after its command or event is done. Stopping waits for it.
     pub tasks: TaskTracker,
+    /// Wipes of test servers, waiting to be confirmed.
+    pub templates: Prompts<PendingTemplate>,
     pub transcripts: Transcripts,
 }

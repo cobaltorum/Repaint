@@ -18,6 +18,7 @@ mod mute;
 mod nickname;
 mod note;
 mod ping;
+mod process;
 mod punish_menus;
 mod purge;
 mod quick;
@@ -25,6 +26,7 @@ mod reports;
 mod request;
 mod search_messages;
 mod slowmode;
+mod template;
 mod unban;
 mod unmute;
 mod update_infraction;
@@ -39,7 +41,16 @@ pub use note::ADD_NOTE;
 pub use punish_menus::{PUNISH, PUNISH_AUTHOR};
 pub use purge::{PURGE_FROM_HERE, PURGE_USER_FROM_HERE};
 pub use request::REQUEST_BAN;
+pub use template::{PendingTemplate, TEMPLATE_BUTTON};
 pub use user_info::show_user_info;
+
+/// The commands only Repaint's developers can use, by everything they're called. Servers don't see
+/// or configure them.
+pub const DEVELOPER: &[(&str, &Command)] = &[
+    ("process", &process::PROCESS),
+    ("stats", &process::PROCESS),
+    ("template", &template::TEMPLATE),
+];
 
 /// Every command. The settings crate has the same list, with what the dashboard needs.
 pub const ALL: &[&Command] = &[

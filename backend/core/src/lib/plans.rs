@@ -55,11 +55,42 @@ fn known_tier(id: i32) -> Tier {
     Tier::from_id(id.into()).unwrap_or(highest)
 }
 
-mod queries {
-    use diesel::{BoolExpressionMethods, ExpressionMethods, QueryDsl, QueryResult};
+pub mod queries {
+    use diesel::{BoolExpressionMethods, CombineDsl, ExpressionMethods, QueryDsl, QueryResult};
     use diesel_async::{AsyncPgConnection, RunQueryDsl};
     use jiff::Timestamp;
+    use repaint_config::tiers::{Limit, Tier};
     use repaint_database::tables::{limit_override, tier_grant};
+
+    /// Finds the servers that are allowed more of something than a plan allows: those on a higher
+    /// one, and those with an override.
+    pub async fn guilds_allowed_more(
+        connection: &mut AsyncPgConnection,
+        limit: Limit,
+        tier: Tier,
+    ) -> QueryResult<Vec<String>> {
+        let now = Timestamp::now();
+        let granted = tier_grant::table
+            .filter(tier_grant::tier.gt(i32::from(tier.id())))
+            .filter(tier_grant::revoked_at.is_null())
+            .filter(
+                tier_grant::expires_at
+                    .is_null()
+                    .or(tier_grant::expires_at.gt(now)),
+            )
+            .select(tier_grant::guild_id);
+        let raised = limit_override::table
+            .filter(limit_override::key.eq(limit.key()))
+            .filter(limit_override::value.gt(limit.on(tier) as f64))
+            .filter(limit_override::revoked_at.is_null())
+            .filter(
+                limit_override::expires_at
+                    .is_null()
+                    .or(limit_override::expires_at.gt(now)),
+            )
+            .select(limit_override::guild_id);
+        granted.union(raised).load(connection).await
+    }
 
     /// Gets the plan of each grant that counts, and when it ends.
     pub async fn active_grants(

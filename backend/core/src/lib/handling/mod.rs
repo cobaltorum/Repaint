@@ -21,7 +21,7 @@ use interactions::send_reply;
 use messages::delete_later;
 use repaint_config::commands::{Menu, built_in_command};
 use repaint_responses::{Kind, Object, Rendered, with_control_rows};
-use repaint_service::error;
+use repaint_service::log;
 use serde_json::{Value, json};
 use twilight_model::{
     guild::Permissions,
@@ -770,11 +770,14 @@ impl App {
         let id = Uuid::new_v4().simple().to_string();
         let guild = place.guild_id.map(|id| format!(" in server {id}"));
         let command = place.command.map(|name| format!(" ({name})"));
-        error!(
-            "{}{}{}: {failure} (ID {id})",
-            operation.trim_end_matches('.'),
-            guild.unwrap_or_default(),
-            command.unwrap_or_default()
+        log::write_error(
+            &id,
+            format_args!(
+                "{}{}{}: {failure}",
+                operation.trim_end_matches('.'),
+                guild.unwrap_or_default(),
+                command.unwrap_or_default()
+            ),
         );
         Reference::Own(id)
     }

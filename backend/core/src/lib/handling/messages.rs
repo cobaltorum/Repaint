@@ -11,12 +11,13 @@ use twilight_model::{
 };
 
 use super::{
-    AnyCommand, ChannelRefusal, Failure, Place, Reply, interactions::report_follow_up,
+    AnyCommand, ChannelRefusal, Command, Failure, Place, Reply, interactions::report_follow_up,
     registration::RUNNING,
 };
 use crate::{
     app::App,
     arguments::Arguments,
+    commands,
     lib::{
         cache::{Member, MemberPatch, User, or_default},
         discord::{Attachment, ReceivedMessage},
@@ -227,6 +228,12 @@ pub async fn run_message(
 
     // A line break counts too: a mass punishment's list can start on the next line.
     let content = trim(content);
+    if app.developers.contains(&message.author.id)
+        && let Some(command) = find_developer_command(content)
+    {
+        run_for_developer(app, message, command, content, settings).await;
+        return Ok(());
+    }
     let (name, parameters) = content.split_once(is_whitespace).unwrap_or((content, ""));
     let Some(command) = settings.find_typed(name) else {
         return Ok(());
@@ -309,25 +316,13 @@ pub async fn run_message(
         RUNNING
             .scope((command.clone(), true), run)
             .await
-            .unwrap_or_else(|failure| {
-                let place = Place {
-                    guild_id: Some(settings.id),
-                    channel_id: Some(channel.id),
-                    command: Some(name),
-                    ..Place::default()
-                };
-                let operation = "An error occurred while executing a command from a message.";
-                app.report(&failure, operation, place).reply("command")
-            })
+            .unwrap_or_else(|failure| explain(app, message, name, &failure))
     };
 
     // A reply to a message that's about to go would show that the original was deleted.
-    let answer = |mut body: Object| {
-        if !is_input_deleted {
-            let reference = json!({ "message_id": message.id, "fail_if_not_exists": false });
-            body.insert("message_reference".to_owned(), reference);
-        }
-        body
+    let answer = |body: Object| match is_input_deleted {
+        true => body,
+        false => in_reply(message, body),
     };
     match reply.message {
         None => return Ok(()),
@@ -358,6 +353,57 @@ pub async fn run_message(
         }
     }
     Ok(())
+}
+
+fn in_reply(message: &IncomingMessage, mut body: Object) -> Object {
+    let reference = json!({ "message_id": message.id, "fail_if_not_exists": false });
+    body.insert("message_reference".to_owned(), reference);
+    body
+}
+
+/// Writes down that a command failed, and says so to whoever used it.
+fn explain(app: &App, message: &IncomingMessage, command: &str, failure: &Failure) -> Reply {
+    let place = Place {
+        guild_id: Some(message.guild_id),
+        channel_id: Some(message.channel_id),
+        command: Some(command),
+        ..Place::default()
+    };
+    let operation = "An error occurred while executing a command from a message.";
+    app.report(failure, operation, place).reply("command")
+}
+
+fn find_developer_command(content: &str) -> Option<&'static Command> {
+    let name = content.split(' ').next()?.to_lowercase();
+    let mut commands = commands::DEVELOPER.iter();
+    commands
+        .find(|(known, _)| *known == name)
+        .map(|(_, command)| *command)
+}
+
+/// Runs a command for developers, whatever the server's settings say about commands.
+async fn run_for_developer(
+    app: &Arc<App>,
+    message: &IncomingMessage,
+    command: &Command,
+    content: &str,
+    settings: &Arc<GuildSettings>,
+) {
+    let Some(run) = command.on_message else {
+        return;
+    };
+    let parameters = content.split_once(' ').map_or("", |(_, rest)| trim(rest));
+    let arguments = Arguments::new(settings.id, parameters, command.flags);
+    let reply = run(app, message, arguments, settings).await;
+    let reply = reply.unwrap_or_else(|failure| explain(app, message, command.name, &failure));
+    if let Some(Rendered::Ready { body, .. }) = reply.message {
+        let body = in_reply(message, body);
+        // They may have run it where Repaint can't write.
+        let _ = app
+            .discord
+            .create_message(message.channel_id, &body, &reply.files)
+            .await;
+    }
 }
 
 /// Takes the prefix off a message, or gets none when it doesn't start with one.

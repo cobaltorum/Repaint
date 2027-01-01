@@ -25,11 +25,11 @@ use tokio::time;
 use twilight_http_ratelimiting::{Endpoint, Method, Permit, RateLimitHeaders, RateLimiter};
 use twilight_model::id::{
     Id,
-    marker::{ApplicationMarker, AuditLogEntryMarker, CommandMarker, GenericMarker},
+    marker::{ApplicationMarker, AuditLogEntryMarker, CommandMarker, GenericMarker, WebhookMarker},
 };
 
 use crate::lib::{
-    cache::{Cache, Channel, Member, MemberPatch, User},
+    cache::{Cache, Channel, Member, MemberPatch, Role, User},
     error_log::Problem,
     utils::{ChannelId, GuildId, RoleId, UserId},
 };
@@ -705,6 +705,96 @@ impl Discord {
         }
         let channel = serde_json::from_str(found.get()).map_err(unexpected)?;
         Ok(Some(self.cache.remember_channel(guild_id, channel)))
+    }
+}
+
+#[derive(Deserialize)]
+struct Owned {
+    owner_id: UserId,
+}
+
+#[derive(Deserialize)]
+struct NewWebhook {
+    id: Id<WebhookMarker>,
+    token: Option<String>,
+}
+
+// Building a server from nothing.
+impl Discord {
+    /// Asks who owns a server, whatever is remembered.
+    pub async fn guild_owner(&self, id: GuildId) -> Result<UserId, DiscordError> {
+        let request = Request::new(Method::Get, format!("guilds/{id}"));
+        Ok(self.send::<Owned>(request).await?.owner_id)
+    }
+
+    pub async fn guild_channels(&self, id: GuildId) -> Result<Vec<Channel>, DiscordError> {
+        let path = format!("guilds/{id}/channels");
+        self.send(Request::new(Method::Get, path)).await
+    }
+
+    pub async fn guild_roles(&self, id: GuildId) -> Result<Vec<Role>, DiscordError> {
+        let path = format!("guilds/{id}/roles");
+        self.send(Request::new(Method::Get, path)).await
+    }
+
+    pub async fn create_channel(
+        &self,
+        guild_id: GuildId,
+        body: &Value,
+        reason: Option<&str>,
+    ) -> Result<Channel, DiscordError> {
+        let path = format!("guilds/{guild_id}/channels");
+        let request = Request::new(Method::Post, path).json(body)?;
+        self.send(request.reason(reason)).await
+    }
+
+    pub async fn delete_channel(
+        &self,
+        id: ChannelId,
+        reason: Option<&str>,
+    ) -> Result<(), DiscordError> {
+        let request = Request::new(Method::Delete, format!("channels/{id}"));
+        self.send::<IgnoredAny>(request.reason(reason))
+            .await
+            .map(drop)
+    }
+
+    pub async fn create_role(
+        &self,
+        guild_id: GuildId,
+        body: &Value,
+        reason: Option<&str>,
+    ) -> Result<Role, DiscordError> {
+        let path = format!("guilds/{guild_id}/roles");
+        let request = Request::new(Method::Post, path).json(body)?;
+        self.send(request.reason(reason)).await
+    }
+
+    pub async fn delete_role(
+        &self,
+        guild_id: GuildId,
+        id: RoleId,
+        reason: Option<&str>,
+    ) -> Result<(), DiscordError> {
+        let path = format!("guilds/{guild_id}/roles/{id}");
+        let request = Request::new(Method::Delete, path).reason(reason);
+        self.send::<IgnoredAny>(request).await.map(drop)
+    }
+
+    /// Creates a webhook, and gets its URL. Anyone who has it can post, so it's never logged.
+    pub async fn create_webhook(
+        &self,
+        channel_id: ChannelId,
+        body: &Value,
+        reason: Option<&str>,
+    ) -> Result<String, DiscordError> {
+        let request = Request::new(Method::Post, format!("channels/{channel_id}/webhooks"));
+        let label = request.label();
+        let request = request.json(body)?.reason(reason);
+        let NewWebhook { id, token } = self.send(request).await?;
+        let token =
+            token.ok_or_else(|| DiscordError::Unexpected(label, "it has no token".to_owned()))?;
+        Ok(format!("https://discord.com/api/webhooks/{id}/{token}"))
     }
 }
 

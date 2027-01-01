@@ -8,8 +8,9 @@ use std::{
 
 use diesel::{ExpressionMethods, Insertable, upsert::excluded};
 use diesel_async::RunQueryDsl;
-use jiff::Timestamp;
+use jiff::{Timestamp, ToSpan};
 use queries::NewEntry;
+use repaint_config::tiers::{Limit, Tier};
 use repaint_database::{
     Database,
     tables::{AuditActorType, AuditKind, InfractionAction, ModerationSource, moderation_day},
@@ -17,11 +18,15 @@ use repaint_database::{
 use repaint_service::error;
 use tokio::sync::Notify;
 
-use crate::lib::{
-    handling::Failure,
-    infractions::Infraction,
-    settings::Settings,
-    utils::{ChannelId, GuildId, UserId, lock},
+use crate::{
+    app::App,
+    lib::{
+        handling::Failure,
+        infractions::Infraction,
+        plans::queries::guilds_allowed_more,
+        settings::Settings,
+        utils::{ChannelId, GuildId, UserId, lock},
+    },
 };
 
 /// The most entries saved at once.
@@ -29,6 +34,11 @@ const BATCH: usize = 100;
 
 /// The most entries waiting to be saved. More are left out.
 const MAX_WAITING: usize = 10_000;
+
+/// How many old entries are deleted at once, and how often that's done for each plan in one
+/// cleanup.
+const CLEANUP_BATCH: i64 = 1_000;
+const MAX_CLEANUP_BATCHES: usize = 100;
 
 const MAX_REASON_LENGTH: usize = 1_024;
 const MAX_NAME_LENGTH: usize = 100;
@@ -314,6 +324,24 @@ impl AuditLog {
     }
 }
 
+/// Deletes entries older than each server's plan keeps.
+pub async fn clean_up(app: &App) -> Result<(), Failure> {
+    let mut connection = app.database.get().await?;
+    let limit = Limit::AuditLogRetentionDays;
+    for tier in Tier::ALL {
+        let before = Timestamp::now() - (limit.on(tier) * 24).hours();
+        let others = guilds_allowed_more(&mut connection, limit, tier).await?;
+        for _ in 0..MAX_CLEANUP_BATCHES {
+            let deleted =
+                queries::delete_before(&mut connection, before, &others, CLEANUP_BATCH).await?;
+            if deleted < CLEANUP_BATCH as usize {
+                break;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Cuts text to a length, counted like JavaScript. Empty text is none.
 fn clip(text: Option<&str>, length: usize) -> Option<String> {
     let text = text.filter(|text| !text.is_empty())?;
@@ -442,8 +470,11 @@ fn source_of(actor: &Actor) -> ModerationSource {
 mod queries {
     use std::collections::BTreeMap;
 
-    use diesel::Insertable;
-    use diesel_async::{AsyncConnection, RunQueryDsl};
+    use diesel::{
+        Insertable, QueryResult, sql_query,
+        sql_types::{Array, BigInt, Text, Timestamptz},
+    };
+    use diesel_async::{AsyncConnection, AsyncPgConnection, RunQueryDsl};
     use jiff::Timestamp;
     use repaint_database::{
         CountedTable, Database, Error, next_ids,
@@ -496,6 +527,27 @@ mod queries {
                 note: clip(event.note.as_deref(), MAX_NAME_LENGTH),
             }
         }
+    }
+
+    /// Deletes some entries from before a time, except in some servers.
+    pub async fn delete_before(
+        connection: &mut AsyncPgConnection,
+        before: Timestamp,
+        except: &[String],
+        limit: i64,
+    ) -> QueryResult<usize> {
+        // Diesel has no condition on two columns at once.
+        sql_query(
+            r#"DELETE FROM "AuditEntry" WHERE (guild_id, id) IN (
+                SELECT guild_id, id FROM "AuditEntry"
+                WHERE at <= $1 AND guild_id <> ALL($2) LIMIT $3
+            )"#,
+        )
+        .bind::<Timestamptz, _>(before)
+        .bind::<Array<Text>, _>(except)
+        .bind::<BigInt, _>(limit)
+        .execute(connection)
+        .await
     }
 
     /// Saves entries, numbering each server's.

@@ -9,9 +9,9 @@ use tokio::{task::JoinSet, time};
 use crate::{
     app::App,
     lib::{
-        custom_commands,
+        audit_log, custom_commands, error_log,
         handling::{Failure, Place},
-        infractions, locks, reports, reviews, slowmode, transcripts,
+        infractions, locks, messages, reports, reviews, slowmode, transcripts,
     },
 };
 
@@ -48,6 +48,26 @@ fn jobs(database: &Database) -> Vec<Job> {
             "delete old runs of custom commands",
             database.bot_errors.cleanup_interval,
             |app| Box::pin(async move { custom_commands::delete_old_runs(&app).await }),
+        ),
+        job(
+            "delete old entries of the error log",
+            database.bot_errors.cleanup_interval,
+            |app| Box::pin(async move { error_log::clean_up(&app).await }),
+        ),
+        job(
+            "delete old entries of the audit log",
+            database.bot_errors.cleanup_interval,
+            |app| Box::pin(async move { audit_log::clean_up(&app).await }),
+        ),
+        job(
+            "check message storage",
+            database.messages.insert_interval,
+            |app| Box::pin(async move { messages::check_storage(&app).await }),
+        ),
+        job(
+            "delete expired messages",
+            database.messages.delete_interval,
+            |app| Box::pin(async move { messages::delete_expired(&app).await }),
         ),
         job("go on with custom commands", 30_000.0, |app| {
             Box::pin(async move { custom_commands::continue_sessions(&app).await })

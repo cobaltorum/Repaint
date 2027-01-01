@@ -40,6 +40,7 @@ use lib::{
     locks::Locks,
     media::{CleanupRules, Media},
     messages::Messages,
+    monitoring::Monitoring,
     purge::Purging,
     quick_actions::QuickActions,
     reports::Reports,
@@ -47,6 +48,7 @@ use lib::{
     slowmode::Slowmodes,
     socket::RequestError,
     transcripts::Transcripts,
+    utils::UserId,
 };
 
 /// How many events may wait to be handled. The rest wait in Redis.
@@ -64,20 +66,41 @@ fn main() -> ExitCode {
     // Load the file before the runtime starts its threads, since setting variables isn't safe
     // while other threads might read them.
     let started = environment::load_file(env!("CARGO_MANIFEST_DIR")).and_then(|()| {
-        tokio::runtime::Builder::new_multi_thread()
+        let monitoring = Arc::new(Monitoring::start().map_err(io::Error::other)?);
+        let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
-            .build()?
-            .block_on(run())
-            .map_err(io::Error::other)
+            .build()?;
+        Ok((monitoring, runtime))
     });
-
-    match started {
-        Ok(()) => ExitCode::SUCCESS,
+    let (monitoring, runtime) = match started {
+        Ok(started) => started,
         Err(failure) => {
-            error!("The core stopped: {failure}");
-            ExitCode::FAILURE
+            error!("The core can't start: {failure}");
+            return ExitCode::FAILURE;
         }
+    };
+
+    runtime.spawn({
+        let monitoring = Arc::clone(&monitoring);
+        async move { monitoring.run().await }
+    });
+    let result = runtime.block_on(run());
+    if let Err(failure) = &result {
+        error!("The core stopped: {failure}");
     }
+    runtime.block_on(monitoring.flush());
+    // The task above may still hold on to it, and Sentry sends what's left once it's dropped.
+    drop(runtime);
+    ExitCode::from(u8::from(result.is_err()))
+}
+
+/// Reads who can use the commands for developers.
+fn developers() -> Result<Vec<UserId>, String> {
+    let ids = environment::text("DEVELOPER_IDS").unwrap_or_default();
+    let ids = ids.split(',').map(str::trim).filter(|id| !id.is_empty());
+    ids.map(|id| id.parse())
+        .collect::<Result<_, _>>()
+        .map_err(|_| "DEVELOPER_IDS has to be user IDs with commas between them.".to_owned())
 }
 
 async fn run() -> Result<(), String> {
@@ -85,6 +108,7 @@ async fn run() -> Result<(), String> {
     let instance = settings::load()?;
     let database_url = environment::text("DATABASE_URL").ok_or("DATABASE_URL is missing.")?;
     let token = environment::text("BOT_TOKEN").ok_or("BOT_TOKEN is missing.")?;
+    let developers = developers()?;
     let logs_problems = environment::text("BOT_ERRORS_LOG_TO_CONSOLE").as_deref() == Some("true");
     let client = redis::Client::open(settings.redis_url.as_str())
         .map_err(|error| format!("GATEWAY_REDIS_URL can't be used: {error}."))?;
@@ -114,6 +138,7 @@ async fn run() -> Result<(), String> {
     });
 
     let (media, changed_media) = mpsc::unbounded_channel();
+    let (loaded, loaded_settings) = mpsc::unbounded_channel();
     let publishing = tokio::spawn(settings::publish_media_settings(
         redis.clone(),
         settings.namespace.clone(),
@@ -124,6 +149,7 @@ async fn run() -> Result<(), String> {
         Arc::clone(&cache),
         Arc::clone(&errors),
         media,
+        loaded,
     ));
     let listening = tokio::spawn({
         let everyones = Arc::clone(&everyones);
@@ -170,6 +196,7 @@ async fn run() -> Result<(), String> {
         clears: Prompts::default(),
         database,
         deletions: Deletions::default(),
+        developers,
         discord,
         downloads,
         errors: Arc::clone(&errors),
@@ -186,8 +213,10 @@ async fn run() -> Result<(), String> {
         quick_actions: QuickActions::default(),
         reports: Reports::default(),
         settings: everyones,
+        shard_count: settings.shard_count,
         slowmodes: Slowmodes::default(),
         tasks: tasks.clone(),
+        templates: Prompts::default(),
         transcripts,
     });
     let auditing = tokio::spawn({
@@ -195,7 +224,9 @@ async fn run() -> Result<(), String> {
         async move { audit.run().await }
     });
     let jobs = tokio::spawn(jobs::run_all(Arc::clone(&app), instance.database));
-    let registering = tokio::spawn(async move { registration.run().await });
+    let registering = tokio::spawn(async move {
+        tokio::join!(registration.run(), registration.follow(loaded_settings));
+    });
     let watching = tokio::spawn({
         let (app, client) = (Arc::clone(&app), client.clone());
         let namespace = settings.namespace.clone();

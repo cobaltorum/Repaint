@@ -53,7 +53,13 @@ async fn set_up(name: &str) -> Setup {
 
     let errors = Arc::new(ErrorLog::new(database.clone(), false));
     let (sender, media) = mpsc::unbounded_channel();
-    let settings = Settings::new(database.clone(), cache, Arc::clone(&errors), sender);
+    let settings = Settings::new(
+        database.clone(),
+        cache,
+        Arc::clone(&errors),
+        sender,
+        mpsc::unbounded_channel().0,
+    );
     Setup {
         settings: Arc::new(settings),
         errors,

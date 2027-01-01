@@ -3,8 +3,9 @@
 
 use std::{collections::HashMap, sync::Mutex, time::Duration};
 
-use jiff::Timestamp;
+use jiff::{Timestamp, ToSpan};
 use queries::NewEntry;
+use repaint_config::tiers::{Limit, Tier};
 use repaint_database::Database;
 use repaint_service::{
     info,
@@ -15,7 +16,14 @@ use sha2::{Digest, Sha256};
 use tokio::{sync::Notify, time};
 use twilight_model::id::{Id, marker::GenericMarker};
 
-use crate::lib::utils::{ChannelId, GuildId, lock};
+use crate::{
+    app::App,
+    lib::{
+        handling::Failure,
+        plans::queries::guilds_allowed_more,
+        utils::{ChannelId, GuildId, lock},
+    },
+};
 
 /// The most entries waiting to be saved.
 const MAX_WAITING: usize = 1_000;
@@ -25,6 +33,9 @@ const BATCH: usize = 100;
 
 /// How long entries are gathered before they're saved together.
 const GATHER_FOR: Duration = Duration::from_millis(250);
+
+/// The most old entries deleted for each plan in one cleanup.
+const CLEANUP_BATCH: i64 = 1_000;
 
 const RETRY_DELAY: Duration = Duration::from_secs(5);
 
@@ -466,11 +477,27 @@ problems! {
         "Wait before retrying. Reduce repeated actions if this continues.";
 }
 
+/// Deletes some of the entries older than each server's plan keeps.
+pub async fn clean_up(app: &App) -> Result<(), Failure> {
+    let mut connection = app.database.get().await?;
+    let limit = Limit::ErrorLogRetentionDays;
+    for tier in Tier::ALL {
+        let before = Timestamp::now() - (limit.on(tier) * 24).hours();
+        let others = guilds_allowed_more(&mut connection, limit, tier).await?;
+        queries::delete_before(&mut connection, before, &others, CLEANUP_BATCH).await?;
+    }
+    Ok(())
+}
+
 mod queries {
     use diesel::{
-        ExpressionMethods, Insertable, dsl::sql, sql_types::Timestamptz, upsert::excluded,
+        ExpressionMethods, Insertable, QueryResult,
+        dsl::sql,
+        sql_query,
+        sql_types::{Array, BigInt, Text, Timestamptz},
+        upsert::excluded,
     };
-    use diesel_async::RunQueryDsl;
+    use diesel_async::{AsyncPgConnection, RunQueryDsl};
     use jiff::Timestamp;
     use repaint_database::{Database, Error, tables::bot_error};
 
@@ -491,6 +518,27 @@ mod queries {
         pub occurrences: i32,
         pub first_seen_at: Timestamp,
         pub last_seen_at: Timestamp,
+    }
+
+    /// Deletes some entries last seen before a time, except in some servers.
+    pub async fn delete_before(
+        connection: &mut AsyncPgConnection,
+        before: Timestamp,
+        except: &[String],
+        limit: i64,
+    ) -> QueryResult<usize> {
+        // Diesel can't delete from a table by what it finds in the same one.
+        sql_query(
+            r#"DELETE FROM "BotError" WHERE id IN (
+                SELECT id FROM "BotError"
+                WHERE last_seen_at <= $1 AND guild_id <> ALL($2) LIMIT $3
+            )"#,
+        )
+        .bind::<Timestamptz, _>(before)
+        .bind::<Array<Text>, _>(except)
+        .bind::<BigInt, _>(limit)
+        .execute(connection)
+        .await
     }
 
     /// Saves entries, counting toward the ones that are there already.

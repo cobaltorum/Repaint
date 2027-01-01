@@ -13,7 +13,7 @@ use repaint_service::{error, info, log};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::{
-    sync::Notify,
+    sync::{Notify, mpsc},
     task_local,
     time::{Instant, sleep_until},
 };
@@ -26,7 +26,7 @@ use super::{AnyCommand, Failure, Flag, queries};
 use crate::lib::{
     cache::{Cache, Me},
     discord::{Discord, DiscordError},
-    settings::{GuildSettings, Settings},
+    settings::{GuildSettings, Loaded, Settings},
     utils::{self, GuildId, UserId, lock},
 };
 
@@ -194,6 +194,15 @@ impl Registration {
     pub async fn check_all(&self) {
         for guild_id in self.cache.guild_ids() {
             if let Err(failure) = self.check(guild_id, false).await {
+                error!("Server {guild_id}'s commands couldn't be checked: {failure}.");
+            }
+        }
+    }
+
+    /// Checks each server whose settings were loaded, for as long as the program runs.
+    pub async fn follow(&self, mut loaded: mpsc::UnboundedReceiver<Loaded>) {
+        while let Some((guild_id, is_save)) = loaded.recv().await {
+            if let Err(failure) = self.check(guild_id, is_save).await {
                 error!("Server {guild_id}'s commands couldn't be checked: {failure}.");
             }
         }

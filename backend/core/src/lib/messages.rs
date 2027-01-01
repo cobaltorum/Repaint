@@ -3,9 +3,9 @@
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use jiff::{Timestamp, ToSpan};
-use repaint_config::tiers::{Limit, Tier};
+use repaint_config::tiers::{Limit, StorageKind, Tier};
 use repaint_service::{
-    Address,
+    Address, info, log,
     protocol::messages::{
         CleanupResult, OP_CLEANUP, OP_DELETE_EXPIRED, OP_GET, OP_MARK_DELETED, OP_RECENT_BY_AUTHOR,
         OP_SEARCH_BY_AUTHOR, OP_SEARCH_CHANNEL, OP_SET_FULL, OP_TAKE_ACTIVE_GUILDS,
@@ -19,10 +19,16 @@ use twilight_model::id::{
     marker::{MessageMarker, StickerMarker},
 };
 
-use crate::lib::{
-    settings::Settings,
-    socket::{RequestError, Socket},
-    utils::{ChannelId, GuildId, MessageId, UserId, created_at},
+use crate::{
+    app::App,
+    lib::{
+        error_log::{Problem, Report},
+        handling::{Failure, Place},
+        plans::queries::guilds_allowed_more,
+        settings::Settings,
+        socket::{RequestError, Socket},
+        utils::{ChannelId, GuildId, MessageId, UserId, created_at},
+    },
 };
 
 /// The most messages one lookup may name.
@@ -212,6 +218,102 @@ impl Messages {
         Timestamp::now()
             .checked_sub(age.milliseconds())
             .unwrap_or(Timestamp::MIN)
+    }
+}
+
+// What's deleted over time, and when a server's storage is full.
+
+const DAY: i64 = 86_400_000;
+
+/// Deletes messages older than each server's plan keeps.
+pub async fn delete_expired(app: &App) -> Result<(), Failure> {
+    let limit = Limit::MessageAgeDays;
+    let mut passes = Vec::new();
+    let mut connection = app.database.get().await?;
+    for tier in Tier::ALL {
+        let age = app.messages.ttl.min((limit.on(tier) * DAY) as f64) as i64;
+        passes.push(Expiry {
+            created_before: Timestamp::now() - age.milliseconds(),
+            except_guild_ids: guilds_allowed_more(&mut connection, limit, tier).await?,
+        });
+    }
+    // Deleting can take minutes, which others may need the connection for.
+    drop(connection);
+
+    let client = &app.messages.client;
+    let deleted = client.delete_expired(app.shard_count, &passes).await?;
+    if deleted > 0 {
+        let count = log::plural(deleted, "message", "messages");
+        info!("Deleted {count} that expired.");
+    }
+    Ok(())
+}
+
+/// Checks the storage of each server that got messages since the last check, and of each full one.
+pub async fn check_storage(app: &App) -> Result<(), Failure> {
+    let client = &app.messages.client;
+    let guild_ids = client.take_active_guilds(app.shard_count).await?;
+    if guild_ids.is_empty() {
+        return Ok(());
+    }
+    let mut usages = client.usage(&guild_ids).await?;
+    for guild_id in guild_ids {
+        let Some(usage) = usages.remove(&guild_id.to_string()) else {
+            continue;
+        };
+        if let Err(failure) = app.check_message_storage(guild_id, usage).await {
+            let operation = "Could not check a guild's message storage.";
+            app.report(&failure, operation, Place::server(guild_id));
+        }
+    }
+    Ok(())
+}
+
+impl App {
+    /// Runs a server's cleanup rule if it's due, and then tells the relay whether its storage is
+    /// full. The relay stores nothing more for a full one.
+    async fn check_message_storage(
+        &self,
+        guild_id: GuildId,
+        mut usage: Usage,
+    ) -> Result<(), Failure> {
+        let kind = StorageKind::Messages;
+        let client = &self.messages.client;
+        let settings = self.settings.guild(guild_id).await?;
+
+        if let Some(plan) = self.cleanup_rules.plan(&settings, kind, usage.bytes) {
+            let done = client
+                .clean_up(guild_id, plan.target, plan.created_before, plan.takes_newer)
+                .await?;
+            self.cleanup_rules
+                .finish(guild_id, kind, done.remaining_bytes, plan.target);
+
+            let now = client
+                .usage(&[guild_id])
+                .await?
+                .remove(&guild_id.to_string());
+            usage =
+                now.ok_or_else(|| Failure::Other("the relay left the server out".to_owned()))?;
+            let yesterday = Timestamp::now().as_millisecond() - DAY;
+            let is_recent = usage
+                .cleanup_cutoff
+                .is_some_and(|cutoff| cutoff > yesterday);
+            if done.deleted_count > 0 && is_recent {
+                let operation = "Clean up cached messages.";
+                let report = Report::new(guild_id, Problem::StorageCleanupRecent, operation);
+                self.errors.record(report);
+            }
+        }
+
+        let is_full = settings.is_storage_full(kind, usage.bytes);
+        let was_full = usage.full_since.is_some() && usage.full_until.is_none();
+        if is_full != was_full {
+            client.set_full(guild_id, is_full).await?;
+            if is_full {
+                self.report_full_storage(guild_id, kind);
+            }
+        }
+        Ok(())
     }
 }
 

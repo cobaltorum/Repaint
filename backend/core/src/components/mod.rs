@@ -10,7 +10,7 @@ mod punish;
 mod purge;
 mod reports;
 
-use crate::lib::handling::Component;
+use crate::{commands::TEMPLATE_BUTTON, lib::handling::Component};
 pub use notes::NOTE_FORM_ID;
 
 /// Every component. The first that matches is used.
@@ -35,4 +35,5 @@ pub const ALL: &[&Component] = &[
     &reports::REPORT_MENU,
     &reports::REPORT_PUNISH_FORM,
     &reports::REPORT_SEARCH,
+    &TEMPLATE_BUTTON,
 ];

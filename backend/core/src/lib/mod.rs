@@ -16,6 +16,7 @@ pub mod locks;
 pub mod logging;
 pub mod media;
 pub mod messages;
+pub mod monitoring;
 pub mod names;
 pub mod notes;
 pub mod permissions;

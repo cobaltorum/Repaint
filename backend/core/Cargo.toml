@@ -27,8 +27,9 @@ repaint-database.workspace = true
 repaint-responses.workspace = true
 repaint-service = { workspace = true, features = ["storage"] }
 repaint-text.workspace = true
-reqwest = { workspace = true, features = ["multipart"] }
+reqwest = { workspace = true, features = ["json", "multipart"] }
 rmp-serde.workspace = true
+sentry = { version = "0.49.6", default-features = false, features = ["backtrace", "contexts", "panic", "reqwest", "rustls"] }
 serde.workspace = true
 serde-saphyr = { version = "3.2.0", default-features = false, features = ["deserialize"] }
 serde_json.workspace = true

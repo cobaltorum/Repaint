@@ -67,6 +67,10 @@ pub struct Automod {
 }
 
 impl Automod {
+    pub fn stats(&self) -> repaint_automod::Stats {
+        self.threads.stats()
+    }
+
     /// Starts the threads that check messages.
     pub fn start() -> io::Result<Self> {
         Ok(Self {

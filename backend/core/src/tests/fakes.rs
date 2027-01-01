@@ -34,6 +34,10 @@ pub fn set_token() {
 #[derive(Clone, Default)]
 pub struct FakeRelay {
     messages: Arc<Mutex<Vec<StoredMessage>>>,
+    /// What's answered to requests about storage, by their opcode.
+    pub storage: Arc<Mutex<HashMap<u8, Vec<Value>>>>,
+    /// The requests about storage.
+    pub asked: Arc<Mutex<Vec<(u8, Value)>>>,
 }
 
 impl FakeRelay {
@@ -69,6 +73,19 @@ impl FakeRelay {
                 encode_frame(opcode, frame.request_id, &(VERSION,))
             } else {
                 let request: Value = rmp_serde::from_slice(&frame.payload).unwrap();
+                let prepared = {
+                    let mut storage = self.storage.lock().unwrap();
+                    let answers = storage.get_mut(&frame.opcode);
+                    answers
+                        .filter(|answers| !answers.is_empty())
+                        .map(|answers| answers.remove(0))
+                };
+                if let Some(prepared) = prepared {
+                    self.asked.lock().unwrap().push((frame.opcode, request));
+                    let reply = encode_frame(opcode, frame.request_id, &prepared);
+                    stream.write_all(&reply.unwrap()).await.unwrap();
+                    continue;
+                }
                 match self.answer(frame.opcode, &request) {
                     Some(found) => encode_frame(opcode, frame.request_id, &found),
                     None if frame.opcode == OP_USAGE => {
@@ -163,7 +180,7 @@ struct State {
 }
 
 pub struct FakeDiscord {
-    address: String,
+    pub address: String,
     state: Arc<Mutex<State>>,
 }
 
@@ -223,7 +240,10 @@ async fn serve(stream: TcpStream, state: Arc<Mutex<State>>) {
         }
         let mut parts = line.split(' ');
         let (method, path) = (parts.next().unwrap(), parts.next().unwrap());
-        let what = format!("{method} {}", path.trim_start_matches("/api/v10/"));
+        let what = format!(
+            "{method} {}",
+            path.trim_start_matches("/api/v10").trim_start_matches('/')
+        );
 
         let mut headers = HashMap::new();
         loop {

@@ -80,17 +80,23 @@ pub struct Settings {
     guilds: Arc<Kept<GuildId, GuildSettings>>,
     users: Arc<Kept<UserId, UserSettings>>,
     media: mpsc::UnboundedSender<MediaSettings>,
+    loaded: mpsc::UnboundedSender<Loaded>,
 }
+
+/// A server whose settings were loaded, and whether that's because someone just saved them.
+pub type Loaded = (GuildId, bool);
 
 impl Settings {
     /// # Arguments
     ///
     /// * `media` - Gets what the media service needs whenever a server's settings are loaded.
+    /// * `loaded` - Gets each server whose settings are loaded, since its commands depend on them.
     pub fn new(
         database: Database,
         cache: Arc<Cache>,
         errors: Arc<ErrorLog>,
         media: mpsc::UnboundedSender<MediaSettings>,
+        loaded: mpsc::UnboundedSender<Loaded>,
     ) -> Self {
         Self {
             database,
@@ -99,6 +105,7 @@ impl Settings {
             guilds: Arc::new(Kept::new(usize::MAX)),
             users: Arc::new(Kept::new(MAX_USERS)),
             media,
+            loaded,
         }
     }
 
@@ -117,7 +124,7 @@ impl Settings {
                 Arc::clone(&self.errors),
             )
         };
-        let media = self.media.clone();
+        let (media, loaded) = (self.media.clone(), self.loaded.clone());
         let when_kept = move |settings: &GuildSettings| {
             // Nothing listens anymore while shutting down.
             let _ = media.send(MediaSettings {
@@ -125,6 +132,7 @@ impl Settings {
                 saves_files: settings.data.transcripts.enabled,
                 max_bytes: settings.limit(Limit::MediaFileBytes),
             });
+            let _ = loaded.send((id, false));
         };
         let is_current = |settings: &GuildSettings| settings.plan.is_current();
         self.guilds.get(id, is_current, load, when_kept).await
@@ -173,9 +181,31 @@ impl Settings {
         Ok(())
     }
 
+    /// Replaces a server's settings, whatever they were.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the database can't save them.
+    pub async fn replace_guild(
+        &self,
+        id: GuildId,
+        data: &repaint_config::Guild,
+    ) -> Result<(), Failure> {
+        let data = serde_json::to_value(data)
+            .map_err(|error| Failure::Other(format!("can't be written: {error}")))?;
+        let key = id.to_string();
+        let mut connection = self.database.get().await?;
+        connection
+            .transaction(async |connection| queries::save_guild(connection, &key, &data).await)
+            .await?;
+        self.guilds.forget(id);
+        Ok(())
+    }
+
     /// Forgets what the database says has changed. A server's settings are loaded again right
     /// away, since the media service has to know of them too.
     pub fn handle(self: &Arc<Self>, notice: Notice) {
+        let is_save = matches!(notice, Notice::Received { .. });
         let changed = match notice {
             Notice::Received { channel, payload } => {
                 let is_id = (17..=20).contains(&payload.len())
@@ -204,8 +234,14 @@ impl Settings {
         let settings = Arc::clone(self);
         tokio::spawn(async move {
             for id in changed {
-                if let Err(error) = settings.guild(id).await {
-                    error!("Server {id}'s changed settings weren't loaded: {error}.");
+                match settings.guild(id).await {
+                    Ok(_) if is_save => {
+                        let _ = settings.loaded.send((id, true));
+                    }
+                    Ok(_) => {}
+                    Err(error) => {
+                        error!("Server {id}'s changed settings weren't loaded: {error}.");
+                    }
                 }
             }
         });
