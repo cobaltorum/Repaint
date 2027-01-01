@@ -17,3 +17,6 @@ repaint.config.yml
 # Agents.
 .claude
 .codex
+
+# Stored messages, which the relay keeps here when it runs outside a container.
+/backend/relay/data/
