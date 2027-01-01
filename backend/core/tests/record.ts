@@ -107,7 +107,6 @@ const steps = [
 	["string", (args: any) => args.getString()],
 	["number", (args: any) => args.getNumber()],
 	["id", (args: any) => args.getId()],
-	["boolean", (args: any) => args.getBoolean()],
 	["duration", (args: any) => args.getDuration()],
 	["relativeDuration", (args: any) => args.getDuration(true)],
 	["user", (args: any) => args.getParsed(Args.parseUserId)],

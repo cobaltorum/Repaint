@@ -532,7 +532,6 @@ impl DiscordError {
 /// A user who's banned from a server.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Ban {
-    pub user: User,
     pub reason: Option<String>,
 }
 

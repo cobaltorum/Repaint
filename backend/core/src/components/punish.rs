@@ -1,15 +1,15 @@
 use crate::lib::{
-    handling::{Component, CustomId},
+    handling::Component,
     infractions::{MASS_FORM, PUNISH_FORM, punish_all, punish_from_form},
 };
 
 pub const PUNISH_FORM_SENT: Component = Component {
-    id: CustomId::StartsWith(PUNISH_FORM),
+    id: PUNISH_FORM,
     run: |app, interaction, settings| Box::pin(punish_from_form(app, interaction, settings)),
 };
 
 pub const MASS_PUNISH_FORM: Component = Component {
-    id: CustomId::StartsWith(MASS_FORM),
+    id: MASS_FORM,
     run: |app, interaction, settings| {
         Box::pin(async move {
             let name = interaction.custom_id.trim_start_matches(MASS_FORM);

@@ -309,7 +309,7 @@ async fn load_user(
 
     let problem = match saved.map(repaint_config::guild::User::read) {
         None => None,
-        Some(Ok(data)) => match UserSettings::new(data, Arc::clone(&cache)) {
+        Some(Ok(data)) => match UserSettings::new(&data, Arc::clone(&cache)) {
             Ok(settings) => return Ok(settings),
             Err(error) => Some(format!(
                 "a message can't be used, at {}",
@@ -322,7 +322,7 @@ async fn load_user(
         error!("User {id}'s settings are broken, so they get the defaults: {problem}.");
     }
     #[expect(clippy::expect_used, reason = "a test compiles the defaults")]
-    Ok(UserSettings::new(initial(), cache).expect("the defaults can be used"))
+    Ok(UserSettings::new(&initial(), cache).expect("the defaults can be used"))
 }
 
 /// Says where settings are wrong. What's wrong could quote them, so it's left out.
@@ -578,13 +578,12 @@ const NOTIFICATION: &str = "highlights.notification";
 
 /// A user's settings.
 pub struct UserSettings {
-    pub data: User,
     notification: Option<Compiled>,
     cache: Arc<Cache>,
 }
 
 impl UserSettings {
-    pub fn new(data: User, cache: Arc<Cache>) -> Result<Self, TemplateError> {
+    pub fn new(data: &User, cache: Arc<Cache>) -> Result<Self, TemplateError> {
         let own = data.highlights.notification.as_ref();
         let notification = own
             .zip(definition(NOTIFICATION))
@@ -600,7 +599,6 @@ impl UserSettings {
             .transpose()?;
 
         Ok(Self {
-            data,
             notification,
             cache,
         })

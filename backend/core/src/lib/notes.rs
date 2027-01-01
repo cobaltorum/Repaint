@@ -29,6 +29,7 @@ pub const BUTTONS: &str = "nl:";
 const PAGE_SIZE: i64 = 5;
 
 /// A note on someone.
+#[expect(dead_code, reason = "whole rows are read")]
 #[derive(Clone, Debug, Queryable)]
 pub struct Note {
     pub id: i32,

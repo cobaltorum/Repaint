@@ -534,6 +534,7 @@ pub(super) mod queries {
     use crate::lib::utils::{ChannelId, GuildId, MessageId, SavedId, UserId};
 
     /// A message that holds an infraction's files.
+    #[expect(dead_code, reason = "whole rows are read")]
     #[derive(Clone, Debug, Queryable)]
     pub struct FilesMessage {
         #[diesel(deserialize_as = SavedId<GuildMarker>)]

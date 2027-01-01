@@ -325,25 +325,9 @@ pub type OnComponent = for<'a> fn(
 
 /// What happens when someone uses a button, menu or form.
 pub struct Component {
-    pub id: CustomId,
+    /// What its ID starts with. The rest says what it's for.
+    pub id: &'static str,
     pub run: OnComponent,
-}
-
-/// Which components it's about, by the ID Repaint gave them.
-#[derive(Clone, Copy, Debug)]
-pub enum CustomId {
-    Is(&'static str),
-    /// What follows says what it's for.
-    StartsWith(&'static str),
-}
-
-impl CustomId {
-    fn matches(self, id: &str) -> bool {
-        match self {
-            Self::Is(name) => id == name,
-            Self::StartsWith(start) => id.starts_with(start),
-        }
-    }
 }
 
 /// Runs what a button, menu or form is for, and answers whoever used it. Only they see it.
@@ -355,7 +339,7 @@ pub async fn run_component(app: &Arc<App>, interaction: &Arc<Interaction>) -> Re
     };
     let component = components::ALL
         .iter()
-        .find(|component| component.id.matches(&interaction.custom_id));
+        .find(|component| interaction.custom_id.starts_with(component.id));
 
     let result = match component {
         Some(component) => (component.run)(app, interaction, &settings).await,

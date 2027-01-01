@@ -120,7 +120,6 @@ fn read_every_way(word: &str, read: &dyn Fn(&str) -> Arguments) -> Value {
         "string": read(word).word(),
         "number": number,
         "id": read(word).record_id(),
-        "boolean": read(word).boolean(),
         "duration": read(word).duration(false),
         "relativeDuration": read(word).duration(true),
         "user": read(word).parsed(parse_user_id),

@@ -98,14 +98,6 @@ impl Arguments {
         self.parsed(repaint_database::parse_record_id)
     }
 
-    pub fn boolean(&mut self) -> Option<bool> {
-        self.parsed(|word| match word.to_lowercase().as_str() {
-            "true" | "yes" | "y" | "on" | "enable" | "enabled" | "positive" => Some(true),
-            "false" | "no" | "n" | "off" | "disable" | "disabled" | "negative" => Some(false),
-            _ => None,
-        })
-    }
-
     /// Reads everything that's left, with the spaces as they were typed.
     pub fn rest(&mut self) -> Option<String> {
         let (first, others) = self.words[self.position..].split_first()?;

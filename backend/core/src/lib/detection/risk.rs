@@ -603,18 +603,6 @@ struct Post {
     message_id: Option<MessageId>,
 }
 
-impl PeakKind {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::ChannelSpike => "channel_spike",
-            Self::FlagSurge => "flag_surge",
-            Self::JoinWave => "join_wave",
-            Self::Gate => "gate",
-            Self::Degraded => "degraded",
-        }
-    }
-}
-
 impl Peak {
     fn id(&self) -> PeakId {
         (self.kind, self.channel_id)

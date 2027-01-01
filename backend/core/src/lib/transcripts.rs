@@ -85,7 +85,7 @@ pub struct NewTranscript<'a> {
 /// Why a transcript wasn't made.
 pub enum TranscriptError {
     /// There's too much to put in one, or too many are being made.
-    Limit(String),
+    Limit,
     Failed(Failure),
 }
 
@@ -137,7 +137,7 @@ impl App {
         let channel_id = new.channel_id;
         match self.create_transcript(settings, new).await {
             Ok(url) => Ok(url),
-            Err(TranscriptError::Limit(_)) => {
+            Err(TranscriptError::Limit) => {
                 self.errors.record(Report {
                     channel_id,
                     ..Report::new(settings.id, Problem::TranscriptLimit, operation)
@@ -169,11 +169,10 @@ impl App {
         if !settings.data.transcripts.enabled || new.messages.is_empty() {
             return Ok(None);
         }
-        let limit = |message: &str| TranscriptError::Limit(message.to_owned());
         let room = self.transcripts.room.try_acquire();
-        let _room = room.map_err(|_| limit("too many transcripts are being made"))?;
+        let _room = room.map_err(|_| TranscriptError::Limit)?;
         if new.messages.len() > MAX_MESSAGES {
-            return Err(limit("there are too many messages"));
+            return Err(TranscriptError::Limit);
         }
 
         let guild_id = settings.id;
@@ -555,7 +554,7 @@ impl Document {
         }
         let text = serde_json::to_vec(self).map_err(|error| failed(error.to_string()))?;
         if text.len() > MAX_SIZE {
-            return Err(TranscriptError::Limit("it's too large".to_owned()));
+            return Err(TranscriptError::Limit);
         }
         let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
         let compressed = encoder.write_all(&text).and_then(|()| encoder.finish());
@@ -571,7 +570,7 @@ impl Document {
         let encrypted = encrypted.map_err(|error| failed(error.to_string()))?;
         let payload = [&nonce[..], &encrypted].concat();
         if payload.len() > MAX_ENCRYPTED_SIZE {
-            return Err(TranscriptError::Limit("it's too large".to_owned()));
+            return Err(TranscriptError::Limit);
         }
         Ok(Sealed {
             payload,

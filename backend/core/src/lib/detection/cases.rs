@@ -194,7 +194,6 @@ pub struct CaseResult {
     pub case_id: i32,
     pub is_new: bool,
     pub status: DetectionCaseStatus,
-    pub score: i32,
     /// A band that wasn't alerted before.
     pub alerts_band: Option<i32>,
     /// The flow's oldest case, if it expired to make room.
@@ -985,7 +984,6 @@ impl<'w> Work<'w> {
             case_id: case.id,
             is_new: change.opens,
             status: case.status,
-            score: case.score,
             alerts_band: change.alerts_band.map(|band| band as i32),
             expired_case_id,
             escalates: change.escalates,

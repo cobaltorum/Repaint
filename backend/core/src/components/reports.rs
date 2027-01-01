@@ -6,7 +6,7 @@ use crate::{
     app::App,
     commands::show_user_info,
     lib::{
-        handling::{Component, CustomId, Failure, Interaction, Reply},
+        handling::{Component, Failure, Interaction, Reply},
         reports::{
             ACTIONS_MENU, PUNISH_FORM, REPORT_FORM, ReviewerAction, SEARCH_BUTTONS, refuse_when_off,
         },
@@ -17,12 +17,12 @@ use crate::{
 };
 
 pub const REPORT_FORM_SENT: Component = Component {
-    id: CustomId::StartsWith(REPORT_FORM),
+    id: REPORT_FORM,
     run: |app, interaction, settings| Box::pin(app.finish_report(interaction, settings)),
 };
 
 pub const REPORT_MENU: Component = Component {
-    id: CustomId::StartsWith(ACTIONS_MENU),
+    id: ACTIONS_MENU,
     run: |app, interaction, settings| Box::pin(run(app, interaction, settings)),
 };
 
@@ -48,12 +48,12 @@ async fn run(
 }
 
 pub const REPORT_PUNISH_FORM: Component = Component {
-    id: CustomId::StartsWith(PUNISH_FORM),
+    id: PUNISH_FORM,
     run: |app, interaction, settings| Box::pin(app.punish_from_report(interaction, settings)),
 };
 
 pub const REPORT_SEARCH: Component = Component {
-    id: CustomId::StartsWith(SEARCH_BUTTONS),
+    id: SEARCH_BUTTONS,
     run: |app, interaction, settings| Box::pin(turn(app, interaction, settings)),
 };
 

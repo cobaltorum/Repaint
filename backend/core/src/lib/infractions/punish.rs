@@ -1363,19 +1363,6 @@ fn describe_basis(action: InfractionAction, reached: &Reached<'_>) -> Value {
     })
 }
 
-/// Whether what's left of a threshold's infractions would still reach it.
-pub fn is_still_reached(count: usize, window: Option<i64>, mut left: Vec<Timestamp>) -> bool {
-    if left.len() < count {
-        return false;
-    }
-    let Some(window) = window else { return true };
-    left.sort_unstable();
-    left.windows(count.max(1)).any(|near| {
-        let (first, last) = (near[0], near[near.len() - 1]);
-        last.as_millisecond() - first.as_millisecond() <= window
-    })
-}
-
 fn before(time: Timestamp, milliseconds: i64) -> Timestamp {
     let time = time.as_millisecond().saturating_sub(milliseconds);
     Timestamp::from_millisecond(time).unwrap_or(Timestamp::MIN)

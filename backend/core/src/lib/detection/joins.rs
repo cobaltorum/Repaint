@@ -845,7 +845,6 @@ pub struct AccountLink {
     pub id: i32,
     pub first_id: String,
     pub second_id: String,
-    pub pattern_id: String,
     pub pattern_name: String,
     pub channel_id: String,
     pub message_id: String,

@@ -242,10 +242,6 @@ impl<Key: Clone + Eq + Hash, Value> Bounded<Key, Value> {
         self.known.retain(|key, (_, value)| keeps(key, value));
     }
 
-    pub fn len(&self) -> usize {
-        self.known.len()
-    }
-
     /// Forgets an eighth when full, so that isn't done again for every new one.
     fn make_room(&mut self) {
         if self.known.len() < self.capacity {
@@ -456,7 +452,7 @@ mod tests {
         assert!(bounded.get(&0).is_some());
         bounded.insert(3, 3);
         assert!(bounded.get(&1).is_none());
-        assert!(bounded.get(&0).is_some() && bounded.len() == 3);
+        assert!(bounded.get(&0).is_some() && bounded.known.len() == 3);
     }
 
     #[test]

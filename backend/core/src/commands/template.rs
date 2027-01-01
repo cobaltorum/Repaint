@@ -13,8 +13,7 @@ use crate::{
     lib::{
         discord::DiscordError,
         handling::{
-            Asker, Command, Component, CustomId, Failure, IncomingMessage, Interaction, Reply,
-            confirm_row,
+            Asker, Command, Component, Failure, IncomingMessage, Interaction, Reply, confirm_row,
         },
         settings::DEFAULT,
         utils::{ChannelId, GuildId, RoleId, UserId},
@@ -30,7 +29,7 @@ pub const TEMPLATE: Command = Command {
 };
 
 pub const TEMPLATE_BUTTON: Component = Component {
-    id: CustomId::StartsWith("template:"),
+    id: "template:",
     run: |app, interaction, _| Box::pin(answer(app, interaction)),
 };
 

@@ -2,7 +2,7 @@ use crate::{
     app::App,
     commands::ADD_NOTE,
     lib::{
-        handling::{Component, CustomId, Failure, Interaction, Reply, turned_page},
+        handling::{Component, Failure, Interaction, Reply, turned_page},
         notes::BUTTONS,
         settings::GuildSettings,
         utils::UserId,
@@ -14,7 +14,7 @@ use crate::{
 pub const NOTE_FORM_ID: &str = "note-add:";
 
 pub const NOTE_FORM: Component = Component {
-    id: CustomId::StartsWith(NOTE_FORM_ID),
+    id: NOTE_FORM_ID,
     run: |app, interaction, settings| Box::pin(add(app, interaction, settings)),
 };
 
@@ -41,7 +41,7 @@ async fn add(
 }
 
 pub const NOTE_PAGES: Component = Component {
-    id: CustomId::StartsWith(BUTTONS),
+    id: BUTTONS,
     run: |app, interaction, settings| Box::pin(turn(app, interaction, settings)),
 };
 

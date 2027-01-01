@@ -8,13 +8,13 @@ use crate::{
     commands::REQUEST_BAN,
     lib::{
         ban_requests::{BUTTONS, DENY_FORM, REQUEST_FORM, Review, refuse_when_off},
-        handling::{Component, CustomId, Failure, Interaction, Reply},
+        handling::{Component, Failure, Interaction, Reply},
         settings::GuildSettings,
     },
 };
 
 pub const BAN_REQUEST_BUTTON: Component = Component {
-    id: CustomId::StartsWith(BUTTONS),
+    id: BUTTONS,
     run: |app, interaction, settings| Box::pin(press(app, interaction, settings)),
 };
 
@@ -35,7 +35,7 @@ async fn press(
 }
 
 pub const BAN_REQUEST_DENIAL: Component = Component {
-    id: CustomId::StartsWith(DENY_FORM),
+    id: DENY_FORM,
     run: |app, interaction, settings| Box::pin(deny(app, interaction, settings)),
 };
 
@@ -57,7 +57,7 @@ async fn deny(
 }
 
 pub const BAN_REQUEST_FORM: Component = Component {
-    id: CustomId::StartsWith(REQUEST_FORM),
+    id: REQUEST_FORM,
     run: |app, interaction, settings| Box::pin(finish(app, interaction, settings)),
 };
 

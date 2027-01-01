@@ -9,7 +9,7 @@ use crate::{
     lib::{
         ban_requests,
         detection::CaseAction,
-        handling::{Component, CustomId, Failure, Interaction, Reply},
+        handling::{Component, Failure, Interaction, Reply},
         reports::{Part, Review, ReviewerAction},
         settings::GuildSettings,
     },
@@ -17,13 +17,13 @@ use crate::{
 
 /// Buttons that servers put on their messages, for what Repaint does by itself.
 pub const MESSAGE_ACTION_BUTTON: Component = Component {
-    id: CustomId::StartsWith(ACTION_BUTTON_PREFIX),
+    id: ACTION_BUTTON_PREFIX,
     run: |app, interaction, settings| Box::pin(run(app, interaction, settings)),
 };
 
 /// The same, picked in a menu.
 pub const MESSAGE_ACTION_MENU: Component = Component {
-    id: CustomId::StartsWith(ACTION_SELECT_PREFIX),
+    id: ACTION_SELECT_PREFIX,
     run: |app, interaction, settings| Box::pin(run(app, interaction, settings)),
 };
 

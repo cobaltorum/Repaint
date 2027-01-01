@@ -466,6 +466,7 @@ pub async fn record_run(
 }
 
 /// The end of a mute or ban that's due.
+#[expect(dead_code, reason = "whole rows are read")]
 #[derive(Clone, Debug, diesel::Queryable)]
 pub struct Removal {
     pub id: i32,

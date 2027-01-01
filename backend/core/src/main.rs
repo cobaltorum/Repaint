@@ -1,8 +1,5 @@
 //! Commands, moderation, automod, and the dashboard and Plugin APIs.
 
-// The features that use the rest of the cache are still being ported.
-#![allow(dead_code)]
-
 mod app;
 mod arguments;
 mod commands;

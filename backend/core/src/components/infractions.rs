@@ -4,7 +4,7 @@ use crate::{
     app::App,
     commands::LIST_INFRACTIONS,
     lib::{
-        handling::{Component, CustomId, Failure, Interaction, Reply, turned_page},
+        handling::{Component, Failure, Interaction, Reply, turned_page},
         infractions::{Filters, PAGE_BUTTONS, Source, parse_action},
         settings::GuildSettings,
         utils::UserId,
@@ -13,7 +13,7 @@ use crate::{
 };
 
 pub const INFRACTION_PAGES: Component = Component {
-    id: CustomId::StartsWith(PAGE_BUTTONS),
+    id: PAGE_BUTTONS,
     run: |app, interaction, settings| Box::pin(turn(app, interaction, settings)),
 };
 
@@ -83,7 +83,7 @@ const BUTTON: &str = "infraction-search:";
 
 /// The button on logs that lists a member's infractions.
 pub const INFRACTION_SEARCH: Component = Component {
-    id: CustomId::StartsWith(BUTTON),
+    id: BUTTON,
     run: |app, interaction, settings| Box::pin(search(app, interaction, settings)),
 };
 

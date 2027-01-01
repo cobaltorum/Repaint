@@ -233,8 +233,8 @@ pub enum Confirmation {
 /// What became of a verdict.
 #[derive(Debug)]
 pub enum ReviewResult {
-    Reviewed(Case),
-    AlreadyClosed(Case),
+    Reviewed(Box<Case>),
+    AlreadyClosed,
     NotFound,
     /// Something joined the case that the moderator hasn't seen.
     Changed,
@@ -246,7 +246,6 @@ pub enum ReviewResult {
 pub struct StoredSignal {
     pub id: i32,
     pub source: SignalSource,
-    pub producer: String,
     pub plugin_app_id: Option<String>,
     pub kind: String,
     pub subject_type: DetectionSubjectType,
@@ -262,7 +261,6 @@ pub struct StoredSignal {
     pub observed_at: Timestamp,
     pub expires_at: Timestamp,
     pub plugin_kind_version: Option<i32>,
-    pub created_at: Timestamp,
 }
 
 impl StoredSignal {
@@ -283,7 +281,6 @@ pub struct CaseEvent {
     pub actor_id: Option<String>,
     pub status: DetectionCaseStatus,
     pub score: i32,
-    pub band: i32,
     pub data: Value,
     pub created_at: Timestamp,
 }
@@ -294,8 +291,6 @@ pub struct CaseEvent {
 pub struct Action {
     pub id: i32,
     pub case_id: i32,
-    pub flow_id: String,
-    pub level_score: i32,
     pub position: i32,
     pub type_: DetectionActionType,
     pub params: Value,
@@ -304,13 +299,10 @@ pub struct Action {
     pub decided_by_type: DetectionActorType,
     pub decided_by_id: Option<String>,
     pub created_at: Timestamp,
-    pub started_at: Option<Timestamp>,
-    pub completed_at: Option<Timestamp>,
     pub infraction_id: Option<i32>,
     pub error_code: Option<String>,
     pub undo_status: Option<DetectionUndoStatus>,
     pub undo_requested_by: Option<String>,
-    pub undone_at: Option<Timestamp>,
 }
 
 /// Everything about a case.
@@ -662,7 +654,7 @@ impl App {
                 DetectionCaseStatus::Open | DetectionCaseStatus::AutoResolved
             );
             if !is_reviewable {
-                return Ok(ReviewResult::AlreadyClosed(case));
+                return Ok(ReviewResult::AlreadyClosed);
             }
             let guild_id = &work.context.guild_id;
             let signals = load_signals(work.connection, guild_id, case_id).await?;
@@ -692,7 +684,7 @@ impl App {
             let reason = DetectionCloseReason::Reviewed;
             let closed = work.close(&case, status, reason, &moderator, data).await?;
             work.queue_verdict(&closed, is_confirmed).await?;
-            Ok(ReviewResult::Reviewed(closed))
+            Ok(ReviewResult::Reviewed(Box::new(closed)))
         })
     }
 

@@ -6,7 +6,7 @@ use crate::{
     app::App,
     commands::{PURGE_FROM_HERE, PURGE_USER_FROM_HERE},
     lib::{
-        handling::{Component, CustomId, Failure, Interaction, Reply, delete_reply_later, hide},
+        handling::{Component, Failure, Interaction, Reply, delete_reply_later, hide},
         purge::{PURGE_BUTTONS, PURGE_FROM_BUTTONS, PurgeOrder},
         settings::GuildSettings,
         utils::{MessageId, UserId},
@@ -15,7 +15,7 @@ use crate::{
 };
 
 pub const PURGE_BUTTON: Component = Component {
-    id: CustomId::StartsWith(PURGE_BUTTONS),
+    id: PURGE_BUTTONS,
     run: |app, interaction, settings| Box::pin(confirm(app, interaction, settings)),
 };
 
@@ -68,7 +68,7 @@ async fn confirm(
 }
 
 pub const PURGE_FROM_BUTTON: Component = Component {
-    id: CustomId::StartsWith(PURGE_FROM_BUTTONS),
+    id: PURGE_FROM_BUTTONS,
     run: |app, interaction, settings| Box::pin(choose(app, interaction, settings)),
 };
 

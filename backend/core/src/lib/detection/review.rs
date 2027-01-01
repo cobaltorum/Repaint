@@ -206,7 +206,7 @@ impl App {
         let case = match result {
             ReviewResult::NotFound => return Ok(Refusal::NotFound.into()),
             ReviewResult::Changed => return Ok(Refusal::Changed.into()),
-            ReviewResult::AlreadyClosed(_) => None,
+            ReviewResult::AlreadyClosed => None,
             ReviewResult::Reviewed(case) => Some(case),
         };
         if let Some(case) = &case {
