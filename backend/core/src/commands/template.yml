@@ -160,7 +160,7 @@ settings:
           - type: CreateMessage
             channel_id: "{#mod-alerts}"
             template: &reached
-              content: "${target_mention} (`${target_id}`) reached **${threshold_count} ${threshold_action}** infractions within ${threshold_window}. Look at their history with `!infractions ${target_id}`."
+              content: "${target_mention} (`${target_id}`) reached **${threshold_count} ${threshold_action}** infractions within ${threshold_window}. Look at their history with `!list-infractions ${target_id}`."
       - id: mutes-4
         action: Mute
         count: 4
