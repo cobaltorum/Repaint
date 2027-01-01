@@ -43,6 +43,7 @@ unicode-normalization = "0.1.24"
 url = "2.5.9"
 
 [workspace.lints.clippy]
+match_bool = "warn"
 unwrap_used = "warn"
 
 # Full LTO in one unit spends most of a build on a single thread.

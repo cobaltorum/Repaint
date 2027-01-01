@@ -566,9 +566,10 @@ impl Context {
             "pageSize": PAGE_SIZE,
             "flows": flows.iter().map(flow).collect::<Value>(),
             "queue": self.queue_fill().await?,
-            "flagFlows": match self.settings.data.detection.enabled {
-                true => self.running_flows(|_| true),
-                false => json!([]),
+            "flagFlows": if self.settings.data.detection.enabled {
+                self.running_flows(|_| true)
+            } else {
+                json!([])
             },
         }))
     }

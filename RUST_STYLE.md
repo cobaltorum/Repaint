@@ -183,7 +183,7 @@ if channel.is_hidden() {
 }
 ```
 
-- **`if` for true and false, `match` for cases.** Never `match is_open { true => …, false => … }`.
+- **`if` for true and false, `match` for cases.** Clippy refuses `match is_open { true => …, false => … }`.
 - **`if let` for one case, `let … else` for a guard, `match` for two or more that matter.**
 - **List every variant** of our own enums when a new one should make someone think. Use `_` when the rest really are all the same.
 - **No `else` after a `return`.**
@@ -240,7 +240,7 @@ pub async fn run_lockdown(
 
 - **Keep the order of side effects visible** in the function that coordinates them. Don't hide a write inside something called `check_…`.
 - **Don't wrap one call in a function** that adds no rule or meaning.
-- **Up to four parameters**, not counting `self`. Take a struct when there are more, or when two next to each other have the same type and could be swapped.
+- **About four parameters at most**, not counting `self`. Take a struct when there are more, or when two next to each other have the same type and could be swapped.
 - **No bare `true` or `false` at a call** where nobody can tell what it means. Use an enum or a named field.
 - **Borrow what you only read:** `&str`, `&[T]`, `Option<&T>`. Take ownership when you keep it.
 - **Closures stay small.** One that's longer than about ten lines, or used from several places, is a function.
