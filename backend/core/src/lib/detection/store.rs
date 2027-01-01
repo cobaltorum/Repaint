@@ -31,6 +31,7 @@ use serde_json::{Value, json};
 
 use super::{
     Context,
+    actions::can_undo,
     cases::{
         Actor, Arriving, Case, CaseResult, MoveRefusal, Pass, Work, json_bytes, millisecond,
         signal_source, subject_type,
@@ -1158,10 +1159,7 @@ async fn dismiss_actions(
         .await?;
     let undoing: Vec<_> = done
         .into_iter()
-        .filter(|(_, params)| {
-            let punishment = params["action"].as_str();
-            punishment.is_some_and(|name| ["Warn", "Mute", "Ban"].contains(&name))
-        })
+        .filter(|(_, params)| can_undo(params))
         .map(|(id, _)| id)
         .collect();
     diesel::update(action::table)
@@ -1302,11 +1300,9 @@ pub async fn write_notices(
     let mut notices = Vec::new();
     for case in case_ids.iter().filter_map(|id| cases.get(id)) {
         let mine = || changes.iter().filter(|change| change.case_id == case.id);
-        let closed = mine()
-            .filter(|change| change.kind == DetectionCaseEventType::StatusChanged)
-            .last();
+        let closed = mine().rfind(|change| change.kind == DetectionCaseEventType::StatusChanged);
         let moved = moves().find(|(change, _)| change.case_id == case.id);
-        let from = moves().filter(|(_, to)| *to == case.id).last();
+        let from = moves().rfind(|(_, to)| *to == case.id);
         let status = plugin_status(case.status, case.close_reason);
         for app in &apps {
             let theirs: Vec<_> = links

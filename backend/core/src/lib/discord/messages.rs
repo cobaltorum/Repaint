@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use twilight_http_ratelimiting::Method;
 use twilight_model::id::{
     Id,
-    marker::{AttachmentMarker, StickerMarker, WebhookMarker},
+    marker::{ApplicationMarker, AttachmentMarker, StickerMarker, WebhookMarker},
 };
 
 use super::{Discord, DiscordError, File, Request};
@@ -285,6 +285,14 @@ pub struct WebhookMessage {
     pub attachments: Vec<Attachment>,
 }
 
+/// Where a webhook posts, and which application made it.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct WebhookPlace {
+    pub guild_id: Option<GuildId>,
+    pub channel_id: Option<ChannelId>,
+    pub application_id: Option<Id<ApplicationMarker>>,
+}
+
 /// A file on a message.
 #[derive(Clone, Debug, Deserialize)]
 pub struct Attachment {
@@ -325,6 +333,15 @@ impl Discord {
         );
         let request = Request::new(Method::Post, path).json(body)?;
         self.send(request.files(files)).await
+    }
+
+    /// Finds out where a webhook posts, or none when it's gone.
+    pub async fn webhook_place(
+        &self,
+        webhook: &Webhook,
+    ) -> Result<Option<WebhookPlace>, DiscordError> {
+        let path = format!("webhooks/{}/{}", webhook.id, webhook.token);
+        self.find(path).await
     }
 
     pub async fn webhook_message(

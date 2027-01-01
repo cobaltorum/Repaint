@@ -44,7 +44,9 @@ use crate::{
     },
 };
 
-pub use review::{ACTIONS_MENU, Leaderboard, PUNISH_FORM, Review, ReviewerAction, SEARCH_BUTTONS};
+pub use review::{
+    ACTIONS_MENU, Leaderboard, PUNISH_FORM, Review, ReviewerAction, SEARCH_BUTTONS, punish_form,
+};
 
 /// The characters that the messages quoted on a report's card share.
 const QUOTED_BUDGET: usize = 1_800;
@@ -244,7 +246,10 @@ fn quote(content: &Option<String>, urls: &Option<Vec<String>>) -> String {
 }
 
 /// Says who deleted a message, to follow "deleted by". Older reports don't say how it went.
-fn describe_deleter(source: Option<MessageDeletionSource>, actor_id: &Option<String>) -> String {
+pub fn describe_deleter(
+    source: Option<MessageDeletionSource>,
+    actor_id: &Option<String>,
+) -> String {
     use MessageDeletionSource::{Author, Ban, Bot, Moderator, Repaint, Reviewer, Unknown};
     let actor = actor_id.as_ref().map(|id| format!("<@{id}>"));
     let otherwise = |phrase: &str| actor.clone().unwrap_or_else(|| phrase.to_owned());
@@ -551,6 +556,17 @@ impl App {
                     variables.extend(object!({ "message_report_id": id }));
                     return refuse("submission_failed", variables);
                 };
+                if let Some(app) = self.own.upgrade() {
+                    let (guild_id, author_id) = (settings.id, report.author_id);
+                    let place = (report.channel_id, report.message_id);
+                    self.tasks.spawn(async move {
+                        let sent = app.report_filed(guild_id, id, place, author_id);
+                        if let Err(failure) = sent.await {
+                            let operation = "Could not send a report as a signal.";
+                            app.report(&failure, operation, Place::server(guild_id));
+                        }
+                    });
+                }
                 report
             }
         };

@@ -87,7 +87,7 @@ impl Punishment {
 }
 
 /// What Discord wants before it lets anyone give a punishment, and what messages call it.
-fn permission(action: InfractionAction) -> Option<(Permissions, &'static str)> {
+pub fn permission(action: InfractionAction) -> Option<(Permissions, &'static str)> {
     match action {
         InfractionAction::Warn => None,
         InfractionAction::Mute | InfractionAction::Unmute => {

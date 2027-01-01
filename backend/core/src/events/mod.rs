@@ -69,6 +69,7 @@ fn is_handled(kind: &str) -> bool {
             | "THREAD_CREATE"
             | "THREAD_DELETE"
             | "THREAD_UPDATE"
+            | "WEBHOOKS_UPDATE"
     )
 }
 
@@ -107,6 +108,7 @@ async fn handle(app: Arc<App>, event: Event) {
         "MESSAGE_DELETE" | "MESSAGE_DELETE_BULK" => message_delete::handle(&app, data).await,
         "MESSAGE_REACTION_ADD" => message_reaction_add::handle(&app, data).await,
         "MESSAGE_UPDATE" => message_update::handle(&app, data).await,
+        "WEBHOOKS_UPDATE" => channel::webhooks_changed(&app, data).await,
         "THREAD_CREATE" => thread_create::handle(&app, data, change).await,
         _ => Ok(()),
     };

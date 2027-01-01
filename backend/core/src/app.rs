@@ -13,6 +13,7 @@ use crate::{
         automod::Automod,
         cache::Cache,
         deletions::Deletions,
+        detection::Detecting,
         discord::Discord,
         error_log::ErrorLog,
         gateway::Pulse,
@@ -43,6 +44,7 @@ pub struct App {
     pub cleanup_rules: CleanupRules,
     pub database: Database,
     pub deletions: Deletions,
+    pub detecting: Detecting,
     /// Who can use the commands for developers.
     pub developers: Vec<UserId>,
     pub discord: Arc<Discord>,

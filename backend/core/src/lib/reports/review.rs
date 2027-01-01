@@ -102,8 +102,13 @@ pub(super) fn can_review(member: &Member, settings: &GuildSettings) -> bool {
     member.roles.iter().any(|id| names(reviewers, *id))
 }
 
-/// Makes the form that asks how to punish whoever wrote a reported message.
-fn punish_form(settings: &GuildSettings, id: i32, action: InfractionAction) -> Value {
+/// Makes the form that asks a reviewer how to punish someone.
+pub fn punish_form(
+    settings: &GuildSettings,
+    custom_id: String,
+    title: String,
+    action: InfractionAction,
+) -> Value {
     let mut fields = Vec::new();
     if action != InfractionAction::Kick {
         let default = settings.default_expiration(action);
@@ -139,8 +144,8 @@ fn punish_form(settings: &GuildSettings, id: i32, action: InfractionAction) -> V
         },
     }));
     json!({
-        "custom_id": format!("{PUNISH_FORM}{}:{id}", action.name()),
-        "title": format!("{} Reported User", action.name()),
+        "custom_id": custom_id,
+        "title": title,
         "components": fields,
     })
 }
@@ -175,7 +180,10 @@ impl App {
                 if let Some(refusal) = refusal.await? {
                     return Ok(refusal);
                 }
-                let form = punish_form(settings, id, action);
+                let name = action.name();
+                let title = format!("{name} Reported User");
+                let id = format!("{PUNISH_FORM}{name}:{id}");
+                let form = punish_form(settings, id, title, action);
                 self.discord.show_modal(interaction, &form).await?;
                 Ok(Reply::none())
             }
@@ -312,6 +320,17 @@ impl App {
         };
         drop(connection);
         self.record_report_closing(&closed, Actor::moderator(reviewer.id()), None);
+        if review == Review::Disregard
+            && let Some(app) = self.own.upgrade()
+        {
+            let (guild_id, report_id) = (settings.id, closed.id);
+            self.tasks.spawn(async move {
+                if let Err(failure) = app.report_disregarded(guild_id, report_id).await {
+                    let operation = "Could not withdraw a disregarded report's signal.";
+                    app.report(&failure, operation, Place::server(guild_id));
+                }
+            });
+        }
         if review == Review::Resolve {
             closed = self.delete_on_resolve(settings, closed, reviewer).await?;
         }
@@ -521,13 +540,7 @@ impl App {
         if is_ready && reply.kind != Kind::Error {
             let offered = object!({ "message_report_id": id });
             let offer = settings.render("message_report.close_offer", offered)?;
-            let earlier = reply.follow_up.take();
-            reply.follow_up = Some(Box::pin(async move {
-                match earlier {
-                    Some(earlier) => earlier.await.map(|sent| sent.or(Some(offer))),
-                    None => Ok(Some(offer)),
-                }
-            }));
+            reply = reply.offering(offer);
         }
         Ok(reply)
     }

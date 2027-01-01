@@ -8,6 +8,7 @@ use crate::{
     commands::show_user_info,
     lib::{
         ban_requests,
+        detection::CaseAction,
         handling::{Component, CustomId, Failure, Interaction, Reply},
         reports::{Part, Review, ReviewerAction},
         settings::GuildSettings,
@@ -38,6 +39,11 @@ async fn run(
     let unknown = || Failure::Other(format!("Repaint has no message action \"{chosen}\""));
     let (action, target) = decode_action(chosen).ok_or_else(unknown)?;
 
+    if let Some(("case", chosen)) = action.id.split_once('.') {
+        let action = CaseAction::read(chosen).ok_or_else(unknown)?;
+        let id = parse_record_id(target).ok_or_else(unknown)?;
+        return app.act_on_case(interaction, settings, id, action).await;
+    }
     if let Some(("ban_request", review)) = action.id.split_once('.') {
         let review = ban_requests::Review::read(review).ok_or_else(unknown)?;
         let id = parse_record_id(target).ok_or_else(unknown)?;

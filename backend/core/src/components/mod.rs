@@ -3,6 +3,7 @@
 mod ban_requests;
 mod clear;
 mod custom_command_prompt;
+mod detection;
 mod infractions;
 mod message_action;
 mod notes;
@@ -21,6 +22,7 @@ pub const ALL: &[&Component] = &[
     &clear::CLEAR_INFRACTIONS_BUTTON,
     &clear::CLEAR_OPEN_BUTTON,
     &custom_command_prompt::CUSTOM_COMMAND_PROMPT,
+    &detection::CASE_PUNISHMENT_FORM,
     &infractions::INFRACTION_PAGES,
     &infractions::INFRACTION_SEARCH,
     &punish::MASS_PUNISH_FORM,

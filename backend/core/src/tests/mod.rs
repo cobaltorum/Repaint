@@ -35,6 +35,7 @@ use crate::{
         automod::Automod,
         cache::Cache,
         deletions::Deletions,
+        detection::Detecting,
         error_log::ErrorLog,
         gateway::{Event, Pulse},
         handling::{CommandAccess, Prompts, Registration},
@@ -169,6 +170,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         Arc::clone(&discord),
         Arc::clone(&settings),
     );
+    let instance = crate::lib::settings::example();
     let app = Arc::new_cyclic(|own| App {
         own: own.clone(),
         access: CommandAccess::default(),
@@ -179,6 +181,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         clears: Prompts::default(),
         database,
         deletions: Deletions::default(),
+        detecting: Detecting::new(instance.detection, instance.plugins),
         developers: vec![DEVELOPER.parse().unwrap()],
         discord,
         downloads: crate::lib::discord::downloader().unwrap(),

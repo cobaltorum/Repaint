@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use jiff::Timestamp;
 use serde::Deserialize;
 
 use super::read;
@@ -54,10 +55,29 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         }
     });
 
+    let own = Arc::clone(app);
+    let deleted = ids.clone();
+    app.tasks.spawn(async move {
+        if let Err(failure) = own.show_deleted_messages(guild_id, &deleted).await {
+            let operation = "Could not update AI Auto Moderation alerts after a deletion.";
+            own.report(&failure, operation, Place::server(guild_id));
+        }
+    });
+
+    let at = Timestamp::now().as_millisecond();
     let ids = app.deletions.without_own(&ids).await;
     if ids.is_empty() {
         return Ok(());
     }
+    let own = Arc::clone(app);
+    let deleted = ids.clone();
+    app.tasks.spawn(async move {
+        let noted = own.note_outside_deletions(guild_id, channel_id, &deleted, is_bulk, at);
+        if let Err(failure) = noted.await {
+            let operation = "Could not record who deleted flagged messages.";
+            own.report(&failure, operation, Place::server(guild_id));
+        }
+    });
     let log = async {
         match *ids {
             [id] if !is_bulk => app.log_deleted_message(guild_id, channel_id, id).await,

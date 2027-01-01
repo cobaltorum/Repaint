@@ -408,6 +408,18 @@ impl Reply {
         }
     }
 
+    /// Also offers something in a message of its own, unless another one already follows.
+    pub fn offering(mut self, offer: Rendered) -> Self {
+        let earlier = self.follow_up.take();
+        self.follow_up = Some(Box::pin(async move {
+            match earlier {
+                Some(earlier) => earlier.await.map(|sent| sent.or(Some(offer))),
+                None => Ok(Some(offer)),
+            }
+        }));
+        self
+    }
+
     pub fn error(body: Object) -> Self {
         let message = Rendered::Ready {
             body,

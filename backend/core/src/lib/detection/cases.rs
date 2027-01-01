@@ -1671,10 +1671,10 @@ const FLOW_COLUMNS: [&str; 12] = [
 fn review_column(waited: i64) -> &'static str {
     const MINUTE: i64 = 60_000;
     match waited {
-        ..900_000 => "reviewed_15m",
-        ..3_600_000 => "reviewed_1h",
-        ..21_600_000 => "reviewed_6h",
-        ..86_400_000 => "reviewed_1d",
+        waited if waited < 15 * MINUTE => "reviewed_15m",
+        waited if waited < 60 * MINUTE => "reviewed_1h",
+        waited if waited < 6 * 60 * MINUTE => "reviewed_6h",
+        waited if waited < 24 * 60 * MINUTE => "reviewed_1d",
         waited if waited < 3 * 24 * 60 * MINUTE => "reviewed_3d",
         _ => "reviewed_later",
     }
@@ -1684,11 +1684,14 @@ pub fn utc_day(time: Timestamp) -> String {
     time.strftime("%Y-%m-%d").to_string()
 }
 
+/// A flow's name, and what to add to each of its columns.
+type FlowTotals = (String, HashMap<&'static str, i32>);
+
 /// What changed in a server's daily totals.
 #[derive(Default)]
 struct Totals {
-    /// By flow and day: the flow's name, and what to add to each column.
-    flows: BTreeMap<(String, String), (String, HashMap<&'static str, i32>)>,
+    /// By flow and day.
+    flows: BTreeMap<(String, String), FlowTotals>,
     /// The day, verdict and kinds of each case that a moderator decided.
     kinds: Vec<(String, Outcome, Vec<String>)>,
     /// Closed cases whose outcome changed: their flow, day, outcomes and kinds.

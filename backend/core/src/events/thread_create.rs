@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use repaint_config::guild::ServerEvent;
 use serde::Deserialize;
 
@@ -14,7 +16,7 @@ struct Payload {
     newly_created: bool,
 }
 
-pub async fn handle(app: &App, data: &str, change: &Change) -> Result<(), Failure> {
+pub async fn handle(app: &Arc<App>, data: &str, change: &Change) -> Result<(), Failure> {
     if !read::<Payload>(data)?.newly_created {
         return Ok(());
     }

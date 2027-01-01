@@ -637,6 +637,12 @@ pub fn load() -> Result<Instance, String> {
     read(&text)
 }
 
+/// The settings as the example has them.
+#[cfg(test)]
+pub fn example() -> Instance {
+    read(include_str!("../../../../repaint.config.example.yml")).unwrap()
+}
+
 fn read(text: &str) -> Result<Instance, String> {
     let settings: Value = serde_saphyr::from_str(text)
         .map_err(|error| format!("{FILE} can't be read: {}.", error.without_snippet()))?;
@@ -1023,8 +1029,7 @@ mod tests {
 
     #[test]
     fn reads_the_example() {
-        let example = include_str!("../../../../repaint.config.example.yml");
-        let instance = read(example).unwrap();
+        let instance = example();
         assert_eq!(instance.database.messages.ttl, 604_800_000.0);
         assert_eq!(instance.database.reports.expiration_job_interval, 300_000.0);
         assert!(instance.detection.jev.images);

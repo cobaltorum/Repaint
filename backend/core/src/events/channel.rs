@@ -1,6 +1,10 @@
 //! Logs channels and threads that were created, changed or deleted.
 
+use std::sync::Arc;
+
 use repaint_config::guild::ServerEvent;
+
+use serde::Deserialize;
 
 use super::{InServer, read};
 use crate::{
@@ -8,11 +12,12 @@ use crate::{
     lib::{
         cache::Change,
         handling::{Failure, Place},
+        utils::{ChannelId, GuildId},
     },
 };
 
 pub async fn handle(
-    app: &App,
+    app: &Arc<App>,
     event: ServerEvent,
     data: &str,
     change: &Change,
@@ -21,6 +26,13 @@ pub async fn handle(
         return Ok(());
     };
     let InServer { guild_id } = read(data)?;
+    if event == ServerEvent::Update
+        && let Some(channel) = &changed.after
+        && let Err(failure) = app.alert_channel_changed(guild_id, channel.id).await
+    {
+        let operation = "Could not check the AI Auto Moderation alert channel.";
+        app.report(&failure, operation, Place::server(guild_id));
+    }
     if event == ServerEvent::Update
         && let Some(channel) = &changed.after
         && let Err(failure) = app.slowmode_changed(channel).await
@@ -46,4 +58,18 @@ pub async fn handle(
         app.report(&failure, operation, Place::server(guild_id));
     }
     Ok(())
+}
+
+#[derive(Deserialize)]
+struct WebhooksChanged {
+    guild_id: GuildId,
+    channel_id: ChannelId,
+}
+
+/// Checks the alert channel again when one of its webhooks changed.
+pub async fn webhooks_changed(app: &Arc<App>, data: &str) -> Result<(), Failure> {
+    let changed: WebhooksChanged = read(data)?;
+    app.forget_alert_channel(changed.guild_id, changed.channel_id);
+    app.alert_channel_changed(changed.guild_id, changed.channel_id)
+        .await
 }
