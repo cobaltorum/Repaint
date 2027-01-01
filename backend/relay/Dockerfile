@@ -7,7 +7,11 @@ COPY Cargo.toml Cargo.lock clippy.toml ./
 COPY backend ./backend
 COPY crates ./crates
 
-RUN cargo build --release --locked -p repaint-relay
+# The backend's images share what they compiled. A cache isn't in the image, so the program is copied.
+RUN --mount=type=cache,id=repaint-target,target=/build/target,sharing=locked \
+	--mount=type=cache,id=repaint-registry,target=/usr/local/cargo/registry \
+	cargo build --release --locked -p repaint-relay \
+	&& cp target/release/repaint-relay /repaint-relay
 
 FROM debian:bookworm-slim AS runtime
 WORKDIR /app
@@ -25,7 +29,7 @@ RUN useradd --uid 1000 --create-home repaint \
 	&& mkdir -p /run/repaint /app/data \
 	&& chown repaint:repaint /run/repaint /app/data
 
-COPY --from=build /build/target/release/repaint-relay ./repaint-relay
+COPY --from=build /repaint-relay ./repaint-relay
 
 USER repaint
 

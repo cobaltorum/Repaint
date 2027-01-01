@@ -9,7 +9,11 @@ COPY crates ./crates
 # The migrations are built into the program, which applies the missing ones when it starts.
 COPY packages/database/prisma ./packages/database/prisma
 
-RUN cargo build --release --locked -p repaint-core
+# The backend's images share what they compiled. A cache isn't in the image, so the program is copied.
+RUN --mount=type=cache,id=repaint-target,target=/build/target,sharing=locked \
+	--mount=type=cache,id=repaint-registry,target=/usr/local/cargo/registry \
+	cargo build --release --locked -p repaint-core \
+	&& cp target/release/repaint-core /repaint-core
 
 FROM debian:bookworm-slim AS runtime
 WORKDIR /app
@@ -20,7 +24,7 @@ RUN apt-get update \
 
 RUN useradd --uid 1000 --create-home repaint
 
-COPY --from=build /build/target/release/repaint-core ./repaint-core
+COPY --from=build /repaint-core ./repaint-core
 
 USER repaint
 

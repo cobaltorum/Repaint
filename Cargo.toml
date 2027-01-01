@@ -45,12 +45,14 @@ url = "2.5.9"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 
+# Full LTO in one unit spends most of a build on a single thread.
 [profile.release]
-codegen-units = 1
-lto = true
+lto = "thin"
 strip = "symbols"
 
 # For crates/rules-wasm, which browsers download.
 [profile.wasm]
 inherits = "release"
+codegen-units = 1
+lto = true
 opt-level = "s"

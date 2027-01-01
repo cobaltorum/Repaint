@@ -19,7 +19,11 @@ COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
 RUN cargo build --locked -p repaint-media && cargo test --locked -p repaint-media
 
 FROM source AS build
-RUN cargo build --release --locked -p repaint-media
+# The backend's images share what they compiled. A cache isn't in the image, so the program is copied.
+RUN --mount=type=cache,id=repaint-target,target=/build/target,sharing=locked \
+	--mount=type=cache,id=repaint-registry,target=/usr/local/cargo/registry \
+	cargo build --release --locked -p repaint-media \
+	&& cp target/release/repaint-media /repaint-media
 
 FROM debian:bookworm-slim AS runtime
 WORKDIR /app
@@ -39,7 +43,7 @@ RUN useradd --uid 1000 --create-home repaint \
 	&& chown repaint:repaint /run/repaint
 
 COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
-COPY --from=build /build/target/release/repaint-media ./repaint-media
+COPY --from=build /repaint-media ./repaint-media
 
 USER repaint
 
