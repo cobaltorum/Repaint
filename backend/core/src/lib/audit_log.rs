@@ -44,7 +44,7 @@ const MAX_REASON_LENGTH: usize = 1_024;
 const MAX_NAME_LENGTH: usize = 100;
 
 macro_rules! actions {
-    ($($name:ident = $key:literal: $kind:ident,)*) => {
+    ($($name:ident = $key:literal: $kind:ident, $label:literal;)*) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum Action { $($name,)* }
 
@@ -58,6 +58,11 @@ macro_rules! actions {
                 match key { $($key => Some(Self::$name),)* _ => None }
             }
 
+            /// What the dashboard calls it.
+            pub fn label(self) -> &'static str {
+                match self { $(Self::$name => $label,)* }
+            }
+
             pub fn kind(self) -> AuditKind {
                 match self { $(Self::$name => AuditKind::$kind,)* }
             }
@@ -66,41 +71,41 @@ macro_rules! actions {
 }
 
 actions! {
-    Warn = "warn": Punishment,
-    Mute = "mute": Punishment,
-    Kick = "kick": Punishment,
-    Ban = "ban": Punishment,
-    Unmute = "unmute": Punishment,
-    Unban = "unban": Punishment,
-    InfractionDeleted = "infraction_deleted": Punishment,
-    InfractionsCleared = "infractions_cleared": Punishment,
-    PunishmentUndone = "punishment_undone": Punishment,
-    MessageDeleted = "message_deleted": Deletion,
-    MessagesPurged = "messages_purged": Deletion,
-    CaseConfirmed = "case_confirmed": Review,
-    CaseDismissed = "case_dismissed": Review,
-    CaseMoved = "case_moved": Review,
-    CaseFlagged = "case_flagged": Review,
-    LinkRemoved = "link_removed": Review,
-    ReportResolved = "report_resolved": Review,
-    ReportDisregarded = "report_disregarded": Review,
-    BanRequestAccepted = "ban_request_accepted": Review,
-    BanRequestDenied = "ban_request_denied": Review,
-    BanRequestDisregarded = "ban_request_disregarded": Review,
-    BanRequestClosed = "ban_request_closed": Review,
-    ChannelLocked = "channel_locked": Lock,
-    ChannelUnlocked = "channel_unlocked": Lock,
-    LockdownStarted = "lockdown_started": Lock,
-    LockdownEnded = "lockdown_ended": Lock,
-    PluginAppConnected = "plugin_app_connected": Change,
-    PluginAppDisconnected = "plugin_app_disconnected": Change,
-    PluginKindOn = "plugin_kind_on": Change,
-    PluginKindOff = "plugin_kind_off": Change,
-    PluginKeyMade = "plugin_key_made": Change,
-    PluginKeyRotated = "plugin_key_rotated": Change,
-    PluginKeyRevoked = "plugin_key_revoked": Change,
-    PluginWebhookSet = "plugin_webhook_set": Change,
-    PluginWebhookRemoved = "plugin_webhook_removed": Change,
+    Warn = "warn": Punishment, "Warned";
+    Mute = "mute": Punishment, "Muted";
+    Kick = "kick": Punishment, "Kicked";
+    Ban = "ban": Punishment, "Banned";
+    Unmute = "unmute": Punishment, "Unmuted";
+    Unban = "unban": Punishment, "Unbanned";
+    InfractionDeleted = "infraction_deleted": Punishment, "Deleted a punishment's record";
+    InfractionsCleared = "infractions_cleared": Punishment, "Cleared punishment records";
+    PunishmentUndone = "punishment_undone": Punishment, "Undid a punishment";
+    MessageDeleted = "message_deleted": Deletion, "Deleted messages";
+    MessagesPurged = "messages_purged": Deletion, "Purged messages";
+    CaseConfirmed = "case_confirmed": Review, "Confirmed a case";
+    CaseDismissed = "case_dismissed": Review, "Marked a case a false positive";
+    CaseMoved = "case_moved": Review, "Moved a case to another flow";
+    CaseFlagged = "case_flagged": Review, "Flagged to a flow";
+    LinkRemoved = "link_removed": Review, "Removed a link between accounts";
+    ReportResolved = "report_resolved": Review, "Resolved a member report";
+    ReportDisregarded = "report_disregarded": Review, "Disregarded a member report";
+    BanRequestAccepted = "ban_request_accepted": Review, "Accepted a ban request";
+    BanRequestDenied = "ban_request_denied": Review, "Denied a ban request";
+    BanRequestDisregarded = "ban_request_disregarded": Review, "Disregarded a ban request";
+    BanRequestClosed = "ban_request_closed": Review, "Closed a ban request";
+    ChannelLocked = "channel_locked": Lock, "Locked a channel";
+    ChannelUnlocked = "channel_unlocked": Lock, "Unlocked a channel";
+    LockdownStarted = "lockdown_started": Lock, "Started a lockdown";
+    LockdownEnded = "lockdown_ended": Lock, "Ended a lockdown";
+    PluginAppConnected = "plugin_app_connected": Change, "Connected a plugin app";
+    PluginAppDisconnected = "plugin_app_disconnected": Change, "Disconnected a plugin app";
+    PluginKindOn = "plugin_kind_on": Change, "Turned on a plugin signal";
+    PluginKindOff = "plugin_kind_off": Change, "Turned off a plugin signal";
+    PluginKeyMade = "plugin_key_made": Change, "Made a plugin key";
+    PluginKeyRotated = "plugin_key_rotated": Change, "Rotated a plugin key";
+    PluginKeyRevoked = "plugin_key_revoked": Change, "Revoked a plugin key";
+    PluginWebhookSet = "plugin_webhook_set": Change, "Set a plugin webhook";
+    PluginWebhookRemoved = "plugin_webhook_removed": Change, "Removed a plugin webhook";
 }
 
 /// Who did something.

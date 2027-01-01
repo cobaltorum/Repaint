@@ -117,14 +117,14 @@ fn read_punishment(input: &Value) -> Result<Chosen, Refusal> {
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-enum View {
+pub(super) enum View {
     Queue,
     History,
 }
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-enum RecordKind {
+pub(super) enum RecordKind {
     Case,
     Report,
     BanRequest,
@@ -132,7 +132,7 @@ enum RecordKind {
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-enum Sort {
+pub(super) enum Sort {
     Score,
     Oldest,
     Newest,
@@ -141,7 +141,7 @@ enum Sort {
 /// Which records a page lists.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Search {
+pub(super) struct Search {
     view: View,
     show: Option<RecordKind>,
     flow_id: Option<String>,
@@ -154,7 +154,37 @@ struct Search {
     page: i64,
 }
 
-fn read_time(time: Option<i64>, name: &str) -> Result<Option<Timestamp>, Refusal> {
+impl Search {
+    /// Searches for anything.
+    pub(super) fn new(view: View, sort: Sort, page: i64) -> Self {
+        Self {
+            view,
+            show: None,
+            flow_id: None,
+            source: None,
+            status: None,
+            member_id: None,
+            opened_from: None,
+            opened_before: None,
+            sort,
+            page,
+        }
+    }
+
+    pub(super) fn about(self, member_id: UserId) -> Self {
+        Self {
+            member_id: Some(member_id),
+            ..self
+        }
+    }
+}
+
+/// Gets how many pages there are, which is at least one.
+pub(super) fn last_page(total: i64, size: i64) -> i64 {
+    (total.max(1) + size - 1) / size
+}
+
+pub(super) fn read_time(time: Option<i64>, name: &str) -> Result<Option<Timestamp>, Refusal> {
     let Some(time) = time else { return Ok(None) };
     ensure((0..=8_000_000_000_000).contains(&time), name)?;
     Ok(Timestamp::from_millisecond(time).ok())
@@ -198,6 +228,19 @@ struct Listed {
     id: i32,
 }
 
+/// Reads a value of one of the database's enums.
+pub(super) fn known<Known: Copy>(
+    all: &[Known],
+    name: fn(Known) -> &'static str,
+    text: &Option<String>,
+    field: &str,
+) -> Result<Option<Known>, Refusal> {
+    let Some(text) = text else { return Ok(None) };
+    let found = all.iter().copied().find(|known| name(*known) == text);
+    ensure(found.is_some(), field)?;
+    Ok(found)
+}
+
 /// A search whose input was checked.
 struct Sought {
     guild_id: String,
@@ -210,17 +253,6 @@ struct Sought {
 
 impl Sought {
     fn read(guild_id: GuildId, search: Search) -> Result<Self, Refusal> {
-        fn known<Known: Copy>(
-            all: &[Known],
-            name: fn(Known) -> &'static str,
-            text: &Option<String>,
-            field: &str,
-        ) -> Result<Option<Known>, Refusal> {
-            let Some(text) = text else { return Ok(None) };
-            let found = all.iter().copied().find(|known| name(*known) == text);
-            ensure(found.is_some(), field)?;
-            Ok(found)
-        }
         ensure((1..=100_000).contains(&search.page), "page")?;
         let flow = search.flow_id.as_deref();
         let is_fine = flow.is_none_or(|id| (1..=64).contains(&length(id)));
@@ -304,7 +336,7 @@ impl Sought {
 }
 
 /// Where a case's signals came from: the kind of source, and the app for a plugin's.
-type Mark = (SignalSource, Option<String>);
+pub(super) type Mark = (SignalSource, Option<String>);
 
 fn sort_marks(marks: &mut Vec<Mark>) {
     marks.sort_by_cached_key(|(source, app)| {
@@ -319,7 +351,7 @@ fn sort_marks(marks: &mut Vec<Mark>) {
     marks.dedup();
 }
 
-fn describe_mark((source, app): &Mark) -> Value {
+pub(super) fn describe_mark((source, app): &Mark) -> Value {
     json!({ "source": source.name(), "app": app })
 }
 
@@ -345,22 +377,71 @@ fn describe_summary(lookups: &Lookups, case: &Case, marks: &[Mark]) -> Value {
     })
 }
 
-impl Context {
-    /// Lists what waits for review, or cases of the past.
-    pub(super) async fn cases(&self, input: &Value) -> Answered {
-        #[derive(Deserialize)]
-        struct Input {
-            query: Search,
+/// Something a page lists.
+pub(super) enum Entry {
+    Case(Box<Case>, Vec<Mark>),
+    Report(Box<MessageReport>),
+    BanRequest(BanRequest),
+}
+
+impl Entry {
+    /// Gets everyone it names.
+    pub(super) fn people(&self) -> Vec<String> {
+        match self {
+            Self::Case(case, _) => case.member_id.iter().cloned().collect(),
+            Self::Report(report) => vec![report.author_id.to_string()],
+            Self::BanRequest(request) => [request.target_id, request.requested_by]
+                .map(|id| id.to_string())
+                .to_vec(),
         }
-        let Input { query } = read(input)?;
-        let sought = Sought::read(self.guild.id, query)?;
+    }
+
+    pub(super) fn describe(&self, lookups: &Lookups) -> Value {
+        match self {
+            Self::Case(case, marks) => {
+                let mut item = describe_summary(lookups, case, marks);
+                item["kind"] = "case".into();
+                item
+            }
+            Self::Report(report) => {
+                let others = report.additional_reporters.as_ref();
+                json!({
+                    "kind": "report",
+                    "id": report.id,
+                    "member": lookups.person(report.author_id),
+                    "channel": lookups.channel(report.channel_id),
+                    "reporters": 1 + others.map_or(0, Vec::len),
+                    "isMessageDeleted": report.message_deleted,
+                    "openedAt": report.reported_at.as_millisecond(),
+                })
+            }
+            Self::BanRequest(request) => json!({
+                "kind": "ban_request",
+                "id": request.id,
+                "member": lookups.person(request.target_id),
+                "requestedBy": lookups.person(request.requested_by),
+                "openedAt": request.requested_at.as_millisecond(),
+            }),
+        }
+    }
+}
+
+/// A page of what a search finds.
+pub(super) struct Listing {
+    pub entries: Vec<Entry>,
+    pub total: i64,
+    pub page: i64,
+}
+
+impl Context {
+    pub(super) async fn list(&self, search: Search) -> Result<Listing, Refusal> {
+        let sought = Sought::read(self.guild.id, search)?;
         let guild_id = &sought.guild_id;
         let mut connection = self.app.database.get().await?;
 
         let counted = sought.ask("SELECT count(*) AS count FROM waiting");
         let Counted { count: total } = counted.get_result(&mut connection).await?;
-        let pages = (total.max(1) + PAGE_SIZE - 1) / PAGE_SIZE;
-        let page = sought.search.page.min(pages);
+        let page = last_page(total, PAGE_SIZE).min(sought.search.page);
         let (order, skipped) = (sought.order(), (page - 1) * PAGE_SIZE);
         let listed: Vec<Listed> = sought
             .ask(&format!(
@@ -400,18 +481,51 @@ impl Context {
             marks.entry(case_id).or_default().push((source, app));
         }
         marks.values_mut().for_each(sort_marks);
+        let mut found: HashMap<(&str, i32), Entry> = HashMap::new();
+        for case in cases {
+            let (id, marks) = (case.id, marks.remove(&case.id).unwrap_or_default());
+            found.insert(("case", id), Entry::Case(Box::new(case), marks));
+        }
         let reports: Vec<MessageReport> = message_report::table
             .filter(message_report::guild_id.eq(guild_id))
             .filter(message_report::id.eq_any(ids_of("report")))
             .load(&mut connection)
             .await?;
+        for report in reports {
+            found.insert(("report", report.id), Entry::Report(Box::new(report)));
+        }
         let requests: Vec<BanRequest> = ban_request::table
             .filter(ban_request::guild_id.eq(guild_id))
             .filter(ban_request::id.eq_any(ids_of("ban_request")))
             .load(&mut connection)
             .await?;
+        for request in requests {
+            found.insert(("ban_request", request.id), Entry::BanRequest(request));
+        }
+        let entries = listed.iter();
+        let entries = entries.filter_map(|listed| found.remove(&(listed.kind.as_str(), listed.id)));
+        Ok(Listing {
+            entries: entries.collect(),
+            total,
+            page,
+        })
+    }
+
+    /// Lists what waits for review, or cases of the past.
+    pub(super) async fn cases(&self, input: &Value) -> Answered {
+        #[derive(Deserialize)]
+        struct Input {
+            query: Search,
+        }
+        let Listing {
+            entries,
+            total,
+            page,
+        } = self.list(read::<Input>(input)?.query).await?;
+
+        let mut connection = self.app.database.get().await?;
         let mut flows: Vec<(String, String)> = detection_case::table
-            .filter(detection_case::guild_id.eq(guild_id))
+            .filter(detection_case::guild_id.eq(self.guild.id.to_string()))
             .distinct_on(detection_case::flow_id)
             .order((detection_case::flow_id, detection_case::opened_at.desc()))
             .select((detection_case::flow_id, detection_case::flow_name))
@@ -420,50 +534,12 @@ impl Context {
         flows.sort_by_cached_key(|(_, name)| name.to_lowercase());
         drop(connection);
 
-        let mut people: Vec<String> = Vec::new();
-        people.extend(cases.iter().filter_map(|case| case.member_id.clone()));
-        people.extend(reports.iter().map(|report| report.author_id.to_string()));
-        for request in &requests {
-            people.extend([request.target_id, request.requested_by].map(|id| id.to_string()));
-        }
         let viewer = self.viewer().await?;
+        let people = entries.iter().flat_map(Entry::people);
         let lookups = self.lookups(viewer, people, [], NAME_TIME).await;
-
-        let describe = |listed: &Listed| match listed.kind.as_str() {
-            "case" => {
-                let case = cases.iter().find(|case| case.id == listed.id)?;
-                let marks = marks.get(&case.id).map_or(&[][..], Vec::as_slice);
-                let mut item = describe_summary(&lookups, case, marks);
-                item["kind"] = "case".into();
-                Some(item)
-            }
-            "report" => {
-                let report = reports.iter().find(|report| report.id == listed.id)?;
-                let others = report.additional_reporters.as_ref();
-                Some(json!({
-                    "kind": "report",
-                    "id": report.id,
-                    "member": lookups.person(report.author_id),
-                    "channel": lookups.channel(report.channel_id),
-                    "reporters": 1 + others.map_or(0, Vec::len),
-                    "isMessageDeleted": report.message_deleted,
-                    "openedAt": report.reported_at.as_millisecond(),
-                }))
-            }
-            _ => {
-                let request = requests.iter().find(|request| request.id == listed.id)?;
-                Some(json!({
-                    "kind": "ban_request",
-                    "id": request.id,
-                    "member": lookups.person(request.target_id),
-                    "requestedBy": lookups.person(request.requested_by),
-                    "openedAt": request.requested_at.as_millisecond(),
-                }))
-            }
-        };
         let flow = |(id, name): &(String, String)| json!({ "id": id, "name": name });
         Ok(json!({
-            "items": listed.iter().filter_map(describe).collect::<Value>(),
+            "items": entries.iter().map(|entry| entry.describe(&lookups)).collect::<Value>(),
             "total": total,
             "page": page,
             "pageSize": PAGE_SIZE,
@@ -1023,7 +1099,10 @@ impl Context {
     }
 
     /// Names kinds of signals. One that no app declares anymore keeps the last name it had.
-    async fn kind_names(&self, kinds: BTreeSet<&str>) -> Result<HashMap<String, String>, Failure> {
+    pub(super) async fn kind_names(
+        &self,
+        kinds: BTreeSet<&str>,
+    ) -> Result<HashMap<String, String>, Failure> {
         let label = |kind: &str| self.app.kind_label(&self.settings, kind);
         let mut names: HashMap<String, String> = kinds
             .into_iter()
@@ -1538,14 +1617,14 @@ impl Context {
 
 /// What a moderator flags.
 #[derive(Debug, PartialEq, Eq)]
-enum Target {
+pub(super) enum Target {
     Member(UserId),
     Message(GuildId, ChannelId, MessageId),
 }
 
 impl Target {
     /// Reads a member's ID or mention, or a message's link.
-    fn read(text: &str) -> Option<Self> {
+    pub(super) fn read(text: &str) -> Option<Self> {
         fn id<Id: std::str::FromStr>(text: &str) -> Option<Id> {
             let is_id = (17..=20).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_digit());
             text.parse().ok().filter(|_| is_id)

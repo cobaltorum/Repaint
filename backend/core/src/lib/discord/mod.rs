@@ -12,7 +12,7 @@ use std::{
 
 use repaint_service::{log, warning};
 use reqwest::{
-    Response, StatusCode,
+    Response, StatusCode, Url,
     header::{AUTHORIZATION, CONTENT_TYPE, HeaderMap, RETRY_AFTER},
     multipart::{Form, Part},
 };
@@ -655,12 +655,29 @@ impl Discord {
         limit: usize,
     ) -> Result<Vec<Member>, DiscordError> {
         let path = format!("guilds/{guild_id}/members?limit={limit}&after={after}");
+        self.list_members(path).await
+    }
+
+    async fn list_members(&self, path: String) -> Result<Vec<Member>, DiscordError> {
         let found: Vec<MemberPatch> = self.send(Request::new(Method::Get, path)).await?;
         let found = found.into_iter().filter_map(|mut member| {
             let user = Arc::new(member.user.take()?);
             Some(member.apply(None, user))
         });
         Ok(found.collect())
+    }
+
+    /// Finds members whose name or nickname starts with a text.
+    pub async fn search_members(
+        &self,
+        guild_id: GuildId,
+        text: &str,
+        limit: usize,
+    ) -> Result<Vec<Member>, DiscordError> {
+        let encoded = Url::parse_with_params("http://discord", [("query", text)]).ok();
+        let query = encoded.as_ref().and_then(Url::query).unwrap_or_default();
+        let path = format!("guilds/{guild_id}/members/search?limit={limit}&{query}");
+        self.list_members(path).await
     }
 
     /// Gets a user's ban, or none when they aren't banned.

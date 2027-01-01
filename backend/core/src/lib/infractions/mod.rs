@@ -34,7 +34,8 @@ use crate::{
     },
 };
 pub use evidence::{
-    EVIDENCE_FLAG, MessageEvidence, NewEvidence, evidence_option, evidence_variables, log_links,
+    EVIDENCE_FLAG, Evidence, MessageEvidence, NewEvidence, evidence_option, evidence_variables,
+    log_links,
 };
 pub use evidence_files::{EvidenceFiles, FILES_FLAG, NO_FILES_FLAG, file_option, sweep_files};
 pub use forms::{

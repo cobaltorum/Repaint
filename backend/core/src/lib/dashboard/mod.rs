@@ -3,6 +3,7 @@
 
 mod cases;
 mod settings;
+mod views;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -708,6 +709,25 @@ impl App {
             ("POST", ["ban-requests", id, "review"]) => {
                 let context = enter(MODERATION.fresh()).await?;
                 context.review_ban_request(id, input).await
+            }
+            ("GET", ["members"]) => enter(MODERATION).await?.search_members(input).await,
+            ("GET", ["members", id]) => enter(MODERATION).await?.member(id, input).await,
+            ("GET", ["audit-log"]) => enter(MODERATION).await?.audit_log(input).await,
+            ("GET", ["audit-log", "export"]) => {
+                enter(MODERATION).await?.export_audit_log(input).await
+            }
+            ("GET", ["evidence"]) => enter(MODERATION).await?.evidence(input).await,
+            ("DELETE", ["evidence"]) => {
+                enter(MODERATION.fresh())
+                    .await?
+                    .delete_evidence(input)
+                    .await
+            }
+            ("GET", ["statistics"]) => enter(MODERATION).await?.statistics(input).await,
+            ("GET", ["errors"]) => enter(SETTINGS).await?.errors(input).await,
+            ("DELETE", ["errors"]) => enter(SETTINGS.fresh()).await?.delete_errors(input).await,
+            ("GET", ["custom-commands", name, "runs"]) => {
+                enter(SETTINGS).await?.command_runs(name).await
             }
             ("GET", ["names"]) => enter(MODERATION).await?.names(input).await,
             _ => Err(Refusal::NoRoute),
