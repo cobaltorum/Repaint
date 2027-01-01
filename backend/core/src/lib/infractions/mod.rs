@@ -42,7 +42,8 @@ pub use forms::{
     ask_for_list, open_form, punish_all, punish_from_form, punish_typed_list,
 };
 pub use punish::{
-    Automatic, PURGE_FLAG, PURGE_PERMISSIONS, Punishment, PurgeRequest, timeout_until, until,
+    Automatic, PURGE_FLAG, PURGE_PERMISSIONS, Punishment, PurgeRequest, dashboard_permission,
+    timeout_until, until,
 };
 use queries::{Listed, Removal};
 pub use queries::{NewInfraction, Order};

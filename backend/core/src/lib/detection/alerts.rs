@@ -165,19 +165,32 @@ pub fn action_name(action: &Action) -> String {
 }
 
 pub fn action_state(action: &Action) -> String {
-    let why = action.error_code.as_deref().filter(|code| !code.is_empty());
-    let why = why.map(describe_code);
+    describe_state(
+        action.status,
+        action.undo_status,
+        action.error_code.as_deref(),
+    )
+}
+
+/// Describes how an action and its undoing went.
+pub fn describe_state(
+    status: DetectionActionStatus,
+    undo: Option<DetectionUndoStatus>,
+    code: Option<&str>,
+) -> String {
+    let code = code.filter(|code| !code.is_empty());
+    let why = code.map(describe_code);
     let because = why.map(|why| format!(": {why}")).unwrap_or_default();
-    match action.undo_status {
+    match undo {
         Some(DetectionUndoStatus::Succeeded) => return "undone".to_owned(),
         Some(DetectionUndoStatus::Failed) => return format!("couldn't be undone{because}"),
         _ => {}
     }
     // That's what the action would have done.
-    if action.error_code.as_deref() == Some(MESSAGES_DELETED) {
+    if code == Some(MESSAGES_DELETED) {
         return "already done".to_owned();
     }
-    match action.status {
+    match status {
         DetectionActionStatus::Proposed => "waiting for review".to_owned(),
         DetectionActionStatus::Pending => "queued".to_owned(),
         DetectionActionStatus::Running => "running".to_owned(),

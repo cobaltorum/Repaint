@@ -92,14 +92,20 @@ use crate::{
 
 pub use accounts::{Accounts, Presence};
 pub use actions::Changes;
-pub use alerts::{ChannelProblem, is_discord_media};
-pub use cases::{Actor, Case, CaseResult};
-pub use review::{CASE_PUNISH_FORM, CaseAction};
-pub use scanning::redis_failed;
+pub use actions::is_reversible;
+pub use alerts::{
+    ChannelProblem, DELETED_OUTSIDE, action_name, action_state, describe_code, describe_gap,
+    describe_state, is_discord_media, is_shown, status_text,
+};
+pub use cases::{Actor, Case, CaseResult, MoveRefusal};
+pub use joins::{AccountLink, RemovedLinks, test_alt_pattern};
+pub use review::{CASE_PUNISH_FORM, CaseAction, CaseReply, Surface};
+pub use scanning::{content_since, redis_failed};
 pub use skips::SkippedMessage;
 pub use store::{
-    Confirmation, FlagResult, MoveResult, NewGap, NewSignal, Observation, Producer, ReviewResult,
-    SignalResult, Submission, plugin_status,
+    Action as CaseStep, Blocker, CaseDetail, CaseEvent, Confirmation, FlagResult, MoveResult,
+    NewGap, NewSignal, Observation, Producer, ReviewResult, SignalResult, StoredSignal, Submission,
+    confirm_blocker, plugin_status,
 };
 
 /// Tells the compiler how the steps of a change fail.

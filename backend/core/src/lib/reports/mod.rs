@@ -45,7 +45,8 @@ use crate::{
 };
 
 pub use review::{
-    ACTIONS_MENU, Leaderboard, PUNISH_FORM, Review, ReviewerAction, SEARCH_BUTTONS, punish_form,
+    ACTIONS_MENU, Leaderboard, PUNISH_FORM, Review, ReviewerAction, SEARCH_BUTTONS, can_review,
+    punish_form,
 };
 
 /// The characters that the messages quoted on a report's card share.

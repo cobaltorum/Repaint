@@ -462,7 +462,7 @@ impl Review {
     }
 }
 
-fn can_review(member: &Member, settings: &GuildSettings) -> bool {
+pub fn can_review(member: &Member, settings: &GuildSettings) -> bool {
     let reviewers = &settings.data.ban_requests.reviewer_roles;
     member.roles.iter().any(|id| names(reviewers, *id))
 }

@@ -100,6 +100,20 @@ pub fn permission(action: InfractionAction) -> Option<(Permissions, &'static str
     }
 }
 
+/// What someone needs in Discord to punish from the dashboard, where no command runs that could
+/// say who may.
+pub fn dashboard_permission(action: InfractionAction) -> (Permissions, &'static str) {
+    match action {
+        InfractionAction::Kick => (Permissions::KICK_MEMBERS, "Kick Members"),
+        InfractionAction::Ban | InfractionAction::Unban => {
+            (Permissions::BAN_MEMBERS, "Ban Members")
+        }
+        InfractionAction::Warn | InfractionAction::Mute | InfractionAction::Unmute => {
+            (Permissions::MODERATE_MEMBERS, "Timeout Members")
+        }
+    }
+}
+
 impl App {
     /// Punishes someone, or lifts their punishment, for a moderator.
     ///

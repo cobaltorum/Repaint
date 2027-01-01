@@ -291,7 +291,7 @@ fn per_minute(settings: &GuildSettings) -> i64 {
 }
 
 /// Gets since when flagged content is kept.
-fn content_since(settings: &GuildSettings) -> Timestamp {
+pub fn content_since(settings: &GuildSettings) -> Timestamp {
     let days = settings.limit(Limit::SignalRetentionDays);
     let days = days.min(MAX_EVIDENCE_CONTENT_DAYS);
     Timestamp::now() - SignedDuration::from_hours(days * 24)

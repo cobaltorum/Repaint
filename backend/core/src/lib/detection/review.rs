@@ -34,7 +34,7 @@ use crate::{
         cache::Member,
         deletions::Deleted,
         handling::{Failure, Interaction, Place, Reply, find_command},
-        infractions::{Person, Punishment, parse_action, punish},
+        infractions::{Person, Punishment, dashboard_permission, parse_action, punish},
         logging::names,
         reports::punish_form,
         settings::GuildSettings,
@@ -381,8 +381,7 @@ impl App {
             },
             // No command runs from the dashboard, so its permission in Discord stands in.
             Surface::Dashboard => {
-                let needed = punish::permission(action);
-                let needed = needed.map_or(Permissions::ADMINISTRATOR, |(needed, _)| needed);
+                let (needed, _) = dashboard_permission(action);
                 let own = self.cache.permissions(settings.id, reviewer);
                 own.contains(needed)
             }

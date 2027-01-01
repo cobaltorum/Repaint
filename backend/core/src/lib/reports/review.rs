@@ -19,7 +19,7 @@ use crate::{
         deletions::Attribution,
         error_log::{Problem, Report},
         handling::{Failure, Interaction, Place, Reply, find_command},
-        infractions::{MAX_REASON_LENGTH, Person, Punishment},
+        infractions::{MAX_REASON_LENGTH, Person, Punishment, dashboard_permission},
         logging::names,
         permissions::Delegated,
         settings::GuildSettings,
@@ -97,7 +97,7 @@ fn delegated(action: InfractionAction) -> Delegated {
 }
 
 /// Whether someone reviews a server's reports.
-pub(super) fn can_review(member: &Member, settings: &GuildSettings) -> bool {
+pub fn can_review(member: &Member, settings: &GuildSettings) -> bool {
     let reviewers = &settings.data.message_reports.reviewer_roles;
     member.roles.iter().any(|id| names(reviewers, *id))
 }
@@ -530,9 +530,9 @@ impl App {
         };
         let reviewer = &interaction.member;
         let reason = field("reason");
-        let expiration = field("expiration").filter(|_| action != InfractionAction::Kick);
+        let expiration = field("expiration");
         let mut reply = self
-            .punish_reported(settings, id, action, reviewer, reason, expiration)
+            .punish_reported(settings, id, reviewer, (action, reason, expiration), false)
             .await?;
 
         // One that was refused or failed leaves nothing to close the report for.
@@ -545,17 +545,26 @@ impl App {
         Ok(reply)
     }
 
-    async fn punish_reported(
+    /// Punishes whoever wrote a reported message for a reviewer, unless that's refused.
+    ///
+    /// # Arguments
+    ///
+    /// * `on_dashboard` - No command runs there, so the punishment's permission in Discord stands
+    ///   in for being allowed to use its command.
+    pub async fn punish_reported(
         self: &Arc<Self>,
         settings: &Arc<GuildSettings>,
         id: i32,
-        action: InfractionAction,
         reviewer: &Arc<Member>,
-        reason: Option<String>,
-        expiration: Option<String>,
+        (action, reason, expiration): (InfractionAction, Option<String>, Option<String>),
+        on_dashboard: bool,
     ) -> Result<Reply, Failure> {
         let name = action.name().to_lowercase();
         let may_use = match find_command(&name) {
+            _ if on_dashboard => {
+                let own = self.cache.permissions(settings.id, reviewer);
+                own.contains(dashboard_permission(action).0)
+            }
             Some(command) => self.may_use(settings, reviewer, command).await?,
             None => false,
         };
@@ -592,7 +601,7 @@ impl App {
         }
         let data = Punishment {
             reason,
-            expiration,
+            expiration: expiration.filter(|_| action != InfractionAction::Kick),
             ..Punishment::new(action, target, Arc::clone(reviewer))
         };
         let outcome = self.punish(settings, data).await;

@@ -1,12 +1,18 @@
 //! The dashboard's API. Only the dashboard's server calls it, with a shared token, and says which
 //! user it's for. What that user may do is checked here.
 
+mod cases;
 mod settings;
 
-use std::sync::{Arc, LazyLock};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{Arc, LazyLock, Mutex},
+    time::Duration,
+};
 
 use diesel::{ExpressionMethods, OptionalExtension, QueryDsl};
 use diesel_async::RunQueryDsl;
+use futures_util::future::join_all;
 use hyper::{Method, Request, StatusCode, body::Incoming, header::AUTHORIZATION};
 use jiff::Timestamp;
 use redis::FromRedisValue;
@@ -19,7 +25,10 @@ use reqwest::Url;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tokio::sync::watch;
+use tokio::{
+    sync::{Semaphore, watch},
+    time::{Instant, timeout_at},
+};
 use twilight_model::guild::Permissions;
 
 use crate::{
@@ -27,10 +36,11 @@ use crate::{
     lib::{
         cache::{Guild, Member},
         detection::redis_failed,
+        discord::DiscordError,
         handling::{Failure, Place, Reply},
         http::{self, Answer, BodyError, header, is_same, listen, read_body},
         settings::GuildSettings,
-        utils::{Busy, GuildId, UserId},
+        utils::{Busy, ChannelId, GuildId, Recent, Remembered, UserId, lock},
     },
 };
 
@@ -64,6 +74,7 @@ pub struct Api {
     saving: Busy<GuildId>,
     webhooks: settings::Webhooks,
     native_rules: settings::NativeRules,
+    people: People,
 }
 
 impl Api {
@@ -82,6 +93,7 @@ impl Api {
             saving: Busy::default(),
             webhooks: settings::Webhooks::default(),
             native_rules: settings::native_rules(),
+            people: People::default(),
         })
     }
 }
@@ -240,6 +252,15 @@ impl Context {
     /// Gets the user as a member. Developers needn't be one.
     async fn viewer(&self) -> Result<Arc<Member>, Refusal> {
         match self.app.discord.member(self.guild.id, self.actor).await? {
+            Some(member) => Ok(member),
+            None => rejected("You left this server."),
+        }
+    }
+
+    /// Gets the user as Discord knows them now, whatever is remembered.
+    async fn fresh_viewer(&self) -> Result<Arc<Member>, Refusal> {
+        let found = self.app.discord.fresh_member(self.guild.id, self.actor);
+        match found.await? {
             Some(member) => Ok(member),
             None => rejected("You left this server."),
         }
@@ -640,6 +661,55 @@ impl App {
                 let context = enter(SETTINGS.fresh()).await?;
                 context.revoke_plugin_key(key_id).await
             }
+            ("GET", ["cases"]) => enter(MODERATION).await?.cases(input).await,
+            ("GET", ["cases", id]) => enter(MODERATION).await?.case(id).await,
+            ("GET", ["cases", id, "content"]) => enter(MODERATION).await?.case_content(id).await,
+            ("GET", ["cases", id, "review-plan"]) => enter(MODERATION).await?.review_plan(id).await,
+            ("POST", ["cases", id, "review"]) => {
+                let context = enter(MODERATION.fresh()).await?;
+                context.review_case(id, input).await
+            }
+            ("POST", ["cases", id, "move"]) => {
+                enter(MODERATION.fresh()).await?.move_case(id, input).await
+            }
+            ("POST", ["cases", id, "punishment"]) => {
+                let context = enter(MODERATION.fresh()).await?;
+                context.punish_case_member(id, input).await
+            }
+            ("DELETE", ["cases", id, "messages"]) => {
+                let context = enter(MODERATION.fresh()).await?;
+                context.delete_case_messages(id).await
+            }
+            ("POST", ["flags"]) => enter(MODERATION.fresh()).await?.flag(input).await,
+            ("DELETE", ["account-links", id]) => {
+                enter(MODERATION.fresh()).await?.remove_link(id).await
+            }
+            ("DELETE", ["alt-patterns", id, "links"]) => {
+                enter(SETTINGS).await?.remove_pattern_links(id).await
+            }
+            ("POST", ["alt-patterns", "test"]) => enter(SETTINGS).await?.test_pattern(input),
+            ("GET", ["reports", id]) => enter(MODERATION).await?.report(id).await,
+            ("GET", ["reports", id, "content"]) => {
+                enter(MODERATION).await?.report_content(id).await
+            }
+            ("POST", ["reports", id, "review"]) => {
+                let context = enter(MODERATION.fresh()).await?;
+                context.review_report(id, input).await
+            }
+            ("DELETE", ["reports", id, "message"]) => {
+                let context = enter(MODERATION.fresh()).await?;
+                context.delete_reported(id, input).await
+            }
+            ("POST", ["reports", id, "punishment"]) => {
+                let context = enter(MODERATION.fresh()).await?;
+                context.punish_reported(id, input).await
+            }
+            ("GET", ["ban-requests", id]) => enter(MODERATION).await?.ban_request(id).await,
+            ("POST", ["ban-requests", id, "review"]) => {
+                let context = enter(MODERATION.fresh()).await?;
+                context.review_ban_request(id, input).await
+            }
+            ("GET", ["names"]) => enter(MODERATION).await?.names(input).await,
             _ => Err(Refusal::NoRoute),
         }
     }
@@ -806,6 +876,228 @@ impl Context {
         Ok(ids
             .and_then(|ids| serde_json::from_str(&ids).ok())
             .unwrap_or_default())
+    }
+}
+
+// Who people are. Pages don't wait long for names they have to ask Discord for.
+
+/// How long a page waits for names, and how long a request that's only about names does.
+const NAME_TIME: Duration = Duration::from_millis(250);
+const FULL_NAME_TIME: Duration = Duration::from_secs(4);
+
+/// How many names Discord is asked for at once for one server, and how many more may wait.
+const NAMES_AT_ONCE: usize = 2;
+const MAX_WAITING_NAMES: usize = 500;
+
+#[derive(Clone)]
+struct Named {
+    name: Arc<str>,
+    username: Arc<str>,
+}
+
+impl Named {
+    fn member(member: &Member) -> Self {
+        Self {
+            name: member.display_name().into(),
+            username: (*member.user.username).into(),
+        }
+    }
+}
+
+/// The names of people who aren't members anymore, or not known yet.
+struct People {
+    /// None for someone Discord doesn't know.
+    held: Remembered<(GuildId, UserId), Option<Named>>,
+    failed: Recent<(GuildId, UserId)>,
+    lines: Mutex<HashMap<GuildId, Arc<Semaphore>>>,
+}
+
+impl Default for People {
+    fn default() -> Self {
+        Self {
+            held: Remembered::new(20_000, Duration::from_secs(30 * 60)),
+            failed: Recent::new(20_000),
+            lines: Mutex::default(),
+        }
+    }
+}
+
+impl App {
+    async fn name_person(&self, guild_id: GuildId, id: UserId) -> Option<Named> {
+        // Discord's events keep members current, so they're newer than a held name.
+        if let Some(member) = self.cache.member(guild_id, id) {
+            return Some(Named::member(&member));
+        }
+        let people = &self.dashboard.people;
+        let key = (guild_id, id);
+        if people.failed.has(&key) {
+            return None;
+        }
+        let look_up = async {
+            let line = {
+                let mut lines = lock(&people.lines);
+                lines.retain(|_, line| Arc::strong_count(line) > 1);
+                let create = || Arc::new(Semaphore::new(NAMES_AT_ONCE));
+                Arc::clone(lines.entry(guild_id).or_insert_with(create))
+            };
+            if Arc::strong_count(&line) > MAX_WAITING_NAMES + NAMES_AT_ONCE + 1 {
+                return Err(None::<DiscordError>);
+            }
+            let _place = line.acquire().await;
+            let member = self
+                .discord
+                .fresh_member(guild_id, id)
+                .await
+                .map_err(Some)?;
+            if let Some(member) = member {
+                return Ok(Some(Named::member(&member)));
+            }
+            let user = self.discord.user(id).await.map_err(Some)?;
+            Ok(user.map(|user| Named {
+                name: user.display_name().into(),
+                username: (*user.username).into(),
+            }))
+        };
+        match people.held.get(key, look_up).await {
+            Ok(named) => named,
+            Err(error) => {
+                if let Some(error) = error {
+                    people.failed.claim(key, Duration::from_secs(60));
+                    let operation = "Could not name a person on the dashboard.";
+                    self.report(&error.into(), operation, Place::server(guild_id));
+                }
+                None
+            }
+        }
+    }
+
+    /// Gets people's names, by their IDs. Those that take too long are left out, and will be known
+    /// the next time.
+    async fn name_people(
+        self: &Arc<Self>,
+        guild_id: GuildId,
+        ids: impl IntoIterator<Item = String>,
+        time: Duration,
+    ) -> HashMap<String, Option<Named>> {
+        let until = Instant::now() + time;
+        let ids: HashSet<String> = ids.into_iter().collect();
+        let asked: Vec<_> = ids
+            .into_iter()
+            .filter_map(|id| {
+                let (app, user_id) = (Arc::clone(self), id.parse().ok()?);
+                let name = async move { app.name_person(guild_id, user_id).await };
+                // They go on when nobody waits for them any longer.
+                Some((id, self.tasks.spawn(name)))
+            })
+            .collect();
+        let mut named = HashMap::new();
+        for (id, name) in asked {
+            if let Ok(Ok(name)) = timeout_at(until, name).await {
+                named.insert(id, name);
+            }
+        }
+        named
+    }
+}
+
+/// What a page needs to know of people and channels, for whoever looks at it.
+struct Lookups {
+    app: Arc<App>,
+    guild_id: GuildId,
+    viewer: Arc<Member>,
+    people: HashMap<String, Option<Named>>,
+    /// Those of the channels asked about that they can read.
+    readable: HashSet<String>,
+    /// Whether they may know who's banned.
+    sees_bans: bool,
+}
+
+fn describe_person(id: &str, named: Option<&Named>) -> Value {
+    json!({
+        "id": id,
+        "name": named.map(|named| &*named.name),
+        "username": named.map(|named| &*named.username),
+    })
+}
+
+impl Lookups {
+    fn person(&self, id: impl ToString) -> Value {
+        let id = id.to_string();
+        describe_person(&id, self.people.get(&id).and_then(Option::as_ref))
+    }
+
+    fn someone(&self, id: Option<&str>) -> Option<Value> {
+        id.map(|id| self.person(id))
+    }
+
+    /// Describes a channel, with its name if they can see it.
+    fn channel(&self, id: impl ToString) -> Value {
+        let id = id.to_string();
+        let (guild_id, viewer) = (self.guild_id, &self.viewer);
+        let name = id
+            .parse()
+            .ok()
+            .and_then(|id: ChannelId| self.app.visible_channel_name(guild_id, id, viewer));
+        json!({ "id": id, "name": name })
+    }
+
+    fn can_read(&self, channel_id: &str) -> bool {
+        self.readable.contains(channel_id)
+    }
+}
+
+impl Context {
+    /// Finds out what a page needs.
+    ///
+    /// # Arguments
+    ///
+    /// * `channels` - The channels it has to know about whether they can be read.
+    async fn lookups(
+        &self,
+        viewer: Arc<Member>,
+        people: impl IntoIterator<Item = String>,
+        channels: impl IntoIterator<Item = String>,
+        time: Duration,
+    ) -> Lookups {
+        let guild_id = self.guild.id;
+        let channels: HashSet<String> = channels.into_iter().collect();
+        let mut checks = Vec::new();
+        for channel in channels {
+            let (app, viewer) = (&self.app, &viewer);
+            checks.push(async move {
+                let id = channel.parse().ok()?;
+                let can_read = app.can_read_channel(guild_id, id, viewer).await;
+                can_read.then_some(channel)
+            });
+        }
+        let readable = join_all(checks).await.into_iter().flatten().collect();
+        let own = self.app.cache.permissions(guild_id, &viewer);
+        Lookups {
+            people: self.app.name_people(guild_id, people, time).await,
+            readable,
+            sees_bans: own.intersects(Permissions::BAN_MEMBERS | Permissions::ADMINISTRATOR),
+            app: Arc::clone(&self.app),
+            guild_id,
+            viewer,
+        }
+    }
+
+    async fn names(&self, input: &Value) -> Answered {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Input {
+            user_ids: Vec<UserId>,
+        }
+        let Input { user_ids } = read(input)?;
+        ensure((1..=100).contains(&user_ids.len()), "userIds")?;
+        let ids = user_ids.iter().map(ToString::to_string);
+        let (app, guild_id) = (&self.app, self.guild.id);
+        let named = app.name_people(guild_id, ids, FULL_NAME_TIME).await;
+        let people = user_ids.iter().filter_map(|id| {
+            let id = id.to_string();
+            Some(describe_person(&id, named.get(&id)?.as_ref()))
+        });
+        Ok(people.collect())
     }
 }
 

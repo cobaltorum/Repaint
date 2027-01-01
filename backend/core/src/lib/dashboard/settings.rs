@@ -65,7 +65,7 @@ pub fn native_rules() -> NativeRules {
     Remembered::new(1_000, Duration::from_secs(15))
 }
 
-fn milliseconds(time: Option<Timestamp>) -> Option<i64> {
+pub(super) fn milliseconds(time: Option<Timestamp>) -> Option<i64> {
     time.map(Timestamp::as_millisecond)
 }
 

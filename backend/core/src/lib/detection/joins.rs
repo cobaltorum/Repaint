@@ -871,6 +871,7 @@ enum LinkOutcome {
 }
 
 /// Which links are removed.
+#[derive(Clone, Copy)]
 pub enum RemovedLinks<'r> {
     One(i32),
     Pattern(&'r str),
@@ -891,6 +892,12 @@ fn read_account(text: &str) -> Option<UserId> {
 }
 
 /// Finds the accounts that a message names, with the main one first.
+/// Finds the accounts that a pattern names in a text, or none when it doesn't match.
+pub fn test_alt_pattern(pattern: &str, text: &str, sender_id: u64) -> Option<Vec<UserId>> {
+    let pattern = Pattern::new(pattern, MatchOptions::default()).ok()?;
+    Some(named_accounts(&pattern.captures(text)?, sender_id))
+}
+
 fn named_accounts(found: &PatternCaptures, sender_id: u64) -> Vec<UserId> {
     let group = |name: &str, index: usize| {
         let named = found
@@ -1096,6 +1103,44 @@ impl App {
             .load(&mut connection)
             .await?;
         Ok(links)
+    }
+
+    pub async fn account_link(
+        &self,
+        guild_id: GuildId,
+        id: i32,
+    ) -> Result<Option<AccountLink>, Failure> {
+        let mut connection = self.database.get().await?;
+        let link = detection_account_link::table
+            .find((guild_id.to_string(), id))
+            .select(AccountLink::as_select())
+            .first(&mut connection)
+            .await;
+        Ok(link.optional()?)
+    }
+
+    /// Removes links between accounts. Returns how many there were.
+    pub async fn remove_account_links(
+        &self,
+        settings: &Arc<GuildSettings>,
+        which: RemovedLinks<'_>,
+    ) -> Result<usize, Failure> {
+        use detection_account_link as row;
+        change_cases!(self, settings, |work| {
+            let links = diesel::delete(row::table)
+                .filter(row::guild_id.eq(&work.context.guild_id))
+                .into_boxed();
+            let links = match which {
+                RemovedLinks::One(id) => links.filter(row::id.eq(id)),
+                RemovedLinks::Pattern(id) => links.filter(row::pattern_id.eq(id)),
+            };
+            let sizes: Vec<i32> = links
+                .returning(row::size)
+                .get_results(work.connection)
+                .await?;
+            work.used_bytes -= sizes.iter().copied().map(i64::from).sum::<i64>();
+            Ok(sizes.len())
+        })
     }
 
     /// Tells of a new member who's linked to someone banned.
