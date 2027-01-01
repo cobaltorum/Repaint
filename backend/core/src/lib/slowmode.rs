@@ -9,7 +9,9 @@ use std::{
 };
 
 use jiff::Timestamp;
-use repaint_config::slowmode::{AutomaticSlowmode, Sensitivity, SlowmodeGroup, ThresholdSlowmode};
+use repaint_config::moderation::{
+    AutomaticSlowmode, Sensitivity, SlowmodeGroup, ThresholdSlowmode,
+};
 use repaint_responses::{Object, Rendered};
 use repaint_text::format_duration;
 use serde_json::json;

@@ -3,19 +3,18 @@
 //! The dashboard has always shown the wording and order of problems that Zod gives, and saved
 //! settings rely on how it fills in defaults, so [`Rule`] does both the way Zod does.
 
-mod check;
-mod declare;
 mod run;
 
-use std::sync::LazyLock;
+use std::{fmt::Write, sync::LazyLock};
 
 use regex_automata::meta::Regex;
-pub use repaint_responses::PathPart;
+use repaint_text::{format_number, trim};
 use serde::{Serialize, de::DeserializeOwned};
-use serde_json::{Map, Value};
+use serde_json::{Map, Number, Value};
+use sha2::{Digest, Sha256};
 
-pub use check::json_number;
 pub(crate) use declare::{choices, settings, variants};
+pub use repaint_responses::PathPart;
 use run::Payload;
 
 /// One thing wrong with some settings, written for whoever is editing them.
@@ -421,3 +420,379 @@ fn from_checked<T: DeserializeOwned>(value: Value) -> Result<T, Vec<Issue>> {
 
 /// Where a rule that's built once is kept.
 pub(crate) type Kept = LazyLock<Rule>;
+
+/// The largest number JavaScript counts with exactly.
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
+
+impl Check {
+    fn is_of_length(&self) -> bool {
+        matches!(self.test, Test::AtLeastLong(_) | Test::AtMostLong(_))
+    }
+
+    fn run(&self, payload: &mut Payload) {
+        let Some(value) = &mut payload.value else {
+            return;
+        };
+
+        let problem = match &self.test {
+            Test::Custom(check) => {
+                let mut issues = Issues::default();
+                check(value, &mut issues);
+                payload.issues.append(&mut issues.0);
+                return;
+            }
+            Test::Refine(test, path) => {
+                if !test(value) {
+                    payload.issues.push(Issue {
+                        path: path.clone(),
+                        message: self.message.clone().unwrap_or_default(),
+                        stops: Stops::Nothing,
+                    });
+                }
+                return;
+            }
+            Test::AtLeastLong(_) | Test::AtMostLong(_) => self.length_problem(value),
+            test => match value {
+                Value::String(text) => check_text(test, text),
+                Value::Number(number) => check_number(test, number.as_f64().unwrap_or_default()),
+                _ => None,
+            },
+        };
+        let Some(problem) = problem else {
+            return;
+        };
+
+        let is_fraction = matches!(self.test, Test::Whole)
+            && matches!(value, Value::Number(number) if !is_whole(number));
+        let stops = if is_fraction {
+            Stops::EveryCheck
+        } else {
+            Stops::Nothing
+        };
+        payload.add(self.message.clone().unwrap_or(problem), stops);
+    }
+
+    fn is_most(&self) -> bool {
+        matches!(self.test, Test::AtMostLong(_))
+    }
+
+    /// What's wrong with a value's length, as Zod words it.
+    fn length_problem(&self, value: &Value) -> Option<String> {
+        let (of, length) = length_of(value)?;
+        let problem = match self.test {
+            Test::AtLeastLong(least) if length < least => {
+                format!("Too small: expected {of} to have >={least} {}", unit(of))
+            }
+            Test::AtMostLong(most) if length > most => {
+                format!("Too big: expected {of} to have <={most} {}", unit(of))
+            }
+            _ => return None,
+        };
+        Some(self.message.clone().unwrap_or(problem))
+    }
+}
+
+fn check_text(test: &Test, text: &mut String) -> Option<String> {
+    match test {
+        Test::Trim => {
+            let trimmed = trim(text);
+            if trimmed.len() < text.len() {
+                *text = trimmed.to_owned();
+            }
+            None
+        }
+        Test::Lowercase => {
+            *text = text.to_lowercase();
+            None
+        }
+        Test::Pattern(source, regex) => (!regex.is_match(text.as_str()))
+            .then(|| format!("Invalid string: must match pattern /{source}/")),
+        Test::Url => {
+            let trimmed = trim(text);
+            if url::Url::parse(trimmed).is_err() {
+                return Some("Invalid URL".to_owned());
+            }
+            *text = trimmed.replace(['\t', '\n', '\r'], "");
+            None
+        }
+        _ => None,
+    }
+}
+
+fn check_number(test: &Test, number: f64) -> Option<String> {
+    let (is_wrong, problem) = match test {
+        Test::Whole if number.fract() != 0.0 => {
+            return Some("Invalid input: expected int, received number".to_owned());
+        }
+        Test::Whole if number > 0.0 => (
+            number > MAX_SAFE_INTEGER,
+            "Too big: expected int to be <=9007199254740991".to_owned(),
+        ),
+        Test::Whole => (
+            number < -MAX_SAFE_INTEGER,
+            "Too small: expected int to be >=-9007199254740991".to_owned(),
+        ),
+        Test::Least(least) => (
+            number < *least,
+            format!(
+                "Too small: expected number to be >={}",
+                format_number(*least)
+            ),
+        ),
+        Test::MoreThan(least) => (
+            number <= *least,
+            format!(
+                "Too small: expected number to be >{}",
+                format_number(*least)
+            ),
+        ),
+        Test::Most(most) => (
+            number > *most,
+            format!("Too big: expected number to be <={}", format_number(*most)),
+        ),
+        _ => return None,
+    };
+    is_wrong.then_some(problem)
+}
+
+/// What a value is made of and how many it has. Characters are counted, not UTF-16 units.
+fn length_of(value: &Value) -> Option<(&'static str, usize)> {
+    match value {
+        Value::String(text) => Some(("string", text.chars().count())),
+        Value::Array(items) => Some(("array", items.len())),
+        _ => None,
+    }
+}
+
+fn unit(of: &str) -> &'static str {
+    if of == "string" {
+        "characters"
+    } else {
+        "items"
+    }
+}
+
+fn is_whole(number: &Number) -> bool {
+    number.as_f64().is_some_and(|number| number.fract() == 0.0)
+}
+
+/// Writes 5.0 as 5, since JavaScript has one kind of number.
+fn whole_as_integer(number: &mut Number) {
+    if let Some(value) = number.as_f64()
+        && number.is_f64()
+        && value.fract() == 0.0
+        && value.abs() <= MAX_SAFE_INTEGER
+    {
+        *number = Number::from(value as i64);
+    }
+}
+
+/// Writes a number as JavaScript does, where infinite ones turn into null.
+pub fn json_number(number: f64) -> Value {
+    Number::from_f64(number).map_or(Value::Null, |mut number| {
+        whole_as_integer(&mut number);
+        number.into()
+    })
+}
+
+// Tells whether settings changed since they were loaded.
+
+/// Hashes settings so that the order of their keys doesn't matter. The database stores them as
+/// jsonb, which reorders keys.
+pub fn revision(settings: &Value) -> String {
+    let mut hash = String::with_capacity(64);
+    for byte in Sha256::digest(stable_json(settings)) {
+        let _ = write!(hash, "{byte:02x}");
+    }
+    hash
+}
+
+/// Writes JSON as JavaScript does.
+pub(crate) fn json_text(value: &Value) -> String {
+    let mut json = String::new();
+    write_value(value, false, &mut json);
+    json
+}
+
+/// The same, with sorted keys.
+pub(crate) fn stable_json(value: &Value) -> String {
+    let mut json = String::new();
+    write_value(value, true, &mut json);
+    json
+}
+
+fn write_value(value: &Value, sorts: bool, json: &mut String) {
+    match value {
+        Value::Number(number) => {
+            json.push_str(&format_number(number.as_f64().unwrap_or_default()));
+        }
+        Value::Array(items) => {
+            json.push('[');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    json.push(',');
+                }
+                write_value(item, sorts, json);
+            }
+            json.push(']');
+        }
+        Value::Object(fields) => {
+            let mut keys: Vec<&String> = fields.keys().collect();
+            if sorts {
+                keys.sort_by_cached_key(|key| {
+                    (
+                        array_index(key).unwrap_or(u32::MAX),
+                        key.encode_utf16().collect::<Vec<_>>(),
+                    )
+                });
+            }
+            json.push('{');
+            for (index, key) in keys.into_iter().enumerate() {
+                if index > 0 {
+                    json.push(',');
+                }
+                let _ = write!(json, "{}:", Value::from(key.as_str()));
+                write_value(&fields[key], sorts, json);
+            }
+            json.push('}');
+        }
+        _ => {
+            let _ = write!(json, "{value}");
+        }
+    }
+}
+
+/// JavaScript objects list keys that are array indexes first, from lowest to highest.
+fn array_index(key: &str) -> Option<u32> {
+    let index: u32 = key.parse().ok()?;
+    (index < u32::MAX && index.to_string() == key).then_some(index)
+}
+
+mod declare {
+
+    /// Declares settings: each field's type, and after `=` the rule it follows.
+    ///
+    /// `..name: Type` takes in the fields of other settings. `check function` runs a check on the
+    /// whole of it.
+    macro_rules! settings {
+    ($(
+        $(#[$meta:meta])*
+        pub struct $name:ident {
+            $($body:tt)*
+        }
+        $(check $check:path;)*
+    )*) => {$(
+        settings!(@fields [$(#[$meta])* $name] [$($check)*] [] [] $($body)*);
+    )*};
+
+    (@fields $head:tt $checks:tt [$($out:tt)*] [$($rules:tt)*]
+        $(#[$meta:meta])* pub $field:ident: $type:ty = $rule:expr, $($rest:tt)*
+    ) => {
+        settings!(@fields $head $checks
+            [$($out)* $(#[$meta])* pub $field: $type,]
+            [$($rules)* vec![(stringify!($field).trim_start_matches("r#"), $rule)],]
+            $($rest)*);
+    };
+    (@fields $head:tt $checks:tt [$($out:tt)*] [$($rules:tt)*]
+        $(#[$meta:meta])* pub ..$field:ident: $type:ty, $($rest:tt)*
+    ) => {
+        settings!(@fields $head $checks
+            [$($out)* $(#[$meta])* #[serde(flatten)] pub $field: $type,]
+            [$($rules)* <$type as $crate::rules::Settings>::fields(),]
+            $($rest)*);
+    };
+    (@fields [$(#[$meta:meta])* $name:ident] [$($check:path)*] [$($out:tt)*] [$($rules:tt)*]) => {
+        $(#[$meta])*
+        #[derive(Clone, Debug, PartialEq, ::serde::Serialize, ::serde::Deserialize)]
+        pub struct $name { $($out)* }
+
+        impl $crate::rules::Settings for $name {
+            fn fields() -> Vec<(&'static str, $crate::rules::Rule)> {
+                let groups: Vec<Vec<(&'static str, $crate::rules::Rule)>> = vec![$($rules)*];
+                groups.into_iter().flatten().collect()
+            }
+
+            fn checks(rule: $crate::rules::Rule) -> $crate::rules::Rule {
+                rule $(.check::<$name>($check))*
+            }
+
+            fn shared() -> &'static $crate::rules::Rule {
+                static RULE: $crate::rules::Kept = $crate::rules::Kept::new(|| {
+                    $name::checks($crate::rules::object($name::fields()))
+                });
+                &RULE
+            }
+        }
+    };
+}
+
+    /// Declares settings of several kinds, told apart by their `type`.
+    macro_rules! variants {
+    ($(
+        $(#[$meta:meta])*
+        pub enum $name:ident {
+            $($(#[$variant_meta:meta])* $variant:ident($type:ty),)*
+        }
+    )*) => {$(
+        $(#[$meta])*
+        #[derive(Clone, Debug, PartialEq, ::serde::Serialize, ::serde::Deserialize)]
+        #[serde(tag = "type")]
+        pub enum $name {
+            $($(#[$variant_meta])* $variant($type),)*
+        }
+
+        impl $name {
+            pub fn kind(&self) -> &'static str {
+                match self {
+                    $(Self::$variant(_) => stringify!($variant),)*
+                }
+            }
+
+            #[allow(dead_code)]
+            pub(crate) fn rule() -> $crate::rules::Rule {
+                static RULE: $crate::rules::Kept =
+                    $crate::rules::Kept::new(|| $name::rule_with(Vec::new));
+                $crate::rules::Rule::shared(|| &RULE)
+            }
+
+            /// The rule for something that has these settings and `shared` ones.
+            #[allow(dead_code)]
+            pub(crate) fn rule_with(
+                shared: fn() -> $crate::rules::Fields,
+            ) -> $crate::rules::Rule {
+                $crate::rules::variants(vec![$((
+                    stringify!($variant),
+                    $crate::rules::variant::<$type>(stringify!($variant), shared()),
+                ),)*])
+            }
+        }
+    )*};
+}
+
+    /// Declares a setting with a fixed list of choices, and how each is saved if not by its name.
+    macro_rules! choices {
+    ($(
+        $(#[$meta:meta])*
+        pub enum $name:ident {
+            $($(#[$choice_meta:meta])* $choice:ident $(= $saved:literal)?,)*
+        }
+    )*) => {$(
+        $(#[$meta])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, ::serde::Serialize, ::serde::Deserialize)]
+        pub enum $name {
+            $($(#[$choice_meta])* $(#[serde(rename = $saved)])? $choice,)*
+        }
+
+        #[allow(dead_code)]
+        impl $name {
+            pub const ALL: &[Self] = &[$(Self::$choice,)*];
+
+            pub(crate) fn rule() -> $crate::rules::Rule {
+                $crate::rules::one_of(Self::ALL)
+            }
+        }
+    )*};
+}
+
+    pub(crate) use {choices, settings, variants};
+}

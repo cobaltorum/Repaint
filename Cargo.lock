@@ -1861,7 +1861,7 @@ dependencies = [
  "crossbeam-channel",
  "regex-automata",
  "regex-syntax",
- "repaint-pattern",
+ "repaint-text",
  "serde",
  "serde_json",
  "tokio",
@@ -1875,7 +1875,6 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "regex-automata",
- "repaint-pattern",
  "repaint-responses",
  "repaint-text",
  "serde",
@@ -1903,10 +1902,8 @@ dependencies = [
  "repaint-automod",
  "repaint-config",
  "repaint-database",
- "repaint-pattern",
  "repaint-responses",
  "repaint-service",
- "repaint-storage",
  "repaint-text",
  "reqwest",
  "rmp-serde",
@@ -1952,7 +1949,6 @@ dependencies = [
  "libc",
  "redis",
  "repaint-service",
- "repaint-storage",
  "reqwest",
  "rmp-serde",
  "serde",
@@ -1961,18 +1957,6 @@ dependencies = [
  "tempfile",
  "tokio",
  "url",
-]
-
-[[package]]
-name = "repaint-pattern"
-version = "0.1.0"
-dependencies = [
- "aho-corasick",
- "regex-automata",
- "regex-syntax",
- "unicode-normalization",
- "unicode-script",
- "unicode-security",
 ]
 
 [[package]]
@@ -2010,22 +1994,14 @@ dependencies = [
 name = "repaint-service"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "dotenvy",
  "redis",
+ "reqwest",
  "rmp-serde",
+ "rusty-s3",
  "serde",
  "serde_bytes",
- "tokio",
-]
-
-[[package]]
-name = "repaint-storage"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "repaint-service",
- "reqwest",
- "rusty-s3",
  "sha2",
  "tokio",
  "url",
@@ -2035,8 +2011,14 @@ dependencies = [
 name = "repaint-text"
 version = "0.1.0"
 dependencies = [
+ "aho-corasick",
+ "regex-automata",
+ "regex-syntax",
  "serde",
  "serde_json",
+ "unicode-normalization",
+ "unicode-script",
+ "unicode-security",
 ]
 
 [[package]]

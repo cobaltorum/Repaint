@@ -6,8 +6,10 @@ use futures_util::future::BoxFuture;
 use jiff::Timestamp;
 use repaint_config::{
     MAX_MUTE_DURATION, MIN_MUTE_DURATION,
-    infractions::{InfractionAction as Action, ManagementNotification, MessageAction},
-    thresholds::{CountedKind, CountedSource, Threshold, ThresholdAction},
+    moderation::{
+        CountedKind, CountedSource, InfractionAction as Action, ManagementNotification,
+        MessageAction, Threshold, ThresholdAction,
+    },
 };
 use repaint_database::tables::{AuditActorType, EvidenceKind, InfractionAction, InfractionFlag};
 use repaint_responses::{Object, Rendered};

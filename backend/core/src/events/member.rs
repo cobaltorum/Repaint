@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use repaint_config::logging::MemberEvent;
+use repaint_config::guild::MemberEvent;
 use serde::Deserialize;
 
 use super::read;

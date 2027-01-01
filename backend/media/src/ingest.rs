@@ -15,13 +15,11 @@ use std::{
     time::Duration,
 };
 
+use repaint_service::{info, log, storage::R2, warning};
 use tokio::{
     sync::{Notify, OwnedSemaphorePermit, Semaphore, mpsc, watch},
     time::Instant,
 };
-
-use repaint_service::{info, log, warning};
-use repaint_storage::R2;
 
 use crate::{
     fetch::Fetcher,
@@ -437,7 +435,7 @@ impl Ingest {
                 return;
             }
         };
-        let key = repaint_storage::buffer_key(&job.guild_id, &job.attachment_id);
+        let key = repaint_service::storage::buffer_key(&job.guild_id, &job.attachment_id);
 
         if let Err(error) = self
             .r2

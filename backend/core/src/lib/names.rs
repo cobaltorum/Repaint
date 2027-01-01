@@ -1,4 +1,4 @@
-//! Checks the names members go by.
+//! Rules for the names members go by, and changing their nicknames.
 
 use std::{
     collections::HashSet,
@@ -9,9 +9,9 @@ use std::{
 use regex_automata::meta::Regex;
 use repaint_config::{
     automod::{MemberScope, NameTrigger, TriggerMatch, WordMatch},
-    disguises::Disguises,
+    dictionaries::Disguises,
 };
-use repaint_pattern::{
+use repaint_text::{
     MatchOptions, PatternError, PatternSet, WordMatcher,
     disguises::{Disguises as Read, read_entry, readings},
 };

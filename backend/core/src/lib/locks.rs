@@ -6,7 +6,7 @@ use std::{
 };
 
 use jiff::{Timestamp, ToSpan};
-use repaint_config::lockdown::LockPermission;
+use repaint_config::moderation::LockPermission;
 use repaint_responses::{Object, Rendered};
 use repaint_text::{is_permanent, length, parse_duration, trim};
 use serde_json::{Value, json};

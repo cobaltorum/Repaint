@@ -16,7 +16,7 @@ mod thread_create;
 
 use std::sync::Arc;
 
-use repaint_config::logging::{MemberEvent, ServerEvent};
+use repaint_config::guild::{MemberEvent, ServerEvent};
 use serde::{Deserialize, de::DeserializeOwned};
 use tokio::{sync::mpsc, task::JoinSet};
 

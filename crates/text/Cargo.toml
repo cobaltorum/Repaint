@@ -1,6 +1,6 @@
 [package]
 name = "repaint-text"
-description = "Reads and writes text exactly as the dashboard's JavaScript does."
+description = "Reads and writes text as the dashboard's JavaScript does, and searches it within safe limits."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,6 +9,14 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+aho-corasick.workspace = true
+regex-automata.workspace = true
+regex-syntax.workspace = true
+unicode-normalization.workspace = true
+unicode-script = "0.5.9"
+unicode-security = "0.1.3"
 
 [dev-dependencies]
 serde.workspace = true

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use repaint_config::{MAX_MUTE_DURATION, MIN_MUTE_DURATION, infractions::ManagementNotification};
+use repaint_config::{MAX_MUTE_DURATION, MIN_MUTE_DURATION, moderation::ManagementNotification};
 use repaint_database::tables::InfractionAction;
 use repaint_text::{is_permanent, length, parse_duration, trim};
 use serde_json::json;

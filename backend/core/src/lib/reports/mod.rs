@@ -13,7 +13,7 @@ use diesel::Queryable;
 use futures_util::future::join_all;
 use jiff::Timestamp;
 use queries::{NewReference, NewReport, ReferenceMessage, Stored};
-use repaint_config::{reports::DeletionOutcome, tiers::Limit};
+use repaint_config::{moderation::DeletionOutcome, tiers::Limit};
 use repaint_database::tables::{
     MessageDeletionSource, MessageReportAutoReason, MessageReportStatus,
 };

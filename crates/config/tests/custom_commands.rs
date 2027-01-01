@@ -2,9 +2,12 @@
 
 use std::collections::HashMap;
 
-use repaint_config::custom_commands::{CustomCommand, Outcome, TestInput, TestRun};
-use repaint_config::expressions::Outside;
-use repaint_config::{Guild, Settings, initial};
+use repaint_config::{
+    Guild, Settings,
+    custom_commands::{CustomCommand, Outcome, TestInput, TestRun},
+    expressions::Outside,
+    initial,
+};
 use serde_json::{Value, json};
 
 fn test(steps: Value) -> TestRun {

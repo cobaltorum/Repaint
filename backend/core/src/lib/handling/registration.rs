@@ -6,7 +6,7 @@ use std::{
 
 use diesel_async::AsyncConnection;
 use jiff::Timestamp;
-use repaint_config::{Guild, commands::Menu, infractions::InfractionKind};
+use repaint_config::{Guild, commands::Menu, moderation::InfractionKind};
 use repaint_database::Database;
 use repaint_responses::Object;
 use repaint_service::{error, info, log};

@@ -2,22 +2,26 @@
 
 use std::collections::HashMap;
 
-use repaint_config::commands::BUILT_IN_COMMANDS;
-use repaint_config::custom_commands::{
-    CustomCommand, DONE_TEMPLATE, MessageKind, Preset, TestInput, base_variables,
+use repaint_config::{
+    Guild, Settings,
+    commands::BUILT_IN_COMMANDS,
+    custom_commands::{
+        CustomCommand, DONE_TEMPLATE, MessageKind, Preset, TestInput, base_variables,
+    },
+    detection::{
+        CASE_VARIABLES, CONTENT_KINDS, Detection, Flow, MEMBER_VARIABLES, Place, PlannedStep,
+        REPORT_KINDS, RISK_KINDS, RiskCheck, SCAN_VARIABLES, SIGNAL_VARIABLES,
+        find_alt_pattern_problem, run_steps,
+    },
+    dictionaries::Holds,
+    expressions::{Expression, Outside, Type, function_names, is_truthy},
+    guild::User,
+    initial,
+    instance::Instance,
+    moderation::THRESHOLD_VARIABLES,
+    revision,
+    tiers::{Limit, ServerLimits, Tier, format_bytes},
 };
-use repaint_config::detection::{
-    CASE_VARIABLES, CONTENT_KINDS, Detection, Flow, MEMBER_VARIABLES, Place, PlannedStep,
-    REPORT_KINDS, RISK_KINDS, RiskCheck, SCAN_VARIABLES, SIGNAL_VARIABLES,
-    find_alt_pattern_problem, run_steps,
-};
-use repaint_config::dictionaries::Holds;
-use repaint_config::expressions::{Expression, Outside, Type, function_names, is_truthy};
-use repaint_config::instance::Instance;
-use repaint_config::thresholds::THRESHOLD_VARIABLES;
-use repaint_config::tiers::{Limit, ServerLimits, Tier, format_bytes};
-use repaint_config::user::User;
-use repaint_config::{Guild, Settings, initial, revision};
 use repaint_responses::{Object, VariableDefinition};
 use serde::Deserialize;
 use serde_json::{Value, json};

@@ -13,10 +13,9 @@ use futures_util::future::join_all;
 use jiff::Timestamp;
 use repaint_config::tiers::Limit;
 use repaint_database::Database;
-use repaint_pattern::{MatchOptions, Pattern, PatternSet};
 use repaint_responses::{Object, Rendered};
 use repaint_service::error;
-use repaint_text::length;
+use repaint_text::{MatchOptions, Pattern, PatternSet, length};
 use tokio::{task::spawn_blocking, time::Instant};
 use twilight_model::guild::Permissions;
 

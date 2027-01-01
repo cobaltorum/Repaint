@@ -1,8 +1,12 @@
 //! Who can do what, which the recorded answers don't cover.
 
-use repaint_config::dashboard::{Access, Dashboard, Member};
-use repaint_config::reports::{MessageReports, ReportBlock};
-use repaint_config::{Settings, initial, resolve_id};
+use repaint_config::{
+    Settings,
+    guild::{Access, Dashboard, Member},
+    initial,
+    moderation::{MessageReports, ReportBlock},
+    resolve_id,
+};
 use serde_json::json;
 
 const USER: &str = "300000000000000002";

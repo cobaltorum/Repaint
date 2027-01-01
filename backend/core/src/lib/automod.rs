@@ -21,10 +21,9 @@ use repaint_config::{
     tiers::Limit,
 };
 use repaint_database::tables::{AuditActorType, InfractionAction};
-use repaint_pattern::PatternSet;
 use repaint_responses::{Object, Rendered};
 use repaint_service::error;
-use repaint_text::{length, parse_duration};
+use repaint_text::{PatternSet, length, parse_duration};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use twilight_model::guild::Permissions;

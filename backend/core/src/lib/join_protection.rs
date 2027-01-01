@@ -3,11 +3,10 @@
 use std::sync::Arc;
 
 use jiff::Timestamp;
-use repaint_config::{dictionaries::Holds, join_protection::ScreeningAction, read_dictionaries};
+use repaint_config::{dictionaries::Holds, moderation::ScreeningAction, read_dictionaries};
 use repaint_database::tables::{AuditActorType, InfractionAction};
-use repaint_pattern::{MatchOptions, PatternSet};
 use repaint_service::error;
-use repaint_text::format_duration;
+use repaint_text::{MatchOptions, PatternSet, format_duration};
 
 use crate::{
     app::App,

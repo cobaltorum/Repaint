@@ -1,6 +1,6 @@
 //! Logs roles that were created, changed or deleted.
 
-use repaint_config::logging::ServerEvent;
+use repaint_config::guild::ServerEvent;
 use serde::Deserialize;
 
 use super::read;

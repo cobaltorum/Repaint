@@ -4,6 +4,8 @@
 mod gateway;
 mod messages;
 mod statuses;
+#[cfg(test)]
+mod tests;
 
 use std::{io, process::ExitCode, time::Duration};
 
@@ -14,7 +16,7 @@ use tokio::{
     time::{self, timeout},
 };
 
-use gateway::{Gateway, discord};
+use gateway::Gateway;
 use messages::Messages;
 use statuses::Statuses;
 
@@ -71,9 +73,9 @@ async fn run() -> Result<(), String> {
         .map_err(|error| format!("Redis can't be reached: {error}."))?;
 
     let http = reqwest::Client::new();
-    let queue = discord::session_queue(&http, &settings.token).await?;
+    let queue = gateway::session_queue(&http, &settings.token).await?;
     let statuses = (settings.wants_statuses
-        && discord::allows_presences(&http, &settings.token).await)
+        && gateway::allows_presences(&http, &settings.token).await)
         .then(|| Statuses::new(redis.clone(), settings.namespace.clone()));
     // The servers that read statuses are known before any of them loads.
     let refreshing = match &statuses {

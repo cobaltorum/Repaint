@@ -18,10 +18,14 @@ use diesel_async::AsyncConnection;
 use flate2::{Compression, write::GzEncoder};
 use futures_util::{StreamExt, stream};
 use jiff::{Timestamp, ToSpan};
+use queries::{NewMedia, Which};
 use repaint_config::tiers::{Limit, StorageKind, Tier};
 use repaint_database::tables::UsageKind;
-use repaint_service::{environment, warning};
-use repaint_storage::{R2, StoredFile, buffer_key, media_key};
+use repaint_service::{
+    environment,
+    storage::{R2, StoredFile, buffer_key, media_key},
+    warning,
+};
 use repaint_text::length;
 use reqwest::Url;
 use serde::Serialize;
@@ -44,7 +48,6 @@ use crate::{
         variables::iso,
     },
 };
-use queries::{NewMedia, Which};
 
 /// The most messages one transcript can be made of, not counting those they reply to.
 const MAX_MESSAGES: usize = 500;

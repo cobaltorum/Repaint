@@ -3,9 +3,11 @@
 use repaint_text::parse_duration;
 use serde_json::{Value, json};
 
-use crate::actions::{MAX_TIMER_DELAY, is_unique_by};
-use crate::plugins::app_id;
-use crate::rules::{Rule, int, list, number, settings, switch, text};
+use crate::{
+    actions::{MAX_TIMER_DELAY, is_unique_by},
+    guild::app_id,
+    rules::{Rule, int, list, number, settings, switch, text},
+};
 
 settings! {
     pub struct Instance {

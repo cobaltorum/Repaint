@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use repaint_config::infractions::ManagementNotification;
+use repaint_config::moderation::ManagementNotification;
 use repaint_text::length;
 use serde_json::json;
 use twilight_model::guild::Permissions;

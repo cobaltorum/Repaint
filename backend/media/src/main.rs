@@ -15,18 +15,18 @@ mod trim;
 
 use std::{env, io, process::ExitCode, sync::Arc, time::Duration};
 
-use tokio::sync::{Semaphore, mpsc, watch};
-
 use fetch::Fetcher;
 use frames::FrameDeps;
 use ingest::{DiskBudget, GuildSettings, Ingest, Queue};
 use repaint_service::{
     Address,
     environment::{self, namespace, number},
-    error, info, listen, log, shutdown_signal, warning,
+    error, info, listen, log, shutdown_signal,
+    storage::R2,
+    warning,
 };
-use repaint_storage::R2;
 use server::Context;
+use tokio::sync::{Semaphore, mpsc, watch};
 
 /// How long shutting down may take before the process exits anyway.
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(15);

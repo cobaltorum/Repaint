@@ -24,10 +24,8 @@ regex-automata.workspace = true
 repaint-automod.workspace = true
 repaint-config.workspace = true
 repaint-database.workspace = true
-repaint-pattern.workspace = true
 repaint-responses.workspace = true
-repaint-service.workspace = true
-repaint-storage.workspace = true
+repaint-service = { workspace = true, features = ["storage"] }
 repaint-text.workspace = true
 reqwest = { workspace = true, features = ["multipart"] }
 rmp-serde.workspace = true

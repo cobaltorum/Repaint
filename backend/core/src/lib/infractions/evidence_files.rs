@@ -9,7 +9,7 @@ use std::{
 use diesel_async::AsyncConnection;
 use futures_util::future::join_all;
 use jiff::Timestamp;
-use repaint_config::infractions::MediaEvidence;
+use repaint_config::moderation::MediaEvidence;
 use repaint_responses::{Object, Rendered};
 use repaint_service::warning;
 use reqwest::Url;

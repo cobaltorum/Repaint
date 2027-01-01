@@ -10,7 +10,6 @@ publish.workspace = true
 [dependencies]
 indexmap.workspace = true
 regex-automata.workspace = true
-repaint-pattern.workspace = true
 repaint-responses.workspace = true
 repaint-text.workspace = true
 serde.workspace = true

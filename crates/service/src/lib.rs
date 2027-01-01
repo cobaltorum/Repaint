@@ -2,14 +2,15 @@
 //! Discord's events.
 
 pub mod environment;
-mod listen;
 pub mod log;
 pub mod protocol;
+#[cfg(feature = "storage")]
+pub mod storage;
 pub mod stream;
 #[cfg(feature = "testing")]
 pub mod testing;
 
-pub use listen::{Address, Connection, connect, listen};
+pub use protocol::{Address, Connection, connect, listen};
 
 /// Waits for Ctrl+C or, on Unix, SIGTERM.
 pub async fn shutdown_signal() {

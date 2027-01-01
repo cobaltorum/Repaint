@@ -21,12 +21,11 @@ use futures_util::{
 use redis::AsyncTypedCommands;
 use repaint_config::{
     AUTOMOD_VARIABLES, Guild, INFRACTION_VARIABLES, Issue, PathPart, Settings as _,
-    infractions::{InfractionAction, MessageAction},
+    guild::User,
     initial,
     instance::Instance,
-    thresholds::{THRESHOLD_VARIABLES, ThresholdAction},
+    moderation::{InfractionAction, MessageAction, THRESHOLD_VARIABLES, ThresholdAction},
     tiers::{Limit, ServerLimits},
-    user::User,
 };
 use repaint_database::{Database, Error, Notice};
 use repaint_responses::{
@@ -262,7 +261,7 @@ async fn load_user(
 ) -> Result<UserSettings, LoadError> {
     let saved = queries::user(&database, &id.to_string()).await?;
 
-    let problem = match saved.map(repaint_config::user::User::read) {
+    let problem = match saved.map(repaint_config::guild::User::read) {
         None => None,
         Some(Ok(data)) => match UserSettings::new(data, Arc::clone(&cache)) {
             Ok(settings) => return Ok(settings),

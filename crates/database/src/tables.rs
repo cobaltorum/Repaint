@@ -1,7 +1,7 @@
 //! The main database's tables and enums. Generated from its migrations; write it again with
 //! `UPDATE_TABLES=1 cargo test -p repaint-database tables`.
 
-use crate::enumeration::enumeration;
+use crate::enumeration;
 
 enumeration!(AuditActorType, "AuditActorType", AuditActorTypeType { Moderator, Flow, Automod, Threshold, JoinProtection, Repaint });
 

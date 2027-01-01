@@ -6,17 +6,18 @@ use repaint_responses::Object;
 use repaint_text::parse_duration;
 use serde_json::Value;
 
-use crate::actions::{
-    AUTOMOD_VARIABLES, ChangeRoles, Plain, REPEATED_ACTIONS, ReplyDelivery, SetRoles, at,
-    check_targets, has_unique_actions, mute_duration, template,
+use crate::{
+    actions::{
+        AUTOMOD_VARIABLES, ChangeRoles, Plain, REPEATED_ACTIONS, ReplyDelivery, SetRoles, at,
+        check_targets, has_unique_actions, mute_duration, template,
+    },
+    dictionaries::{Disguises, dictionary_ids},
+    rules::{
+        Issues, Rule, any_of, boolean, choices, id, ids, int, list, number, one_of, settings,
+        switch, text, variants,
+    },
+    tiers::Limit,
 };
-use crate::dictionaries::dictionary_ids;
-use crate::disguises::Disguises;
-use crate::rules::{
-    Issues, Rule, any_of, boolean, choices, id, ids, int, list, number, one_of, settings, switch,
-    text, variants,
-};
-use crate::tiers::Limit;
 
 /// The most triggers all of a server's rules can have together.
 const MAX_TRIGGERS: usize = 100;

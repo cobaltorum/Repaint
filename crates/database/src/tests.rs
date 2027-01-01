@@ -10,10 +10,10 @@ use diesel_async::{RunQueryDsl, SimpleAsyncConnection};
 use repaint_service::testing::postgres_server;
 use tokio::sync::{OnceCell, mpsc};
 
-use super::*;
 use crate::{
-    connect::Target,
+    Target,
     tables::{TierGrantSource, tier_grant},
+    *,
 };
 
 /// Creates an empty database of the test's own.
@@ -128,7 +128,7 @@ async fn describe(address: &str) -> String {
 
     let mut text = "//! The main database's tables and enums. Generated from its migrations; write it again with\n\
         //! `UPDATE_TABLES=1 cargo test -p repaint-database tables`.\n\n\
-        use crate::enumeration::enumeration;\n"
+        use crate::enumeration;\n"
         .to_owned();
 
     for values in values.chunk_by(|one, next| one.type_name == next.type_name) {

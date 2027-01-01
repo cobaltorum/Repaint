@@ -1,4 +1,4 @@
-//! Requests to the media service, which reads pictures and videos in a sandbox.
+//! Pictures and videos: requests to the media service, image addresses, and how much is stored.
 
 use std::{collections::HashMap, sync::Mutex, time::Duration};
 

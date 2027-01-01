@@ -15,7 +15,7 @@ use diesel::Queryable;
 use diesel_async::AsyncConnection;
 use futures_util::future::join_all;
 use jiff::{Timestamp, ToSpan};
-use repaint_config::infractions::InfractionKind;
+use repaint_config::moderation::InfractionKind;
 use repaint_database::tables::{InfractionAction, InfractionFlag, ModerationSource};
 use repaint_responses::{Object, RenderedText};
 use serde_json::{Value, json};

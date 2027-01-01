@@ -1,26 +1,23 @@
 //! Compiles a guild's automod rules once and inspects messages against them.
 
-mod config;
 mod context;
 mod matcher;
-mod state;
 mod threads;
 
 use ahash::{AHashMap, AHashSet};
-use config::{
-    AutomodConfig, ContentKind, LinkMode, MatchMode, RuleConfig, ScopeConfig, TriggerConfig,
-    WordMatchMode,
-};
-pub use context::AutomodMessageInput;
-use context::{MessageContext, ViewKey};
-use matcher::{RegexGroup, RegexGroupKey, WordGroup, WordGroupKey};
-use repaint_pattern::{
+use repaint_text::{
     automod::{WorkBudget, WorkLimit},
     disguises::{Disguises, read_entry},
 };
-use state::{Cooldowns, SlidingWindow};
-pub use threads::{AutomodError, CompiledRules, Inspection, Stats, Threads};
 use unicode_normalization::UnicodeNormalization;
+
+pub use context::AutomodMessageInput;
+use context::{
+    AutomodConfig, ContentKind, LinkMode, MatchMode, MessageContext, RuleConfig, ScopeConfig,
+    TriggerConfig, ViewKey, WordMatchMode,
+};
+use matcher::{Cooldowns, RegexGroup, RegexGroupKey, SlidingWindow, WordGroup, WordGroupKey};
+pub use threads::{AutomodError, CompiledRules, Inspection, Stats, Threads};
 
 /// Maximum matcher operations spent on one message across all rules.
 pub const MAXIMUM_INSPECTION_WORK: usize = 250_000;
@@ -376,7 +373,7 @@ impl AutomodEngine {
                     );
                 }
                 regex_memory +=
-                    repaint_pattern::automod::validate_pattern(pattern, !group.key.case_sensitive)?;
+                    repaint_text::automod::validate_pattern(pattern, !group.key.case_sensitive)?;
             }
         }
         if regex_memory > 512 * 1024 {

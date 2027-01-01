@@ -3,7 +3,6 @@
 //! Inspections use every core while the rest of the program carries on. Each guild's rules stay on
 //! one thread, which keeps their spam windows and cooldowns in order.
 
-use crossbeam_channel::{Receiver, Sender};
 use std::{
     fmt,
     future::Future,
@@ -18,6 +17,8 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+
+use crossbeam_channel::{Receiver, Sender};
 use tokio::sync::oneshot;
 
 use crate::{AutomodEngine, AutomodInspection, AutomodMessageInput};

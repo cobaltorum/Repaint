@@ -23,12 +23,10 @@ use tokio::{
     sync::mpsc,
 };
 
-use crate::messages::{
-    cleanup::{Expiry, delete_expired as remove_expired, free_storage},
-    events::{NewMessage, parse_snowflake},
-    shard::{RequestError, Requests},
-    stats::Stats,
-    store::{AuthorSearch, ChannelSearch, shard_of},
+use super::{
+    Expiry, NewMessage, RequestError, Requests, delete_expired as remove_expired, free_storage,
+    parse_snowflake,
+    store::{AuthorSearch, ChannelSearch, Stats, shard_of},
 };
 
 /// The most IDs, messages, or guilds one request may name.

@@ -11,7 +11,7 @@ use queries::{QuickMute, QuickPurge};
 use regex_automata::meta::Regex;
 use repaint_config::{
     MAX_MUTE_DURATION, MIN_MUTE_DURATION,
-    quick_actions::{QuickActionAccess, ScopeKind},
+    moderation::{QuickActionAccess, ScopeKind},
     tiers::Limit,
 };
 use repaint_database::tables::{EvidenceKind, InfractionAction, InfractionFlag};

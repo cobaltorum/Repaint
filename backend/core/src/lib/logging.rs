@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use repaint_config::logging::{
+use repaint_config::guild::{
     Logging, MemberEvent, MessageEvent, ServerEvent, Webhook as SavedWebhook,
 };
 use repaint_responses::{Object, Rendered, RenderedText};

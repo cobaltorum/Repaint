@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use jiff::Timestamp;
-use repaint_config::reports::{MAX_BLOCK, MIN_BLOCK, ReportBlock};
+use repaint_config::moderation::{MAX_BLOCK, MIN_BLOCK, ReportBlock};
 use repaint_database::tables::{InfractionAction, MessageDeletionSource, MessageReportStatus};
 use repaint_responses::{Kind, Object, Rendered};
 use repaint_text::{parse_duration, trim};

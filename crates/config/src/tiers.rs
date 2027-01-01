@@ -1,7 +1,16 @@
-//! The plans a server can be on, and what each allows.
+//! The plans a server can be on, what each allows, and how much is stored.
+
+use std::collections::HashMap;
 
 use repaint_text::{format_number, trim};
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::{
+    Guild,
+    actions::at,
+    rules::{Issue, PathPart, Rule, Settings, boolean, int, settings},
+};
 
 /// A plan, from lowest to highest. Its ID is its position.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -251,4 +260,167 @@ pub fn format_bytes(bytes: i64) -> String {
         }
     }
     format!("{bytes} B")
+}
+
+// Holds settings to what a server's plan allows when they're saved.
+
+/// Something in the settings that a plan limits.
+struct Limited<'g> {
+    limit: Limit,
+    path: Vec<PathPart>,
+    /// How much of it there is.
+    value: i64,
+    /// Tells apart what one limit applies to, such as each table's entries.
+    name: &'g str,
+}
+
+impl Guild {
+    /// Finds what goes over the server's limits. What was already `saved` can stay when a plan
+    /// ends, as long as it doesn't grow.
+    pub fn over_limits(&self, limits: &ServerLimits, saved: Option<&Self>) -> Vec<Issue> {
+        let saved: HashMap<(Limit, &str), i64> = saved
+            .into_iter()
+            .flat_map(Self::limited)
+            .map(|found| ((found.limit, found.name), found.value))
+            .collect();
+
+        self.limited()
+            .into_iter()
+            .filter(|found| {
+                let before = saved.get(&(found.limit, found.name));
+                found.value > limits.get(found.limit).max(before.copied().unwrap_or(0))
+            })
+            .map(|found| Issue::new(found.path, found.limit.message(limits.get(found.limit))))
+            .collect()
+    }
+
+    fn limited(&self) -> Vec<Limited<'_>> {
+        use Limit::*;
+
+        let one = |limit, path: &[PathPart], value| Limited {
+            limit,
+            path: path.to_vec(),
+            value,
+            name: "",
+        };
+        let list = |limit, path: &[PathPart], length: usize| one(limit, path, length as i64);
+        let (automod, detection) = (&self.automod, &self.detection);
+        let signals = &detection.content_analysis.custom_signals;
+        let commands = &self.commands;
+
+        let mut limited = vec![
+            list(AutomodRules, &at!["automod", "rules"], automod.rules.len()),
+            list(
+                AutomodNameRules,
+                &at!["automod", "name_rules"],
+                automod.name_rules.len(),
+            ),
+            list(
+                AutomodMessages,
+                &at!["automod", "messages"],
+                automod.messages.len(),
+            ),
+            list(
+                DetectionFlows,
+                &at!["detection", "flows"],
+                detection.flows.len(),
+            ),
+            list(
+                PluginApps,
+                &at!["detection", "plugins", "apps"],
+                detection.plugins.apps.len(),
+            ),
+            list(
+                CustomSignals,
+                &at!["detection", "content_analysis", "custom_signals"],
+                signals.len(),
+            ),
+            list(
+                CustomCommands,
+                &at!["commands", "custom"],
+                commands.custom.len(),
+            ),
+            list(
+                CustomCommandTables,
+                &at!["commands", "tables"],
+                commands.tables.len(),
+            ),
+        ];
+        let tables = commands.tables.iter().enumerate();
+        limited.extend(tables.map(|(index, table)| Limited {
+            limit: CustomCommandTableEntries,
+            path: at!["commands", "tables", index, "entries"].into(),
+            value: table.entries.len() as i64,
+            name: &table.name,
+        }));
+        limited.extend([
+            one(
+                QuickActionsPerMember,
+                &at!["quick_actions", "max_actions_per_user"],
+                self.quick_actions.max_actions_per_user,
+            ),
+            one(
+                HighlightPatterns,
+                &at!["highlights", "max_patterns"],
+                self.highlights.max_patterns,
+            ),
+            one(
+                TranscriptRetentionDays,
+                &at!["transcripts", "retention_days"],
+                // Taking the number away counts as asking for more than any plan has.
+                self.transcripts.retention_days.unwrap_or(i64::MAX),
+            ),
+        ]);
+        limited
+    }
+}
+
+// Making room before a server's storage fills up.
+
+const HOUR: i64 = 3_600_000;
+const DAY: i64 = 24 * HOUR;
+
+settings! {
+    pub struct Storage {
+        pub cleanup: Cleanup = Cleanup::rule().filled(),
+    }
+
+    pub struct Cleanup {
+        /// On to start with, since many features read stored messages.
+        pub messages: CleanupRule = cleanup(true, 80, None),
+        /// Transcripts go whole, with their media.
+        pub transcripts: CleanupRule = cleanup(false, 75, Some(30 * DAY)),
+        pub media: CleanupRule = cleanup(false, 75, Some(30 * DAY)),
+        /// Never removes open cases. On to start with, since detection stops recording signals
+        /// once its storage is full.
+        pub detection: CleanupRule = cleanup(true, 75, None),
+    }
+
+    pub struct CleanupRule {
+        pub enabled: bool = boolean(),
+        /// How full storage is when a cleanup starts, in percent.
+        pub trigger_percent: i64 = int().between(50, 99),
+        /// How full it is when a cleanup stops.
+        pub target_percent: i64 = int().between(0, 95),
+        /// Only older items are deleted, in milliseconds.
+        pub older_than_ms: Option<i64> = int().between(HOUR, 365 * DAY).nullable(),
+        /// Whether newer ones go too when the older ones aren't enough.
+        pub bypass_overflow: bool = boolean(),
+    }
+}
+
+fn cleanup(enabled: bool, target_percent: i64, older_than_ms: Option<i64>) -> Rule {
+    CleanupRule::rule()
+        .refine_at(
+            |rule: &Value| rule["target_percent"].as_f64() < rule["trigger_percent"].as_f64(),
+            at!["target_percent"],
+            "Clean down to a lower percentage than the one cleanup starts at.",
+        )
+        .default(json!({
+            "enabled": enabled,
+            "trigger_percent": 90,
+            "target_percent": target_percent,
+            "older_than_ms": older_than_ms,
+            "bypass_overflow": false,
+        }))
 }

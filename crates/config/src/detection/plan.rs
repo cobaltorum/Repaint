@@ -1,19 +1,20 @@
 //! Checks a flow's steps against the variables each can use, and gets them ready to run.
 
-use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{Arc, LazyLock},
+};
 
-use indexmap::IndexMap;
-use repaint_responses::VariableGroup;
+use indexmap::{IndexMap, IndexSet};
+use repaint_responses::{Object, VariableGroup};
 use serde_json::Value;
 
-use super::flows::Flow;
-use super::steps::{FlowStep, MAX_FLOW_DEPTH, MAX_FLOW_STEPS};
-use super::variables::{CASE_VARIABLES, MEMBER_VARIABLES, SIGNAL_VARIABLES};
-use crate::actions::at;
-use crate::expressions::{Base, Expression, Type};
-use crate::rules::{Issue, Issues, PathPart, join};
-use crate::variables::{or_empty, text_list_variable, variable};
+use super::{Flow, FlowStep, MAX_FLOW_DEPTH, MAX_FLOW_STEPS};
+use crate::{
+    actions::{Variable, at, list_variable, or_empty, text_list_variable, variable},
+    expressions::{Base, Expression, Outside, Type, is_truthy},
+    rules::{Issue, Issues, PathPart, join},
+};
 
 /// A step that's ready to run.
 #[derive(Clone, Debug)]
@@ -418,7 +419,7 @@ fn action_key(step: &FlowStep) -> String {
     }
 }
 
-fn set_variable(name: String, kind: Type) -> crate::variables::Variable {
+fn set_variable(name: String, kind: Type) -> crate::actions::Variable {
     let description = "A value set by an earlier step.";
     let (name, definition) = match kind.base {
         Base::List | Base::Items => return text_list_variable(name, description),
@@ -433,3 +434,276 @@ fn set_variable(name: String, kind: Type) -> crate::variables::Variable {
     };
     (name, definition)
 }
+
+// Runs a flow's steps over what's already known. Nothing is fetched or changed, so a test run
+// gives the same answer as the real thing.
+
+/// What running a list of steps decided.
+#[derive(Debug, Default)]
+pub struct StepsOutcome<'s> {
+    /// What to do about the case, in order.
+    pub actions: Vec<&'s FlowStep>,
+    /// The variables that a condition needed and nobody could tell.
+    pub unread: IndexSet<String>,
+    /// Whether to ignore the signal that arrived.
+    pub is_ignored: bool,
+    /// Whether to close the case, doing nothing to the member.
+    pub is_closed: bool,
+    /// Whether to leave the case to a moderator.
+    pub is_escalated: bool,
+    /// The flow to move the signal or case to.
+    pub route: Option<&'s str>,
+}
+
+/// Runs steps. An If or Switch that needs a variable missing from `values` takes no branch.
+pub fn run_steps<'s>(
+    steps: &'s [PlannedStep],
+    values: Object,
+    outside: &mut Outside<'_>,
+) -> StepsOutcome<'s> {
+    let mut run = Run {
+        known: values,
+        unset: HashSet::new(),
+        outcome: StepsOutcome::default(),
+        outside,
+    };
+    run.steps(steps);
+    run.outcome
+}
+
+struct Run<'s, 'o, 'r> {
+    known: Object,
+    /// Variables that depend on something nobody could tell.
+    unset: HashSet<&'s str>,
+    outcome: StepsOutcome<'s>,
+    outside: &'o mut Outside<'r>,
+}
+
+impl<'s> Run<'s, '_, '_> {
+    /// Runs steps until one of them stops, and says whether one did.
+    fn steps(&mut self, steps: &'s [PlannedStep]) -> bool {
+        steps.iter().any(|step| self.step(step))
+    }
+
+    fn step(&mut self, step: &'s PlannedStep) -> bool {
+        match step {
+            PlannedStep::Stop => return true,
+            PlannedStep::Ignore => {
+                self.outcome.is_ignored = true;
+                return true;
+            }
+            PlannedStep::Close => {
+                self.outcome.is_closed = true;
+                return true;
+            }
+            PlannedStep::Route(flow) => {
+                self.outcome.route = Some(flow);
+                return true;
+            }
+            PlannedStep::Escalate => self.outcome.is_escalated = true,
+            PlannedStep::Act(action) => self.outcome.actions.push(action),
+            PlannedStep::SetVariable { name, value } => match self.evaluate(value) {
+                Some(value) => {
+                    self.unset.remove(name.as_str());
+                    self.known.insert(name.clone(), value);
+                }
+                None => self.forget(name),
+            },
+            PlannedStep::If {
+                condition,
+                then,
+                otherwise,
+            } => match self.evaluate(condition) {
+                Some(value) => return self.steps(if is_truthy(&value) { then } else { otherwise }),
+                None => {
+                    self.forget_within(then);
+                    self.forget_within(otherwise);
+                }
+            },
+            PlannedStep::Switch {
+                value,
+                cases,
+                default,
+            } => match self.evaluate(value) {
+                Some(value) => {
+                    let matching = cases
+                        .iter()
+                        .find(|(values, _)| values.iter().any(|other| is_equal(other, &value)));
+                    return self.steps(matching.map_or(default, |(_, steps)| steps));
+                }
+                None => {
+                    for (_, steps) in cases {
+                        self.forget_within(steps);
+                    }
+                    self.forget_within(default);
+                }
+            },
+        }
+        false
+    }
+
+    /// Works out an expression, or notes what it's missing.
+    fn evaluate(&mut self, expression: &Expression) -> Option<Value> {
+        let mut is_missing = false;
+        for name in &expression.variables {
+            if self.known.contains_key(name) {
+                continue;
+            }
+            // One that only a branch not taken sets is empty, rather than unknown.
+            if name.starts_with("vars.") && !self.unset.contains(name.as_str()) {
+                self.known.insert(name.clone(), Value::Null);
+            } else {
+                self.outcome.unread.insert(name.clone());
+                is_missing = true;
+            }
+        }
+        if is_missing {
+            return None;
+        }
+
+        let value = expression.evaluate(&self.known, self.outside);
+        if value.is_err() {
+            // Such as a division by zero.
+            let variables = expression.variables.iter().cloned();
+            self.outcome.unread.extend(variables);
+        }
+        value.ok()
+    }
+
+    fn forget(&mut self, name: &'s str) {
+        self.unset.insert(name);
+        self.known.shift_remove(name);
+    }
+
+    /// Forgets what the steps of a branch that couldn't be chosen would have set.
+    fn forget_within(&mut self, steps: &'s [PlannedStep]) {
+        for step in steps {
+            match step {
+                PlannedStep::SetVariable { name, .. } => self.forget(name),
+                PlannedStep::If {
+                    then, otherwise, ..
+                } => {
+                    self.forget_within(then);
+                    self.forget_within(otherwise);
+                }
+                PlannedStep::Switch { cases, default, .. } => {
+                    for (_, steps) in cases {
+                        self.forget_within(steps);
+                    }
+                    self.forget_within(default);
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Compares numbers by value, since 1 and 1.0 are the same setting.
+fn is_equal(left: &Value, right: &Value) -> bool {
+    match (left.as_f64(), right.as_f64()) {
+        (Some(left), Some(right)) => left == right,
+        _ => left == right,
+    }
+}
+
+// What flows and scan conditions can read. It's never anything a member wrote: detection matches
+// no text itself, and nothing built from a condition can quote them.
+
+/// A list where each item is only its text, with an example of its own.
+fn texts(name: &str, description: &str, item: &str, example: &str) -> Variable {
+    let items = VariableGroup::from_iter([variable("value", item, example)]);
+    list_variable(name, description, items)
+}
+
+/// About the signal that arrived.
+pub static SIGNAL_VARIABLES: LazyLock<VariableGroup> = LazyLock::new(|| {
+    VariableGroup::from_iter([
+        variable(
+            "signal.kind",
+            "The signal's kind.",
+            "repaint.content.filter_bypass",
+        ),
+        variable(
+            "signal.source",
+            "Where it came from: Content, Risk, Plugin, or Report.",
+            "Content",
+        ),
+        variable(
+            "signal.confidence",
+            "How sure its source was, from 0 to 1.",
+            0.8,
+        ),
+        variable(
+            "signal.fallback",
+            "Whether a fallback model produced it.",
+            true,
+        ),
+        variable(
+            "signal.channel_id",
+            "Its channel's ID, or empty.",
+            "123456789012345678",
+        ),
+        variable(
+            "signal.category_id",
+            "The ID of the category above its channel, or empty.",
+            "",
+        ),
+    ])
+});
+
+/// About the member the signal is about.
+pub static MEMBER_VARIABLES: LazyLock<VariableGroup> = LazyLock::new(|| {
+    let roles = "The IDs of the roles they held.";
+    VariableGroup::from_iter([
+        variable(
+            "member.account_age_hours",
+            "How old their account was, in hours.",
+            72,
+        ),
+        variable("member.is_member", "Whether they were in the server.", true),
+        variable(
+            "member.joined_hours",
+            "How long they had been in the server, in hours.",
+            12,
+        ),
+        texts("member.roles", roles, roles, "123456789012345678"),
+        variable(
+            "member.active_infractions",
+            "Their infractions that hadn't expired.",
+            1,
+        ),
+    ])
+});
+
+/// About the case, for a level's steps.
+pub static CASE_VARIABLES: LazyLock<VariableGroup> = LazyLock::new(|| {
+    VariableGroup::from_iter([
+        variable("case.score", "The case's score now.", 140),
+        variable("case.signals", "How many signals count.", 2),
+        texts(
+            "case.kinds",
+            "The kinds of signal that count.",
+            "A signal kind.",
+            "repaint.content.filter_bypass",
+        ),
+        variable("case.is_new", "Whether the case is opening now.", true),
+    ])
+});
+
+/// What a scan condition can read: the author and the channel, before anything is sent.
+pub static SCAN_VARIABLES: LazyLock<VariableGroup> = LazyLock::new(|| {
+    let mut variables = MEMBER_VARIABLES.clone();
+    variables.extend([
+        variable(
+            "channel.id",
+            "The message's channel ID.",
+            "123456789012345678",
+        ),
+        variable(
+            "channel.category_id",
+            "The ID of the category above it, or empty.",
+            "",
+        ),
+    ]);
+    variables
+});

@@ -1,20 +1,24 @@
 //! How commands are used, which of the built-in ones are on, and the server's own.
 
-use std::collections::{HashMap, HashSet};
-use std::sync::LazyLock;
+use std::{
+    collections::{HashMap, HashSet},
+    sync::LazyLock,
+};
 
 use indexmap::IndexMap;
 use repaint_text::length;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
 
-use crate::actions::{at, deletion_delay};
-use crate::custom_commands::{
-    CustomCommand, Punishing, Table, check_tables, max_commands, punishing_command,
+use crate::{
+    actions::{at, deletion_delay},
+    custom_commands::{
+        CustomCommand, Punishing, Table, check_tables, max_commands, punishing_command,
+    },
+    guild::Guild,
+    rules::{Issues, Rule, boolean, list, record, settings, switch, text},
+    tiers::Limit,
 };
-use crate::guild::Guild;
-use crate::rules::{Issues, Rule, boolean, list, record, settings, switch, text};
-use crate::tiers::Limit;
 
 /// A feature that some built-in commands only work with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

@@ -1,7 +1,6 @@
 use serde_json::{Map, Value};
 
-use super::check::{length_of, whole_as_integer};
-use super::{Issue, Issues, Kind, PathPart, Rule, Stops};
+use super::{Issue, Issues, Kind, PathPart, Rule, Stops, length_of, whole_as_integer};
 
 /// A value on its way through a rule. A missing value is `None`.
 pub(super) struct Payload {

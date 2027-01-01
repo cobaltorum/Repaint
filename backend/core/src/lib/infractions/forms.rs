@@ -3,7 +3,7 @@
 use std::{cmp::Reverse, sync::Arc};
 
 use futures_util::future::join_all;
-use repaint_config::infractions::ManagementNotification;
+use repaint_config::moderation::ManagementNotification;
 use repaint_database::tables::InfractionAction;
 use repaint_responses::{Object, Rendered};
 use repaint_text::{format_duration, is_permanent, is_whitespace, length, parse_duration, trim};
