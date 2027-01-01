@@ -5,6 +5,7 @@ pub mod ban_requests;
 pub mod cache;
 pub mod custom_commands;
 pub mod deletions;
+pub mod detection;
 pub mod discord;
 pub mod error_log;
 pub mod gateway;

@@ -652,7 +652,7 @@ impl CustomCommand {
 }
 
 /// Gives a number from 0 up to but not including 1.
-pub(super) fn random() -> f64 {
+pub fn random() -> f64 {
     let mut bytes = [0; 8];
     // Without the system's randomness this is always 0, which is still allowed.
     let _ = getrandom::fill(&mut bytes);

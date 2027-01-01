@@ -36,6 +36,7 @@ use crate::{
 };
 pub use prompts::{continue_sessions, press};
 pub use queries::delete_old_runs;
+pub use run::random;
 use run::{End, Entry, Run, Start};
 
 /// The most suggestions Discord shows for an option.

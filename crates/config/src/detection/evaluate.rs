@@ -225,6 +225,13 @@ pub struct Subject {
     pub member_id: Option<String>,
 }
 
+impl Subject {
+    /// Whether both are about the same thing.
+    pub fn is_same(&self, other: &Self) -> bool {
+        self.kind == other.kind && self.id == other.id
+    }
+}
+
 impl CaseSubject {
     /// What the case is about that a signal belongs in, from what the signal is about.
     pub fn of(self, signal: &Subject) -> Subject {
