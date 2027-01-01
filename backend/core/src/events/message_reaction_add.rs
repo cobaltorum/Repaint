@@ -39,6 +39,7 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     let Some(guild_id) = payload.guild_id else {
         return Ok(());
     };
+
     let emoji = payload.emoji;
     let reaction = match (emoji.id, emoji.name) {
         (Some(id), name) => {
@@ -54,6 +55,7 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         },
         (None, None) => return Ok(()),
     };
+
     let member = payload.member.and_then(|mut member| {
         let user = member.user.take()?;
         Some(Arc::new(member.apply(None, Arc::new(user))))
@@ -67,6 +69,7 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         member,
         reaction,
     };
+
     if let Err(failure) = app.run_quick_actions(reacted).await {
         let place = Place {
             channel_id: Some(payload.channel_id),
@@ -75,5 +78,6 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         let operation = "Failed to process a message reaction for quick actions.";
         app.report(&failure, operation, place);
     }
+
     Ok(())
 }

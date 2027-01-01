@@ -172,10 +172,13 @@ impl Discord {
                 if channels.len() >= MAX_DIRECT_MESSAGES {
                     channels.clear();
                 }
+
                 channels.insert(id, channel.id);
+
                 channel.id
             }
         };
+
         self.create_message(channel_id, body, &[]).await
     }
 
@@ -384,7 +387,8 @@ impl Discord {
         body: &Object,
         files: &[File],
     ) -> Result<WebhookMessage, DiscordError> {
-        let (id, token) = (webhook.id, &webhook.token);
+        let id = webhook.id;
+        let token = &webhook.token;
         let path = format!(
             "webhooks/{id}/{token}?wait=true{}",
             with_components(body, '&')
@@ -556,7 +560,8 @@ impl Discord {
         interaction: &Interaction,
         message_id: MessageId,
     ) -> Result<(), DiscordError> {
-        let (id, token) = (interaction.application_id, interaction.token());
+        let id = interaction.application_id;
+        let token = interaction.token();
         let path = format!("webhooks/{id}/{token}/messages/{message_id}");
         let request = Request::new(Method::Delete, path);
         self.send::<IgnoredAny>(request).await.map(drop)
@@ -569,7 +574,8 @@ impl Discord {
         body: &Object,
         files: &[File],
     ) -> Result<SentMessage, DiscordError> {
-        let (id, token) = (interaction.application_id, interaction.token());
+        let id = interaction.application_id;
+        let token = interaction.token();
         let request = Request::new(Method::Post, format!("webhooks/{id}/{token}")).json(body)?;
         self.send(request.files(files)).await
     }
@@ -588,20 +594,24 @@ impl Discord {
             data: &'a Data,
         }
 
-        let (id, token) = (interaction.id, interaction.token());
+        let id = interaction.id;
+        let token = interaction.token();
         let answer = Answer {
             kind: callback as u8,
             data,
         };
+
         let path = format!("interactions/{id}/{token}/callback?with_response=false");
         let request = Request::new(Method::Post, path).json(&answer)?;
         self.send::<IgnoredAny>(request.files(files)).await?;
         interaction.mark_answered();
+
         Ok(())
     }
 }
 
 fn original(interaction: &Interaction) -> String {
-    let (id, token) = (interaction.application_id, interaction.token());
+    let id = interaction.application_id;
+    let token = interaction.token();
     format!("webhooks/{id}/{token}/messages/@original")
 }

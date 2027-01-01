@@ -45,7 +45,8 @@ pub const UPDATE_INFRACTION_REASON: Command = Command {
     }),
     on_interaction: |app, interaction, settings| {
         Box::pin(async move {
-            let (id, reason) = (interaction.record_id("id"), interaction.text("reason"));
+            let id = interaction.record_id("id");
+            let reason = interaction.text("reason");
             update_reason(app, settings, id, reason, &interaction.member).await
         })
     },
@@ -79,6 +80,7 @@ async fn update_reason(
     if length(reason) > MAX_REASON_LENGTH {
         return settings.reply("update_infraction_reason.reason_too_long", variables);
     }
+
     let previous = app.infraction_or_latest(settings.id, id, executor.id());
     let Some(previous) = previous.await? else {
         let key = match id {
@@ -87,6 +89,7 @@ async fn update_reason(
         };
         return settings.reply(key, variables);
     };
+
     let updated = app.set_infraction_reason(settings.id, previous.id, reason);
     let Some(updated) = updated.await? else {
         variables.extend(object!({ "infraction_id": previous.id }));
@@ -104,6 +107,7 @@ async fn update_reason(
         "update_infraction_reason",
         variables.clone(),
     );
+
     settings.reply("update_infraction_reason.done", variables)
 }
 
@@ -149,12 +153,15 @@ pub const UPDATE_INFRACTION_EXPIRATION: Command = Command {
             let Some(executor) = &message.member else {
                 return Ok(Reply::none());
             };
+
             // A leading number is always the infraction's ID. When nothing follows, the reply
             // names it.
             let id = arguments.record_id();
             let expiration = arguments.word();
             let reason = arguments.rest();
-            let (expiration, reason) = (expiration.as_deref(), reason.as_deref());
+            let expiration = expiration.as_deref();
+            let reason = reason.as_deref();
+
             update_expiration(app, settings, id, expiration, reason, executor).await
         })
     }),
@@ -177,6 +184,7 @@ async fn update_expiration(
             variables,
         );
     };
+
     let found = app.infraction_or_latest(settings.id, id, executor.id());
     let Some(infraction) = found.await? else {
         let key = match id {
@@ -185,6 +193,7 @@ async fn update_expiration(
         };
         return settings.reply(key, variables);
     };
+
     variables.extend(object!({
         "infraction_id": infraction.id,
         "infraction_expiration_input": expiration,
@@ -223,6 +232,7 @@ async fn update_expiration(
         "update_infraction_expiration",
         variables.clone(),
     );
+
     settings.reply("update_infraction_expiration.done", variables)
 }
 
@@ -240,6 +250,7 @@ async fn find_end(
     ) {
         return Ok(Err("unsupported"));
     }
+
     let duration = if is_permanent(trim(expiration)) {
         None
     } else {
@@ -248,6 +259,7 @@ async fn find_end(
             _ => return Ok(Err("invalid_expiration")),
         }
     };
+
     let allowed = MIN_MUTE_DURATION as f64..=MAX_MUTE_DURATION as f64;
     if action == InfractionAction::Mute
         && !duration.is_some_and(|duration| allowed.contains(&duration))
@@ -258,6 +270,7 @@ async fn find_end(
     if action != InfractionAction::Warn && !app.is_current_punishment(infraction).await? {
         return Ok(Err("punishment_inactive"));
     }
+
     let target_id = infraction.target_id;
     if action == InfractionAction::Mute {
         let member = app.discord.member(settings.id, target_id).await?;
@@ -265,9 +278,11 @@ async fn find_end(
             return Ok(Err("target_unavailable"));
         }
     }
+
     if action == InfractionAction::Ban && app.discord.ban(settings.id, target_id).await?.is_none() {
         return Ok(Err("punishment_inactive"));
     }
+
     Ok(match duration {
         Some(duration) => until(duration).map(Some).ok_or("invalid_expiration"),
         None => Ok(None),

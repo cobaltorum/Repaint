@@ -159,7 +159,9 @@ impl ServerRules {
                         .ok()
                 })
                 .collect();
+
             checks.sort_by_key(|check| Reverse(rules[check.index].priority));
+
             checks
         })
     }
@@ -197,11 +199,15 @@ fn fill_names<'a>(
                 NameTrigger::Words(words) => (&words.word_dictionaries, Holds::Words),
                 NameTrigger::Regex(regex) => (&regex.pattern_dictionaries, Holds::Patterns),
             };
-            let entries = read_dictionaries(dictionaries, ids, holds).entries;
-            let entries: Vec<_> = entries.into_iter().map(str::to_owned).collect();
+            let entries: Vec<_> = read_dictionaries(dictionaries, ids, holds)
+                .entries
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
             (!entries.is_empty()).then_some((trigger, entries))
         })
         .collect();
+
     can_match(rule.r#match, triggers.len(), rule.triggers.len()).then_some(triggers)
 }
 
@@ -213,16 +219,19 @@ pub(crate) fn fill(trigger: &mut Value, dictionaries: &[Dictionary]) -> bool {
         Some("Links") => ("domain_dictionaries", "domains", Holds::Domains),
         _ => return true,
     };
+
     let ids: Vec<_> = trigger[field].as_array().into_iter().flatten().collect();
     let ids: Vec<_> = ids
         .into_iter()
         .filter_map(|id| id.as_str().map(str::to_owned))
         .collect();
     let contents = read_dictionaries(dictionaries, &ids, holds);
+
     // A list of what's allowed that lost a part would match what it should let through.
     let is_too_strict = !contents.missing.is_empty() && trigger["mode"] == "Allow";
     let is_useful = !contents.entries.is_empty() && !is_too_strict;
     trigger[name] = contents.entries.into_iter().collect();
+
     is_useful
 }
 
@@ -235,20 +244,23 @@ fn compile(settings: &GuildSettings, threads: &Threads) -> Result<MessageRules, 
     if !own.enabled {
         return Ok(nothing());
     }
+
     let priorities = own.rules.iter().map(|rule| rule.priority);
     let mut rules = Vec::new();
     let mut filled = Vec::new();
     for index in active(priorities, settings.limit(Limit::AutomodRules)) {
         let rule = &own.rules[index];
-        let written = serde_json::to_value(rule);
-        let mut written = written.map_err(|error| AutomodError::Invalid(error.to_string()))?;
+        let mut written =
+            serde_json::to_value(rule).map_err(|error| AutomodError::Invalid(error.to_string()))?;
         let Some(triggers) = written["triggers"].as_array_mut() else {
             continue;
         };
+
         triggers.retain_mut(|trigger| fill(trigger, &settings.data.dictionaries));
         if !rule.enabled || !can_match(rule.r#match, triggers.len(), rule.triggers.len()) {
             continue;
         }
+
         let names = triggers
             .iter()
             .filter_map(|trigger| trigger["type"].as_str());
@@ -258,10 +270,13 @@ fn compile(settings: &GuildSettings, threads: &Threads) -> Result<MessageRules, 
         });
         filled.push(written);
     }
+
     if rules.is_empty() {
         return Ok(nothing());
     }
+
     let config = json!({ "enabled": true, "rules": filled }).to_string();
+
     Ok(MessageRules {
         engine: Some(threads.compile(config)?),
         rules,
@@ -302,10 +317,12 @@ impl App {
                         return false;
                     }
                 };
+
                 self.report_inspection(message, problem, None);
                 return false;
             }
         };
+
         let rule_at = |index: u32| {
             let engine_rule = rules.rules.get(index as usize)?;
             Some((engine_rule, &settings.data.automod.rules[engine_rule.index]))
@@ -327,10 +344,12 @@ impl App {
             is_looked_up: message.member.is_some(),
             is_deleted: false,
         };
+
         for found in inspection.matches {
             let Some((engine_rule, rule)) = rule_at(found.rule_index) else {
                 continue;
             };
+
             let triggers = found.trigger_indexes.iter().zip(found.trigger_values);
             let matches: Vec<_> = triggers
                 .filter_map(|(index, value)| {
@@ -338,6 +357,7 @@ impl App {
                     Some(Match { kind, value })
                 })
                 .collect();
+
             let steps = rule.actions.iter().map(Step::from);
             is_blocked |= steps
                 .clone()
@@ -358,6 +378,7 @@ impl App {
                 "message_attachment_count": message.all_attachments().count(),
                 "message_mention_count": message.mentions().len() + message.mentioned_roles().len(),
             });
+
             variables.extend(summary(&matches));
             let context = Context {
                 settings,
@@ -368,8 +389,10 @@ impl App {
                 variables,
                 operation: "Could not execute an automod action.",
             };
+
             self.run_steps(&context, &mut subject, steps).await;
         }
+
         is_blocked
     }
 
@@ -383,13 +406,16 @@ impl App {
         let Some(engine) = &rules.engine else {
             return Ok(None);
         };
-        let (guild_id, member) = (settings.id, message.member.as_deref());
+
+        let guild_id = settings.id;
+        let member = message.member.as_deref();
         let channel = self.cache.channel(guild_id, message.channel_id);
         let parent_id = channel.and_then(|channel| channel.parent_id);
         let is_administrator = member.is_some_and(|member| {
             let permissions = self.cache.permissions(guild_id, member);
             permissions.contains(Permissions::ADMINISTRATOR)
         });
+
         let roles = member.map(|member| &*member.roles).unwrap_or_default();
         let count = |count: usize| u32::try_from(count).unwrap_or(u32::MAX);
         let now = SystemTime::now().duration_since(UNIX_EPOCH);
@@ -411,7 +437,9 @@ impl App {
             timestamp: now.unwrap_or_default().as_millis() as f64,
             is_edit,
         })?;
+
         let inspection = inspection.await?;
+
         Ok(Some((rules, inspection)))
     }
 
@@ -590,6 +618,7 @@ impl App {
             }
             subject.is_looked_up = true;
         }
+
         let reason = format!("Automod rule: {}", context.rule_name);
         match step {
             Step::Delete => {
@@ -604,12 +633,14 @@ impl App {
                         ..Event::new(guild_id, action, context.actor())
                     });
                 }
+
                 subject.is_deleted = true;
             }
             Step::Post(own) => {
                 let variables = self.rule_variables(context, subject);
                 let operation = "Render an automod message.";
                 let body = self.rule_message(context, &own.message_id, &variables, operation)?;
+
                 if let Some(body) = body {
                     let ReplyDelivery {
                         channel_id,
@@ -639,9 +670,11 @@ impl App {
                 if webhooks.is_empty() {
                     return Ok(());
                 }
+
                 let variables = self.rule_variables(context, subject);
                 let operation = "Render an automod alert.";
                 let body = self.rule_message(context, &own.message_id, &variables, operation)?;
+
                 if let Some(body) = body {
                     let place = Place {
                         rule_id: Some(context.rule_id),
@@ -662,7 +695,8 @@ impl App {
             }
             Step::Rename => {
                 if let Some(member) = subject.person.member() {
-                    let (settings, nickname) = (context.settings, neutral_nickname()?);
+                    let settings = context.settings;
+                    let nickname = neutral_nickname()?;
                     let why = format!("The name matched the \"{}\" rule.", context.rule_name);
                     let renamed = self.replace_name(settings, member, &nickname, &why, &reason);
                     if let Some(renamed) = renamed.await? {
@@ -671,6 +705,7 @@ impl App {
                 }
             }
         }
+
         Ok(())
     }
 
@@ -722,18 +757,21 @@ impl App {
             is_automod: true,
             threshold: None,
         };
+
         use InfractionAction::{Ban, Kick, Mute, Warn};
-        let warn = chosen.warn.as_ref();
-        let warn = warn.map(|own| {
+        let warn = chosen.warn.as_ref().map(|own| {
             let duration = own.duration.as_deref();
             new(Warn, &own.reason, duration, own.notify_target)
         });
-        let mute = chosen.mute.as_ref();
-        let mute = mute.map(|own| new(Mute, &own.reason, Some(&own.duration), own.notify_target));
-        let kick = chosen.kick.as_ref();
-        let kick = kick.map(|own| new(Kick, &own.reason, None, own.notify_target));
-        let ban = chosen.ban.as_ref();
-        let ban = ban.map(|own| Automatic {
+        let mute = chosen
+            .mute
+            .as_ref()
+            .map(|own| new(Mute, &own.reason, Some(&own.duration), own.notify_target));
+        let kick = chosen
+            .kick
+            .as_ref()
+            .map(|own| new(Kick, &own.reason, None, own.notify_target));
+        let ban = chosen.ban.as_ref().map(|own| Automatic {
             delete_message_seconds: own.delete_message_seconds,
             ..new(Ban, &own.reason, own.duration.as_deref(), own.notify_target)
         });
@@ -743,7 +781,9 @@ impl App {
             if subject.person.member().is_none() && action != Ban {
                 continue;
             }
+
             let punished = self.punish_automatically(context.settings, punishment);
+
             if let Err(failure) = punished.await {
                 let place = Place {
                     command: Some(action.name()),
@@ -796,7 +836,9 @@ impl App {
         }) else {
             return Ok(());
         };
-        let (guild_id, user_id) = (execution.guild_id, execution.user_id);
+
+        let guild_id = execution.guild_id;
+        let user_id = execution.user_id;
         let cooldown = Duration::from_millis(u64::try_from(rule.cooldown_ms).unwrap_or_default());
         let key = (guild_id, rule.rule_id.clone(), user_id);
         if !self.automod.native.claim(key, cooldown) {
@@ -814,10 +856,14 @@ impl App {
         if person.user().bot {
             return Ok(());
         }
-        let (keyword, content) = (&execution.matched_keyword, &execution.matched_content);
+
+        let keyword = &execution.matched_keyword;
+        let content = &execution.matched_content;
         let matched = content.as_ref().or(keyword.as_ref());
-        let url = execution.message_id.zip(execution.channel_id);
-        let url = url.map(|(id, channel)| message_url(guild_id, channel, id));
+        let url = execution
+            .message_id
+            .zip(execution.channel_id)
+            .map(|(id, channel)| message_url(guild_id, channel, id));
         let variables = object!({
             "automod_rule_id": rule.rule_id,
             "automod_rule_name": rule.name,
@@ -836,6 +882,7 @@ impl App {
             "message_attachment_count": null,
             "message_mention_count": null,
         });
+
         let context = Context {
             settings,
             rule_id: &rule.rule_id,
@@ -845,9 +892,11 @@ impl App {
             variables,
             operation: "Could not execute a native automod follow-up action.",
         };
+
         let steps = rule.actions.iter().map(Step::from);
         self.run_steps(&context, &mut Subject::known(person), steps)
             .await;
+
         Ok(())
     }
 }

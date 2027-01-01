@@ -80,7 +80,9 @@ impl App {
         viewer: &Member,
         page: i64,
     ) -> Result<Reply, Failure> {
-        let (guild_id, target_id) = (settings.id, target.id);
+        let guild_id = settings.id;
+        let target_id = target.id;
+
         let mut connection = self.database.get().await?;
         let total = queries::count(&mut connection, guild_id, target_id).await?;
         let pages = (total + PAGE_SIZE - 1).div_euclid(PAGE_SIZE).max(1);
@@ -107,6 +109,7 @@ impl App {
                 })
             })
             .collect();
+
         variables.extend(object!({
             "note_list_page": page,
             "note_list_total_pages": pages,
@@ -116,8 +119,10 @@ impl App {
         if total == 0 {
             return settings.reply("note.list_empty", variables);
         }
+
         let state = format!("{}:{target_id}", viewer.id());
         let reply = settings.reply("note.list", variables)?;
+
         Ok(reply.with_rows(page_rows(BUTTONS, &state, page, pages)))
     }
 
@@ -134,13 +139,16 @@ impl App {
             Ok(content) => content,
             Err(key) => return settings.reply(key, variables),
         };
+
         let mut connection = self.database.get().await?;
         let author_id = executor.id();
         let note = queries::add(&mut connection, guild_id, target.id, author_id, content).await?;
         drop(connection);
+
         let target = self.person(guild_id, target).await;
         variables.extend(self.describe("target", guild_id, &target));
         variables.extend(note.variables());
+
         settings.reply("note.added", variables)
     }
 
@@ -175,8 +183,7 @@ impl App {
 
     /// Finds a user as a member, if they're in the server.
     pub async fn person(&self, guild_id: GuildId, user: Arc<User>) -> Person {
-        let member = self.discord.member(guild_id, user.id).await;
-        let member = member.ok().flatten();
+        let member = self.discord.member(guild_id, user.id).await.ok().flatten();
         member.map_or(Person::User(user), Person::Member)
     }
 }

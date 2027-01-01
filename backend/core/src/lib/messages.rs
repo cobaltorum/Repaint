@@ -86,8 +86,7 @@ impl Messages {
     ///
     /// Returns an error when it can't be reached or has another version.
     pub async fn usage(&self, guild_id: GuildId) -> Result<Usage, Failure> {
-        let found = self.client.usage(&[guild_id]).await?;
-        let found = found.into_values().next();
+        let found = self.client.usage(&[guild_id]).await?.into_values().next();
         found.ok_or_else(|| Failure::Other("the relay left the server out".to_owned()))
     }
 
@@ -117,6 +116,7 @@ impl Messages {
         for ids in ids.chunks(MAX_LOOKUP) {
             found.extend(self.client.get(guild_id, ids).await?);
         }
+
         Ok(self.visible(guild_id, found).await)
     }
 
@@ -172,6 +172,7 @@ impl Messages {
         if sent < self.oldest(guild_id).await.as_millisecond() {
             return MISSING;
         }
+
         let usage = self.client.usage(&[guild_id]).await.unwrap_or_default();
         let Some(usage) = usage.get(&guild_id.to_string()) else {
             return MISSING;
@@ -179,8 +180,10 @@ impl Messages {
         if usage.cleanup_cutoff.is_some_and(|cutoff| sent <= cutoff) {
             return "The original message wasn't cached (removed by storage cleanup).";
         }
+
         let was_full = usage.full_since.is_some_and(|since| sent >= since)
             && usage.full_until.is_none_or(|until| sent <= until);
+
         if was_full {
             "The original message wasn't cached (storage was full)."
         } else {
@@ -205,6 +208,7 @@ impl Messages {
         if found.is_empty() {
             return Vec::new();
         }
+
         let oldest = self.oldest(guild_id).await;
         found
             .into_iter()
@@ -235,6 +239,7 @@ const DAY: i64 = 86_400_000;
 pub async fn delete_expired(app: &App) -> Result<(), Failure> {
     let limit = Limit::MessageAgeDays;
     let mut passes = Vec::new();
+
     let mut connection = app.database.get().await?;
     for tier in Tier::ALL {
         let age = app.messages.ttl.min((limit.on(tier) * DAY) as f64) as i64;
@@ -243,6 +248,7 @@ pub async fn delete_expired(app: &App) -> Result<(), Failure> {
             except_guild_ids: guilds_allowed_more(&mut connection, limit, tier).await?,
         });
     }
+
     // Deleting can take minutes, which others may need the connection for.
     drop(connection);
 
@@ -252,6 +258,7 @@ pub async fn delete_expired(app: &App) -> Result<(), Failure> {
         let count = log::plural(deleted, "message", "messages");
         info!("Deleted {count} that expired.");
     }
+
     Ok(())
 }
 
@@ -262,6 +269,7 @@ pub async fn check_storage(app: &App) -> Result<(), Failure> {
     if guild_ids.is_empty() {
         return Ok(());
     }
+
     let mut usages = client.usage(&guild_ids).await?;
     for guild_id in guild_ids {
         let Some(usage) = usages.remove(&guild_id.to_string()) else {
@@ -272,6 +280,7 @@ pub async fn check_storage(app: &App) -> Result<(), Failure> {
             app.report(&failure, operation, Place::server(guild_id));
         }
     }
+
     Ok(())
 }
 
@@ -304,6 +313,7 @@ impl App {
             let is_recent = usage
                 .cleanup_cutoff
                 .is_some_and(|cutoff| cutoff > yesterday);
+
             if done.deleted_count > 0 && is_recent {
                 let operation = "Clean up cached messages.";
                 let report = Report::new(guild_id, Problem::StorageCleanupRecent, operation);
@@ -319,6 +329,7 @@ impl App {
                 self.report_full_storage(guild_id, kind);
             }
         }
+
         Ok(())
     }
 }
@@ -445,6 +456,7 @@ impl Client {
             search.after_id.map(text),
             search.limit,
         );
+
         self.ask(OP_SEARCH_BY_AUTHOR, &request).await
     }
 
@@ -461,6 +473,7 @@ impl Client {
             text(search.before_id),
             search.limit,
         );
+
         self.ask(OP_SEARCH_CHANNEL, &request).await
     }
 
@@ -499,6 +512,7 @@ impl Client {
             .map(|pass| (pass.created_before.as_millisecond(), &pass.except_guild_ids))
             .collect();
         let request = (shard_ids, passes);
+
         self.socket
             .request(OP_DELETE_EXPIRED, &request, REMOVAL_TIMEOUT)
             .await

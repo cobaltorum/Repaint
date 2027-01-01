@@ -42,18 +42,24 @@ impl App {
         let Some(channel_id) = channel_id.and_then(|id| id.parse::<ChannelId>().ok()) else {
             return Ok(None);
         };
-        let channel = self.discord.channel(guild_id, channel_id).await?;
-        let channel = channel.ok_or(Failure::Setting(Problem::ChannelConfiguration))?;
+
+        let channel = self
+            .discord
+            .channel(guild_id, channel_id)
+            .await?
+            .ok_or(Failure::Setting(Problem::ChannelConfiguration))?;
 
         let reference = delivery.reference_id.as_deref();
         if let Some(id) = reference.and_then(|id| resolve_id(id, variables)) {
             let reference = json!({ "message_id": id, "fail_if_not_exists": false });
             body.insert("message_reference".to_owned(), reference);
         }
+
         let sent = self.discord.create_message(channel.id, &body, &[]).await?;
 
         if let Some(after) = delivery.delete_after_ms {
             let app = Arc::clone(self);
+
             // Not one of the app's tasks, so shutting down doesn't wait for it.
             tokio::spawn(async move {
                 tokio::time::sleep(Duration::from_millis(after.max(0) as u64)).await;
@@ -71,6 +77,7 @@ impl App {
                 }
             });
         }
+
         Ok(Some(sent))
     }
 
@@ -111,6 +118,7 @@ impl App {
                 id != guild_id.cast() && !role.managed && is_below
             })
         };
+
         let roles: BTreeSet<RoleId> = roles.iter().filter_map(|id| id.parse().ok()).collect();
         if !roles.iter().all(|id| is_editable(*id)) {
             return Err(refused());
@@ -128,11 +136,13 @@ impl App {
         if next == current {
             return Ok(Arc::clone(member));
         }
+
         let changes = json!({ "roles": next });
         let changed = self
             .discord
             .edit_member(guild_id, member.id(), &changes, Some(reason))
             .await?;
+
         Ok(changed.unwrap_or_else(|| Arc::clone(member)))
     }
 }

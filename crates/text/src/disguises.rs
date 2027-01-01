@@ -64,6 +64,7 @@ pub fn read_entry(entry: &str, case_sensitive: bool, disguises: Disguises) -> St
     if disguises.hidden_characters {
         read = Cow::Owned(reveal(&read));
     }
+
     if disguises.confusables {
         read = Cow::Owned(fold_lookalikes(&read, case_sensitive));
     }
@@ -96,9 +97,11 @@ pub fn readings(content: &str, case_sensitive: bool, disguises: Disguises) -> Ve
     if disguises.confusables {
         forms.push(fold_lookalikes(&forms[0], case_sensitive));
     }
+
     if disguises.spaced_letters {
         extend(&mut forms, join_spaced_letters);
     }
+
     if disguises.leetspeak {
         extend(&mut forms, read_leetspeak);
     }
@@ -116,6 +119,7 @@ pub fn readings(content: &str, case_sensitive: bool, disguises: Disguises) -> Ve
             });
         }
     };
+
     let stripped = if disguises.spaced_letters {
         std::iter::once(plain.as_ref())
             .chain(forms.iter().map(String::as_str))
@@ -128,6 +132,7 @@ pub fn readings(content: &str, case_sensitive: bool, disguises: Disguises) -> Ve
     for form in forms {
         add(form, false);
     }
+
     for form in stripped {
         add(form, true);
     }
@@ -165,6 +170,7 @@ fn without_markup(text: &str) -> Cow<'_, str> {
             }
         }
     }
+
     output.push_str(rest);
 
     Cow::Owned(output)
@@ -438,6 +444,7 @@ fn fold_lookalikes(text: &str, case_sensitive: bool) -> String {
             output.push(character);
         }
     }
+
     if let Some(start) = word_start {
         fold_word(&styled[start..], &mut output);
     }
@@ -557,6 +564,7 @@ fn strip_inner_punctuation(text: &str) -> Option<String> {
         }
 
         output.push_str(&part[..start]);
+
         for character in part[start..end].chars() {
             if character.is_alphanumeric() || is_combining_mark(character) || is_hidden(character) {
                 output.push(character);
@@ -564,6 +572,7 @@ fn strip_inner_punctuation(text: &str) -> Option<String> {
                 changed = true;
             }
         }
+
         output.push_str(&part[end..]);
     }
 
@@ -662,6 +671,7 @@ mod tests {
             CONFUSABLES
         ));
         assert!(shows("get ｆｒｅｅ 𝐜𝐫𝐲𝐩𝐭𝐨", "free crypto", CONFUSABLES));
+
         // Latin letters that only imitate the usual ones.
         assert!(shows("\u{0261}\u{0251}me on", "game", CONFUSABLES));
     }
@@ -741,8 +751,10 @@ mod tests {
             read.iter()
                 .all(|reading| reading.whole_words_only || !reading.text.contains("shit"))
         );
+
         // Hidden characters are another disguise's to remove.
         assert!(!shows_whole("pay\u{200B}pal", "paypal", SPACED));
+
         // Two words run together hold no new whole word.
         assert!(!shows("this,hit", "shit", SPACED));
         assert!(!shows_whole("this,hit", "shit", SPACED));
@@ -776,6 +788,7 @@ mod tests {
         assert_eq!(read_entry("раураl", false, ALL), "paypal");
         assert_eq!(read_entry("fr\u{200B}ee", false, HIDDEN), "free");
         assert_eq!(read_entry("сор", false, ALL), "сор");
+
         // A word of nothing would match everything.
         assert_eq!(read_entry("\u{200B}", false, ALL), "\u{200B}");
     }

@@ -78,7 +78,8 @@ fn is_handled(kind: &str) -> bool {
 
 async fn handle(app: Arc<App>, event: Event) {
     use {MemberEvent::*, ServerEvent as Server};
-    let (data, change) = (event.data.get(), &event.change);
+    let data = event.data.get();
+    let change = &event.change;
     let result = match &*event.kind {
         CAUGHT_UP => {
             // Settings may have changed while Repaint was off.
@@ -117,6 +118,7 @@ async fn handle(app: Arc<App>, event: Event) {
         "THREAD_CREATE" => thread_create::handle(&app, data, change).await,
         _ => Ok(()),
     };
+
     // Those that know their server report failures themselves.
     if let Err(failure) = result {
         let operation = format!("Handle a {} event.", event.kind);

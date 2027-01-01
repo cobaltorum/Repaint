@@ -155,9 +155,11 @@ impl Command {
         if let Some(permissions) = self.permissions {
             registration["default_member_permissions"] = permissions.bits().to_string().into();
         }
+
         if let Some(options) = self.options {
             registration["options"] = options();
         }
+
         registration
     }
 }
@@ -287,8 +289,10 @@ impl GuildSettings {
         if built_in_command(command).is_some_and(|command| command.menu.is_some()) {
             return true;
         }
+
         let overrides = self.data.commands.overrides.get(command);
         let own = || self.custom_command(command)?.data.ephemeral;
+
         overrides
             .and_then(|overrides| overrides.ephemeral)
             .or_else(own)
@@ -348,6 +352,7 @@ pub async fn run_component(app: &Arc<App>, interaction: &Arc<Interaction>) -> Re
             interaction.custom_id
         ))),
     };
+
     let reply = result.unwrap_or_else(|failure| {
         app.report(
             &failure,
@@ -359,6 +364,7 @@ pub async fn run_component(app: &Arc<App>, interaction: &Arc<Interaction>) -> Re
 
     let error_delay = settings.data.responses.error_delete_after_ms;
     let delete_after = error_delay.filter(|_| reply.kind == Kind::Error);
+
     send_reply(app, interaction, &settings, reply, true, delete_after).await
 }
 
@@ -534,7 +540,8 @@ impl Replier {
         is_private: Option<bool>,
         kind: Kind,
     ) -> Result<MessageId, Failure> {
-        let (app, settings) = (&self.app, &self.settings);
+        let app = &self.app;
+        let settings = &self.settings;
         let discord = &app.discord;
         let is_usually_private = settings.is_private(&self.command);
         let is_private = is_private.unwrap_or(is_usually_private);
@@ -553,9 +560,11 @@ impl Replier {
                         }
                         return Ok(sent.id);
                     }
+
                     // Who sees the deferred reply can't change, so it makes way for another.
                     let _ = discord.delete_reply(interaction).await;
                 }
+
                 interaction
             }
             Source::Component(interaction) => interaction,
@@ -570,13 +579,16 @@ impl Replier {
                 return Ok(sent.id);
             }
         };
+
         if is_private {
             hide(&mut body);
         }
+
         let sent = discord.follow_up(interaction, &body, &[]).await?;
         if let Some(after) = delete_after {
             delete_reply_later(app, interaction, Some(sent.id), after);
         }
+
         Ok(sent.id)
     }
 
@@ -625,6 +637,7 @@ impl Replier {
         if is_answered.swap(true, Ordering::Relaxed) {
             return;
         }
+
         let discord = &self.app.discord;
         let _ = match done() {
             Some(Rendered::Ready { body, .. }) => {
@@ -721,9 +734,11 @@ impl Reference {
                  reporting the bug: `{id}`."
             ),
         };
+
         let mut body = Object::new();
         body.insert("content".to_owned(), content.into());
         body.insert("allowed_mentions".to_owned(), json!({ "parse": [] }));
+
         Reply::error(body)
     }
 }
@@ -750,6 +765,7 @@ impl App {
                 .filter(|character| character.is_ascii_alphanumeric() || "_-".contains(*character))
                 .take(64)
                 .collect();
+
             let operation = match command.as_str() {
                 "" => operation.to_owned(),
                 command => format!("{operation} ({command})"),
@@ -775,6 +791,7 @@ impl App {
                 command.unwrap_or_default()
             ),
         );
+
         Reference::Own(id)
     }
 }
@@ -845,8 +862,10 @@ impl Asker<'_> {
             Self::Message(message) => {
                 let reference = json!({ "message_id": message.id, "fail_if_not_exists": false });
                 body.insert("message_reference".to_owned(), reference);
-                let sent = app.discord.create_message(message.channel_id, &body, &[]);
-                let sent = sent.await?;
+                let sent = app
+                    .discord
+                    .create_message(message.channel_id, &body, &[])
+                    .await?;
                 Sent::Message(sent.channel_id, sent.id)
             }
         })
@@ -870,6 +889,7 @@ impl App {
         expired: impl FnOnce(&App, &Kind) -> Option<Object> + Send + 'static,
     ) -> Result<(), Failure> {
         let id = asker.id();
+
         // Remembered before it's sent, so an answer that comes at once finds it.
         prompts(self).lock().insert(id, Some(Arc::new(pending)));
         let sent = match asker.send(self, body).await {
@@ -879,6 +899,7 @@ impl App {
                 return Err(failure);
             }
         };
+
         let app = Arc::clone(self);
         tokio::spawn(async move {
             tokio::time::sleep(LIFETIME).await;
@@ -888,7 +909,9 @@ impl App {
             let Some(body) = expired(&app, &pending) else {
                 return;
             };
+
             let body = with_control_rows(body, Vec::new());
+
             // It may have been deleted, which leaves nothing to change.
             let _ = match sent {
                 Sent::Reply(interaction) => app.discord.edit_reply(&interaction, &body, &[]).await,
@@ -897,6 +920,7 @@ impl App {
                 }
             };
         });
+
         Ok(())
     }
 }
@@ -929,6 +953,7 @@ pub fn page_rows(prefix: &str, state: &str, page: i64, pages: i64) -> Vec<Value>
     if pages <= 1 {
         return Vec::new();
     }
+
     let button = |direction: &str, label: &str, is_off: bool| {
         json!({
             "type": 2,
@@ -938,7 +963,10 @@ pub fn page_rows(prefix: &str, state: &str, page: i64, pages: i64) -> Vec<Value>
             "disabled": is_off,
         })
     };
-    let (is_first, is_last) = (page == 1, page == pages);
+
+    let is_first = page == 1;
+    let is_last = page == pages;
+
     vec![json!({
         "type": 1,
         "components": [
@@ -1023,6 +1051,7 @@ mod queries {
             guilds::command_ids.eq(&row.ids),
             guilds::deployed_at.eq(row.deployed_at),
         );
+
         diesel::insert_into(guilds::table)
             .values((
                 guilds::application_id.eq(application_id),
@@ -1062,6 +1091,7 @@ mod queries {
             everywhere::command_ids.eq(Value::Object(serde_json::Map::new())),
             everywhere::deployed_at.eq(Timestamp::now()),
         );
+
         diesel::insert_into(everywhere::table)
             .values((
                 everywhere::application_id.eq(application_id),

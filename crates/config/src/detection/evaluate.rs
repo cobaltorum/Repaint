@@ -81,6 +81,7 @@ pub fn member_values(member_id: Option<&str>, facts: Option<&MemberFacts>, at: i
     let Some(id) = id.and_then(|id| id.parse::<u128>().ok()) else {
         return values;
     };
+
     let hours_since = |from: f64| json_number(((at as f64 - from) / HOUR).max(0.0));
 
     let created = ((id >> 22) + DISCORD_EPOCH) as f64;
@@ -88,18 +89,23 @@ pub fn member_values(member_id: Option<&str>, facts: Option<&MemberFacts>, at: i
     let Some(facts) = facts else {
         return values;
     };
+
     if let Some(is_member) = facts.is_member {
         values.insert("member.is_member".into(), is_member.into());
     }
+
     if let Some(joined) = facts.joined_at {
         values.insert("member.joined_hours".into(), hours_since(joined as f64));
     }
+
     if let Some(roles) = &facts.role_ids {
         values.insert("member.roles".into(), json!(roles));
     }
+
     if let Some(count) = facts.active_infractions {
         values.insert("member.active_infractions".into(), count.into());
     }
+
     values
 }
 
@@ -145,6 +151,7 @@ impl WeightedSignal {
         let Some(context) = &self.context else {
             return values;
         };
+
         let facts = context.facts.as_ref();
         let category = match &context.channel_id {
             None => Some(None),
@@ -152,13 +159,16 @@ impl WeightedSignal {
         };
         let channel = context.channel_id.clone().unwrap_or_default();
         values.insert("signal.channel_id".into(), channel.into());
+
         if let Some(category) = category {
             let category = category.unwrap_or_default();
             values.insert("signal.category_id".into(), category.into());
         }
+
         let member = facts.and_then(|facts| facts.member.as_ref());
         let member_id = context.member_id.as_deref();
         values.extend(member_values(member_id, member, context.observed_at));
+
         values
     }
 }
@@ -184,6 +194,7 @@ impl Flow {
         let is_strong = counting().any(|signal| signal.weight >= self.strong_weight);
         let kinds: HashSet<_> = counting().map(|signal| &signal.kind).collect();
         let has_kinds = kinds.len() as i64 >= self.min_kinds;
+
         Score {
             score,
             opens: score >= self.threshold && (is_strong || has_kinds),
@@ -276,6 +287,7 @@ pub fn sort_arrivals(
         arrivals.counted = (0..signals.len()).collect();
         return arrivals;
     }
+
     for (index, signal) in signals.iter().enumerate() {
         let outcome = run_steps(steps, signal.values(), outside);
         if outcome.is_ignored {
@@ -287,6 +299,7 @@ pub fn sort_arrivals(
             arrivals.is_unread |= !outcome.unread.is_empty();
         }
     }
+
     arrivals
 }
 
@@ -430,6 +443,7 @@ pub fn evaluate(input: &Input<'_>, outside: &mut Outside<'_>) -> Evaluation {
         now,
         ..
     } = *input;
+
     let attached = open_case.map_or(&[][..], |case| &case.signals);
     let signals: Vec<_> = attached.iter().chain(arrived).cloned().collect();
     let was_waiting = input.must_wait
@@ -439,6 +453,7 @@ pub fn evaluate(input: &Input<'_>, outside: &mut Outside<'_>) -> Evaluation {
             .any(|signal| signal.kind == MODERATOR_FLAG.kind);
     let scored = flow.score(&signals, now);
     let score = scored.score;
+
     // Levels read the signal and member of whatever was seen last.
     let latest = arrived.iter().max_by_key(|signal| signal.observed_at(now));
     let Some(latest) = latest.filter(|_| open_case.is_some() || scored.opens || input.must_open)
@@ -458,6 +473,7 @@ pub fn evaluate(input: &Input<'_>, outside: &mut Outside<'_>) -> Evaluation {
         now,
         values,
     };
+
     let decision = level.and_then(|level| {
         // The answer to a question asks none of its own.
         let may_ask = arrived.iter().any(|signal| !signal.is_answer);
@@ -469,6 +485,7 @@ pub fn evaluate(input: &Input<'_>, outside: &mut Outside<'_>) -> Evaluation {
     let band = flow.band(score);
     let decided = decision.as_ref();
     let is_escalating = decided.is_some_and(|decision| decision.is_escalating);
+
     let is_automatic = decided.is_some_and(|decision| decision.mode == Mode::Automatic);
     let is_closing = decided.is_some_and(|decision| decision.is_closing);
     let unread = decided.filter(|decision| decision.is_unread);
@@ -500,11 +517,14 @@ pub fn evaluate(input: &Input<'_>, outside: &mut Outside<'_>) -> Evaluation {
     };
 
     let queue = &input.queue;
+
     // A case that's open already has its place, and one that closes at once needs none.
     if is_automatic || open_case.is_some() || queue.open_count < queue.limit {
         return Evaluation::Change(Box::new(change));
     }
+
     change.is_queue_full = true;
+
     match flow.overflow {
         // Expiring one case for each new one never grows a list that's over a lowered limit.
         Overflow::ExpireOldest if queue.has_open_case_of_flow => change.expires_oldest = true,
@@ -516,6 +536,7 @@ pub fn evaluate(input: &Input<'_>, outside: &mut Outside<'_>) -> Evaluation {
         }
         _ => return Evaluation::Refused { score },
     }
+
     Evaluation::Change(Box::new(change))
 }
 
@@ -554,6 +575,7 @@ impl Deciding<'_> {
         if level.min_score < decided {
             return None;
         }
+
         let is_automatic = level.review == Review::Automatic;
         let is_safe =
             !must_wait && is_automatic && self.flow.can_act(level, self.signals, self.now);
@@ -577,6 +599,7 @@ impl Deciding<'_> {
 
         let mut outcome = run_steps(steps, self.values.clone(), outside);
         let is_unread = !outcome.unread.is_empty();
+
         // Closing does nothing to the member, so it doesn't matter how sure the signals are.
         let is_closing = outcome.is_closed && !must_wait && !is_unread;
         let may_act = is_safe && !is_unread && !outcome.is_escalated && outcome.route.is_none();
@@ -588,6 +611,7 @@ impl Deciding<'_> {
             FlowStep::AskJev(step) => may_ask && asked.insert(&step.signal),
             _ => true,
         });
+
         Some(Decision {
             level_score: level.min_score,
             mode: match (may_act || is_closing, is_automatic) {
@@ -618,6 +642,7 @@ impl Deciding<'_> {
         let is_unread = !outcome.unread.is_empty();
         let may_act =
             self.flow.can_act(level, self.signals, self.now) && !is_unread && !outcome.is_escalated;
+
         Decision {
             level_score: level.min_score,
             mode: if may_act { Mode::Automatic } else { Mode::Held },
@@ -654,6 +679,7 @@ impl Deciding<'_> {
                 signal_ids: if is_justified { &justifying } else { &counting }.clone(),
             })
         });
+
         planned.collect()
     }
 }
@@ -682,6 +708,7 @@ pub fn plan_verdict(
         now,
         values: Object::new(),
     };
+
     deciding.plan(&outcome, false, |step| {
         (!is_enforcement(step)).then_some(false)
     })
@@ -772,6 +799,7 @@ impl Detection {
             let risk = RISK_KINDS.iter().map(|(_, kind)| kind);
             let mut kinds = CONTENT_KINDS.iter().chain(&REPORT_KINDS).chain(risk);
             let found = kinds.find(|found| found.kind == kind)?;
+
             KnownKind {
                 kind: kind.to_owned(),
                 source: found.source,
@@ -784,6 +812,7 @@ impl Detection {
                 expires_after: found.expires_after,
             }
         };
+
         if let Some(settings) = self.signals.get(kind) {
             known.enabled = settings.enabled;
             known.weight = settings.weight.unwrap_or(known.weight);
@@ -791,6 +820,7 @@ impl Detection {
             let changed = settings.expires_after.as_deref().and_then(lifetime);
             known.expires_after = changed.unwrap_or(known.expires_after);
         }
+
         Some(known)
     }
 
@@ -799,6 +829,7 @@ impl Detection {
         if let Some(check) = RiskCheck::from_kind(kind.kind) {
             return self.risk_analysis.is_on(check);
         }
+
         if kind.kind == FILTER_BYPASS.kind {
             self.content_analysis.filter_bypass.enabled
         } else if [IMAGE_BACKUP.kind, IMAGE_UNCHECKED.kind].contains(&kind.kind) {

@@ -58,6 +58,7 @@ pub fn options(target: &str, expiration: Option<&str>, reason: &str, has_purge: 
         "description": target,
         "required": true,
     })];
+
     options.extend(expiration.map(|description| {
         json!({
             "name": "expiration",
@@ -76,6 +77,7 @@ pub fn options(target: &str, expiration: Option<&str>, reason: &str, has_purge: 
     }));
     options.extend([evidence_option(), file_option()]);
     options.extend(has_purge.then(purge_option));
+
     options.into()
 }
 
@@ -96,8 +98,10 @@ pub async fn punish_picked(
     let target = target.ok_or_else(|| Failure::Other("the target isn't a member".to_owned()))?;
 
     let executor = &interaction.member;
-    let words = interaction.text("evidence").unwrap_or_default();
-    let words = words.split_whitespace();
+    let words = interaction
+        .text("evidence")
+        .unwrap_or_default()
+        .split_whitespace();
     let files = EvidenceFiles::picked([interaction.picked_file("file")]);
     let evidence = match settings.read_evidence(app, executor, words, files)? {
         Ok(evidence) => evidence,
@@ -110,6 +114,7 @@ pub async fn punish_picked(
         replied_id: None,
         executor,
     };
+
     let purge = match app.prepare_purge(settings, request).await? {
         Ok(purge) => purge,
         Err(refusal) => return Ok(refusal),
@@ -123,6 +128,7 @@ pub async fn punish_picked(
         purge,
         ..Punishment::new(action, target, Arc::clone(executor))
     };
+
     Ok(app.punish(settings, data).await?.reply)
 }
 
@@ -137,15 +143,18 @@ pub async fn punish_typed(
     let Some(executor) = &message.member else {
         return Ok(Reply::none());
     };
+
     let refuse = |reason: &str| {
         let variables = member_variables("executor", &app.cache, settings.id, executor);
         settings.reply(&format!("{}.{reason}", key(action)), variables)
     };
+
     // Ending a punishment always names its member.
     let replied = message.replied.as_ref().filter(|_| !lifts(action));
     if arguments.is_finished() && replied.is_none() {
         return refuse("target_required");
     }
+
     let author_id = replied.map(|replied| replied.author.id);
     let discord = &app.discord;
     let target = match action {
@@ -168,6 +177,7 @@ pub async fn punish_typed(
     let reason = arguments.rest();
     let replied = replied.filter(|replied| replied.author.id == target.id());
     let files = EvidenceFiles::typed(message, &arguments, replied.is_some());
+
     let words = arguments.values(EVIDENCE_FLAG.keys);
     let evidence = match settings.read_evidence(app, executor, words, files)? {
         Ok(evidence) => evidence,
@@ -182,6 +192,7 @@ pub async fn punish_typed(
         replied_id: replied.map(|replied| replied.id),
         executor,
     };
+
     let purge = match app.prepare_purge(settings, request).await? {
         Ok(purge) => purge,
         Err(refusal) => return Ok(refusal),
@@ -195,6 +206,7 @@ pub async fn punish_typed(
         purge,
         ..Punishment::new(action, target, Arc::clone(executor))
     };
+
     Ok(app.punish(settings, data).await?.reply)
 }
 
@@ -230,8 +242,10 @@ pub async fn open_form(
             .channel_permissions(settings.id, channel_id, member);
         permissions.is_some_and(|permissions| permissions.contains(PURGE_PERMISSIONS))
     });
+
     let form = punish_form(settings, target, message_id, can_purge);
     app.discord.show_modal(interaction, &form).await?;
+
     Ok(Reply::none())
 }
 
@@ -267,9 +281,11 @@ fn punish_form(
             "placeholder": "Why is this action being taken?",
         },
     });
+
     if !needing_reason.is_empty() && !always_needs_reason {
         reason["description"] = format!("Required for: {}.", needing_reason.join(", ")).into();
     }
+
     let mut fields = vec![
         json!({
             "type": 18,
@@ -305,6 +321,7 @@ fn punish_form(
     if let Some(id) = message_id {
         custom_id.push_str(&format!(":{id}"));
     }
+
     if can_purge {
         custom_id.push_str(":purge");
         fields.push(json!({
@@ -325,6 +342,7 @@ fn punish_form(
             },
         }));
     }
+
     json!({
         "custom_id": custom_id,
         "title": form_title(&format!("Punish {}", target.username)),
@@ -362,8 +380,9 @@ pub async fn punish_from_form(
         text.filter(|text| !text.is_empty())
     };
     let action = field("action").and_then(super::parse_action);
-    let action = action.filter(|action| ACTIONS.contains(action));
-    let action = action.ok_or_else(unreadable)?;
+    let action = action
+        .filter(|action| ACTIONS.contains(action))
+        .ok_or_else(unreadable)?;
     let command = if message_id.is_some() {
         &commands::PUNISH_AUTHOR
     } else {
@@ -385,6 +404,7 @@ pub async fn punish_from_form(
         let variables = member_variables("executor", &app.cache, settings.id, executor);
         return settings.reply(&format!("{}.target_not_found", key(action)), variables);
     };
+
     // Its author may have deleted it meanwhile, which leaves the stored copy but no files.
     let message = match message_id {
         Some(id) => discord.message(channel_id, id).await.unwrap_or_default(),
@@ -404,6 +424,7 @@ pub async fn punish_from_form(
         replied_id: message_id.filter(|id| is_recent(*id)),
         executor,
     };
+
     let purge = match app.prepare_purge(settings, request).await? {
         Ok(purge) => purge,
         Err(refusal) => return Ok(refusal),
@@ -423,6 +444,7 @@ pub async fn punish_from_form(
         purge,
         ..Punishment::new(action, target, Arc::clone(executor))
     };
+
     Ok(app.punish(settings, data).await?.reply)
 }
 
@@ -470,6 +492,7 @@ fn read(list: &str, is_timed: bool) -> Result<Vec<Entry>, usize> {
         if rest.is_empty() {
             continue;
         }
+
         // Naming someone twice on one line is a slip. On two lines, they get both reasons.
         let mut ids: Vec<UserId> = Vec::new();
         while let Some((id, after)) = take_person(rest) {
@@ -478,9 +501,11 @@ fn read(list: &str, is_timed: bool) -> Result<Vec<Entry>, usize> {
             }
             rest = after;
         }
+
         if ids.is_empty() {
             return Err(index + 1);
         }
+
         let end = rest.find(is_whitespace).unwrap_or(rest.len());
         let (word, after) = rest.split_at(end);
         let expiration = (is_timed && (is_permanent(word) || parse_duration(word).is_some()))
@@ -497,6 +522,7 @@ fn read(list: &str, is_timed: bool) -> Result<Vec<Entry>, usize> {
             reason: reason.clone(),
         }));
     }
+
     Ok(entries)
 }
 
@@ -509,6 +535,7 @@ fn take_person(text: &str) -> Option<(UserId, &str)> {
     if !(17..=20).contains(&id.len()) {
         return None;
     }
+
     let is_separator = |character| character == ',' || is_whitespace(character);
     let rest = if mention.is_some() {
         rest.strip_prefix('>')?
@@ -517,6 +544,7 @@ fn take_person(text: &str) -> Option<(UserId, &str)> {
     } else {
         return None;
     };
+
     Some((id.parse().ok()?, rest.trim_start_matches(is_separator)))
 }
 
@@ -528,14 +556,17 @@ pub async fn ask_for_list(
     name: &str,
 ) -> Result<Reply, Failure> {
     let (action, _) = find(name).ok_or_else(|| unknown(name))?;
-    let (member, channel_id) = (&interaction.member, interaction.channel_id);
+    let member = &interaction.member;
+    let channel_id = interaction.channel_id;
     let refusal = app.command_refusal(settings, member, channel_id, key(action));
     if let Some(refusal) = refusal.await? {
         return Ok(refusal);
     }
+
     app.discord
         .show_modal(interaction, &mass_form(name, action))
         .await?;
+
     Ok(Reply::none())
 }
 
@@ -557,6 +588,7 @@ fn mass_form(name: &str, action: InfractionAction) -> Value {
             format!("User IDs, then the reason. Up to {LIMIT} people."),
         )
     };
+
     json!({
         "custom_id": format!("{MASS_FORM}{name}"),
         "title": format!("{} several people", action.name()),
@@ -606,6 +638,7 @@ pub async fn punish_all(
     if let Some(refusal) = refusal.await? {
         return Ok(refusal);
     }
+
     let mut variables = member_variables("executor", &app.cache, settings.id, executor);
     let entries = match read(list, is_timed(action)) {
         Ok(entries) => entries,
@@ -614,6 +647,7 @@ pub async fn punish_all(
             return settings.reply("mass_punishment.invalid_line", variables);
         }
     };
+
     let count = entries.len();
     if count == 0 {
         return settings.reply("mass_punishment.targets_required", variables);
@@ -631,6 +665,7 @@ pub async fn punish_all(
             None => people.push((entry.user_id, vec![index])),
         }
     }
+
     let outcomes = join_all(people.into_iter().map(async |(_, own)| {
         let mut outcomes = Vec::new();
         for index in own {
@@ -645,14 +680,18 @@ pub async fn punish_all(
                 app.report(&failure, operation, place);
                 Err("failed".to_owned())
             });
+
             outcomes.push((index, punished));
         }
+
         outcomes
     }));
+
     let mut outcomes: Vec<_> = outcomes.await.into_iter().flatten().collect();
     outcomes.sort_by_key(|(index, _)| *index);
 
-    let (mut punished, mut failed) = (Vec::new(), Vec::new());
+    let mut punished = Vec::new();
+    let mut failed = Vec::new();
     for (index, outcome) in outcomes {
         let id = entries[index].user_id;
         let mention = format!("<@{id}>");
@@ -669,6 +708,7 @@ pub async fn punish_all(
             }
         }
     }
+
     variables.extend(object!({
         "mass_action": action.name(),
         "mass_action_done": done,
@@ -678,6 +718,7 @@ pub async fn punish_all(
         "punished_users": punished,
         "failed_users": failed,
     }));
+
     settings.reply("mass_punishment.done", variables)
 }
 
@@ -689,24 +730,29 @@ async fn punish_one(
     entry: &Entry,
     executor: &Arc<Member>,
 ) -> Result<Result<Infraction, String>, Failure> {
-    let (discord, id) = (&app.discord, entry.user_id);
+    let discord = &app.discord;
+    let id = entry.user_id;
     let mut target = None;
     if action != InfractionAction::Unban {
         let member = discord.member(settings.id, id).await?;
         target = member.map(Person::Member);
     }
+
     if target.is_none() && matches!(action, InfractionAction::Ban | InfractionAction::Unban) {
         target = discord.user(id).await?.map(Person::User);
     }
+
     let Some(target) = target else {
         return Ok(Err("target_not_found".to_owned()));
     };
+
     let data = Punishment {
         reason: entry.reason.clone(),
         expiration: entry.expiration.clone(),
         ..Punishment::new(action, target, Arc::clone(executor))
     };
     let outcome = app.punish(settings, data).await?;
+
     Ok(outcome.infraction.ok_or_else(|| {
         let refusal = outcome.refusal.as_deref().unwrap_or_default();
         refusal.split('.').nth(1).unwrap_or("failed").to_owned()
@@ -756,6 +802,7 @@ impl App {
         if length(reason) > MAX_AUDIT_REASON_LENGTH {
             return settings.reply("clear_infractions.reason_too_long", variables);
         }
+
         let target_id = request.target.id();
         let total = self.count_infractions(settings.id, target_id).await?;
         if total == 0 {
@@ -769,6 +816,7 @@ impl App {
         let Some(Rendered::Ready { body, .. }) = reply.message else {
             return Ok(reply);
         };
+
         let id = asker.id();
         let button = |answer: &str| format!("{CLEAR_BUTTONS}{answer}:{id}:{target_id}");
         let row = confirm_row("Confirm", &button("confirm"), &button("cancel"));
@@ -792,6 +840,7 @@ impl App {
             }
         })
         .await?;
+
         Ok(Reply::none())
     }
 
@@ -806,6 +855,7 @@ impl App {
         let [_, answer, id, target_id] = *parts else {
             return Err(unreadable());
         };
+
         let id: u64 = id.parse().map_err(|_| unreadable())?;
         let target_id: UserId = target_id.parse().map_err(|_| unreadable())?;
         let member = &interaction.member;
@@ -819,6 +869,7 @@ impl App {
             let variables = member_variables("executor", &self.cache, settings.id, member);
             return settings.reply("clear_infractions.not_allowed", variables);
         }
+
         // Taken before anything else, so pressing twice can't clear twice.
         let pending = self.clears.take(id);
         self.discord.defer_update(interaction).await?;
@@ -832,8 +883,10 @@ impl App {
                 reason: None,
                 executor: Arc::clone(member),
             };
+
             let variables = self.clear_variables(settings, &request, 0);
             let reply = settings.reply("clear_infractions.expired", variables)?;
+
             return Ok(reply.with_rows(Vec::new()));
         };
 
@@ -847,6 +900,7 @@ impl App {
         } else {
             self.clear(settings, request).await?
         };
+
         Ok(reply.with_rows(Vec::new()))
     }
 
@@ -855,8 +909,10 @@ impl App {
         settings: &Arc<GuildSettings>,
         request: ClearRequest,
     ) -> Result<Reply, Failure> {
-        let (guild_id, target_id) = (settings.id, request.target.id());
+        let guild_id = settings.id;
+        let target_id = request.target.id();
         let executor = &request.executor;
+
         // Read again now, so it covers what the member has at this moment.
         let mut found = self
             .infractions_of(guild_id, target_id, request.order, request.count)
@@ -869,6 +925,7 @@ impl App {
         let ids: Vec<_> = found.iter().map(|infraction| infraction.id).collect();
         let mut cleared = self.delete_infractions(guild_id, &ids).await?;
         sort_newest_first(&mut cleared);
+
         if !cleared.is_empty() {
             let note = was_undone.then(|| "The latest punishment was lifted".to_owned());
             self.audit.record(Event {
@@ -884,11 +941,13 @@ impl App {
             });
         }
 
-        let executors = self.people(
-            guild_id,
-            cleared.iter().map(|infraction| infraction.executor_id),
-        );
-        let executors = executors.await?;
+        let executors = self
+            .people(
+                guild_id,
+                cleared.iter().map(|infraction| infraction.executor_id),
+            )
+            .await?;
+
         let entries: Vec<_> = cleared
             .iter()
             .map(|infraction| self.cleared_entry(infraction, &executors[&infraction.executor_id]))
@@ -899,8 +958,10 @@ impl App {
             "clear_punishment_undone": was_undone,
             "cleared_infractions": entries,
         }));
+
         if count > 0 {
-            let (app, own) = (Arc::clone(self), Arc::clone(settings));
+            let app = Arc::clone(self);
+            let own = Arc::clone(settings);
             let variables = variables.clone();
             self.follow_up(guild_id, target_id, async move {
                 let change = ManagementNotification::Deletion;
@@ -914,11 +975,13 @@ impl App {
                     format!("cleared-infractions-{target_id}.txt"),
                     "Render the file of a server log.",
                 );
+
                 let key = "logging.clear_infractions";
                 app.send_log(&own, Category::Infractions, key, variables, &file)
                     .await;
             });
         }
+
         settings.reply("clear_infractions.done", variables)
     }
 
@@ -940,6 +1003,7 @@ impl App {
         let Some(latest) = latest else {
             return false;
         };
+
         match self
             .undo_punishment(settings, latest, executor, reason)
             .await
@@ -974,6 +1038,7 @@ impl App {
             "clear_undoes_punishment": request.undoes,
             "clear_punishment_undone": false,
         }));
+
         variables
     }
 
@@ -990,12 +1055,14 @@ impl App {
         ] {
             entry.shift_remove(unused);
         }
+
         let duration = entry.get("duration_ms").and_then(|length| length.as_f64());
         entry.extend(object!({
             "created_date": utc_date(infraction.created_at),
             "expires_date": infraction.expires_at.map(utc_date),
             "duration": duration.map(format_duration),
         }));
+
         entry
     }
 }
@@ -1011,8 +1078,10 @@ mod tests {
 
     #[test]
     fn reads_who_a_form_is_about() {
-        let (one, two) = ("123456789012345678", "223456789012345678");
+        let one = "123456789012345678";
+        let two = "223456789012345678";
         let ids = (one.parse().unwrap(), two.parse().ok());
+
         let read = |rest: &str| read_id(&format!("punish:{one}{rest}"));
         assert_eq!(read(""), Some((ids.0, None, false)));
         assert_eq!(read(":purge"), Some((ids.0, None, true)));
@@ -1028,7 +1097,8 @@ mod tests {
             expiration: expiration.map(str::to_owned),
             reason: reason.map(str::to_owned),
         };
-        let (one, two) = (123456789012345678, 223456789012345678);
+        let one = 123456789012345678;
+        let two = 223456789012345678;
         let list = format!("{one} Spamming  emotes\r\n\n <@!{one}>,<@{two}> <@{one}> 7d Ads ");
         assert_eq!(
             read(&list, true),
@@ -1038,6 +1108,7 @@ mod tests {
                 entry(two, Some("7d"), Some("Ads")),
             ])
         );
+
         let timed = format!("{one} perm");
         assert_eq!(read(&timed, true), Ok(vec![entry(one, Some("perm"), None)]));
         let untimed = vec![entry(one, None, Some("perm"))];

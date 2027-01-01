@@ -68,6 +68,7 @@ pub fn validate_pattern(pattern: &str, case_insensitive: bool) -> Result<usize, 
     if pattern.is_empty() || pattern.encode_utf16().count() > 260 {
         return Err("Automod expressions must contain between 1 and 260 characters.".to_owned());
     }
+
     let hir = ParserBuilder::new()
         .case_insensitive(case_insensitive)
         .build()
@@ -79,7 +80,9 @@ pub fn validate_pattern(pattern: &str, case_insensitive: bool) -> Result<usize, 
             "Expanded regex complexity exceeds {MAXIMUM_PATTERN_COMPLEXITY} units. Reduce bounded repetitions or split the expression into simpler patterns."
         ));
     }
+
     let nfa = compile_nfa(&[pattern], case_insensitive, MAXIMUM_PATTERN_BYTES)?;
+
     Ok(nfa.memory_usage())
 }
 
@@ -135,10 +138,12 @@ impl RegexSet {
         if patterns.is_empty() || patterns.len() > MAXIMUM_GROUP_PATTERNS {
             return Err("Automod matcher groups require between 1 and 40 expressions.".to_owned());
         }
+
         for (index, pattern) in patterns.iter().enumerate() {
             validate_pattern(pattern, case_insensitive)
                 .map_err(|error| format!("Regex pattern {}: {error}", index + 1))?;
         }
+
         let nfa = compile_nfa(patterns, case_insensitive, MAXIMUM_GROUP_BYTES)?;
         let dfa = dense::Builder::new()
             .configure(
@@ -150,7 +155,9 @@ impl RegexSet {
             )
             .build_from_nfa(&nfa)
             .ok();
+
         let states = nfa.states().len();
+
         Ok(Self {
             prefilter: build_regex_prefilter(patterns, case_insensitive),
             nfa,
@@ -181,12 +188,14 @@ impl RegexSet {
         budget: &mut WorkBudget,
     ) -> Result<(), WorkLimit> {
         bits.fill(0);
+
         if let Some(prefilter) = &self.prefilter {
             budget.spend(input.len())?;
             if !prefilter.is_match(input) {
                 return Ok(());
             }
         }
+
         if let Some(dfa) = &self.dfa {
             let mut state = dfa
                 .start_state_forward(&Input::new(input))
@@ -202,20 +211,25 @@ impl RegexSet {
                 if dfa.is_dead_state(state) {
                     return Ok(());
                 }
+
                 Self::record_dfa(dfa, state, bits, budget)?;
+
                 if bits[0].count_ones() as usize == self.nfa.pattern_len() {
                     return Ok(());
                 }
             }
+
             if !quit {
                 state = dfa.next_eoi_state(state);
                 Self::record_dfa(dfa, state, bits, budget)?;
                 return Ok(());
             }
+
             // Unicode word boundaries cannot be approximated on non-ASCII input. Restart with
             // exact Unicode assertions; work already spent by the DFA remains charged.
             bits.fill(0);
         }
+
         self.scan_nfa(input, bits, budget)
     }
 
@@ -247,21 +261,27 @@ impl RegexSet {
         for at in 0..=bytes.len() {
             budget.spend(1)?;
             self.epoch = self.epoch.wrapping_add(1);
+
             if self.epoch == 0 {
                 self.seen.fill(0);
                 self.epoch = 1;
             }
+
             std::mem::swap(&mut self.stack, &mut self.next);
             self.next.clear();
+
             if input.is_char_boundary(at) {
                 self.stack.push(self.nfa.start_anchored());
             }
+
             while let Some(id) = self.stack.pop() {
                 budget.spend(1)?;
                 if self.seen[id.as_usize()] == self.epoch {
                     continue;
                 }
+
                 self.seen[id.as_usize()] = self.epoch;
+
                 match self.nfa.state(id) {
                     State::ByteRange { trans } => {
                         if bytes.get(at).is_some_and(|&byte| trans.matches_byte(byte)) {
@@ -316,6 +336,7 @@ impl RegexSet {
                 }
             }
         }
+
         Ok(())
     }
 }
@@ -332,6 +353,7 @@ fn build_regex_prefilter(patterns: &[String], case_insensitive: bool) -> Option<
             .build()
             .parse(pattern)
             .ok()?;
+
         let sequence = select_literal_sequence(&hir)?;
 
         for literal in sequence.literals()? {
@@ -364,6 +386,7 @@ fn select_literal_sequence(hir: &Hir) -> Option<Seq> {
         .limit_literal_len(64)
         .limit_total(32)
         .extract(hir);
+
     let suffix = Extractor::new()
         .kind(ExtractKind::Suffix)
         .limit_class(8)

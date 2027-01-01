@@ -145,19 +145,23 @@ impl Menu {
             }
             option
         });
+
         let mut menu = json!({
             "type": 3,
             "custom_id": id,
             "disabled": chosen.is_some(),
             "options": options.collect::<Vec<_>>(),
         });
+
         if !self.placeholder.is_empty() {
             menu["placeholder"] = json!(self.placeholder);
         }
+
         if chosen.is_none() {
             menu["min_values"] = self.min.into();
             menu["max_values"] = self.max.into();
         }
+
         row(vec![menu])
     }
 }
@@ -177,6 +181,7 @@ fn button_rows(buttons: &[Button], columns: i64, id: &str, chosen: Option<usize>
             ButtonStyle::Success => 3,
             ButtonStyle::Danger => 4,
         };
+
         json!({
             "type": 2,
             "style": style,
@@ -185,9 +190,11 @@ fn button_rows(buttons: &[Button], columns: i64, id: &str, chosen: Option<usize>
             "disabled": chosen.is_some() || button.disabled,
         })
     });
+
     let buttons: Vec<_> = buttons.collect();
     let columns = usize::try_from(columns).unwrap_or_default().max(1);
     let rows = buttons.chunks(columns);
+
     rows.map(|buttons| row(buttons.to_vec())).collect()
 }
 
@@ -207,6 +214,7 @@ impl Run<'_> {
         let Some(mut body) = self.message(plan)? else {
             return Err(End::errored("The prompt's message is empty."));
         };
+
         let id = new_id();
         self.set(plan, [("session", json!(id))]);
 
@@ -214,9 +222,10 @@ impl Run<'_> {
         for (index, choice) in step.choices.iter().enumerate() {
             let label = cut(&self.text(plan, &format!("choices.{index}.label"))?, 80);
             let field = format!("choices.{index}.description");
-            let description = match plan.texts.contains_key(&field) {
-                true => Some(cut(&self.text(plan, &field)?, 100)),
-                false => None,
+            let description = if plan.texts.contains_key(&field) {
+                Some(cut(&self.text(plan, &field)?, 100))
+            } else {
+                None
             };
             let disabled = self.evaluate(plan, &format!("choices.{index}.disabled"))?;
             buttons.push(Button {
@@ -230,6 +239,7 @@ impl Run<'_> {
                 description,
             });
         }
+
         let count = buttons.len() as i64;
         let menu = (step.input == PromptInput::Menu).then(|| Menu {
             placeholder: cut(&step.placeholder, 150),
@@ -247,6 +257,7 @@ impl Run<'_> {
                 "The prompt's message and buttons need more than Discord's 5 rows.",
             ));
         }
+
         body.insert("components".to_owned(), components.into());
 
         // In a loop, a prompt can take over its own message from the last turn, like a board. A
@@ -271,6 +282,7 @@ impl Run<'_> {
             Allowed::Executor => Some(self.start.executor.id().to_string()),
             Allowed::MembersWithAccess => None,
         };
+
         let prompt = SavedPrompt {
             components: own,
             webhook: replier.token().map(|(id, token)| SavedWebhook {
@@ -283,15 +295,18 @@ impl Run<'_> {
             menu,
             is_original: is_in_place,
         };
+
         let session = Session {
             id,
             message_id: Some(message_id.to_string()),
             allowed_user_id,
             ..self.session(path, step.expires_after_ms, Some(prompt))
         };
+
         self.save_session(CustomCommandSessionKind::Prompt, session)
             .await?;
         let why = "Waiting for a prompt's button.".to_owned();
+
         Err(End::Ended(Status::Paused, why))
     }
 }
@@ -302,6 +317,7 @@ impl Session {
         let Some(id) = self.message_id() else {
             return;
         };
+
         let prompt = SavedSession::read(&self.values).prompt;
         let own = prompt.as_ref().map(|prompt| &prompt.components);
         let body = object!({ "components": own.cloned().unwrap_or_default() });
@@ -340,7 +356,8 @@ struct Pressed<'a> {
 impl<'a> Pressed<'a> {
     fn read(interaction: &'a Interaction) -> Option<Self> {
         let mut parts = interaction.custom_id.split(':');
-        let (kind, session) = (parts.next()?, parts.next()?);
+        let kind = parts.next()?;
+        let session = parts.next()?;
         let is_id = session.len() == 32 && session.bytes().all(|byte| byte.is_ascii_hexdigit());
         let chosen = match (kind, parts.next()) {
             (BUTTON | FORM, Some(index)) => vec![index.parse().ok()?],
@@ -353,6 +370,7 @@ impl<'a> Pressed<'a> {
             }
             _ => return None,
         };
+
         (is_id && parts.next().is_none()).then_some(Self {
             kind,
             session,
@@ -373,7 +391,9 @@ pub async fn press(
             interaction.custom_id
         )));
     };
+
     let member = &interaction.member;
+
     let mut connection = app.database.get().await?;
     let session = queries::prompt(&mut connection, pressed.session).await?;
     drop(connection);
@@ -390,10 +410,12 @@ pub async fn press(
     let (Some(session), Some(command)) = (&session, command) else {
         return refuse(MessageKind::Expired);
     };
+
     let is_here = session.guild_id == settings.id && session.hash == command.hash;
     if !is_here || session.due_at <= Timestamp::now() {
         return refuse(MessageKind::Expired);
     }
+
     let is_allowed = match &session.allowed_user_id {
         Some(id) => *id == member.id().to_string(),
         None => app.may_use(settings, member, command).await?,
@@ -407,11 +429,12 @@ pub async fn press(
     else {
         return refuse(MessageKind::Expired);
     };
-    let choices = pressed
+
+    let choices: Option<Vec<_>> = pressed
         .chosen
         .iter()
-        .map(|index| prompt.choices.get(*index));
-    let choices: Option<Vec<_>> = choices.collect();
+        .map(|index| prompt.choices.get(*index))
+        .collect();
     let Some(&choice) = choices.as_ref().and_then(|choices| choices.first()) else {
         return refuse(MessageKind::Expired);
     };
@@ -433,8 +456,10 @@ pub async fn press(
         prompt,
         chosen: pressed.chosen,
     };
+
     let may_go_on = if prompt.presses == Presses::Many {
         let mut current = None;
+
         if prompt.once_per_member {
             let mut connection = app.database.get().await?;
             let pressed = queries::press_once(&mut connection, &session.id, member.id()).await?;
@@ -447,10 +472,13 @@ pub async fn press(
                     MessageKind::Expired
                 });
             };
+
             current = Some(pressed);
         }
+
         // The buttons stay, so the next member can press too.
         app.discord.defer_update(interaction).await?;
+
         answer
             .go_on(current.as_ref().unwrap_or(session), None)
             .await?
@@ -459,14 +487,18 @@ pub async fn press(
         let mut connection = app.database.get().await?;
         let taken = queries::take_session(&mut connection, &session.id).await?;
         drop(connection);
+
         let Some(taken) = taken else {
             return refuse(MessageKind::Expired);
         };
+
         let saved = SavedSession::read(&taken.values);
         let body = object!({ "components": answer.answered(saved.prompt.as_ref()) });
         app.discord.update_message(interaction, &body).await?;
+
         answer.go_on(&taken, Some(saved.root)).await?
     };
+
     if may_go_on {
         Ok(Reply::none())
     } else {
@@ -499,8 +531,10 @@ impl Answer<'_> {
                 description: None,
             })
             .collect();
-        let buttons = saved.and_then(|saved| saved.buttons.as_deref());
-        let buttons = buttons.unwrap_or(&unsaved);
+
+        let buttons = saved
+            .and_then(|saved| saved.buttons.as_deref())
+            .unwrap_or(&unsaved);
         let rows = match saved.and_then(|saved| saved.menu.as_ref()) {
             Some(menu) => vec![menu.row(buttons, &format!("{MENU}:done"), Some(&self.chosen))],
             None => {
@@ -509,6 +543,7 @@ impl Answer<'_> {
                 button_rows(buttons, columns, &format!("{BUTTON}:done"), chosen)
             }
         };
+
         own.iter().cloned().chain(rows).collect()
     }
 
@@ -522,12 +557,15 @@ impl Answer<'_> {
     ///
     /// Whether whoever the steps act for may still use the command.
     async fn go_on(self, session: &Session, root: Option<String>) -> Result<bool, Failure> {
-        let (app, settings, command) = (self.app, self.settings, self.command);
+        let app = self.app;
+        let settings = self.settings;
+        let command = self.command;
         let member = &self.interaction.member;
         let channel = app.discord.channel(settings.id, session.channel_id).await?;
         let Some(channel) = channel else {
             return Ok(true);
         };
+
         let is_for_executor = self.prompt.act_as == ActAs::Executor;
         let executor: Option<Arc<Member>> = if is_for_executor && session.executor_id != member.id()
         {
@@ -548,6 +586,7 @@ impl Answer<'_> {
         if let Some(id) = plan.and_then(|plan| plan.step.id.as_ref()) {
             saved.variables.extend(self.results(id));
         }
+
         let start = Start {
             app,
             settings,
@@ -563,19 +602,24 @@ impl Answer<'_> {
                 root,
             },
         };
+
         start.run().await;
+
         Ok(true)
     }
 
     /// What the steps can read about the answer.
     fn results(&self, id: &str) -> Object {
-        let (prompt, interaction) = (self.prompt, self.interaction);
+        let prompt = self.prompt;
+        let interaction = self.interaction;
         let prefix = format!("steps.{id}.");
-        let chosen = self.chosen.iter();
-        let chosen: Vec<_> = chosen
+        let chosen: Vec<_> = self
+            .chosen
+            .iter()
             .filter_map(|index| prompt.choices.get(*index))
             .collect();
         let first = chosen.first();
+
         let values: Vec<_> = chosen.iter().map(|choice| &choice.value).collect();
         let mut results = object!({
             format!("{prefix}choice"): first.map(|choice| &choice.value),
@@ -594,12 +638,14 @@ impl Answer<'_> {
         for field in forms.flat_map(|form| &form.fields) {
             results.insert(format!("{prefix}form.{}", field.name), Value::Null);
         }
+
         let form = first.and_then(|choice| choice.form.as_ref());
         for field in form.into_iter().flat_map(|form| &form.fields) {
             let typed = interaction.field(&field.name).map(repaint_text::trim);
             let typed = typed.filter(|typed| !typed.is_empty());
             results.insert(format!("{prefix}form.{}", field.name), json!(typed));
         }
+
         results
     }
 }
@@ -615,17 +661,22 @@ fn form_modal(form: &Form, id: String) -> Value {
             },
             "required": field.required,
         });
+
         if !field.placeholder.is_empty() {
             input["placeholder"] = json!(field.placeholder);
         }
+
         if let Some(length) = field.min_length {
             input["min_length"] = length.into();
         }
+
         if let Some(length) = field.max_length {
             input["max_length"] = length.into();
         }
+
         json!({ "type": 18, "label": field.label, "component": input })
     });
+
     json!({
         "custom_id": id,
         "title": form.title,
@@ -653,7 +704,9 @@ impl Run<'_> {
             prompt,
             loops: start.loops.clone(),
         };
+
         let due = Timestamp::now().as_millisecond().saturating_add(delay);
+
         Session {
             id: new_id(),
             guild_id: start.settings.id,
@@ -694,11 +747,13 @@ async fn run_schedules(app: &Arc<App>) -> Result<(), Failure> {
     let mut connection = app.database.get().await?;
     let due = queries::take_due(&mut connection, BATCH).await?;
     drop(connection);
+
     for session in due {
         let operation = "Run scheduled custom command steps.";
         let entry = |_: &CustomCommand| Some(Entry::Scheduled(session.step_path.clone()));
         go_on(app, &session, operation, entry).await;
     }
+
     Ok(())
 }
 
@@ -706,7 +761,9 @@ async fn end_prompts(app: &Arc<App>) -> Result<(), Failure> {
     let mut connection = app.database.get().await?;
     let expired = queries::take_expired(&mut connection).await?;
     drop(connection);
+
     join_all(expired.iter().map(|session| session.take_buttons_away(app))).await;
+
     for session in &expired {
         let operation = "Run a custom command's steps for an expired prompt.";
         go_on(app, session, operation, |command| {
@@ -714,8 +771,10 @@ async fn end_prompts(app: &Arc<App>) -> Result<(), Failure> {
             let Action::Prompt(prompt) = &step.action else {
                 return None;
             };
+
             let is_many = prompt.presses == Presses::Many;
             let has_steps = is_many || !prompt.expired.is_empty();
+
             has_steps.then(|| Entry::Expired {
                 prompt: session.step_path.clone(),
                 root: is_many.then(|| SavedSession::read(&session.values).root),
@@ -723,6 +782,7 @@ async fn end_prompts(app: &Arc<App>) -> Result<(), Failure> {
         })
         .await;
     }
+
     Ok(())
 }
 
@@ -742,11 +802,13 @@ async fn go_on(
         let Some(entry) = entry(command) else {
             return Ok(());
         };
+
         let executor = app.discord.member(settings.id, session.executor_id).await?;
         let channel = app.discord.channel(settings.id, session.channel_id).await?;
         let (Some(executor), Some(channel)) = (executor, channel) else {
             return Ok(());
         };
+
         let may_use = app.may_use(&settings, &executor, command).await?;
         let saved = SavedSession::read(&session.values);
         let start = Start {
@@ -760,14 +822,17 @@ async fn go_on(
             loops: saved.loops,
             entry,
         };
+
         if may_use {
             start.run().await;
         } else {
             let why = "The member lost access before the steps ran.";
             start.record(Status::Denied, Some(why), Some(&session.step_path), 0, 0);
         }
+
         Ok::<_, Failure>(())
     };
+
     if let Err(failure) = result.await {
         let place = Place {
             command: Some(&session.command),

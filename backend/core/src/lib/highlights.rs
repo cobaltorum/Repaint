@@ -146,11 +146,14 @@ impl Followed {
         let rows = queries::all(&mut connection, guild_id)
             .await
             .map_err(failed)?;
-        let scopes = queries::all_scopes(&mut connection, guild_id).await;
-        let scopes = scopes.map_err(failed)?;
+        let scopes = queries::all_scopes(&mut connection, guild_id)
+            .await
+            .map_err(failed)?;
         drop(connection);
+
         // Compiling thousands of patterns takes a while.
         let compiled = spawn_blocking(move || Self::compile(guild_id, rows, scopes, total));
+
         compiled.await.map_err(|_| LoadError::Crashed)
     }
 
@@ -161,6 +164,7 @@ impl Followed {
         total: Arc<AtomicUsize>,
     ) -> Self {
         let mut patterns = Vec::new();
+
         // Where each pattern is, or none when it's ignored.
         let mut places: HashMap<String, Option<usize>> = HashMap::new();
         let mut memory = 0;
@@ -168,6 +172,7 @@ impl Followed {
             if let Some(place) = places.get(&pattern) {
                 return *place;
             }
+
             let needed = Pattern::new(&pattern, MATCHING).map(|pattern| pattern.memory_usage());
             let place = match needed {
                 Ok(needed)
@@ -184,7 +189,9 @@ impl Followed {
                     None
                 }
             };
+
             places.insert(pattern, place);
+
             place
         };
 
@@ -196,15 +203,18 @@ impl Followed {
                     indexes.push(index);
                 }
             }
+
             let Some(id) = user_id.parse().ok().filter(|_| !indexes.is_empty()) else {
                 continue;
             };
+
             let in_scope = |wanted: Scope| {
                 let own = scopes.iter().filter(|(user, ..)| *user == user_id);
                 own.filter(|(.., kind)| Scope::from_number(*kind) == Some(wanted))
                     .map(|(_, channel, _)| channel.clone())
                     .collect()
             };
+
             followers.push(Follower {
                 user_id: id,
                 patterns: indexes,
@@ -214,13 +224,17 @@ impl Followed {
             });
         }
 
-        let set = (!patterns.is_empty()).then(|| PatternSet::all(&patterns, MATCHING));
-        let set = set.transpose().unwrap_or_else(|error| {
-            error!("The highlights in server {guild_id} can't be used: {error}");
-            None
-        });
+        let set = (!patterns.is_empty())
+            .then(|| PatternSet::all(&patterns, MATCHING))
+            .transpose()
+            .unwrap_or_else(|error| {
+                error!("The highlights in server {guild_id} can't be used: {error}");
+                None
+            });
+
         let memory = set.as_ref().map_or(0, PatternSet::memory_usage);
         total.fetch_add(memory, Ordering::Relaxed);
+
         Self {
             set,
             patterns,
@@ -236,14 +250,17 @@ impl Followed {
         let Some(set) = &self.set else {
             return Vec::new();
         };
+
         let matching: HashSet<_> = set.matching_patterns(text).into_iter().collect();
         if matching.is_empty() {
             return Vec::new();
         }
+
         let first = |follower: &Follower| {
             let mut own = follower.patterns.iter();
             own.find(|index| matching.contains(index)).copied()
         };
+
         self.followers
             .iter()
             .filter_map(|follower| Some((follower, self.patterns[first(follower)?].as_str())))
@@ -273,10 +290,14 @@ impl App {
         if !settings.data.highlights.enabled || text.is_empty() {
             return Ok(());
         }
-        let (own, guild_id) = (&self.highlights, message.guild_id);
+
+        let own = &self.highlights;
+        let guild_id = message.guild_id;
+
         if own.memory.load(Ordering::Relaxed) > MAX_MEMORY {
             own.guilds.forget_all();
         }
+
         let load = || Followed::load(guild_id, self.database.clone(), Arc::clone(&own.memory));
         let is_current = |followed: &Followed| followed.ends > Instant::now();
         let followed = own.guilds.get(guild_id, is_current, load, |_| {}).await?;
@@ -285,12 +306,14 @@ impl App {
         let author = author_id.to_string();
         let mut places = Vec::new();
         let mut next = Some(message.channel_id);
+
         // A thread is in a channel, which is in a category.
         while let Some(id) = next.filter(|_| places.len() < 3) {
             places.push(id.to_string());
             let channel = self.cache.channel(guild_id, id);
             next = channel.and_then(|channel| channel.parent_id);
         }
+
         let told = followed
             .matching(&text)
             .into_iter()
@@ -302,7 +325,9 @@ impl App {
             })
             .take(MAX_TOLD)
             .map(|(follower, pattern)| self.tell(settings, message, follower.user_id, pattern));
+
         join_all(told).await;
+
         Ok(())
     }
 
@@ -314,22 +339,26 @@ impl App {
         user_id: UserId,
         pattern: &str,
     ) {
-        let (guild_id, channel_id) = (message.guild_id, message.channel_id);
+        let guild_id = message.guild_id;
+        let channel_id = message.channel_id;
         let member = self.discord.member(guild_id, user_id).await;
         let Some(member) = member.unwrap_or_default() else {
             return;
         };
+
         let permissions = self
             .cache
             .channel_permissions(guild_id, channel_id, &member);
         if !permissions.is_some_and(|own| own.contains(Permissions::VIEW_CHANNEL)) {
             return;
         }
+
         // Someone who can't use the command anymore keeps what they set up, but isn't told.
         let may_use = self.may_use(settings, &member, &HIGHLIGHTS).await;
         if !may_use.unwrap_or_default() {
             return;
         }
+
         let cooldown = settings.data.highlights.notification_cooldown_ms;
         let cooldown = Duration::from_millis(u64::try_from(cooldown).unwrap_or_default());
         let key = (guild_id, user_id, message.author.id);
@@ -337,10 +366,13 @@ impl App {
             return;
         }
 
-        let (author, by) = (&message.author, message.member.as_deref());
+        let author = &message.author;
+        let by = message.member.as_deref();
         let created = Timestamp::from_millisecond(message.sent_at()).unwrap_or_default();
-        let urls = message.all_attachments().map(|file| file.url.as_str());
-        let urls: Vec<_> = urls.collect();
+        let urls: Vec<_> = message
+            .all_attachments()
+            .map(|file| file.url.as_str())
+            .collect();
         let channel = self.cache.channel(guild_id, channel_id);
         let variables = object!({
             "highlight_pattern": pattern,
@@ -367,10 +399,12 @@ impl App {
             "author_global_avatar_url": media::avatar(author),
             "author_is_bot": author.bot,
         });
+
         let rendered = async {
             let own = self.settings.user(user_id).await?;
             Ok::<_, Failure>(own.render_notification(guild_id, variables)?)
         };
+
         match rendered.await {
             Ok(Rendered::Ready { body, .. }) => {
                 // Many people don't accept messages.
@@ -436,6 +470,7 @@ impl App {
         if !settings.data.highlights.enabled {
             return answer("unavailable", nothing());
         }
+
         let mut connection = self.database.get().await?;
         let connection = &mut connection;
         let mut own = queries::own(connection, guild_id, user_id).await?;
@@ -452,6 +487,7 @@ impl App {
                 if Pattern::new(&pattern, MATCHING).is_err() {
                     return answer("pattern_invalid", variables);
                 }
+
                 let own_limit = settings.data.highlights.max_patterns;
                 let most = settings.clamp(Limit::HighlightPatterns, own_limit);
                 if own.patterns.len() as i64 >= most {
@@ -460,8 +496,10 @@ impl App {
                 if own.patterns.contains(&pattern) {
                     return answer("pattern_exists", variables);
                 }
+
                 own.patterns.push(pattern);
                 queries::set_patterns(connection, guild_id, user_id, &own.patterns).await?;
+
                 answer("pattern_added", variables)
             }
             Change::RemovePattern(pattern) => {
@@ -515,19 +553,23 @@ impl App {
                 return answer("user_not_found", nothing());
             }
             Change::Block(Some(user)) => {
-                let (id, variables) = (user.id.to_string(), describe(&user));
+                let id = user.id.to_string();
+                let variables = describe(&user);
                 if user.id == user_id {
                     return answer("user_self", variables);
                 }
                 if own.blocked.contains(&id) {
                     return answer("user_exists", variables);
                 }
+
                 own.blocked.push(id);
                 queries::set_blocked(connection, guild_id, user_id, &own.blocked).await?;
+
                 answer("user_added", variables)
             }
             Change::Unblock(Some(user)) => {
-                let (id, variables) = (user.id.to_string(), describe(&user));
+                let id = user.id.to_string();
+                let variables = describe(&user);
                 if !own.blocked.contains(&id) {
                     return answer("user_missing", variables);
                 }
@@ -550,7 +592,9 @@ impl App {
                 answer("cleared", nothing())
             }
         };
+
         self.highlights.guilds.forget(guild_id);
+
         reply
     }
 
@@ -598,6 +642,7 @@ impl Own {
                 .filter(move |(_, scope)| *scope == wanted);
             channels.map(|(id, _)| format!("<#{id}>"))
         };
+
         object!({
             "pattern_count": self.patterns.len(),
             "patterns": list(self.patterns.iter().map(|pattern| format!("`{pattern}`"))),
@@ -665,6 +710,7 @@ mod queries {
             .first::<(Option<Vec<String>>, Option<Vec<String>>)>(connection)
             .await
             .optional()?;
+
         let (patterns, blocked) = saved.unwrap_or_default();
         let scopes = highlight_channel_scope::table
             .filter(highlight_channel_scope::guild_id.eq(guild_id.to_string()))
@@ -674,8 +720,9 @@ mod queries {
                 highlight_channel_scope::type_,
             ))
             .load::<(String, i32)>(connection)
-            .await?;
-        let scopes = scopes.into_iter();
+            .await?
+            .into_iter();
+
         Ok(Own {
             patterns: patterns.unwrap_or_default(),
             blocked: blocked.unwrap_or_default(),
@@ -770,6 +817,7 @@ mod queries {
             }
             None => own.execute(connection).await,
         };
+
         removed.map(drop)
     }
 
@@ -800,6 +848,7 @@ mod tests {
         ];
         let scope = |user: &str, channel: &str, kind| (user.to_owned(), channel.to_owned(), kind);
         let scopes = vec![scope("1", "10", 0), scope("1", "11", 1)];
+
         let total = Arc::default();
         let guild_id = "7".parse().unwrap();
         let followed = Followed::compile(guild_id, rows, scopes, Arc::clone(&total));
@@ -811,6 +860,7 @@ mod tests {
                 .map(|(own, pattern)| (own.user_id.get(), pattern.to_owned()))
                 .collect()
         };
+
         assert_eq!(
             found("Blue paint"),
             [(1, "blue".to_owned()), (2, "paint".to_owned())]
@@ -820,10 +870,12 @@ mod tests {
         let [first, second] = &followed.followers[..] else {
             panic!("two people follow something");
         };
+
         assert!(first.follows_in(&places(&["12", "10"])));
         assert!(!first.follows_in(&places(&["11", "10"])) && !first.follows_in(&places(&["12"])));
         assert!(second.follows_in(&places(&["12"])));
         drop(followed);
+
         assert_eq!(total.load(Ordering::Relaxed), 0);
     }
 }

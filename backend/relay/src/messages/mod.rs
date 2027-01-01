@@ -85,10 +85,13 @@ pub async fn start(
             folder.display()
         )
     };
+
     fs::create_dir_all(&folder).map_err(|error| problem(error.to_string()))?;
 
     let stats = Arc::new(Stats::default());
-    let (mut saves, mut shards, mut requests) = (Vec::new(), Vec::new(), Vec::new());
+    let mut saves = Vec::new();
+    let mut shards = Vec::new();
+    let mut requests = Vec::new();
 
     for shard_id in 0..shard_count {
         let key = stream_key(namespace, shard_id);
@@ -355,6 +358,7 @@ impl Shard {
             waiting: VecDeque::new(),
             outage: Outage::default(),
         };
+
         let saves = Saves {
             jobs: sender.clone(),
             previous: head,
@@ -371,6 +375,7 @@ impl Shard {
             if !self.catch_up().await {
                 return;
             }
+
             tokio::select! {
                 biased;
                 received = self.jobs.recv_many(&mut jobs, self.options.batch_size) => {
@@ -383,6 +388,7 @@ impl Shard {
                     Err(_) => return,
                 }
             }
+
             // Requests queued after something was missed have to wait for it.
             self.head = self.head.max(*self.missed.borrow());
             self.work_through(&mut jobs);
@@ -405,10 +411,12 @@ impl Shard {
                     if id <= last {
                         continue;
                     }
+
                     // Something before it wasn't saved, so this has to wait for that.
                     if previous > last {
                         continue;
                     }
+
                     last = id;
                     events.extend(event);
                 }
@@ -417,6 +425,7 @@ impl Shard {
                         self.save(&std::mem::take(&mut events), last);
                         last = self.position;
                     }
+
                     if self.position < self.head {
                         self.waiting.push_back((received, work));
                     } else {
@@ -448,6 +457,7 @@ impl Shard {
                 self.report_recovery();
                 Stats::add(&self.stats.discord_messages, count as u64);
                 Stats::add(&self.stats.deletions, deletions as u64);
+
                 true
             }
             Err(error) => {
@@ -475,6 +485,7 @@ impl Shard {
             lost: Duration::ZERO,
             warned: None,
         };
+
         let mut is_open = true;
 
         loop {
@@ -504,6 +515,7 @@ impl Shard {
                     }
                 }
             }
+
             while let Some((received, _)) = self.waiting.front()
                 && received.elapsed() >= self.options.patience
                 && self.position < self.head
@@ -526,9 +538,11 @@ impl Shard {
         }
 
         self.report_lost(&mut progress);
+
         while let Some((_, work)) = self.waiting.pop_front() {
             self.answer(work);
         }
+
         if progress.entries > 0 {
             info!(
                 "Shard {} caught up on {} in {}.",
@@ -537,6 +551,7 @@ impl Shard {
                 log::duration(progress.started.elapsed())
             );
         }
+
         true
     }
 
@@ -553,6 +568,7 @@ impl Shard {
             ),
         )
         .await;
+
         let mut entries = match read {
             Ok(Ok(entries)) => entries,
             Ok(Err(error)) => {
@@ -567,6 +583,7 @@ impl Shard {
 
         let first = entries.first().map_or(self.head, |(id, _)| *id);
         let lost = lost_between(self.position, first);
+
         if first == self.position {
             entries.remove(0);
         }
@@ -585,6 +602,7 @@ impl Shard {
         // Counted once saved, so trying again doesn't count it twice.
         progress.lost += lost;
         progress.entries += count;
+
         if progress.reported.elapsed() >= CATCH_UP_REPORT {
             progress.reported = Instant::now();
             info!(
@@ -593,6 +611,7 @@ impl Shard {
                 log::plural(progress.entries, "stream entry", "stream entries")
             );
         }
+
         true
     }
 
@@ -614,6 +633,7 @@ impl Shard {
         if progress.lost.is_zero() {
             return;
         }
+
         warning!(
             "Shard {} fell too far behind: up to {} of messages and deletions left the stream before they were saved, so they're missing from stored messages.",
             self.id,
@@ -888,6 +908,7 @@ fn parse_message(payload: &str) -> Result<Option<NewMessage>, String> {
         )
         .map(|attachment| attachment.url.as_str())
         .collect();
+
     let attachment_urls = serde_json::to_string(&urls).map_err(|error| error.to_string())?;
 
     Ok(Some(NewMessage {
@@ -955,12 +976,14 @@ pub async fn delete_expired(
     for shard in shards {
         for pass in passes {
             loop {
-                let (before, except) = (pass.created_before, Arc::clone(&pass.except_guild_ids));
+                let before = pass.created_before;
+                let except = Arc::clone(&pass.except_guild_ids);
                 let chunk = shard
                     .run_part(move |store| store.delete_expired_chunk(before, &except))
                     .await?;
 
                 removed += chunk;
+
                 if chunk < EXPIRY_CHUNK_SIZE {
                     break;
                 }
@@ -971,6 +994,7 @@ pub async fn delete_expired(
     if let Some(oldest) = passes.iter().map(|pass| pass.created_before).min() {
         remove_stale_layouts(directory, shards.len(), oldest);
     }
+
     Ok(removed)
 }
 
@@ -990,7 +1014,8 @@ pub async fn free_storage(
 
     let stored = move || shard.run_part(move |store| Ok(store.usage(guild_id)?.bytes));
     let start_bytes = stored().await?;
-    let (mut bytes, mut deleted_count) = (start_bytes, 0);
+    let mut bytes = start_bytes;
+    let mut deleted_count = 0;
 
     for cutoff in cutoffs {
         while bytes > target_bytes {
@@ -1000,6 +1025,7 @@ pub async fn free_storage(
 
             deleted_count += chunk;
             bytes = stored().await?;
+
             if chunk < CLEANUP_CHUNK_SIZE {
                 break;
             }
@@ -1021,6 +1047,7 @@ fn remove_stale_layouts(directory: &Path, shard_count: usize, created_before: i6
     let Ok(entries) = fs::read_dir(directory) else {
         return;
     };
+
     let cutoff = SystemTime::UNIX_EPOCH + Duration::from_millis(created_before.max(0) as u64);
 
     for entry in entries.flatten() {
@@ -1039,6 +1066,7 @@ fn remove_stale_layouts(directory: &Path, shard_count: usize, created_before: i6
         let Ok(files) = fs::read_dir(entry.path()) else {
             continue;
         };
+
         let is_stale = files.flatten().all(|file| {
             file.metadata()
                 .and_then(|metadata| metadata.modified())

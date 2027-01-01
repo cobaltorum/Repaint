@@ -36,12 +36,14 @@ fn describe(app: &App) -> Reply {
             text(format!("**Automod**\n{}", describe_automod(app))),
         ],
     });
+
     let message = Rendered::Ready {
         body: object!({
             "flags": IS_COMPONENTS_V2, "components": [card], "allowed_mentions": { "parse": [] },
         }),
         shortened: false,
     };
+
     Reply::new(message, Kind::Normal)
 }
 

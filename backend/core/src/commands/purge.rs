@@ -30,18 +30,20 @@ pub const PURGE: Command = Command {
     flags: &[USER, CHANNEL],
     on_interaction: |app, interaction, settings| {
         Box::pin(async move {
-            let count = interaction.integer("count").and_then(check_count);
-            let Some(count) = count else {
+            let Some(count) = interaction.integer("count").and_then(check_count) else {
                 return refuse(settings, "invalid_count");
             };
+
             let user_id = interaction.picked("user");
             let channel_id = interaction.picked("channel");
+
             // With a user and no channel, it covers the whole server.
             let here = interaction.channel_id.filter(|_| user_id.is_none());
             let channel_id = channel_id.or(here);
             if channel_id.is_none() && user_id.is_none() {
                 return refuse(settings, "invalid_channel");
             }
+
             let order = PurgeOrder {
                 count,
                 channel_id,
@@ -51,6 +53,7 @@ pub const PURGE: Command = Command {
                 executor: Arc::clone(&interaction.member),
                 settings: Arc::clone(settings),
             };
+
             app.start_purge(order, Asker::Interaction(interaction))
                 .await
         })
@@ -60,16 +63,18 @@ pub const PURGE: Command = Command {
             let Some(executor) = &message.member else {
                 return Ok(Reply::none());
             };
+
             let count = arguments.number().filter(|count| count.fract() == 0.0);
-            let count = count.and_then(|count| check_count(count as i64));
-            let Some(count) = count else {
+            let Some(count) = count.and_then(|count| check_count(count as i64)) else {
                 return refuse(settings, "invalid_count");
             };
+
             let user = arguments.value(USER.keys);
             let user_id = user.and_then(parse_user_id);
             if user.is_some() && user_id.is_none() {
                 return refuse(settings, "invalid_user");
             }
+
             let channel_id = match arguments.value(CHANNEL.keys) {
                 Some(channel) => match parse_channel_id(channel) {
                     Some(id) => Some(id),
@@ -77,9 +82,11 @@ pub const PURGE: Command = Command {
                 },
                 None => Some(message.channel_id).filter(|_| user_id.is_none()),
             };
+
             if !arguments.is_finished() {
                 return refuse(settings, "invalid_arguments");
             }
+
             let order = PurgeOrder {
                 count,
                 channel_id,
@@ -89,6 +96,7 @@ pub const PURGE: Command = Command {
                 executor: Arc::clone(executor),
                 settings: Arc::clone(settings),
             };
+
             app.start_purge(order, Asker::Message(message)).await
         })
     }),
@@ -142,6 +150,7 @@ pub const PURGE_FROM_HERE: Command = Command {
             else {
                 return Ok(Reply::none());
             };
+
             let order = PurgeOrder::from_message(
                 settings,
                 &interaction.member,
@@ -150,6 +159,7 @@ pub const PURGE_FROM_HERE: Command = Command {
                 interaction.id.cast(),
                 None,
             );
+
             app.ask_to_purge_from(&order).await
         })
     },
@@ -168,6 +178,7 @@ pub const PURGE_USER_FROM_HERE: Command = Command {
             else {
                 return Ok(Reply::none());
             };
+
             let order = PurgeOrder::from_message(
                 settings,
                 &interaction.member,
@@ -176,6 +187,7 @@ pub const PURGE_USER_FROM_HERE: Command = Command {
                 interaction.id.cast(),
                 Some(message.author.id),
             );
+
             app.ask_to_purge_from(&order).await
         })
     },

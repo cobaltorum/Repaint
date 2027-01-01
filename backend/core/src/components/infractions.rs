@@ -37,10 +37,12 @@ async fn turn(
         let variables = member_variables("executor", &app.cache, settings.id, viewer);
         return settings.reply("list_infractions.pagination_denied", variables);
     }
+
     let target = app.discord.user(turn.target_id).await?;
     let missing = || Failure::Other(format!("Discord knows no user {}", turn.target_id));
     let target = target.ok_or_else(missing)?;
     app.discord.defer_update(interaction).await?;
+
     app.list_infractions(settings, target, viewer, turn.filters, turn.page)
         .await
 }
@@ -60,17 +62,21 @@ fn read(custom_id: &str) -> Option<Turn> {
     else {
         return None;
     };
+
     let page = turned_page(direction, page)?;
     let mut filters = Filters::default();
     if moderator != "*" {
         filters.moderator_id = Some(moderator.parse().ok()?);
     }
+
     if action != "*" {
         filters.action = Some(parse_action(action)?);
     }
+
     if source != "*" {
         filters.source = Some(Source::parse(source)?);
     }
+
     Some(Turn {
         viewer_id: viewer.parse().ok()?,
         target_id: target.parse().ok()?,
@@ -95,6 +101,7 @@ async fn search(
     app.discord.defer_reply(interaction, true).await?;
     let viewer = &interaction.member;
     let mut variables = member_variables("executor", &app.cache, settings.id, viewer);
+
     // This also works in servers that turned the command itself off.
     let channel = match interaction.channel_id {
         Some(id) => app.discord.channel(settings.id, id).await?,
@@ -123,6 +130,7 @@ async fn search(
     let Some(target) = target else {
         return settings.reply("list_infractions.target_not_found", variables);
     };
+
     app.list_infractions(settings, target, viewer, Filters::default(), 1)
         .await
 }

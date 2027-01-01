@@ -58,11 +58,13 @@ impl Readable<'_> {
         if let Some(known) = self.known.get(&channel_id) {
             return *known;
         }
+
         let guild_id = self.settings.id;
         let channel = self.app.discord.channel(guild_id, channel_id).await;
         let is_readable = channel.ok().flatten().is_some()
             && self.app.can_search(guild_id, channel_id, self.executor);
         self.known.insert(channel_id, is_readable);
+
         is_readable
     }
 }
@@ -115,6 +117,7 @@ impl App {
         if search.user_ids.len() > MAX_SEARCH_USERS {
             return refuse("invalid_user");
         }
+
         let channel_ids = &search.channel_ids;
         if channel_ids.len() > MAX_SEARCH_CHANNELS {
             return refuse("invalid_channel");
@@ -146,6 +149,7 @@ impl App {
                 denied.push(*id);
             }
         }
+
         if !denied.is_empty() {
             variables.extend(object!({ "denied_channel_mention": mentions(&denied) }));
             return settings.reply("search_messages.permission_denied", variables);
@@ -157,6 +161,7 @@ impl App {
             executor: &search.executor,
             known: channel_ids.iter().map(|id| (*id, true)).collect(),
         };
+
         let found = self.find_messages(settings, &search, &mut readable).await;
         let (messages, replied) = match found {
             Ok(found) => found,
@@ -184,6 +189,7 @@ impl App {
             messages: &messages,
             has_replied: true,
         };
+
         let operation = "Create a message search transcript.";
         let url = self.transcript(settings, new, operation).await;
         variables.extend(object!({
@@ -202,6 +208,7 @@ impl App {
                 content_type: Some("text/plain; charset=utf-8".to_owned()),
             });
         }
+
         Ok(reply)
     }
 
@@ -215,7 +222,8 @@ impl App {
         let guild_id = settings.id;
         let count = usize::try_from(search.count).unwrap_or_default();
         let mut messages: Vec<Message> = Vec::new();
-        let (mut before_id, mut scanned) = (search.before_id, 0);
+        let mut before_id = search.before_id;
+        let mut scanned = 0;
         while messages.len() < count && scanned < MAX_SCANNED {
             let page = AuthorSearch {
                 author_ids: &search.user_ids,
@@ -224,8 +232,11 @@ impl App {
                 after_id: search.after_id,
                 limit: PAGE_SIZE,
             };
+
             let page = self.messages.search_by_author(guild_id, &page).await?;
-            let (length, oldest) = (page.len(), page.last().map(|message| message.id));
+            let length = page.len();
+            let oldest = page.last().map(|message| message.id);
+
             for message in page {
                 if messages.len() == count {
                     break;
@@ -234,21 +245,26 @@ impl App {
                     messages.push(message);
                 }
             }
+
             scanned += length;
+
             match oldest {
                 Some(oldest) if length == PAGE_SIZE as usize => before_id = oldest,
                 _ => break,
             }
         }
 
-        let ids = messages.iter().filter_map(|message| message.reference_id);
-        let ids: Vec<_> = ids.collect();
+        let ids: Vec<_> = messages
+            .iter()
+            .filter_map(|message| message.reference_id)
+            .collect();
         let mut replied = HashMap::new();
         for message in self.messages.get_many(guild_id, &ids).await? {
             if readable.has(message.channel_id).await {
                 replied.insert(message.id, message);
             }
         }
+
         Ok((messages, replied))
     }
 }
@@ -267,27 +283,35 @@ pub fn content(message: &Message) -> String {
     let mut parts: Vec<_> = text.cloned().collect();
     let urls = message.attachment_urls.iter();
     parts.extend(urls.map(|url| format!("[Attachment: {url}]")));
+
     match message.embeds.len() {
         0 => {}
         1 => parts.push("[1 embed]".to_owned()),
         count => parts.push(format!("[{count} embeds]")),
     }
+
     if message.sticker_id.is_some() {
         parts.push("[Sticker]".to_owned());
     }
+
     if parts.is_empty() {
         return "(no content)".to_owned();
     }
+
     parts.join(" ")
 }
 
 fn line(message: &Message, names: &Names, indent: &str) -> String {
     let date = message.created_at.strftime("%d/%m/%y, %H:%M:%S");
     let deleted = if message.is_deleted { " [deleted]" } else { "" };
-    let author = names.get(&message.author_id).cloned();
-    let author = author.unwrap_or_else(|| message.author_id.to_string());
-    let content = content(message).replace("\r\n", "\n");
-    let content = content.replace('\n', &format!("\n{indent}    "));
+    let author = names
+        .get(&message.author_id)
+        .cloned()
+        .unwrap_or_else(|| message.author_id.to_string());
+    let content = content(message)
+        .replace("\r\n", "\n")
+        .replace('\n', &format!("\n{indent}    "));
+
     format!("[{date}]{deleted} @{author} - {content}")
 }
 
@@ -295,12 +319,13 @@ fn entry(message: &Message, replied: &HashMap<MessageId, Message>, names: &Names
     let Some(id) = message.reference_id else {
         return line(message, names, "");
     };
-    let original = replied.get(&id);
-    let original = original.map_or_else(
+
+    let original = replied.get(&id).map_or_else(
         || "(original message not stored)".to_owned(),
         |message| line(message, names, ""),
     );
     let reply = line(message, names, "     ");
+
     format!("REFERENCE: {original}\n └──{reply}")
 }
 
@@ -321,12 +346,14 @@ impl App {
                 None => channels.push((id, vec![message])),
             }
         }
+
         let sections = channels.into_iter().map(|(id, messages)| {
             let channel = self.cache.channel(guild_id, id);
             let channel = channel.filter(|channel| !channel.is_hidden());
             let name = channel.and_then(|channel| channel.name.as_deref().map(str::to_owned));
             let name = name.filter(|name| !name.is_empty());
             let name = name.map_or("Unknown channel".to_owned(), |name| format!("#{name}"));
+
             let count = messages.len();
             let unit = if count == 1 { "message" } else { "messages" };
             let heading = format!("{name} ({id}) - {count} {unit}");
@@ -335,9 +362,12 @@ impl App {
                 .iter()
                 .map(|message| entry(message, replied, &names))
                 .collect();
+
             format!("{heading}\n{line}\n\n{}", entries.join("\n\n"))
         });
+
         let sections: Vec<_> = sections.collect();
+
         format!("{}\n", sections.join("\n\n\n"))
     }
 
@@ -352,7 +382,8 @@ impl App {
             .map(|message| message.author_id)
             .collect();
         let until = Instant::now() + FETCH_TIMEOUT;
-        let (mut names, mut fetched) = (Names::new(), 0);
+        let mut names = Names::new();
+        let mut fetched = 0;
         for id in authors {
             let mut user = self.cache.user(id);
             if user.is_none() && fetched < MAX_FETCHED {
@@ -360,10 +391,12 @@ impl App {
                 let found = timeout_at(until, self.discord.user(id)).await;
                 user = found.ok().and_then(Result::ok).flatten();
             }
+
             if let Some(user) = user {
                 names.insert(id, user.username.to_string());
             }
         }
+
         names
     }
 }
@@ -391,6 +424,7 @@ mod tests {
             content: Some(content.to_owned()),
             is_deleted: id == 1,
         };
+
         let names = Names::from([(UserId::new(7), "ada".to_owned())]);
         let original = message(1, "Red\nor blue?", None);
         let replied = HashMap::from([(original.id, original)]);

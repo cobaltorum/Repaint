@@ -209,6 +209,7 @@ impl CleanupRules {
             StorageKind::Media => &rules.media,
             StorageKind::Detection => &rules.detection,
         };
+
         let part = |percent: i64| settings.storage_quota(kind) as f64 * percent as f64 / 100.0;
         if !rule.enabled || (used as f64) < part(rule.trigger_percent) {
             return None;
@@ -220,8 +221,10 @@ impl CleanupRules {
         if now - cleanup.last_run < PAUSE || cleanup.stuck_at == Some(used) {
             return None;
         }
+
         cleanup.last_run = now;
         let cutoff = rule.older_than_ms.map(|age| now - age);
+
         Some(CleanupPlan {
             target: part(rule.target_percent) as i64,
             created_before: cutoff.and_then(|cutoff| Timestamp::from_millisecond(cutoff).ok()),
@@ -281,6 +284,7 @@ pub mod queries {
         if change == 0 {
             return Ok(());
         }
+
         let bytes = sql::<BigInt>(r#"greatest(0, "GuildStorageUsage"."bytes" + "#)
             .bind::<BigInt, _>(change)
             .sql(")");

@@ -35,6 +35,7 @@ pub const LIST_INFRACTIONS: Command = Command {
                 source: interaction.text("source").and_then(Source::parse),
                 moderator_id: interaction.picked("moderator"),
             };
+
             app.list_infractions(settings, target, &interaction.member, filters, 1)
                 .await
         })
@@ -52,6 +53,7 @@ fn options() -> Value {
             .map(|name| json!({ "name": name, "value": name }))
             .collect()
     };
+
     let actions = InfractionAction::ALL.iter().map(|action| action.name());
     json!([
         {
@@ -92,6 +94,7 @@ async fn on_message(
     let Some(viewer) = &message.member else {
         return Ok(Reply::none());
     };
+
     let refuse = |key: &str, filter: Option<&str>| {
         let mut variables = member_variables("executor", &app.cache, settings.id, viewer);
         if let Some(filter) = filter {
@@ -100,6 +103,7 @@ async fn on_message(
         }
         settings.reply(key, variables)
     };
+
     let target = if arguments.is_finished() {
         Some(Arc::clone(&message.author))
     } else {
@@ -110,7 +114,10 @@ async fn on_message(
     };
 
     let given = |flag: Flag| arguments.value(flag.keys).filter(|text| !text.is_empty());
-    let (action, source, moderator) = (given(ACTION), given(SOURCE), given(MODERATOR));
+    let action = given(ACTION);
+    let source = given(SOURCE);
+
+    let moderator = given(MODERATOR);
     let filters = Filters {
         action: action.and_then(parse_action),
         source: source.and_then(Source::parse),
@@ -125,6 +132,7 @@ async fn on_message(
     if moderator.is_some() && filters.moderator_id.is_none() {
         return refuse("list_infractions.moderator_not_found", None);
     }
+
     app.list_infractions(settings, target, viewer, filters, 1)
         .await
 }
@@ -139,7 +147,8 @@ pub const VIEW_INFRACTIONS: Command = Command {
             let Some(target) = interaction.target_user() else {
                 return Ok(Reply::none());
             };
-            let (target, viewer) = (Arc::clone(target), &interaction.member);
+            let target = Arc::clone(target);
+            let viewer = &interaction.member;
             app.list_infractions(settings, target, viewer, Filters::default(), 1)
                 .await
         })

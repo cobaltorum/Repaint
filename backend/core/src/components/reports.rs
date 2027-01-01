@@ -32,8 +32,11 @@ async fn run(
     settings: &Arc<GuildSettings>,
 ) -> Result<Reply, Failure> {
     let unreadable = || Failure::Other("the menu can't be read".to_owned());
-    let id = interaction.custom_id.strip_prefix(ACTIONS_MENU);
-    let id = id.and_then(parse_record_id).ok_or_else(unreadable)?;
+    let id = interaction
+        .custom_id
+        .strip_prefix(ACTIONS_MENU)
+        .and_then(parse_record_id)
+        .ok_or_else(unreadable)?;
     let picked = interaction.values.first().ok_or_else(unreadable)?;
     if let Some(user_id) = picked.strip_prefix("info:") {
         let user_id = user_id.parse().map_err(|_| unreadable())?;
@@ -43,7 +46,9 @@ async fn run(
         app.discord.defer_reply(interaction, true).await?;
         return show_user_info(app, settings, user_id, Some(&interaction.member)).await;
     }
+
     let action = ReviewerAction::read(picked).ok_or_else(unreadable)?;
+
     app.act_on_report(interaction, settings, id, action).await
 }
 
@@ -65,6 +70,7 @@ async fn turn(
     if let Some(refusal) = refuse_when_off(settings, interaction.user())? {
         return Ok(refusal);
     }
+
     let read = read(&interaction.custom_id);
     let read = read.ok_or_else(|| Failure::Other("the button can't be read".to_owned()));
     let (viewer_id, author_id, page) = read?;
@@ -73,7 +79,9 @@ async fn turn(
         let variables = member_variables("reviewer", &app.cache, settings.id, viewer);
         return settings.reply("message_report.pagination_denied", variables);
     }
+
     app.discord.defer_update(interaction).await?;
+
     app.search_reports(settings, viewer, author_id, page).await
 }
 
@@ -84,6 +92,7 @@ fn read(custom_id: &str) -> Option<(UserId, Option<UserId>, i64)> {
     let [direction, viewer, author, page] = *parts else {
         return None;
     };
+
     let page: i64 = page.parse().ok()?;
     let page = match direction {
         "first" => 1,
@@ -92,10 +101,12 @@ fn read(custom_id: &str) -> Option<(UserId, Option<UserId>, i64)> {
         "last" => i64::MAX,
         _ => return None,
     };
+
     let author_id = match author {
         "" => None,
         author => Some(author.parse().ok()?),
     };
+
     Some((viewer.parse().ok()?, author_id, page))
 }
 

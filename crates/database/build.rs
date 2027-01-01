@@ -12,6 +12,7 @@ fn main() {
         .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
         .filter(|name| folder.join(name).join("migration.sql").is_file())
         .collect();
+
     // Their names start with when they were made.
     names.sort();
 
@@ -20,6 +21,7 @@ fn main() {
         let path = folder.join(&name).join("migration.sql");
         writeln!(list, "    ({name:?}, include_str!({path:?})),").expect("text can be written to");
     }
+
     list.push(']');
 
     let output = Path::new(&env::var("OUT_DIR").expect("Cargo sets it")).join("migrations.rs");

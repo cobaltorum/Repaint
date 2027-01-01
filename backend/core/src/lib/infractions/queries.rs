@@ -90,6 +90,7 @@ pub async fn store_in(
         threshold_basis: new.threshold_basis,
         audit_log_id: new.audit_log_id,
     };
+
     let stored: Option<Infraction> = diesel::insert_into(infraction::table)
         .values(row)
         .on_conflict(infraction::audit_log_id)
@@ -105,6 +106,7 @@ pub async fn store_in(
     {
         schedule_removal(connection, stored, ends).await?;
     }
+
     Ok(stored)
 }
 
@@ -118,6 +120,7 @@ pub async fn schedule_removal(
 
     let guild_id = infraction.guild_id.to_string();
     let id = next_id(connection, &guild_id, CountedTable::InfractionRemovalJob).await?;
+
     diesel::insert_into(job::table)
         .values((
             job::id.eq(id),
@@ -199,6 +202,7 @@ pub async fn is_current(
         .first(connection)
         .await
         .optional()?;
+
     Ok(latest == Some(infraction.id))
 }
 
@@ -242,6 +246,7 @@ pub async fn set_expiration(
             ) {
                 return Ok(updated);
             }
+
             match expires_at {
                 Some(at) => schedule_removal(connection, &updated, at).await?,
                 None => {
@@ -252,6 +257,7 @@ pub async fn set_expiration(
                         .await?;
                 }
             }
+
             Ok(updated)
         })
         .await
@@ -286,9 +292,11 @@ pub async fn list_of(
         Order::Latest => found.order((infraction::created_at.desc(), infraction::id.desc())),
         Order::Oldest => found.order((infraction::created_at.asc(), infraction::id.asc())),
     };
+
     if let Some(limit) = limit {
         found = found.limit(limit);
     }
+
     found.load(connection).await
 }
 
@@ -307,13 +315,16 @@ pub async fn latest_of(
         .order((infraction::created_at.desc(), infraction::id.desc()))
         .limit(limit)
         .into_boxed();
+
     if !actions.is_empty() {
         found = found.filter(infraction::action.eq_any(actions));
     }
+
     if !includes_ended {
         let ends_later = infraction::expires_at.gt(Timestamp::now());
         found = found.filter(infraction::expires_at.is_null().or(ends_later));
     }
+
     found.load(connection).await
 }
 
@@ -336,14 +347,17 @@ fn listed(listed: Listed) -> infraction::BoxedQuery<'static, diesel::pg::Pg> {
     if let Some(action) = listed.action {
         found = found.filter(infraction::action.eq(action));
     }
+
     match listed.flag {
         Some(Some(flag)) => found = found.filter(infraction::flag.eq(flag)),
         Some(None) => found = found.filter(infraction::flag.is_null()),
         None => {}
     }
+
     if let Some(executor_id) = listed.executor_id {
         found = found.filter(infraction::executor_id.eq(executor_id.to_string()));
     }
+
     found
 }
 
@@ -415,6 +429,7 @@ pub async fn counted_with(
         .limit(limit)
         .select((infraction::id, infraction::created_at))
         .into_boxed();
+
     found = if infraction.flag == Some(InfractionFlag::Automatic) {
         found.filter(infraction::flag.eq(InfractionFlag::Automatic))
     } else {
@@ -422,9 +437,11 @@ pub async fn counted_with(
         let quick = infraction::flag.eq(InfractionFlag::Quick);
         found.filter(infraction::flag.is_null().or(quick))
     };
+
     if let Some(since) = since {
         found = found.filter(infraction::created_at.ge(since));
     }
+
     found.load(connection).await
 }
 
@@ -442,10 +459,13 @@ pub async fn has_run(
         .filter(threshold_run::created_at.le(infraction.created_at))
         .select(threshold_run::id)
         .into_boxed();
+
     if let Some(since) = since {
         found = found.filter(threshold_run::created_at.ge(since));
     }
+
     let run: Option<i32> = found.first(connection).await.optional()?;
+
     Ok(run.is_some())
 }
 

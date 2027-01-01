@@ -43,6 +43,7 @@ async fn scene(name: &str, mut infractions: Value) -> Scene {
             "permissions": permissions.to_string(),
         })
     };
+
     let member = |id: &str, name: &str, roles: &[&str]| json!({ "user": { "id": id, "username": name }, "roles": roles });
     let bots = "200000000000000009";
     let guild = json!({
@@ -55,6 +56,7 @@ async fn scene(name: &str, mut infractions: Value) -> Scene {
             member(TARGET, "ada", &[]),
         ],
     });
+
     app.cache.apply("GUILD_CREATE", &guild.to_string()).unwrap();
 
     infractions["enforce_reason_on"] = json!([]);
@@ -73,6 +75,7 @@ async fn scene(name: &str, mut infractions: Value) -> Scene {
         json!({ "id": "600000000000000001", "type": 1 }),
     );
     let settings = app.settings.guild(GUILD.parse().unwrap()).await.unwrap();
+
     Scene {
         app,
         discord,
@@ -139,6 +142,7 @@ async fn mutes_tells_and_logs() {
             ..scene.asks(InfractionAction::Mute)
         })
         .await;
+
     assert_eq!(outcome.refusal, None);
     let infraction = outcome.infraction.unwrap();
     assert_eq!(infraction.id, 1);
@@ -152,6 +156,7 @@ async fn mutes_tells_and_logs() {
         .unwrap();
     assert_eq!(Some(until), infraction.expires_at);
     assert!(edit.headers.contains_key("x-audit-log-reason"));
+
     let told = position(&asked, "POST channels/600000000000000001/messages");
     let logged = position(&asked, &format!("POST {HOOK}"));
     assert!(told < logged);
@@ -164,6 +169,7 @@ async fn mutes_tells_and_logs() {
     assert!(logged.is_some_and(|logged| logged.starts_with(&url)));
 
     scene.app.audit.flush().await;
+
     let mut connection = scene.app.database.get().await.unwrap();
     let events: i64 = audit_entry::table
         .count()
@@ -182,9 +188,11 @@ async fn bans_for_a_while() {
             ..scene.asks(InfractionAction::Ban)
         })
         .await;
+
     assert_eq!(outcome.refusal, None);
     let asked = scene.asked().await;
     let ban = format!("guilds/{GUILD}/bans/{TARGET}");
+
     // Once they're banned, they can't be messaged.
     let told = position(&asked, "POST channels/600000000000000001/messages");
     assert!(told < position(&asked, &format!("PUT {ban}")));
@@ -204,6 +212,7 @@ async fn bans_for_a_while() {
         .discord
         .answer(&format!("GET users/{TARGET}"), 200, user);
     end_punishments(&scene.app).await.unwrap();
+
     let asked = scene.asked().await;
     position(&asked, &format!("DELETE {ban}"));
     position(&asked, &format!("POST {HOOK}"));
@@ -224,9 +233,11 @@ async fn forgets_a_ban_that_failed() {
             ..scene.asks(InfractionAction::Ban)
         })
         .await;
+
     assert_eq!(outcome.refusal.as_deref(), Some("ban.failed"));
     assert!(outcome.infraction.is_none());
     assert!(scene.infractions().await.is_empty());
+
     let mut connection = scene.app.database.get().await.unwrap();
     let jobs: i64 = infraction_removal_job::table
         .count()
@@ -264,6 +275,7 @@ async fn refuses_what_is_not_allowed() {
     let mut data = asks(InfractionAction::Mute);
     data.expiration = Some("29d".to_owned());
     assert_eq!(refusal(data).await, "mute.invalid_expiration");
+
     let mut data = asks(InfractionAction::Warn);
     data.reason = Some("a".repeat(1_025));
     assert_eq!(refusal(data).await, "warn.reason_too_long");
@@ -290,6 +302,7 @@ async fn punishes_at_a_threshold_once() {
             { "type": "DirectMessage", "template": { "content": "${threshold_count} warnings" } },
         ],
     });
+
     let scene = scene("thresholds", json!({ "thresholds": [threshold] })).await;
     for _ in 0..3 {
         let outcome = scene.punish(scene.asks(InfractionAction::Warn)).await;
@@ -301,6 +314,7 @@ async fn punishes_at_a_threshold_once() {
             assert!(asked.iter().any(|asked| asked.raw.contains("2 warnings")));
         }
     }
+
     let saved = scene.infractions().await;
     let actions: Vec<_> = saved.iter().map(|saved| saved.action.name()).collect();
     assert_eq!(actions, ["Warn", "Warn", "Mute", "Warn"]);

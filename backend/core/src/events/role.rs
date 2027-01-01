@@ -29,13 +29,15 @@ pub async fn handle(
     let Change::Role(changed) = change else {
         return Ok(());
     };
+
     let Payload { guild_id, role_id } = read(data)?;
-    let role_id = role_id.or(changed.after.as_ref().map(|role| role.id));
-    let Some(role_id) = role_id else {
+    let Some(role_id) = role_id.or(changed.after.as_ref().map(|role| role.id)) else {
         return Ok(());
     };
+
     if let Err(failure) = app.log_role(event, guild_id, role_id, changed).await {
         app.report(&failure, "Log a role's change.", Place::server(guild_id));
     }
+
     Ok(())
 }

@@ -43,6 +43,7 @@ pub fn run(name: &str, arguments: Value) -> Answer {
         "findLimitProblems" => {
             type Limits = Map<String, Value>;
             let (settings, saved, tier, limits): (Guild, Guild, i64, Limits) = take(arguments)?;
+
             // No limit is null, since JSON can't hold Infinity.
             let limits = limits
                 .iter()
@@ -50,6 +51,7 @@ pub fn run(name: &str, arguments: Value) -> Answer {
             let limits = ServerLimits::new(Tier::from_id(tier).unwrap_or(Tier::Swatch), limits);
             let mut problems = settings.over_limits(&limits, Some(&saved));
             problems.extend(settings.dictionary_problems());
+
             Ok(json!(problems))
         }
         "findBrokenPatterns" => {
@@ -86,9 +88,11 @@ pub fn run(name: &str, arguments: Value) -> Answer {
 fn find_template_problem(settings: &Guild) -> Option<String> {
     let responses = settings.responses.overrides.iter().filter_map(|response| {
         let definition = definition(&response.key)?;
-        let (variables, kind) = (&definition.variables, definition.kind);
+        let variables = &definition.variables;
+        let kind = definition.kind;
         compile(&response.template, variables, kind, definition.format, true).err()
     });
+
     let messages = settings.automod.messages.iter().filter_map(|message| {
         let variables = &AUTOMOD_VARIABLES;
         compile(
@@ -100,6 +104,7 @@ fn find_template_problem(settings: &Guild) -> Option<String> {
         )
         .err()
     });
+
     responses
         .chain(messages)
         .next()
@@ -123,6 +128,7 @@ fn find_broken_patterns(patterns: Vec<String>) -> Answer {
             .then(|| path[3].as_u64())
             .flatten()
     });
+
     Ok(json!(positions.collect::<Vec<_>>()))
 }
 
@@ -135,12 +141,16 @@ fn check_command(command: Value) -> Value {
     let scopes = CustomCommand::read_draft(command).ok().map(|command| {
         let base = base_variables();
         let scopes = command.scopes().into_iter().map(|(path, scope)| {
-            let added = scope.iter().filter(|(name, _)| !base.contains_key(*name));
-            let added = added.map(|(name, variable)| (name.clone(), json!(variable)));
+            let added = scope
+                .iter()
+                .filter(|(name, _)| !base.contains_key(*name))
+                .map(|(name, variable)| (name.clone(), json!(variable)));
             (path, Value::Object(added.collect()))
         });
+
         scopes.collect::<Map<_, _>>()
     });
+
     json!({ "issues": issues, "scopes": scopes })
 }
 
@@ -155,14 +165,17 @@ fn describe_commands() -> Value {
             "defaultLabel": fallback.map_or("Done.", |fallback| &fallback.label),
             "template": fallback.map_or_else(|| DONE_TEMPLATE.clone(), |found| json!(found.template)),
         });
+
         (name_of(kind), message)
     });
+
     let presets = Preset::ALL.iter().map(|preset| {
         json!({
             "name": preset,
             "command": CustomCommand::read_draft(preset.command("command")).ok(),
         })
     });
+
     json!({
         "variables": **base_variables(),
         "messages": messages.collect::<Map<_, _>>(),
@@ -178,25 +191,27 @@ fn name_of(kind: &MessageKind) -> String {
 fn describe_responses() -> Value {
     let responses = definitions()
         .iter()
-        .filter(|(key, _)| !is_user_response(key));
-    let responses = responses.map(|(key, definition)| {
-        let attachments = definition.attachments.iter().map(|(name, file)| {
-            let file = json!({
-                "label": file.label,
-                "description": file.description,
-                "filename": file.filename,
+        .filter(|(key, _)| !is_user_response(key))
+        .map(|(key, definition)| {
+            let attachments = definition.attachments.iter().map(|(name, file)| {
+                let file = json!({
+                    "label": file.label,
+                    "description": file.description,
+                    "filename": file.filename,
+                });
+                (name.clone(), file)
             });
-            (name.clone(), file)
+
+            json!({
+                "key": key,
+                "label": definition.label,
+                "format": definition.format,
+                "template": definition.template,
+                "variables": definition.variables.merged(),
+                "attachments": attachments.collect::<Map<_, _>>(),
+            })
         });
-        json!({
-            "key": key,
-            "label": definition.label,
-            "format": definition.format,
-            "template": definition.template,
-            "variables": definition.variables.merged(),
-            "attachments": attachments.collect::<Map<_, _>>(),
-        })
-    });
+
     responses.collect()
 }
 
@@ -219,7 +234,9 @@ fn preview(template: &Object, variables: VariableGroup, values: &Object, format:
             RenderedText::Invalid(issue) => invalid(&issue.message, &issue.path),
         });
     }
+
     let rendered = compiled.render(values).map_err(|error| error.to_string())?;
+
     Ok(match rendered {
         Rendered::Ready { body, shortened } => {
             json!({ "status": "ready", "body": body, "shortened": shortened })

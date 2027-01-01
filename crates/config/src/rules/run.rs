@@ -45,6 +45,7 @@ impl Payload {
             Some(Value::Array(_)) => "array",
             Some(Value::Object(_)) => "object",
         };
+
         self.add(
             format!("Invalid input: expected {expected}, received {received}"),
             Stops::MostChecks,
@@ -82,6 +83,7 @@ impl Rule {
         if let Some(problem) = self.too_long(payload.value.as_ref()) {
             return payload.add(problem, Stops::EveryCheck);
         }
+
         self.kind.run(payload);
 
         for check in &self.checks {
@@ -240,6 +242,7 @@ fn list(item: &Rule, payload: &mut Payload) {
             found.push((index, inner.issues));
         }
     }
+
     for (index, issues) in found {
         payload.adopt(index, issues);
     }
@@ -270,7 +273,9 @@ fn object(fields: &[(&'static str, Rule)], strict: bool, payload: &mut Payload) 
                 Stops::MostChecks,
             );
         }
+
         payload.adopt(*key, inner.issues);
+
         if let Some(value) = inner.value {
             output.insert((*key).to_owned(), value);
         }
@@ -290,6 +295,7 @@ fn object(fields: &[(&'static str, Rule)], strict: bool, payload: &mut Payload) 
             );
         }
     }
+
     payload.value = Some(Value::Object(output));
 }
 
@@ -297,6 +303,7 @@ fn variant(variants: &[(&'static str, Rule)], payload: &mut Payload) {
     let Some(Value::Object(fields)) = &payload.value else {
         return payload.wrong_type("object");
     };
+
     let kind = fields.get("type").and_then(Value::as_str);
     if let Some((_, rule)) = variants.iter().find(|(name, _)| Some(*name) == kind) {
         return rule.run(payload);
@@ -313,6 +320,7 @@ fn variant(variants: &[(&'static str, Rule)], payload: &mut Payload) {
         ),
         Stops::MostChecks,
     );
+
     if let Some(issue) = payload.issues.last_mut() {
         issue.path.push("type".into());
     }
@@ -327,6 +335,7 @@ fn any_of(rules: &[Rule], payload: &mut Payload) {
             *payload = result;
             return;
         }
+
         if !result.skips_most_checks() {
             nearly.push(result);
         }
@@ -353,6 +362,7 @@ fn record(key_rule: &Rule, value_rule: &Rule, payload: &mut Payload) {
         if key == "__proto__" {
             continue;
         }
+
         let mut name = Payload::new(Some(Value::String(key.clone())));
         key_rule.run(&mut name);
         let (true, Some(Value::String(name))) = (name.issues.is_empty(), name.value) else {
@@ -369,5 +379,6 @@ fn record(key_rule: &Rule, value_rule: &Rule, payload: &mut Payload) {
         payload.adopt(key.as_str(), inner.issues);
         output.insert(name, inner.value.unwrap_or_default());
     }
+
     payload.value = Some(Value::Object(output));
 }

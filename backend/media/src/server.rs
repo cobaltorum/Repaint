@@ -121,6 +121,7 @@ where
             let error = |code, message: &str| {
                 encode_frame(RESPONSE_ERROR, request.request_id, &(code, message))
             };
+
             // A reply too large to send still gets an answer, so the core doesn't wait it out.
             let frame = match reply {
                 Ok(frame) => {
@@ -145,7 +146,9 @@ where
     }
 
     drop(responses);
+
     writer_task.await.map_err(io::Error::other)??;
+
     Ok(())
 }
 
@@ -236,6 +239,7 @@ fn check_frames(
             "A request must name 1 to {MAX_ITEMS} pieces of media."
         )));
     }
+
     check_range("maxBytes", max_bytes, 1, MAX_BYTES)?;
     check_range("maxFrames", max_frames as u64, 1, MAX_FRAMES as u64)?;
     check_range(
@@ -350,6 +354,7 @@ mod tests {
         stream.read_exact(&mut frame).await.unwrap();
 
         assert_eq!(u32::from_be_bytes(frame[1..5].try_into().unwrap()), 7);
+
         (frame[0], rmp_serde::from_slice(&frame[5..]).unwrap())
     }
 

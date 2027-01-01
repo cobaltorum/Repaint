@@ -42,6 +42,7 @@ pub const SEARCH_MESSAGES: Command = Command {
             let Some((before_id, after_id)) = bounds else {
                 return refuse("invalid_message");
             };
+
             let users = names("user", MAX_SEARCH_USERS);
             let channels = names("channel", MAX_SEARCH_CHANNELS);
             let search = Search {
@@ -52,6 +53,7 @@ pub const SEARCH_MESSAGES: Command = Command {
                 after_id,
                 executor: Arc::clone(&interaction.member),
             };
+
             app.search_messages(settings, search).await
         })
     },
@@ -67,6 +69,7 @@ pub const SEARCH_MESSAGES: Command = Command {
             let Some(user_id) = arguments.word().as_deref().and_then(parse_user_id) else {
                 return refuse("invalid_user");
             };
+
             let bounds = bounds(arguments.value(BEFORE.keys), arguments.value(AFTER.keys));
             let Some((before_id, after_id)) = bounds else {
                 return refuse("invalid_message");
@@ -74,6 +77,7 @@ pub const SEARCH_MESSAGES: Command = Command {
             if !arguments.is_finished() {
                 return refuse("invalid_arguments");
             }
+
             let others = arguments.values(USERS.keys).into_iter();
             let users = [user_id]
                 .into_iter()
@@ -92,6 +96,7 @@ pub const SEARCH_MESSAGES: Command = Command {
                 after_id,
                 executor: Arc::clone(executor),
             };
+
             app.search_messages(settings, search).await
         })
     }),
@@ -115,6 +120,7 @@ fn options() -> Value {
             "required": true,
         }),
     ];
+
     options.extend(names("user", MAX_SEARCH_USERS).skip(1).map(|name| {
         json!({
             "name": name,
@@ -144,6 +150,7 @@ fn options() -> Value {
             "max_length": 200,
         })
     }));
+
     Value::Array(options)
 }
 
@@ -186,6 +193,7 @@ fn message_id(text: &str) -> Option<MessageId> {
     if is_id(text) {
         return text.parse().ok();
     }
+
     let link = text.strip_prefix("https://").unwrap_or(text);
     let hosts = ["ptb.", "canary."];
     let link = hosts
@@ -199,7 +207,9 @@ fn message_id(text: &str) -> Option<MessageId> {
     let [guild, channel, message] = *parts else {
         return None;
     };
+
     let is_link = (guild == "@me" || is_id(guild)) && is_id(channel) && is_id(message);
+
     is_link.then(|| message.parse().ok()).flatten()
 }
 
@@ -214,6 +224,7 @@ mod tests {
         assert_eq!(message_id(" 300000000000000001 "), Some(id));
         assert_eq!(message_id(link), Some(id));
         assert_eq!(message_id(&format!("https://ptb.{link}")), Some(id));
+
         for text in [
             "12",
             "https://a.example",

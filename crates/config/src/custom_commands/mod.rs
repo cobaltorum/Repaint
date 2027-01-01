@@ -203,15 +203,19 @@ fn check_argument(argument: &Argument, issues: &mut Issues) {
             "Only text arguments can suggest values.",
         );
     }
+
     if kind == Choice && argument.choices.is_empty() {
         issues.add(at!["choices"], "Add at least one choice.");
     }
+
     if kind != Choice && !argument.choices.is_empty() {
         issues.add(at!["choices"], "Only choice arguments have choices.");
     }
+
     if argument.short.is_some() && !argument.flag {
         issues.add(at!["short"], "Only named arguments have a short name.");
     }
+
     if kind == Text && argument.flag {
         issues.add(at!["flag"], "A rest-of-message argument can't be named.");
     }
@@ -220,6 +224,7 @@ fn check_argument(argument: &Argument, issues: &mut Issues) {
     if !has_range && (argument.min.is_some() || argument.max.is_some()) {
         issues.add(at!["min"], "Only numbers and text have limits.");
     }
+
     if let (Some(min), Some(max)) = (argument.min, argument.max)
         && min > max
     {
@@ -229,6 +234,7 @@ fn check_argument(argument: &Argument, issues: &mut Issues) {
     let Some(default) = &argument.default else {
         return;
     };
+
     if argument.required {
         issues.add(at!["default"], "Required arguments can't have a default.");
     } else if !is_valid_default(argument, default) {
@@ -864,6 +870,7 @@ pub(crate) fn check_tables(commands: &[CustomCommand], tables: &[Table], issues:
     }
 
     let missing = |table: &str| format!("There is no table named \"{table}\".");
+
     for (index, command) in commands.iter().enumerate() {
         check_lookups(
             &command.steps,
@@ -926,6 +933,7 @@ pub fn base_variables() -> &'static Arc<VariableGroup> {
                 "<#234567890123456789>",
             ),
         ]);
+
         Arc::new(variables)
     });
     &BASE
@@ -956,6 +964,7 @@ fn prefixed(prefix: &str, group: &VariableGroup, is_nullable: bool) -> Vec<Varia
         };
         (format!("{prefix}{name}"), definition)
     };
+
     group.iter().map(copy).collect()
 }
 
@@ -1023,6 +1032,7 @@ pub fn argument_variables(argument: &Argument) -> VariableGroup {
             ),
         ],
     };
+
     variables
         .into_iter()
         .map(|variable| {
@@ -1051,6 +1061,7 @@ pub fn step_variables(id: &str, action: &Action) -> VariableGroup {
             )),
         ]
     };
+
     let infraction = || prefixed(&format!("{prefix}infraction."), &INFRACTION, true);
 
     let variables = match action {
@@ -1143,6 +1154,7 @@ pub fn step_variables(id: &str, action: &Action) -> VariableGroup {
                     json!(label),
                 ),
             ];
+
             let member = shared_group("member");
             variables.extend(prefixed(&format!("{prefix}user."), member, false));
 
@@ -1163,6 +1175,7 @@ pub fn step_variables(id: &str, action: &Action) -> VariableGroup {
                     json!("An answer"),
                 ))
             }));
+
             variables
         }
         Action::Leaderboard(_) => {
@@ -1176,6 +1189,7 @@ pub fn step_variables(id: &str, action: &Action) -> VariableGroup {
                 ),
                 variable("value", "The member's stored value.", "12"),
             ];
+
             vec![
                 output("count", "How many members are ranked.", json!(3)),
                 list_variable(
@@ -1187,6 +1201,7 @@ pub fn step_variables(id: &str, action: &Action) -> VariableGroup {
         }
         _ => Vec::new(),
     };
+
     variables.into_iter().collect()
 }
 
@@ -1245,6 +1260,7 @@ impl Preset {
             Self::Unmute => Punishment::Unmute,
             Self::Unban => Punishment::Unban,
         };
+
         punishing_command(&Punishing {
             name,
             action: &json!(action),
@@ -1282,6 +1298,7 @@ pub(crate) fn punishing_command(command: &Punishing<'_>) -> Value {
         "type": target,
         "required": true,
     })];
+
     let has_duration = command.fixed.is_none() && matches!(verb, "Warn" | "Mute" | "Ban");
     if has_duration {
         arguments.push(json!({
@@ -1290,6 +1307,7 @@ pub(crate) fn punishing_command(command: &Punishing<'_>) -> Value {
             "type": "duration",
         }));
     }
+
     if command.fixed.is_none() {
         arguments.push(json!({ "name": "reason", "description": "Why.", "type": "text" }));
     }
@@ -1298,6 +1316,7 @@ pub(crate) fn punishing_command(command: &Punishing<'_>) -> Value {
         "${args.reason}",
         if has_duration { "${args.duration}" } else { "" },
     ));
+
     json!({
         "name": command.name,
         "description": command

@@ -104,12 +104,14 @@ impl Queue {
         if let Some(paused) = self.paused_until.filter(|until| *until > now) {
             return Err(Some(paused));
         }
+
         let is_ready = |entry: &Waiting| entry.ready_at <= now;
         let next = self
             .waiting
             .iter()
             .position(|entry| is_ready(entry) && entry.is_save)
             .or_else(|| self.waiting.iter().position(is_ready));
+
         match next {
             Some(index) => Ok(self.waiting.remove(index)),
             None => Err(self.waiting.iter().map(|entry| entry.ready_at).min()),
@@ -154,7 +156,10 @@ impl Registration {
         let Some(me) = self.cache.me() else {
             return Ok(None);
         };
-        let (application, guild) = (me.application_id.to_string(), guild_id.to_string());
+
+        let application = me.application_id.to_string();
+        let guild = guild_id.to_string();
+
         let mut connection = self.database.get().await?;
         let row = queries::guild_deployment(&mut connection, &application, &guild).await?;
 
@@ -173,10 +178,12 @@ impl Registration {
     /// * `is_save` - Whether someone just saved the settings, and so waits for it.
     pub async fn check(&self, guild_id: GuildId, is_save: bool) -> Result<(), Failure> {
         let settings = self.settings.guild(guild_id).await?;
+
         // Its owner didn't choose the defaults it has for now, so its commands stay.
         if settings.is_broken {
             return Ok(());
         }
+
         let deployment = self.deployment(guild_id).await?;
         let is_current = deployment.is_some_and(|deployment| {
             deployment.hash == hash(&registrations(&settings))
@@ -187,6 +194,7 @@ impl Registration {
             lock(&self.queue).add(Some(guild_id), Instant::now() + SETTLE, is_save);
             self.added.notify_one();
         }
+
         Ok(())
     }
 
@@ -212,7 +220,8 @@ impl Registration {
     pub async fn run(&self) {
         loop {
             // Nothing can be registered before Discord says who the bot is.
-            let (next, me) = (lock(&self.queue).next(Instant::now()), self.cache.me());
+            let next = lock(&self.queue).next(Instant::now());
+            let me = self.cache.me();
             let entry = match (next, me) {
                 (Ok(entry), Some(me)) => (entry, me),
                 (Ok(entry), None) => {
@@ -238,10 +247,12 @@ impl Registration {
                 },
                 me,
             ) = entry;
+
             let result = match target {
                 Some(guild_id) => self.register(&me, guild_id).await,
                 None => self.remove_globals(me.application_id).await,
             };
+
             match result {
                 Ok(()) => {}
                 Err(Failure::Discord(DiscordError::RateLimited {
@@ -267,10 +278,12 @@ impl Registration {
         if self.cache.guild(guild_id).is_none() {
             return Ok(());
         }
+
         let settings = self.settings.guild(guild_id).await?;
         let commands = registrations(&settings);
         let hash = hash(&commands);
-        let (application, guild) = (me.application_id.to_string(), guild_id.to_string());
+        let application = me.application_id.to_string();
+        let guild = guild_id.to_string();
 
         let mut connection = self.database.get().await?;
         let (deployment, is_new) = connection
@@ -284,9 +297,9 @@ impl Registration {
                 }
 
                 let discord = &self.discord;
-                let ids = discord.register_commands(me.application_id, guild_id, &commands);
-                let ids = ids.await?;
-                let ids = ids
+                let ids = discord
+                    .register_commands(me.application_id, guild_id, &commands)
+                    .await?
                     .into_iter()
                     .map(|(name, id)| (name, id.to_string().into()));
                 let row = queries::Row {
@@ -297,21 +310,25 @@ impl Registration {
                 let commands = Value::Array(commands.clone());
                 queries::save_guild_deployment(connection, &application, &guild, &commands, &row)
                     .await?;
+
                 Ok((row, true))
             })
             .await?;
 
         lock(&self.deployments).insert(guild_id, Arc::new(deployment.into()));
+
         if is_new {
             let count = log::plural(commands.len() as u64, "command", "commands");
             info!("Registered {count} in server {guild_id}.");
         }
+
         Ok(())
     }
 
     async fn remove_globals(&self, id: Id<ApplicationMarker>) -> Result<(), Failure> {
         let hash = hash(&[]);
         let application = id.to_string();
+
         let mut connection = self.database.get().await?;
         let is_new = connection
             .transaction(async |connection| -> Result<_, Failure> {
@@ -329,6 +346,7 @@ impl Registration {
         if is_new {
             info!("Removed the global commands.");
         }
+
         Ok(())
     }
 
@@ -346,12 +364,13 @@ impl Registration {
 
 /// Describes the commands that are on in a server, by name.
 fn registrations(settings: &GuildSettings) -> Vec<Value> {
-    let commands = settings.commands();
-    let mut commands: Vec<_> = commands
+    let mut commands: Vec<_> = settings
+        .commands()
         .filter(|command| settings.data.is_command_on(command.name()))
         .collect();
     commands.sort_by(|one, other| one.name().cmp(other.name()));
     let commands = commands.iter();
+
     commands
         .map(|command| guild_registration(command, &settings.data))
         .collect()
@@ -390,6 +409,7 @@ pub fn running_usage(variables: &mut Object, settings: &Guild, bot_id: UserId) {
     let Ok((command, is_typed)) = RUNNING.try_with(Clone::clone) else {
         return;
     };
+
     let prefix = message_prefix(settings, bot_id);
     let lines = usage(&command, settings, &prefix, is_typed).join("\n");
     let help = if is_typed {
@@ -440,6 +460,7 @@ pub fn usage(command: &AnyCommand, settings: &Guild, prefix: &str, is_typed: boo
         // A message's arguments stay in the order they're read in.
         put_required_first(&mut options);
     }
+
     let start = if is_typed { prefix } else { "/" };
     let mut lines = Vec::new();
     add_lines(
@@ -449,6 +470,7 @@ pub fn usage(command: &AnyCommand, settings: &Guild, prefix: &str, is_typed: boo
         is_typed,
         &mut lines,
     );
+
     lines
 }
 
@@ -496,6 +518,7 @@ fn is_required_by_server(command: &str, option: Option<&str>, settings: &Guild) 
                 "unban" => InfractionKind::Unban,
                 _ => return false,
             };
+
             settings.infractions.enforce_reason_on.contains(&action)
         }
         _ => false,
@@ -539,6 +562,7 @@ fn add_lines(
                 lines,
             );
         }
+
         return;
     }
 
@@ -560,6 +584,7 @@ fn line(
         if is_typed && option["type"] == ATTACHMENT {
             continue;
         }
+
         let name = name(option);
         let mut typed_flags = flags.iter().filter(|_| is_typed);
         let flag = typed_flags.find(|flag| flag.keys.contains(&name.as_str()));
@@ -588,10 +613,12 @@ fn line(
             {
                 continue;
             }
+
             let value = if flag.takes_value { " <value>" } else { "" };
             parts.push(format!("[--{}{value}]", flag.keys[0]));
         }
     }
+
     parts.join(" ")
 }
 

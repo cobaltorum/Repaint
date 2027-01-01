@@ -59,6 +59,7 @@ impl Discord {
             .send(json!({ "t": null, "s": null, "op": 10, "d": { "heartbeat_interval": 600_000 } }))
             .await;
         let introduction = socket.receive().await;
+
         (socket, introduction)
     }
 
@@ -181,7 +182,9 @@ async fn entries(setup: &Setup, count: usize) -> Vec<Value> {
         .query_async(&mut setup.redis.clone())
         .await
         .unwrap();
+
     assert_eq!(entries.len(), count);
+
     entries
         .iter()
         .map(|(_, fields)| serde_json::from_str(&fields[1]).unwrap())
@@ -201,7 +204,8 @@ fn sequences(entries: &[Value]) -> Vec<u64> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn publishes_and_resumes_after_a_restart() {
-    let (setup, discord) = (Setup::new("resumes").await, Discord::new().await);
+    let setup = Setup::new("resumes").await;
+    let discord = Discord::new().await;
     let mut relay = Relay::start(&setup, &discord).await;
 
     let (mut socket, identify) = discord.connection().await;
@@ -209,6 +213,7 @@ async fn publishes_and_resumes_after_a_restart() {
     assert_eq!(identify["d"]["intents"], INTENTS.bits());
     socket.dispatch(1, "READY", discord.ready("first")).await;
     socket.message(2).await;
+
     let published = entries(&setup, 2).await;
     let epoch = published[0]["epoch"].as_str().unwrap().to_owned();
     assert_eq!(
@@ -226,6 +231,7 @@ async fn publishes_and_resumes_after_a_restart() {
         .get("resumes:{shard:0}:session")
         .await
         .unwrap();
+
     let session: Value = serde_json::from_str(&session).unwrap();
     assert_eq!(session["epoch"], epoch);
     assert_eq!(
@@ -239,6 +245,7 @@ async fn publishes_and_resumes_after_a_restart() {
         .await;
     assert_eq!(socket.closed().await, 4000);
     drop(socket);
+
     let (mut socket, resume) = discord.connection().await;
     assert_eq!(resume["op"], 6);
     assert_eq!(
@@ -253,6 +260,7 @@ async fn publishes_and_resumes_after_a_restart() {
     relay.stop.send_replace(true);
     assert_eq!(socket.closed().await, 4000);
     drop(socket);
+
     assert_eq!(relay.ended().await, Ok(()));
     let mut relay = Relay::start(&setup, &discord).await;
     let (mut socket, resume) = discord.connection().await;
@@ -260,6 +268,7 @@ async fn publishes_and_resumes_after_a_restart() {
     socket.message(4).await;
     socket.message(5).await;
     socket.dispatch(6, "RESUMED", json!({})).await;
+
     let published = entries(&setup, 6).await;
     assert_eq!(sequences(&published), [1, 2, 3, 4, 5, 6]);
     assert!(published.iter().all(|entry| entry["epoch"] == *epoch));
@@ -270,6 +279,7 @@ async fn publishes_and_resumes_after_a_restart() {
         .await;
     assert_eq!(socket.closed().await, 1000);
     drop(socket);
+
     let (mut socket, identify) = discord.connection().await;
     assert_eq!(identify["op"], 2);
     socket.dispatch(1, "READY", discord.ready("second")).await;
@@ -294,10 +304,12 @@ async fn publishes_and_resumes_after_a_restart() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn answers_requests_and_announces_what_happens() {
-    let (setup, discord) = (Setup::new("requests").await, Discord::new().await);
+    let setup = Setup::new("requests").await;
+    let discord = Discord::new().await;
     let id = "0b0e2c50-9d3c-4c55-8a5e-0f5a3a1f0c11";
     let reply = format!("requests:reply:{id}");
     let events = "requests:{shard:0}:events";
+
     let control = "requests:{shard:0}:control";
     let mut listener = setup.client.get_async_pubsub().await.unwrap();
     listener.subscribe(&[reply.as_str(), events]).await.unwrap();
@@ -309,6 +321,7 @@ async fn answers_requests_and_announces_what_happens() {
             .unwrap();
         let frame: Value = serde_json::from_slice(message.get_payload_bytes()).unwrap();
         let kind = frame["event"]["type"].as_str().or(frame["kind"].as_str());
+
         if kind.unwrap_or("reply") == wanted {
             return frame;
         }
@@ -325,6 +338,7 @@ async fn answers_requests_and_announces_what_happens() {
             .as_object_mut()
             .unwrap()
             .extend(more.as_object().unwrap().clone());
+
         // The shard may still be subscribing.
         while setup
             .redis
@@ -337,7 +351,9 @@ async fn answers_requests_and_announces_what_happens() {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     };
+
     let command = json!({ "op": 8, "d": { "guild_id": GUILD, "query": "", "limit": 0 } });
+
     // Nobody can send anything before the shard is ready.
     ask(json!({ "op": "send", "payload": command })).await;
     assert_eq!(next("reply").await["error"], REQUEST_FAILED);
@@ -350,6 +366,7 @@ async fn answers_requests_and_announces_what_happens() {
     );
     next("GATEWAY_SYNC_COMPLETE").await;
     ask(json!({ "op": "send", "payload": command })).await;
+
     assert_eq!(next("reply").await, json!({ "id": id }));
     assert_eq!(socket.receive().await, command);
     let heartbeat = next("heartbeat").await;
@@ -362,6 +379,7 @@ async fn answers_requests_and_announces_what_happens() {
     ask(json!({ "op": "reconnect", "epoch": "another" })).await;
     assert_eq!(next("reply").await, json!({ "id": id }));
     ask(json!({ "op": "reconnect", "epoch": epoch })).await;
+
     let frame = next("GATEWAY_DISCONNECT").await;
     assert_eq!(frame["event"]["closeCode"], 1000);
     assert_eq!(frame["event"]["recovery"], "identify");
@@ -378,15 +396,18 @@ async fn answers_requests_and_announces_what_happens() {
     socket.message(5).await;
     assert_eq!(socket.closed().await, 1000);
     drop(socket);
+
     assert_eq!(discord.connection().await.1["op"], 2);
     entries(&setup, 2).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn stops_when_another_relay_has_the_shard() {
-    let (setup, discord) = (Setup::new("taken").await, Discord::new().await);
+    let setup = Setup::new("taken").await;
+    let discord = Discord::new().await;
     let owner = "taken:{shard:0}:owner";
     let mut redis = setup.redis.clone();
+
     let mut relay = Relay::start(&setup, &discord).await;
     let (mut socket, _) = discord.connection().await;
     socket.dispatch(1, "READY", discord.ready("first")).await;
@@ -426,6 +447,7 @@ async fn adding_a_dispatch_twice_does_nothing() {
     let owned::Appended::Added(newest) = first[1] else {
         panic!("it wasn't added");
     };
+
     let again = owned.append(&batch, 1, 5).await.unwrap();
     assert_eq!(
         again,

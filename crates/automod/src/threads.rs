@@ -298,6 +298,7 @@ fn run_jobs(receiver: Receiver<Job>) {
                 if result.is_err() {
                     rules.counts.failed.fetch_add(1, Ordering::Relaxed);
                 }
+
                 // A panic leaves the rules in an unknown state, so they're never used again.
                 if matches!(result, Err(PANICKED)) {
                     rules.set(Err(PANICKED));
@@ -347,6 +348,7 @@ fn inspect(
     if !inspection.limited_rule_indexes.is_empty() {
         counts.failed.fetch_add(1, Ordering::Relaxed);
     }
+
     counts.inspected.fetch_add(1, Ordering::Relaxed);
     counts
         .matched
@@ -407,6 +409,7 @@ mod tests {
         assert_eq!(threads.stats().loaded_guilds, 1);
 
         drop(rules);
+
         while threads.stats().loaded_guilds > 0 {
             tokio::task::yield_now().await;
         }
@@ -428,6 +431,7 @@ mod tests {
     async fn one_guild_cant_fill_a_thread() {
         let threads = Threads::start(Some(1)).unwrap();
         let rules = threads.compile(RULES.to_owned()).unwrap();
+
         // Holding the rules keeps everything waiting.
         let held = lock(&rules.rules.engine);
         let queued: Vec<_> = (0..GUILD_CAPACITY)

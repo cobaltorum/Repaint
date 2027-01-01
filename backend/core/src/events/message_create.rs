@@ -13,10 +13,12 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     };
 
     let message = Arc::new(message);
+
     // Taken before anything is waited for, since the update that adds an embed can come at once.
     let turn = app.detecting.scans.arrive(message.id);
     let result = async {
         let settings = app.settings.guild(message.guild_id).await?;
+
         // Nothing waits for these. Bots usually send what alt patterns read.
         let scope = app.scope_of(&message);
         app.check_message_risk(&settings, &message, &scope);
@@ -25,17 +27,21 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         if message.author.bot {
             return Ok(());
         }
+
         app.count_message(&settings, &message);
         app.tasks.spawn({
-            let (app, settings) = (Arc::clone(app), Arc::clone(&settings));
+            let app = Arc::clone(app);
+            let settings = Arc::clone(&settings);
             let message = Arc::clone(&message);
             async move { app.tell_followers(&settings, &message).await }
         });
         if app.check_message(&settings, &message, false).await {
             return Ok(());
         }
+
         run_message(app, &message, &settings).await
     };
+
     if let Err(failure) = result.await {
         let place = Place {
             guild_id: Some(message.guild_id),
@@ -44,5 +50,6 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         };
         app.report(&failure, "Process a message command.", place);
     }
+
     Ok(())
 }

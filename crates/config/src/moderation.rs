@@ -249,6 +249,7 @@ fn check_actions(actions: &InfractionActions, issues: &mut Issues) {
             }
         }
     };
+
     let messages = |name, actions: &[MessageAction], issues: &mut Issues| {
         for (index, MessageAction::CreateMessage(message)) in actions.iter().enumerate() {
             check_about_infraction(message, &at![name, index], issues);
@@ -273,12 +274,14 @@ fn check_thresholds(infractions: &Infractions, issues: &mut Issues) {
                 "Another threshold has the same ID.",
             );
         }
+
         let counts = (
             threshold.action,
             threshold.r#type,
             threshold.count,
             threshold.time_window,
         );
+
         if !counted.insert(counts) {
             issues.add(
                 at!["thresholds", index],
@@ -323,6 +326,7 @@ pub static THRESHOLD_VARIABLES: LazyLock<Variables> = LazyLock::new(|| {
     let shared = ["common", "executor_member", "target_member", "infraction"];
     let mut groups: Vec<_> = shared.map(|name| shared_group(name).clone()).into();
     groups.push(Arc::new(threshold));
+
     Variables::new(groups)
 });
 
@@ -866,6 +870,7 @@ fn check_groups(settings: &AdaptiveSlowmode, issues: &mut Issues) {
             }
         }
     }
+
     if seen.len() > MAX_SLOWMODE_CHANNELS {
         issues.add(
             at!["groups"],

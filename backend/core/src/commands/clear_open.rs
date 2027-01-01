@@ -12,7 +12,8 @@ pub const CLEAR_REPORTS: Command = Command {
     permissions: Some(Permissions::MANAGE_GUILD),
     on_interaction: |app, interaction, settings| {
         Box::pin(async move {
-            let (asker, member) = (Asker::Interaction(interaction), &interaction.member);
+            let asker = Asker::Interaction(interaction);
+            let member = &interaction.member;
             app.ask_to_clear_open(asker, settings, member, Reviewed::Reports)
                 .await
         })
@@ -36,7 +37,8 @@ pub const CLEAR_BAN_REQUESTS: Command = Command {
     permissions: Some(Permissions::MANAGE_GUILD),
     on_interaction: |app, interaction, settings| {
         Box::pin(async move {
-            let (asker, member) = (Asker::Interaction(interaction), &interaction.member);
+            let asker = Asker::Interaction(interaction);
+            let member = &interaction.member;
             app.ask_to_clear_open(asker, settings, member, Reviewed::BanRequests)
                 .await
         })
@@ -46,6 +48,7 @@ pub const CLEAR_BAN_REQUESTS: Command = Command {
             let Some(member) = &message.member else {
                 return Ok(Reply::none());
             };
+
             app.ask_to_clear_open(
                 Asker::Message(message),
                 settings,

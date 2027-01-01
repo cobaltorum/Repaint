@@ -21,6 +21,7 @@ fn test(steps: Value) -> TestRun {
         now: 0,
         random: &mut || 0.5,
     };
+
     command.expect("it passes").test(&input, &mut outside)
 }
 
@@ -37,6 +38,7 @@ fn stops_text_that_keeps_growing() {
                 { "type": "SetVariable", "name": "a", "value": grow },
             ] },
         ]));
+
         assert_eq!(run.outcome, Outcome::Errored, "{grow}");
         assert_eq!(
             run.reason.as_deref(),

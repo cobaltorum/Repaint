@@ -93,6 +93,7 @@ impl Api {
         {
             return Err("DASHBOARD_API_TOKEN has to be 32 to 1024 characters long.".to_owned());
         }
+
         Ok(Self {
             port: http::port("DASHBOARD_API_PORT", 3008)?,
             token: token.map(|token| Sha256::digest(format!("Bearer {token}")).into()),
@@ -114,9 +115,11 @@ pub async fn serve(app: Arc<App>, mut stopping: watch::Receiver<bool>) -> Result
         let _ = stopping.wait_for(|stops| *stops).await;
         return Ok(());
     }
+
     let listener = listen(port).await?;
     info!("Answering the dashboard on port {port}.");
     serve_on(app, listener, stopping).await;
+
     Ok(())
 }
 
@@ -138,6 +141,7 @@ pub async fn serve_on(app: Arc<App>, listener: TcpListener, stopping: watch::Rec
             }
         }
     };
+
     http::serve(listener, stopping, handle).await;
 }
 
@@ -313,30 +317,38 @@ impl App {
             return Err(Refusal::Unauthorized);
         }
 
-        let url = Url::parse("http://core").ok();
-        let url = url.and_then(|core| core.join(&request.uri().to_string()).ok());
-        let url = url.ok_or_else(malformed)?;
-        let segments = url.path().split('/').skip(1).map(decode);
-        let segments = segments.collect::<Option<Vec<_>>>().ok_or_else(malformed)?;
+        let url = Url::parse("http://core")
+            .ok()
+            .and_then(|core| core.join(&request.uri().to_string()).ok())
+            .ok_or_else(malformed)?;
+        let segments = url
+            .path()
+            .split('/')
+            .skip(1)
+            .map(decode)
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(malformed)?;
 
         let now = Timestamp::now().as_millisecond();
-        let deadline = header(&request, DEADLINE_HEADER).and_then(|time| time.parse().ok());
-        let deadline = deadline.unwrap_or(now + DEFAULT_DEADLINE);
-        let actor = header(&request, USER_HEADER);
-        let actor = actor.and_then(|id| read_id(&id, USER_HEADER).ok());
+        let deadline = header(&request, DEADLINE_HEADER)
+            .and_then(|time| time.parse().ok())
+            .unwrap_or(now + DEFAULT_DEADLINE);
+        let actor = header(&request, USER_HEADER).and_then(|id| read_id(&id, USER_HEADER).ok());
 
         let method = request.method().clone();
         let body = if method == Method::GET {
             let input = url.query_pairs().find(|(name, _)| name == "input");
             input.map(|(_, input)| input.into_owned().into_bytes())
         } else {
-            let body = read_body(request.into_body(), MAX_BODY_BYTES).await;
-            let body = body.map_err(|error| match error {
-                BodyError::TooLarge => Refusal::TooLarge,
-                BodyError::Broken => malformed(),
-            })?;
+            let body = read_body(request.into_body(), MAX_BODY_BYTES)
+                .await
+                .map_err(|error| match error {
+                    BodyError::TooLarge => Refusal::TooLarge,
+                    BodyError::Broken => malformed(),
+                })?;
             Some(body.to_vec())
         };
+
         let input = match body.filter(|body| !body.is_empty()) {
             Some(body) => serde_json::from_slice(&body).map_err(|_| malformed())?,
             None => json!({}),
@@ -353,14 +365,20 @@ impl App {
             actor,
             deadline: deadline.min(now + LONGEST_DEADLINE),
         };
+
         let segments: Vec<&str> = call.segments.iter().map(String::as_str).collect();
+
         match segments[..] {
             ["guilds"] if call.method == Method::POST => self.known_guilds(&call.input),
             ["guilds", guild_id, ref rest @ ..] => {
                 let is_id = (17..=20).contains(&guild_id.len());
-                let guild_id = guild_id.parse().ok().filter(|_| is_id);
-                let guild_id = guild_id.ok_or(Refusal::NoRoute)?;
+                let guild_id = guild_id
+                    .parse()
+                    .ok()
+                    .filter(|_| is_id)
+                    .ok_or(Refusal::NoRoute)?;
                 let answered = Box::pin(self.answer_for_guild(guild_id, rest, &call)).await;
+
                 answered.map_err(|refusal| match refusal {
                     Refusal::Failed(failure, _) => Refusal::Failed(failure, Some(guild_id)),
                     refusal => refusal,
@@ -380,13 +398,17 @@ impl App {
         }
         let Input { guild_ids } = read(input)?;
         ensure(guild_ids.len() <= 250, "guildIds")?;
-        let guilds = guild_ids.into_iter().filter_map(|id| self.cache.guild(id));
-        let guilds = guilds.map(|guild| json!({ "id": guild.id, "available": !guild.unavailable }));
+        let guilds = guild_ids
+            .into_iter()
+            .filter_map(|id| self.cache.guild(id))
+            .map(|guild| json!({ "id": guild.id, "available": !guild.unavailable }));
+
         Ok(guilds.collect())
     }
 
     async fn answer_for_account(&self, route: &[&str], call: &Call) -> Answered {
         let actor = call.actor()?;
+
         match (call.method.as_str(), route) {
             ("GET", ["age-confirmation"]) => {
                 let confirmed_at = self.age_confirmation(actor).await?;
@@ -403,6 +425,7 @@ impl App {
                 if !self.is_developer_mode_on(actor).await? {
                     return Ok(json!([]));
                 }
+
                 let ids = self.cache.guild_ids().into_iter();
                 let guilds = ids.filter_map(|id| self.cache.guild(id)).map(|guild| {
                     json!({
@@ -412,6 +435,7 @@ impl App {
                         "available": !guild.unavailable,
                     })
                 });
+
                 Ok(guilds.collect())
             }
             ("POST", ["developer-mode"]) => self.set_developer_mode(actor, &call.input).await,
@@ -430,15 +454,18 @@ impl App {
             if !is_developer {
                 return rejected("Only Repaint's developers can use developer mode.");
             }
+
             let key = self.developer_key(actor);
             if is_on {
                 self.keep_key(&key, "1", DEVELOPER_MODE).await?;
             } else {
                 self.ask_redis::<i64>(redis::cmd("DEL").arg(key)).await?;
             }
+
             let state = if is_on { "on" } else { "off" };
             info!("Developer {actor} turned developer mode {state}.");
         }
+
         Ok(json!({
             "isDeveloper": is_developer,
             "isOn": self.is_developer_mode_on(actor).await?,
@@ -483,6 +510,7 @@ impl App {
             .first(&mut connection)
             .await
             .optional()?;
+
         Ok(found.and_then(|(at, wording)| (wording == AGE_WORDING).then_some(at)))
     }
 
@@ -500,6 +528,7 @@ impl App {
         if guild.unavailable {
             return rejected("This server is temporarily unavailable.");
         }
+
         let settings = self.settings.guild(guild_id).await?;
         let admission = self
             .admission(&guild, actor, &settings.data.dashboard, door)
@@ -513,6 +542,7 @@ impl App {
                 return rejected("You do not have access to this server's moderation dashboard.");
             }
         }
+
         let context = Context {
             app: Arc::clone(self),
             guild,
@@ -524,6 +554,7 @@ impl App {
         if context.is_late() {
             return rejected("This dashboard request expired. Reload before retrying.");
         }
+
         Ok(context)
     }
 
@@ -569,6 +600,7 @@ impl App {
         if door.is_granted_only && !is_granted {
             return Ok(NONE);
         }
+
         let mut person = Person {
             user_id: &id,
             is_owner: guild.owner_id == user_id,
@@ -578,6 +610,7 @@ impl App {
         if person.is_owner {
             return Ok(dashboard.access(person));
         }
+
         let member = if door.is_fresh {
             self.discord.fresh_member(guild.id, user_id).await?
         } else {
@@ -603,6 +636,7 @@ impl App {
             let roles = self.discord.guild_roles(guild.id).await?.into_iter();
             known = roles.map(|role| (role.id, role.permissions)).collect();
         }
+
         known.retain(|(id, _)| needed.contains(id));
         let roles: Vec<String> = known.iter().map(|(id, _)| id.to_string()).collect();
         person.roles = &roles;
@@ -610,6 +644,7 @@ impl App {
             .iter()
             .fold(Permissions::empty(), |all, (_, own)| all | *own)
             .bits();
+
         Ok(dashboard.access(person))
     }
 
@@ -638,6 +673,7 @@ impl App {
                     admits_everyone: true,
                     ..SETTINGS
                 };
+
                 Ok(enter(door).await?.describe_access())
             }
             ("GET", ["state"]) => Ok(enter(SETTINGS).await?.state()),
@@ -770,6 +806,7 @@ fn decode(part: &str) -> Option<String> {
             bytes.push(*byte);
         }
     }
+
     String::from_utf8(bytes).ok()
 }
 
@@ -786,15 +823,18 @@ impl Context {
             "canManageAccess": access.grants,
             "developer": is_developer.then(|| json!({ "name": guild.name, "icon": guild.icon })),
         });
+
         if is_developer {
             body["isDeveloper"] = true.into();
         }
+
         body
     }
 
     /// Describes the server's channels and roles, as far as the dashboard needs them.
     fn state(&self) -> Value {
-        let (cache, guild) = (&self.app.cache, &self.guild);
+        let cache = &self.app.cache;
+        let guild = &self.guild;
         let channels = cache.channels(guild.id);
         let me = cache.me().and_then(|me| cache.member(guild.id, me.user.id));
         let everyone = cache.role(guild.id, guild.id.cast());
@@ -809,16 +849,19 @@ impl Context {
             .collect();
         let manageable: Vec<_> = permanent()
             .filter(|channel| {
-                let own = me.as_ref();
-                let own = own.and_then(|me| cache.channel_permissions(guild.id, channel.id, me));
+                let own = me
+                    .as_ref()
+                    .and_then(|me| cache.channel_permissions(guild.id, channel.id, me));
                 own.is_some_and(|own| {
                     own.contains(Permissions::VIEW_CHANNEL | Permissions::MANAGE_MESSAGES)
                 })
             })
             .map(|channel| channel.id)
             .collect();
+
         let channels = channels.iter().map(|channel| {
             let id = channel.id.to_string();
+
             // Discord makes up the name of a channel Repaint can't view. It stays listed, so
             // settings that name it still save.
             let hidden = || {
@@ -827,13 +870,16 @@ impl Context {
                     &id[id.len().saturating_sub(4)..]
                 )
             };
+
             let name = if channel.is_hidden() {
                 json!(hidden())
             } else {
                 json!(channel.name)
             };
+
             json!({ "id": id, "name": name, "type": channel.kind })
         });
+
         let roles = cache.roles(guild.id);
         let roles = roles.iter().map(|role| {
             let colors = json!({ "primary": role.colors.primary });
@@ -842,6 +888,7 @@ impl Context {
         let icon = guild.icon.as_ref();
         let icon =
             icon.map(|icon| format!("https://cdn.discordapp.com/icons/{}/{icon}.png", guild.id));
+
         json!({
             "guild": {
                 "id": guild.id,
@@ -867,12 +914,14 @@ impl Context {
         if version != AGE_WORDING {
             return rejected("The wording has changed. Reload the page and read it again.");
         }
+
         let now = Timestamp::now();
         let confirmation = (
             age_confirmation::confirmed_at.eq(now),
             age_confirmation::method.eq("dashboard"),
             age_confirmation::wording_version.eq(version),
         );
+
         let mut connection = self.app.database.get().await?;
         diesel::insert_into(age_confirmation::table)
             .values((
@@ -884,11 +933,13 @@ impl Context {
             .set(confirmation)
             .execute(&mut connection)
             .await?;
+
         Ok(json!({ "confirmedAt": now.as_millisecond() }))
     }
 
     fn shown_key(&self, case_id: i32) -> String {
-        let (namespace, guild_id) = (&self.app.dashboard.namespace, self.guild.id);
+        let namespace = &self.app.dashboard.namespace;
+        let guild_id = self.guild.id;
         format!(
             "{namespace}:dashboard:shown:{guild_id}:{case_id}:{}",
             self.actor
@@ -962,11 +1013,13 @@ impl App {
         if let Some(member) = self.cache.member(guild_id, id) {
             return Some(Named::member(&member));
         }
+
         let people = &self.dashboard.people;
         let key = (guild_id, id);
         if people.failed.has(&key) {
             return None;
         }
+
         let look_up = async {
             let line = {
                 let mut lines = lock(&people.lines);
@@ -977,6 +1030,7 @@ impl App {
             if Arc::strong_count(&line) > MAX_WAITING_NAMES + NAMES_AT_ONCE + 1 {
                 return Err(None::<DiscordError>);
             }
+
             let _place = line.acquire().await;
             let member = self
                 .discord
@@ -986,12 +1040,15 @@ impl App {
             if let Some(member) = member {
                 return Ok(Some(Named::member(&member)));
             }
+
             let user = self.discord.user(id).await.map_err(Some)?;
+
             Ok(user.map(|user| Named {
                 name: user.display_name().into(),
                 username: (*user.username).into(),
             }))
         };
+
         match people.held.get(key, look_up).await {
             Ok(named) => named,
             Err(error) => {
@@ -1018,18 +1075,21 @@ impl App {
         let asked: Vec<_> = ids
             .into_iter()
             .filter_map(|id| {
-                let (app, user_id) = (Arc::clone(self), id.parse().ok()?);
+                let app = Arc::clone(self);
+                let user_id = id.parse().ok()?;
                 let name = async move { app.name_person(guild_id, user_id).await };
                 // They go on when nobody waits for them any longer.
                 Some((id, self.tasks.spawn(name)))
             })
             .collect();
+
         let mut named = HashMap::new();
         for (id, name) in asked {
             if let Ok(Ok(name)) = timeout_at(until, name).await {
                 named.insert(id, name);
             }
         }
+
         named
     }
 }
@@ -1067,7 +1127,8 @@ impl Lookups {
     /// Describes a channel, with its name if they can see it.
     fn channel(&self, id: impl ToString) -> Value {
         let id = id.to_string();
-        let (guild_id, viewer) = (self.guild_id, &self.viewer);
+        let guild_id = self.guild_id;
+        let viewer = &self.viewer;
         let name = id
             .parse()
             .ok()
@@ -1097,15 +1158,18 @@ impl Context {
         let channels: HashSet<String> = channels.into_iter().collect();
         let mut checks = Vec::new();
         for channel in channels {
-            let (app, viewer) = (&self.app, &viewer);
+            let app = &self.app;
+            let viewer = &viewer;
             checks.push(async move {
                 let id = channel.parse().ok()?;
                 let can_read = app.can_read_channel(guild_id, id, viewer).await;
                 can_read.then_some(channel)
             });
         }
+
         let readable = join_all(checks).await.into_iter().flatten().collect();
         let own = self.app.cache.permissions(guild_id, &viewer);
+
         Lookups {
             people: self.app.name_people(guild_id, people, time).await,
             readable,
@@ -1124,13 +1188,16 @@ impl Context {
         }
         let Input { user_ids } = read(input)?;
         ensure((1..=100).contains(&user_ids.len()), "userIds")?;
+
         let ids = user_ids.iter().map(ToString::to_string);
-        let (app, guild_id) = (&self.app, self.guild.id);
+        let app = &self.app;
+        let guild_id = self.guild.id;
         let named = app.name_people(guild_id, ids, FULL_NAME_TIME).await;
         let people = user_ids.iter().filter_map(|id| {
             let id = id.to_string();
             Some(describe_person(&id, named.get(&id)?.as_ref()))
         });
+
         Ok(people.collect())
     }
 }
@@ -1153,8 +1220,10 @@ fn plain_text(text: &str) -> String {
         let Some(whole) = found.get_match() else {
             continue;
         };
+
         plain.push_str(&text[end..whole.start()]);
         end = whole.end();
+
         if found.get_group(1).is_some() {
             plain.push_str("a channel");
         } else if found.get_group(2).is_some() {
@@ -1169,6 +1238,7 @@ fn plain_text(text: &str) -> String {
             }
         }
     }
+
     plain.push_str(&text[end..]);
 
     let mut spaced = String::with_capacity(plain.len());
@@ -1180,7 +1250,9 @@ fn plain_text(text: &str) -> String {
         spaced.push_str(if gap.len() > 1 { " " } else { gap });
         rest = after;
     }
+
     spaced.push_str(rest);
+
     spaced.trim().to_owned()
 }
 
@@ -1202,6 +1274,7 @@ fn said(body: &Object) -> Option<String> {
         .or_else(|| in_embed("/fields/0/value"))
         .or_else(|| in_embed("/title"))
         .or_else(|| shown(body.get("components")?));
+
     said.map(plain_text).filter(|said| !said.is_empty())
 }
 

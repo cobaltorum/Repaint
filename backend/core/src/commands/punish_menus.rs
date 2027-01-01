@@ -43,6 +43,7 @@ pub const PUNISH_AUTHOR: Command = Command {
             let Some(message) = interaction.target_message() else {
                 return Ok(Reply::none());
             };
+
             open_form(
                 app,
                 interaction,

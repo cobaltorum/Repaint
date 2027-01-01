@@ -86,11 +86,13 @@ pub async fn database(name: &str) -> Database {
         }
         sleep(Duration::from_millis(100)).await;
     };
+
     let create = format!("CREATE DATABASE {name}");
     connection.batch_execute(&create).await.unwrap();
 
     let address = format!("{server}/{name}");
     repaint_database::migrate(&address).await.unwrap();
+
     Database::new(&address).unwrap()
 }
 
@@ -152,6 +154,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
     let ready = json!({
         "user": { "id": ME, "username": "Repaint" }, "application": { "id": ME },
     });
+
     // Send Messages, Embed Links and Use Application Commands.
     let everyone = (1_u64 << 11 | 1 << 14 | 1 << 31).to_string();
     let guild = json!({
@@ -166,6 +169,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         "channels": [{ "id": CHANNEL, "type": 0, "name": "general" }],
         "members": [{ "user": { "id": ME, "username": "Repaint", "bot": true }, "roles": [] }],
     });
+
     cache.apply("READY", &ready.to_string()).unwrap();
     cache.apply("GUILD_CREATE", &guild.to_string()).unwrap();
 
@@ -175,6 +179,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         Arc::clone(&discord),
         Arc::clone(&settings),
     );
+
     let instance = crate::lib::settings::example();
     let app = Arc::new_cyclic(|own| App {
         own: own.clone(),
@@ -216,6 +221,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         templates: Prompts::default(),
         transcripts: Transcripts::new(None, None),
     });
+
     (app, fake, relay)
 }
 
@@ -305,7 +311,9 @@ pub async fn scene(name: &str) -> Scene {
             "channels": log(every),
         },
     });
+
     save_settings(&app.database, &settings).await;
+
     // Everyone may view the channel and read its messages, and moderators delete them, kick
     // and ban.
     let role = |id: &str, position: u8, permissions: u64| {
@@ -314,6 +322,7 @@ pub async fn scene(name: &str) -> Scene {
             "permissions": permissions.to_string(),
         })
     };
+
     let bots = "200000000000000009";
     let guild = json!({
         "id": GUILD, "name": "Paints", "owner_id": "5",
@@ -328,9 +337,11 @@ pub async fn scene(name: &str) -> Scene {
             { "user": { "id": TARGET, "username": "grace" }, "roles": [] },
         ],
     });
+
     app.cache.apply("GUILD_CREATE", &guild.to_string()).unwrap();
     let rules = format!("GET applications/{ME}/guilds/{GUILD}/commands/permissions");
     discord.answer(&rules, 200, json!([]));
+
     Scene {
         app,
         discord,
@@ -351,6 +362,7 @@ impl Scene {
         };
         sender.send(event).await.unwrap();
         drop(sender);
+
         handle_all(Arc::clone(&self.app), arriving).await;
         self.app.tasks.close();
         let done = self.app.tasks.wait();
@@ -358,6 +370,7 @@ impl Scene {
             .await
             .unwrap();
         self.app.tasks.reopen();
+
         self.discord.asked()
     }
 

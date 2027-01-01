@@ -91,12 +91,15 @@ pub async fn sweep_files(app: &Arc<App>) -> Result<(), Failure> {
     if guilds.is_empty() {
         return Ok(());
     }
+
     let mut connection = app.database.get().await?;
     let messages = queries::unsettled(&mut connection, &guilds, SWEEP_SIZE).await?;
     drop(connection);
+
     for message in messages {
         app.settle_message(&message).await?;
     }
+
     Ok(())
 }
 
@@ -125,6 +128,7 @@ impl App {
                 let sent = self
                     .send_files(settings, infraction, batch, open.as_ref(), &webhook)
                     .await;
+
                 // A new message can still work where changing the old one didn't.
                 let (sent, before) = match (sent, open.take()) {
                     (Ok(sent), before) => (sent, before),
@@ -135,16 +139,23 @@ impl App {
                     let known = before.iter().flat_map(|before| &before.attachments);
                     !known.into_iter().any(|known| known.id == file.id)
                 };
-                let added = sent.attachments.iter().filter(is_new);
-                let added: Vec<_> = added.map(|file| file.id.to_string()).collect();
+                let added: Vec<_> = sent
+                    .attachments
+                    .iter()
+                    .filter(is_new)
+                    .map(|file| file.id.to_string())
+                    .collect();
+
                 stored.push(
                     self.remember_files(infraction, &sent, &webhook, author_id, &added)
                         .await?,
                 );
                 left = rest;
             }
+
             Ok(())
         };
+
         let result: Result<(), Failure> = posted.await;
 
         let mut failed = Vec::new();
@@ -170,6 +181,7 @@ impl App {
                 },
             }));
         }
+
         Saved { stored, failed }
     }
 
@@ -180,12 +192,15 @@ impl App {
         webhook: &Webhook,
     ) -> Result<Option<WebhookMessage>, Failure> {
         let mut connection = self.database.get().await?;
-        let (guild_id, id) = (infraction.guild_id, infraction.id);
+        let guild_id = infraction.guild_id;
+        let id = infraction.id;
         let latest = queries::latest_message(&mut connection, guild_id, id).await?;
         drop(connection);
+
         let Some(latest) = latest.filter(|latest| queries::is_from(latest, webhook.id)) else {
             return Ok(None);
         };
+
         match self
             .discord
             .webhook_message(webhook, latest.message_id)
@@ -223,15 +238,19 @@ impl App {
         let Some(open) = open else {
             return Ok(self.discord.post(webhook, &body, &files).await?);
         };
+
         // Discord drops every file an edit doesn't name.
         let old = kept.iter().map(|file| json!({ "id": file.id }));
-        let new = files.iter().enumerate();
-        let new = new.map(|(index, file)| json!({ "id": index, "filename": file.name }));
+        let new = files
+            .iter()
+            .enumerate()
+            .map(|(index, file)| json!({ "id": index, "filename": file.name }));
         let attachments = old.chain(new).collect();
         let body = as_edit(open, body, attachments);
         let edited = self
             .discord
             .edit_webhook_message(webhook, open.id, &body, &files);
+
         Ok(edited.await?)
     }
 
@@ -255,6 +274,7 @@ impl App {
         };
         let is_spoiler = settings.data.infractions.media_evidence.spoiler;
         let uses_components = sent.is_some_and(|sent| sent.flags & USES_COMPONENTS != 0);
+
         Ok(show_files(body, files, is_spoiler, uses_components))
     }
 
@@ -266,15 +286,19 @@ impl App {
         author_id: UserId,
         added: &[String],
     ) -> Result<Evidence, Failure> {
-        let (guild_id, id) = (infraction.guild_id, infraction.id);
+        let guild_id = infraction.guild_id;
+        let id = infraction.id;
         let place = (message.channel_id, message.id);
+
         let mut connection = self.database.get().await?;
+
         // Saved first and on its own, so posted files are never without a record.
         let webhook_id = webhook.id.to_string();
         queries::remember_message(&mut connection, guild_id, id, place, webhook_id, added).await?;
         let stored = connection.transaction(async |connection| {
             queries::store_files(connection, guild_id, id, author_id, place, added).await
         });
+
         stored
             .await
             .map_err(|error: diesel::result::Error| Failure::from(error))
@@ -289,21 +313,24 @@ impl App {
         if infractions.is_empty() {
             return;
         }
+
         // It only needs what's shared, but tasks need all of it.
         let Some(app) = self.own.upgrade() else {
             return;
         };
+
         self.tasks.spawn(async move {
             let settled = async {
                 let mut connection = app.database.get().await?;
-                let messages = queries::messages_of(&mut connection, guild_id, &infractions);
-                let messages = messages.await?;
+                let messages =
+                    queries::messages_of(&mut connection, guild_id, &infractions).await?;
                 drop(connection);
                 for message in messages {
                     app.settle_message(&message).await?;
                 }
                 Ok::<_, Failure>(())
             };
+
             if let Err(failure) = settled.await {
                 let place = Place {
                     guild_id: Some(guild_id),
@@ -316,7 +343,8 @@ impl App {
 
     /// Deletes the files on a message that no evidence needs anymore.
     async fn settle_message(&self, message: &FilesMessage) -> Result<(), Failure> {
-        let (guild_id, id) = (message.guild_id, message.message_id);
+        let guild_id = message.guild_id;
+        let id = message.message_id;
         let line = (guild_id, message.infraction_id);
         let mut turn = self.following.files.join(line);
         turn.come().await;
@@ -326,8 +354,10 @@ impl App {
         let Some(message) = queries::message(&mut connection, guild_id, id).await? else {
             return Ok(());
         };
+
         let used = queries::files_in_use(&mut connection, guild_id, id).await?;
         drop(connection);
+
         let used: HashSet<_> = used.into_iter().collect();
         let known = message.attachment_ids.clone().unwrap_or_default();
         let kept: Vec<_> = known
@@ -350,8 +380,10 @@ impl App {
                     return Ok(false);
                 }
             }
+
             Ok::<_, Failure>(true)
         };
+
         let (attempts, delay) = match settled.await {
             Ok(true) => {
                 let mut connection = self.database.get().await?;
@@ -369,18 +401,23 @@ impl App {
                     };
                     self.report(&failure, "Delete files from the evidence channel.", place);
                 }
+
                 let doubled = 2_u32.saturating_pow(message.attempts.unsigned_abs());
+
                 (
                     attempts,
                     RETRY_DELAY.saturating_mul(doubled).min(MAX_RETRY_DELAY),
                 )
             }
         };
+
         let at = Timestamp::now()
             .checked_add(delay)
             .unwrap_or(Timestamp::MAX);
+
         let mut connection = self.database.get().await?;
         queries::postpone(&mut connection, &message, attempts, at).await?;
+
         Ok(())
     }
 
@@ -401,7 +438,10 @@ impl App {
                 Err(error) => return Err(error.into()),
             }
         }
-        let (channel_id, id) = (message.channel_id, message.message_id);
+
+        let channel_id = message.channel_id;
+        let id = message.message_id;
+
         match self.discord.delete_message(channel_id, id, None).await {
             Err(error) if !error.is_not_found() => Err(error.into()),
             _ => Ok(()),
@@ -422,34 +462,44 @@ impl App {
         let Some(webhook) = sender(settings, message) else {
             return Ok(false);
         };
+
         let mut connection = self.database.get().await?;
-        let (guild_id, id) = (message.guild_id, message.infraction_id);
+        let guild_id = message.guild_id;
+        let id = message.infraction_id;
         let infraction = infractions::find(&mut connection, guild_id, id).await?;
         drop(connection);
+
         let missing = || Failure::Other(format!("infraction {id} is gone"));
         let infraction = infraction.ok_or_else(missing)?;
 
         let edited = async {
-            let sent = self.discord.webhook_message(&webhook, message.message_id);
-            let sent = sent.await?;
+            let sent = self
+                .discord
+                .webhook_message(&webhook, message.message_id)
+                .await?;
+
             // Files the server chose to keep earlier stay, though Repaint no longer lists them.
             let known = message.attachment_ids.iter().flatten();
             let dropped: HashSet<_> = known.filter(|id| !kept.contains(id)).collect();
-            let files = sent.attachments.iter();
-            let files: Vec<_> = files
+            let files: Vec<_> = sent
+                .attachments
+                .iter()
                 .filter(|file| !dropped.contains(&file.id.to_string()))
                 .collect();
             let shown: Vec<_> = files.iter().map(|file| Shown::from(*file)).collect();
             let body = self
                 .render_files(settings, &infraction, &shown, Some(&sent))
                 .await?;
+
             let attachments = files.iter().map(|file| json!({ "id": file.id })).collect();
             let body = as_edit(&sent, body, attachments);
             self.discord
                 .edit_webhook_message(&webhook, sent.id, &body, &[])
                 .await?;
+
             Ok(true)
         };
+
         match edited.await {
             Err(Failure::Discord(error)) if error.is_not_found() => Ok(!is_unknown_webhook(&error)),
             result => result,
@@ -484,11 +534,13 @@ fn as_edit(sent: &WebhookMessage, mut body: Object, attachments: Vec<Value>) -> 
         "components".to_owned(),
         body.remove("components").unwrap_or_else(|| json!([])),
     );
+
     for key in ["flags", "allowed_mentions"] {
         if let Some(value) = body.remove(key) {
             edit.insert(key.to_owned(), value);
         }
     }
+
     // An ordinary message keeps what an edit leaves out; one of components takes neither.
     if sent.flags & USES_COMPONENTS == 0 {
         let content = body.remove("content").unwrap_or_default();
@@ -496,7 +548,9 @@ fn as_edit(sent: &WebhookMessage, mut body: Object, attachments: Vec<Value>) -> 
         let embeds = body.remove("embeds").unwrap_or_else(|| json!([]));
         edit.insert("embeds".to_owned(), embeds);
     }
+
     edit.insert("attachments".to_owned(), attachments.into());
+
     edit
 }
 
@@ -520,6 +574,7 @@ fn name_files<'a>(
                     clean.extend(std::iter::repeat_n('_', character.len_utf16()));
                 }
             }
+
             let clean = &clean[clean.len().saturating_sub(100)..];
             let base = format!("{}{clean}", if is_spoiler { SPOILER } else { "" });
             let dot = base.rfind('.').filter(|dot| *dot > 0);
@@ -531,7 +586,9 @@ fn name_files<'a>(
                 name = format!("{stem}-{copy}{extension}");
                 copy += 1;
             }
+
             names.insert(name.clone());
+
             File {
                 name,
                 data: file.data.clone(),
@@ -562,10 +619,13 @@ fn show_files(
     {
         components.push(json!({ "type": TEXT_DISPLAY, "content": content }));
     }
+
     body.remove("embeds");
+
     if let Some(Value::Array(own)) = body.remove("components") {
         components.extend(own);
     }
+
     let (gallery, others): (Vec<_>, Vec<_>) = files.iter().partition(|file| is_picture(file));
     let address = |file: &Shown| json!({ "url": format!("attachment://{}", file.name) });
     if !gallery.is_empty() {
@@ -575,6 +635,7 @@ fn show_files(
             .collect();
         components.push(json!({ "type": MEDIA_GALLERY, "items": items }));
     }
+
     components.extend(
         others
             .into_iter()
@@ -582,6 +643,7 @@ fn show_files(
     );
     body.insert("flags".to_owned(), (flags | USES_COMPONENTS).into());
     body.insert("components".to_owned(), components.into());
+
     body
 }
 
@@ -598,9 +660,14 @@ fn is_picture(file: &Shown) -> bool {
         "video/webm",
         "video/quicktime",
     ];
-    let kind = file.content_type.as_deref().unwrap_or_default();
-    let kind = kind.split(|character: char| !character.is_ascii_alphanumeric() && character != '/');
-    let kind = kind.into_iter().next().unwrap_or_default();
+    let kind = file
+        .content_type
+        .as_deref()
+        .unwrap_or_default()
+        .split(|character: char| !character.is_ascii_alphanumeric() && character != '/')
+        .next()
+        .unwrap_or_default();
+
     TYPES.iter().any(|known| known.eq_ignore_ascii_case(kind))
 }
 
@@ -745,6 +812,7 @@ impl EvidenceFiles {
         if self.is_wanted && self.is_unwanted {
             return Err("evidence.files_conflict");
         }
+
         let media = &settings.data.infractions.media_evidence;
         if !is_enabled(media) {
             let is_given = !self.attached.is_empty() && (self.is_deliberate || has_evidence);
@@ -754,11 +822,13 @@ impl EvidenceFiles {
                 Ok(Vec::new())
             };
         }
+
         let mut files = self.attached;
         let is_automatic = self.is_automatic && !self.is_unwanted && media.save_replied_files;
         if self.is_wanted || is_automatic {
             files.extend(self.replied);
         }
+
         Ok(files)
     }
 }
@@ -781,12 +851,18 @@ impl MediaUpload {
         executor: &Member,
     ) -> RunningUpload {
         let (infraction, given) = oneshot::channel::<Infraction>();
-        let names = self.files.iter().map(|file| file.filename.clone());
-        let names = names.collect();
-        let (own, settings, author_id) = (Arc::clone(app), Arc::clone(settings), executor.id());
+        let names = self
+            .files
+            .iter()
+            .map(|file| file.filename.clone())
+            .collect();
+        let own = Arc::clone(app);
+        let settings = Arc::clone(settings);
+        let author_id = executor.id();
         let saving = app.tasks.spawn(async move {
             let _room = ROOM.acquire().await;
             let (files, mut failed) = download_all(&own, settings.id, &self.files).await;
+
             // Without an infraction, nobody was punished.
             let Ok(infraction) = given.await else {
                 return Saved::default();
@@ -797,12 +873,15 @@ impl MediaUpload {
                     failed,
                 };
             }
+
             let mut saved = own
                 .post_files(&settings, &infraction, author_id, files)
                 .await;
             failed.append(&mut saved.failed);
+
             Saved { failed, ..saved }
         });
+
         RunningUpload {
             infraction,
             saving,
@@ -841,6 +920,7 @@ impl Saved {
         if self.failed.is_empty() {
             return Ok(None);
         }
+
         let failed: Vec<_> = self
             .failed
             .iter()
@@ -852,12 +932,14 @@ impl Saved {
                 })
             })
             .collect();
+
         let mut variables = member_variables("executor", &app.cache, settings.id, executor);
         variables.extend(object!({
             "infraction_id": infraction_id,
             "file_limit_mb": file_limit(app, settings.id) / MEGABYTE,
             "failed_files": failed,
         }));
+
         settings.reply("evidence.files_failed", variables).map(Some)
     }
 }
@@ -893,6 +975,7 @@ async fn download_all(
             fail(file, FileProblem::TooBig);
             continue;
         }
+
         room -= file.size;
         let fail = &fail;
         downloads.push(async move {
@@ -914,7 +997,9 @@ async fn download_all(
             }
         });
     }
+
     let files = join_all(downloads).await.into_iter().flatten().collect();
+
     (
         files,
         failed.into_inner().unwrap_or_else(PoisonError::into_inner),
@@ -925,6 +1010,7 @@ async fn download(app: &App, file: &Attachment, limit: u64) -> Result<Vec<u8>, S
     if !is_discord_media(&file.url) {
         return Err("it isn't hosted by Discord".to_owned());
     }
+
     let read = async {
         // The address says who can see the file, so errors leave it out.
         let hide = |error: reqwest::Error| error.without_url().to_string();
@@ -932,6 +1018,7 @@ async fn download(app: &App, file: &Attachment, limit: u64) -> Result<Vec<u8>, S
         if !response.status().is_success() {
             return Err(format!("Discord answered {}", response.status().as_u16()));
         }
+
         let mut data = Vec::new();
         while let Some(chunk) = response.chunk().await.map_err(hide)? {
             if (data.len() + chunk.len()) as u64 > limit {
@@ -939,8 +1026,10 @@ async fn download(app: &App, file: &Attachment, limit: u64) -> Result<Vec<u8>, S
             }
             data.extend_from_slice(&chunk);
         }
+
         Ok(data)
     };
+
     tokio::time::timeout(DOWNLOAD_TIMEOUT, read)
         .await
         .unwrap_or_else(|_| Err("it took too long".to_owned()))
@@ -963,6 +1052,7 @@ mod tests {
             file("🎨"),
             file(".env"),
         ];
+
         let named = |is_spoiler| {
             let named = name_files(&files, ["a_b-2.png"].into_iter(), is_spoiler);
             named.into_iter().map(|file| file.name).collect::<Vec<_>>()

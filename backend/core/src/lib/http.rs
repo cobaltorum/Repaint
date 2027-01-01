@@ -62,6 +62,7 @@ impl Answer {
                 (StatusCode::INTERNAL_SERVER_ERROR, b"{}".to_vec())
             }
         };
+
         let json = HeaderValue::from_static("application/json; charset=utf-8");
         Self {
             status,
@@ -139,6 +140,7 @@ pub async fn serve<Work>(
                 }
             },
         };
+
         let ((stream, caller), handle) = (stream, handle.clone());
         let service = service_fn(move |request| {
             let answer = handle(request, caller);
@@ -152,6 +154,7 @@ pub async fn serve<Work>(
             drop(place);
         });
     }
+
     connections.shutdown().await;
 }
 
@@ -167,25 +170,32 @@ pub async fn read_body(mut body: Incoming, most: usize) -> Result<Bytes, BodyErr
     if body.size_hint().lower() > end as u64 {
         return Err(BodyError::TooLarge);
     }
+
     let read = async {
-        let (mut kept, mut size) = (Vec::new(), 0);
+        let mut kept = Vec::new();
+        let mut size = 0;
         while let Some(frame) = body.frame().await {
             let Ok(data) = frame.map_err(|_| BodyError::Broken)?.into_data() else {
                 continue;
             };
+
             size += data.len();
             if size > end {
                 break;
             }
+
             if size <= most {
                 kept.extend_from_slice(&data);
             }
         }
-        match size > most {
-            true => Err(BodyError::TooLarge),
-            false => Ok(kept.into()),
+
+        if size > most {
+            Err(BodyError::TooLarge)
+        } else {
+            Ok(kept.into())
         }
     };
+
     timeout(BODY_TIMEOUT, read)
         .await
         .unwrap_or(Err(BodyError::Broken))
@@ -193,8 +203,12 @@ pub async fn read_body(mut body: Incoming, most: usize) -> Result<Bytes, BodyErr
 
 /// Reads a header, with the values of repeated ones joined.
 pub fn header(request: &Request<Incoming>, name: &str) -> Option<String> {
-    let values = request.headers().get_all(name).iter();
-    let values: Vec<_> = values.filter_map(|value| value.to_str().ok()).collect();
+    let values: Vec<_> = request
+        .headers()
+        .get_all(name)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .collect();
     (!values.is_empty()).then(|| values.join(","))
 }
 
@@ -224,11 +238,14 @@ impl<Key: Eq + Hash> Minutes<Key> {
         if counted.0 != minute {
             *counted = (minute, HashMap::new());
         }
+
         if counted.1.len() >= Self::MAX_COUNTED && !counted.1.contains_key(&key) {
             return 1;
         }
+
         let count = counted.1.entry(key).or_default();
         *count += 1;
+
         *count
     }
 }
@@ -267,6 +284,7 @@ mod tests {
             let request =
                 format!("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: {length}\r\n\r\n{body}");
             stream.write_all(request.as_bytes()).await.unwrap();
+
             let mut answer = String::new();
             stream.read_to_string(&mut answer).await.unwrap();
             assert!(

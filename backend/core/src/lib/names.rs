@@ -71,13 +71,15 @@ enum LooksFor {
 
 /// Prepares text to be compared.
 fn prepare(text: &str, is_case_sensitive: bool, is_normalized: bool) -> String {
-    let text = match is_normalized {
-        true => text.nfkc().collect(),
-        false => text.to_owned(),
+    let text = if is_normalized {
+        text.nfkc().collect()
+    } else {
+        text.to_owned()
     };
-    match is_case_sensitive {
-        true => text,
-        false => text.to_lowercase(),
+    if is_case_sensitive {
+        text
+    } else {
+        text.to_lowercase()
     }
 }
 
@@ -109,7 +111,9 @@ impl Finder {
                         prepared.push(written);
                     }
                 }
+
                 prepared.retain(|word| seen.insert(word.clone()));
+
                 Ok(Self {
                     looks_for: match words.r#match {
                         WordMatch::Exact => LooksFor::Names(prepared.into_iter().collect()),
@@ -163,6 +167,7 @@ impl NameCheck {
             };
             Ok((name, Finder::new(trigger, entries)?))
         });
+
         Ok(Self {
             index,
             triggers: triggers.collect::<Result<_, _>>()?,
@@ -182,6 +187,7 @@ impl NameCheck {
                 None => {}
             }
         }
+
         (!matches.is_empty()).then_some(matches)
     }
 }
@@ -220,12 +226,14 @@ impl App {
         settings: &Arc<GuildSettings>,
         member: &Arc<Member>,
     ) -> Result<(), Failure> {
-        let (own, guild_id) = (&settings.data.automod, settings.id);
+        let own = &settings.data.automod;
+        let guild_id = settings.id;
         let is_on = own.dehoist_names || own.name_rules.iter().any(|rule| rule.enabled);
         let name = member.display_name();
         if !own.enabled || !is_on || member.user.bot || is_neutral(name) {
             return Ok(());
         }
+
         let permissions = self.cache.permissions(guild_id, member);
         let is_administrator = permissions.contains(Permissions::ADMINISTRATOR);
 
@@ -240,10 +248,12 @@ impl App {
             let Some(matches) = check.matches(name, rule.r#match) else {
                 continue;
             };
+
             let key = (guild_id, member.id(), rule.id.clone(), name.to_owned());
             if !self.automod.handled_names.claim(key, HANDLED) {
                 continue;
             }
+
             // A risk signal too, where the server wants one. The rule doesn't wait for it.
             let evidence = json!({ "rule": cut(&rule.name, 100) });
             self.member_caught(settings, RiskCheck::NameRule, member.id(), evidence);
@@ -263,6 +273,7 @@ impl App {
                 "message_attachment_count": null,
                 "message_mention_count": null,
             });
+
             variables.extend(summary(&matches));
             let context = Context {
                 settings,
@@ -273,6 +284,7 @@ impl App {
                 variables,
                 operation: "Could not execute a name rule action.",
             };
+
             let mut subject = Subject::known(Person::Member(current));
             for step in rule.actions.iter().map(Step::from) {
                 self.run_steps(&context, &mut subject, [step].into_iter())
@@ -282,14 +294,17 @@ impl App {
                     subject.person = Person::User(Arc::clone(&member.user));
                 }
             }
+
             match subject.person {
                 Person::Member(left) if !rule.stop_processing => current = left,
                 _ => return Ok(()),
             }
         }
+
         if own.dehoist_names && current.display_name() == name {
             self.dehoist(settings, &current).await;
         }
+
         Ok(())
     }
 
@@ -303,18 +318,18 @@ impl App {
         if member.roles.iter().any(is_exempt) {
             return;
         }
+
         let changed = async {
             let nickname = match &name[symbols.end()..] {
                 "" => neutral_nickname()?,
                 left => cut(left, MAX_NICKNAME_LENGTH),
             };
-            let (why, reason) = (
-                "The name started with symbols.",
-                "Removed leading symbols from the name",
-            );
+            let why = "The name started with symbols.";
+            let reason = "Removed leading symbols from the name";
             self.replace_name(settings, member, &nickname, why, reason)
                 .await
         };
+
         if let Err(failure) = changed.await {
             let place = Place::member(settings.id, member.id());
             let operation = "Could not remove leading symbols from a member name.";
@@ -347,6 +362,7 @@ impl App {
         if self.nickname_blocker(guild_id, member).await?.is_some() {
             return Ok(None);
         }
+
         let changes = serde_json::json!({ "nick": nickname });
         let changed = self
             .discord
@@ -361,6 +377,7 @@ impl App {
         let key = "logging.name_filtered";
         self.send_log(settings, Category::NameFilter, key, variables, &[])
             .await;
+
         Ok(changed)
     }
 }
@@ -376,6 +393,7 @@ pub fn neutral_nickname() -> Result<String, Failure> {
         let mut bytes = [0; 16];
         let filled = getrandom::fill(&mut bytes);
         filled.map_err(|error| Failure::Other(format!("there's no randomness: {error}")))?;
+
         // Higher numbers would make some characters more likely than others.
         let fair = bytes.into_iter().filter(|byte| *byte < 252);
         let left = 13 - name.len();
@@ -384,6 +402,7 @@ pub fn neutral_nickname() -> Result<String, Failure> {
                 .map(|byte| char::from(CHARACTERS[usize::from(byte) % CHARACTERS.len()])),
         );
     }
+
     Ok(name)
 }
 
@@ -427,10 +446,12 @@ mod tests {
                 "hidden_characters": false, "leetspeak": leetspeak, "spaced_letters": true,
             })
         };
+
         let contains = check(words("Contains", true), &["Paint"]);
         for name in ["REPAINTED", "ｐａｉｎｔ", "p41nt", "p a i n t", "раіnt"] {
             assert_eq!(contains(name).as_deref(), Some("paint"), "{name}");
         }
+
         let whole = check(words("WholeWord", false), &["paint"]);
         assert!(whole("repainted").is_none());
         assert!(whole("p41nt").is_none());

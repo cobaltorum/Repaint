@@ -73,7 +73,8 @@ pub async fn show_user_info(
         app.discord.member(settings.id, target),
         app.discord.ban(settings.id, target)
     );
-    let (member, ban) = (member.unwrap_or_default(), ban.unwrap_or_default());
+    let member = member.unwrap_or_default();
+    let ban = ban.unwrap_or_default();
     let user = match &member {
         Some(member) => Some(member.user.clone()),
         None => app.discord.user(target).await.unwrap_or_default(),
@@ -84,8 +85,10 @@ pub async fn show_user_info(
     };
 
     let mut variables = user_variables("target", &user);
-    let (member, ban) = (member.as_deref(), ban.as_ref());
+    let member = member.as_deref();
+    let ban = ban.as_ref();
     variables.extend(user_info_variables(&app.cache, settings.id, member, ban));
+
     settings.reply("user_info.details", variables)
 }
 

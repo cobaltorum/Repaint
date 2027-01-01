@@ -36,6 +36,7 @@ fn typescript_has_the_same_settings_and_limits() {
     if std::env::var_os("UPDATE_RULES").is_some() {
         fs::write(FILE, &written).expect("the file can be written");
     }
+
     let saved = fs::read_to_string(FILE).unwrap_or_default();
     assert!(
         saved.replace("\r\n", "\n") == written,
@@ -66,6 +67,7 @@ fn write() -> String {
         fields.retain(|_, value| *value != json!(false) && !value.is_null());
         command
     });
+
     let risks = RISK_KINDS.iter().map(
         |(check, kind)| json!({ "check": check.name(), "kind": kind.kind, "label": kind.label }),
     );
@@ -106,12 +108,14 @@ fn write() -> String {
         ("CONTENT_FLOW_ID", json!(CONTENT_FLOW)),
         ("CONTENT_FLOW", json!(Flow::content())),
     ];
+
     let variables: [(&str, &VariableGroup); 4] = [
         ("SIGNAL_VARIABLES", &SIGNAL_VARIABLES),
         ("MEMBER_VARIABLES", &MEMBER_VARIABLES),
         ("CASE_VARIABLES", &CASE_VARIABLES),
         ("SCAN_VARIABLES", &SCAN_VARIABLES),
     ];
+
     let constants = constants
         .into_iter()
         .chain(variables.map(|(name, group)| (name, json!(group))))
@@ -176,6 +180,7 @@ fn answers_what_the_frontends_ask() {
         risk["risk_analysis"]["young_account"]["enabled"],
         json!(true)
     );
+
     let flow = &on["flows"][0];
     assert_eq!(ask("checkFlow", json!([flow])), json!({ "value": flow }));
     assert!(ask("receivesImageBackup", json!([flow])).is_boolean());
@@ -195,6 +200,7 @@ fn answers_what_the_frontends_ask() {
         assert_eq!(checked["issues"], json!([]), "{}", preset["name"]);
         assert!(checked["scopes"]["steps.0"].is_object());
     }
+
     let broken = ask(
         "checkCommand",
         json!([{ "name": "a", "steps": [{ "type": "No" }] }]),
@@ -211,12 +217,14 @@ fn answers_what_the_frontends_ask() {
             .iter()
             .map(|(name, variable)| (name.clone(), variable["example"].clone()))
             .collect();
+
         let arguments = [
             &response["template"],
             &response["variables"],
             &json!(values),
             &response["format"],
         ];
+
         let preview = ask("preview", json!(arguments));
         assert_ne!(
             preview["status"], "invalid",
@@ -224,5 +232,6 @@ fn answers_what_the_frontends_ask() {
             response["key"]
         );
     }
+
     assert!(ask("describeVariables", json!([]))["automod"].is_object());
 }

@@ -23,5 +23,6 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         };
         app.report(&failure, "Process a native automod execution.", place);
     }
+
     Ok(())
 }

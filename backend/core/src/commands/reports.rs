@@ -45,6 +45,7 @@ fn options() -> Value {
         "type": 3,
         "required": false,
     });
+
     let query = json!({
         "name": "query",
         "description": "The leaderboard to display.",
@@ -53,7 +54,9 @@ fn options() -> Value {
         "choices": Leaderboard::ALL
             .map(|leaderboard| json!({ "name": leaderboard.title(), "value": leaderboard.name() })),
     });
+
     let subcommand = |name: &str, description: &str, options: Value| json!({ "name": name, "description": description, "type": 1, "options": options });
+
     json!([
         subcommand(
             "blacklist",
@@ -92,13 +95,17 @@ async fn on_interaction(
     settings: &GuildSettings,
 ) -> Result<Reply, Failure> {
     app.discord.defer_reply(interaction, true).await?;
-    let subcommand = interaction.subcommands.first();
-    let subcommand = subcommand.map(String::as_str).unwrap_or_default();
+    let subcommand = interaction
+        .subcommands
+        .first()
+        .map(String::as_str)
+        .unwrap_or_default();
     let input = Input {
         user: interaction.picked_user("user").cloned(),
         duration: interaction.text("duration").map(str::to_owned),
         query: interaction.text("query").map(str::to_owned),
     };
+
     run(app, settings, &interaction.member, subcommand, input).await
 }
 
@@ -111,6 +118,7 @@ async fn on_message(
     let Some(member) = &message.member else {
         return Ok(Reply::none());
     };
+
     let subcommand = arguments.word().unwrap_or_default().to_lowercase();
     let mut input = Input::default();
     match subcommand.as_str() {
@@ -122,6 +130,7 @@ async fn on_message(
                     return refuse(app, settings, member, "target_not_found");
                 }
             }
+
             if subcommand == "blacklist" {
                 input.duration = arguments.word();
             }
@@ -129,6 +138,7 @@ async fn on_message(
         "leaderboard" => input.query = arguments.word().map(|query| query.to_lowercase()),
         _ => return Ok(Reply::none()),
     }
+
     run(app, settings, member, &subcommand, input).await
 }
 
@@ -155,6 +165,7 @@ async fn run(
     if let Some(refusal) = app.refuse_report_manager(settings, member)? {
         return Ok(refusal);
     }
+
     match (subcommand, input.user) {
         ("blacklist", Some(user)) => {
             let duration = input.duration.as_deref();

@@ -84,6 +84,7 @@ impl Deletions {
             });
         }
         drop(reserved);
+
         Reservation {
             deletions: self,
             ids: own,
@@ -103,6 +104,7 @@ impl Deletions {
             };
             ids.iter().map(progress).collect()
         };
+
         let mut left = Vec::new();
         for (id, progress) in ids.iter().zip(known) {
             let is_handled = match progress {
@@ -112,10 +114,12 @@ impl Deletions {
                 }
                 None => false,
             };
+
             if !is_handled {
                 left.push(*id);
             }
         }
+
         left
     }
 
@@ -233,6 +237,7 @@ impl Deletions {
         let now = Timestamp::now().as_millisecond();
         let mut bans = lock(&self.attributing.bans);
         bans.retain(|_, ban| now - ban.at <= BEFORE_BAN);
+
         // The ban and its audit log entry arrive in any order.
         let ban = bans.entry((guild_id, user_id)).or_insert(RecentBan {
             at: now,
@@ -281,6 +286,7 @@ impl Deletions {
         claims.retain(|_, (_, at)| now - *at <= CLAIMS_KEPT);
         let mut newest: Vec<_> = entries.iter().collect();
         newest.sort_by_key(|entry| std::cmp::Reverse(created_at(entry.id)));
+
         for entry in newest {
             let is_fresh = is_fresh(entry, message);
             let (explained, at) = match claims.entry(entry.id) {
@@ -294,6 +300,7 @@ impl Deletions {
                 return Some(executor_id);
             }
         }
+
         None
     }
 
@@ -323,8 +330,10 @@ impl App {
                 let working = async move { app.find_deleter(message).await };
                 (working.boxed().shared(), now + REMEMBERED)
             });
+
             working.clone()
         };
+
         working.await
     }
 
@@ -333,6 +342,7 @@ impl App {
         if let Some(announced) = self.deletions.take_announced(message.id) {
             return announced;
         }
+
         // The audit log can't tie messages that went together to one of them.
         let author_id = message.author_id.filter(|_| !message.is_bulk);
         let deleter_id = match author_id {
@@ -341,6 +351,7 @@ impl App {
             }
             _ => None,
         };
+
         // Repaint may have deleted it while the audit log was read.
         if let Some(announced) = self.deletions.take_announced(message.id) {
             return announced;
@@ -355,6 +366,7 @@ impl App {
         if let Some(executor_id) = self.find_ban(&message).await {
             return by(Ban, executor_id);
         }
+
         // The audit log was read and names nobody else.
         by(
             if deleter_id.is_some() {
@@ -371,6 +383,7 @@ impl App {
         let Ok(myself) = self.myself(guild_id).await else {
             return true;
         };
+
         let permissions = self.cache.permissions(guild_id, &myself);
         let can_read = permissions.contains(Permissions::VIEW_AUDIT_LOG);
         if !can_read {
@@ -378,6 +391,7 @@ impl App {
             let report = Report::new(guild_id, Problem::AuditLogUnreadable, operation);
             self.errors.record(report);
         }
+
         can_read
     }
 
@@ -396,10 +410,12 @@ impl App {
 
         let deletions = &self.deletions;
         let about = |entries: &[DeletionEntry]| -> Vec<_> {
-            let entries = entries.iter();
-            let entries = entries.filter(|entry| is_about(entry, author_id, message));
+            let entries = entries
+                .iter()
+                .filter(|entry| is_about(entry, author_id, message));
             entries.cloned().collect()
         };
+
         let received = lock(&deletions.attributing.entries)
             .get(&message.guild_id)
             .map(|entries| about(entries))
@@ -409,6 +425,7 @@ impl App {
         }
 
         let read = about(&self.read_deletions(message).await?);
+
         // An older entry nobody saw yet may count this deletion or not.
         let is_unclear = read
             .iter()
@@ -416,6 +433,7 @@ impl App {
         if let Some(id) = deletions.claim(&read, message, true) {
             return Some(id);
         }
+
         (!is_unclear).then_some(author_id)
     }
 
@@ -441,12 +459,15 @@ impl App {
                         }
                         entries.ok().map(Arc::new)
                     };
+
                     let read = read.boxed().shared();
                     reading.insert(guild_id, (started, read.clone()));
+
                     read
                 }
             }
         };
+
         reading.await
     }
 
@@ -461,8 +482,10 @@ impl App {
         if let Some(ban) = ban.filter(|ban| causes.contains(&ban.at)) {
             return Some(ban.executor_id);
         }
+
         // Someone who's banned can't delete their own messages, so a ban explains it.
         let ban = self.discord.ban(message.guild_id, author_id).await;
+
         ban.ok().flatten().map(|_| None)
     }
 
@@ -496,6 +519,7 @@ mod tests {
 
         first.finish();
         drop(second);
+
         assert_eq!(deletions.without_own(&ids).await, ids[2..]);
     }
 }

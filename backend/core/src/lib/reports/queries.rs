@@ -79,8 +79,10 @@ pub async fn store(database: &Database, new: NewReport, limit: i64) -> Result<St
                 if existing.is_reported_by(new.reporter_id) {
                     return Ok(Stored::Existing(existing));
                 }
+
                 let mut others = existing.additional_reporters.clone().unwrap_or_default();
                 others.push(reporter_id.clone());
+
                 return diesel::update(row::table)
                     .filter(row::guild_id.eq(&guild_id))
                     .filter(row::id.eq(existing.id))
@@ -102,6 +104,7 @@ pub async fn store(database: &Database, new: NewReport, limit: i64) -> Result<St
             if open >= limit {
                 return Ok(Stored::Full);
             }
+
             let reference = new.reference.as_ref();
             let replied = reference.and_then(|reference| reference.message.as_ref());
             let reference_channel_id = reference.and_then(|reference| reference.channel_id);
@@ -122,6 +125,7 @@ pub async fn store(database: &Database, new: NewReport, limit: i64) -> Result<St
                 row::report_reason.eq(&new.reason),
                 row::auto_disregard_at.eq(new.ends_at),
             );
+
             let replied = (
                 row::reference_id.eq(reference.map(|reference| reference.id.to_string())),
                 row::reference_channel_id.eq(reference_channel_id.map(|id| id.to_string())),
@@ -131,6 +135,7 @@ pub async fn store(database: &Database, new: NewReport, limit: i64) -> Result<St
                 row::reference_attachment_urls.eq(reference_files.unwrap_or_default()),
                 row::reference_created_at.eq(replied.map(|message| message.created_at)),
             );
+
             diesel::insert_into(row::table)
                 .values((own, replied))
                 .get_result(connection)
@@ -138,6 +143,7 @@ pub async fn store(database: &Database, new: NewReport, limit: i64) -> Result<St
                 .map(Stored::New)
         })
         .await?;
+
     Ok(stored)
 }
 
@@ -316,6 +322,7 @@ pub async fn pending_with(
         .eq_any(&ids)
         .and(row::reference_channel_id.assume_not_null().eq(&channel_id))
         .and(row::reference_deleted.eq(false));
+
     row::table
         .filter(row::guild_id.eq(guild_id.to_string()))
         .filter(row::status.eq(MessageReportStatus::Pending))
@@ -346,6 +353,7 @@ pub async fn mark_deleted(
                 .eq(MessageReportStatus::Pending)
                 .or((!is_open).into_sql::<Bool>()),
         );
+
     match part {
         Part::Original => {
             diesel::update(row::table)
@@ -442,6 +450,7 @@ pub async fn leaderboard(
         Leaderboard::Accuracy => "score DESC, count DESC",
         Leaderboard::Activity => "count DESC",
     };
+
     let reporters = format!(
         r#"
             SELECT reporter_id AS id, count(*)::int AS count, round(
@@ -454,6 +463,7 @@ pub async fn leaderboard(
             GROUP BY reporter_id ORDER BY {order} LIMIT 5
         "#
     );
+
     sql_query(reporters)
         .bind::<Text, _>(guild_id.to_string())
         .load(connection)

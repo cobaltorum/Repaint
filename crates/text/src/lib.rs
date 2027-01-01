@@ -155,6 +155,7 @@ pub fn format_number(number: f64) -> String {
     }
 
     let text = format!("{number:e}");
+
     if text.contains("e-") {
         text
     } else {
@@ -171,6 +172,7 @@ pub fn parse_number(text: &str) -> Option<f64> {
             if digits.is_empty() {
                 return None;
             }
+
             return digits
                 .chars()
                 .try_fold(0.0, |number, digit| {
@@ -182,6 +184,7 @@ pub fn parse_number(text: &str) -> Option<f64> {
 
     // Rust also reads words such as "inf" and "NaN".
     let is_plain = |character: char| character.is_ascii_digit() || "+-.eE".contains(character);
+
     text.chars()
         .all(is_plain)
         .then(|| text.parse().ok())

@@ -127,13 +127,17 @@ struct PreparedName {
 }
 
 fn prepare_name(name: &str) -> PreparedName {
-    let letters = cut(name, MAX_LETTERS).to_lowercase();
-    let letters: String = letters.nfkd().filter(|letter| is_word(*letter)).collect();
+    let letters: String = cut(name, MAX_LETTERS)
+        .to_lowercase()
+        .nfkd()
+        .filter(|letter| is_word(*letter))
+        .collect();
     let letters: Vec<u16> = letters.encode_utf16().take(MAX_LETTERS).collect();
     let mut pairs = HashMap::new();
     for pair in letters.windows(2) {
         *pairs.entry((pair[0], pair[1])).or_default() += 1;
     }
+
     PreparedName { letters, pairs }
 }
 
@@ -145,11 +149,13 @@ fn name_likeness(first: &PreparedName, second: &PreparedName) -> f64 {
     if first.letters == second.letters {
         return 1.0;
     }
+
     let shared = first.pairs.iter().map(|(pair, count)| {
         let other = second.pairs.get(pair);
         other.map_or(0, |other| *count.min(other))
     });
     let pairs = first.letters.len() + second.letters.len() - 2;
+
     (2 * shared.sum::<usize>()) as f64 / pairs as f64
 }
 
@@ -209,6 +215,7 @@ fn banned_name_signal(
         .filter(|name| !name.is_empty())
         .map(|name| prepare_name(name))
         .collect();
+
     let mut best: Option<(&BannedAccount, f64)> = None;
     for account in banned.iter().filter(|account| account.id != user.id) {
         for name in &names {
@@ -220,12 +227,14 @@ fn banned_name_signal(
             }
         }
     }
+
     let (account, likeness) =
         best.filter(|(_, likeness)| likeness * 100.0 >= risks.banned_name.alike_percent as f64)?;
     let mut evidence = json!({ "alike_percent": percent(likeness) });
     if user.avatar.is_some() && user.avatar.as_deref() == account.avatar.as_deref() {
         evidence["same_avatar"] = true.into();
     }
+
     Some(NewSignal {
         confidence: likeness,
         related: vec![(SubjectKind::Member, account.id.to_string())],
@@ -254,6 +263,7 @@ fn banned_avatar_signal(
             best = Some((account, likeness, is_same));
         }
     }
+
     let check = &risks.banned_name;
     let (account, likeness, is_same) =
         best.filter(|(_, likeness, _)| likeness * 100.0 >= check.avatar_alike_percent as f64)?;
@@ -261,7 +271,9 @@ fn banned_avatar_signal(
     if is_same {
         evidence["same_avatar"] = true.into();
     }
+
     let signal = member_signal(RiskCheck::BannedName, user.id, risks, now, evidence);
+
     Some(NewSignal {
         confidence: check.avatar_alone_percent as f64 / 100.0,
         related: vec![(SubjectKind::Member, account.id.to_string())],
@@ -285,21 +297,26 @@ impl App {
             waves.remove(&settings.id);
             return None;
         }
+
         let joins = waves.entry(settings.id, VecDeque::new);
         joins.retain(|at| *at > now - check.within_seconds * 1_000);
         joins.push_back(now);
+
         if joins.len() > MAX_JOINS {
             joins.pop_front();
         }
+
         if (joins.len() as i64) < check.joins {
             return None;
         }
+
         let subject = repaint_config::detection::Subject {
             kind: SubjectKind::Server,
             id: settings.id.to_string(),
             member_id: None,
         };
         let kind = RiskCheck::JoinWave;
+
         Some(NewSignal {
             evidence: json!({ "joins": joins.len(), "seconds": check.within_seconds }),
             idempotency_key: Some(risk_key(kind, settings.id, risks, now)),
@@ -309,12 +326,14 @@ impl App {
 
     /// Checks a new member, without anything waiting for it.
     pub fn member_joined(self: &Arc<Self>, guild_id: GuildId, member: &Arc<Member>) {
-        let (app, own) = (Arc::clone(self), Arc::clone(member));
+        let app = Arc::clone(self);
+        let own = Arc::clone(member);
         self.in_background(guild_id, "Check a joiner for risk.", async move {
             let settings = app.settings.guild(guild_id).await?;
             app.check_join_risk(&settings, &own).await
         });
-        let (app, id) = (Arc::clone(self), member.id());
+        let app = Arc::clone(self);
+        let id = member.id();
         self.in_background(guild_id, "Check a joiner's linked accounts.", async move {
             let settings = app.settings.guild(guild_id).await?;
             app.check_joiner_links(&settings, id).await
@@ -336,7 +355,9 @@ impl App {
         if !is_renamed || member.user.bot {
             return;
         }
-        let (app, member) = (Arc::clone(self), Arc::clone(member));
+
+        let app = Arc::clone(self);
+        let member = Arc::clone(member);
         self.in_background(guild_id, "Check a renamed member for risk.", async move {
             let settings = app.settings.guild(guild_id).await?;
             app.check_rename_risk(&settings, &member).await
@@ -346,11 +367,16 @@ impl App {
     /// Notes a ban for later joins, and checks who's linked to them.
     pub fn ban_noticed(self: &Arc<Self>, settings: &Arc<GuildSettings>, user: &User) {
         self.remember_ban(settings.id, user.id, true);
-        let (app, own, banned) = (Arc::clone(self), Arc::clone(settings), user.clone());
+        let app = Arc::clone(self);
+        let own = Arc::clone(settings);
+        let banned = user.clone();
         self.in_background(settings.id, "Note a ban.", async move {
             app.note_ban(&own, &banned).await
         });
-        let (app, own, id) = (Arc::clone(self), Arc::clone(settings), user.id);
+
+        let app = Arc::clone(self);
+        let own = Arc::clone(settings);
+        let id = user.id;
         self.in_background(settings.id, "Check a banned account's links.", async move {
             app.check_banned_links(&own, id).await
         });
@@ -366,21 +392,27 @@ impl App {
         if !detection.enabled || member.user.bot {
             return Ok(());
         }
-        let (risks, id) = (&detection.risk_analysis, member.id());
+
+        let risks = &detection.risk_analysis;
+        let id = member.id();
         let now = Timestamp::now().as_millisecond();
         let wave = self.count_join(settings, now);
         let banned = async {
-            match self.hears_risk(settings, RiskCheck::BannedName) {
-                true => self.banned_accounts(settings.id).await,
-                false => Ok(Arc::default()),
+            if self.hears_risk(settings, RiskCheck::BannedName) {
+                self.banned_accounts(settings.id).await
+            } else {
+                Ok(Arc::default())
             }
         };
+
         let exit = async {
-            match self.hears_risk(settings, RiskCheck::QuickReturn) {
-                true => self.last_exit(settings.id, id).await,
-                false => Ok(None),
+            if self.hears_risk(settings, RiskCheck::QuickReturn) {
+                self.last_exit(settings.id, id).await
+            } else {
+                Ok(None)
             }
         };
+
         let (banned, exit) = tokio::try_join!(banned, exit)?;
 
         let mut found = Vec::new();
@@ -391,12 +423,16 @@ impl App {
             let check = RiskCheck::YoungAccount;
             found.push(member_signal(check, id, risks, now, evidence));
         }
-        let alike = risks.banned_name.enabled;
-        let alike = alike.then(|| banned_name_signal(member, &banned, risks, now));
+
+        let alike = risks
+            .banned_name
+            .enabled
+            .then(|| banned_name_signal(member, &banned, risks, now));
         match alike.flatten() {
             Some(signal) => found.push(signal),
             None => self.compare_avatar_soon(settings, member, &banned),
         }
+
         if let Some((exit, at)) = exit.filter(|_| risks.quick_return.enabled)
             && now - at <= risks.quick_return.within_days * DAY
         {
@@ -408,7 +444,9 @@ impl App {
             let check = RiskCheck::QuickReturn;
             found.push(member_signal(check, id, risks, now, evidence));
         }
+
         found.extend(wave);
+
         self.send_risks(settings, found).await
     }
 
@@ -443,8 +481,11 @@ impl App {
         if !check.compare_avatars || avatar.is_none() || !banned.iter().any(is_comparable) {
             return;
         }
+
         let queue = Arc::clone(&self.detecting.joining.join_prints);
-        let (app, member, id) = (Arc::clone(self), Arc::clone(member), settings.id);
+        let app = Arc::clone(self);
+        let member = Arc::clone(member);
+        let id = settings.id;
         self.in_background(id, "Compare a joiner's avatar.", async move {
             let Ok(_room) = queue.room.try_acquire() else {
                 app.report_unread_avatar(id);
@@ -466,6 +507,7 @@ impl App {
         if !is_on || !risks.banned_name.compare_avatars {
             return Ok(());
         }
+
         let banned = self.banned_accounts(guild_id).await?;
         let now = Timestamp::now().as_millisecond();
         let mut found = banned_avatar_signal(&member.user, &banned, risks, now, None);
@@ -476,6 +518,7 @@ impl App {
             let print = self.print_avatar(&settings, member.id(), avatar).await;
             found = banned_avatar_signal(&member.user, &banned, risks, now, print);
         }
+
         self.send_risks(&settings, found.into_iter().collect())
             .await
     }
@@ -493,12 +536,14 @@ impl App {
             self.report_paused_alerts(settings, COMPARE_AVATAR);
             return None;
         }
+
         let max_bytes = self.detecting.instance.media.max_bytes as u64;
         let print = self.detecting.joining.prints.get(avatar.to_owned(), async {
             let url = avatar_url(id, avatar);
             let print = self.media.print(url, max_bytes, PRINT_PATIENCE).await?;
             Ok::<_, Failure>(print.as_deref().and_then(read_print))
         });
+
         print.await.unwrap_or_else(|_| {
             self.report_unread_avatar(settings.id);
             None
@@ -549,6 +594,7 @@ impl Work<'_> {
             .returning(detection_departure::size)
             .get_results(self.connection)
             .await?;
+
         self.used_bytes -= sizes.iter().copied().map(i64::from).sum::<i64>();
         Ok(())
     }
@@ -565,6 +611,7 @@ impl Work<'_> {
         if self.used_bytes + i64::from(size) > self.context.limit(Limit::DetectionStorageBytes) {
             return Ok(());
         }
+
         use detection_departure as row;
         diesel::insert_into(row::table)
             .values((
@@ -580,6 +627,7 @@ impl Work<'_> {
             .execute(self.connection)
             .await?;
         self.used_bytes += i64::from(size);
+
         Ok(())
     }
 }
@@ -602,6 +650,7 @@ impl App {
         if !keeps_departures(settings) {
             return Ok(());
         }
+
         // A member who's still remembered is also known by their nickname here.
         let member = self.cache.member(settings.id, user.id);
         let nick = member.as_ref().and_then(|member| member.nick.as_deref());
@@ -612,6 +661,7 @@ impl App {
                 names.push(name.to_owned());
             }
         }
+
         let avatar = user.avatar.as_deref();
         change_cases!(self, settings, |work| {
             // Someone banned again hasn't been let back.
@@ -629,8 +679,10 @@ impl App {
         let check = &settings.data.detection.risk_analysis.banned_name;
         if let Some(avatar) = avatar.filter(|_| check.enabled && check.compare_avatars) {
             let queue = Arc::clone(&self.detecting.joining.ban_prints);
-            let (app, own) = (Arc::clone(self), Arc::clone(settings));
-            let (id, avatar) = (user.id, avatar.to_owned());
+            let app = Arc::clone(self);
+            let own = Arc::clone(settings);
+            let id = user.id;
+            let avatar = avatar.to_owned();
             let operation = "Fingerprint a banned account's avatar.";
             self.in_background(settings.id, operation, async move {
                 let Ok(_room) = queue.room.try_acquire() else {
@@ -641,6 +693,7 @@ impl App {
                 app.print_ban(&own, id, &avatar).await
             });
         }
+
         Ok(())
     }
 
@@ -653,6 +706,7 @@ impl App {
         let Some(print) = self.print_avatar(settings, id, avatar).await else {
             return Ok(());
         };
+
         use detection_departure as row;
         change_cases!(self, settings, |work| {
             let quota = work.context.limit(Limit::DetectionStorageBytes);
@@ -675,6 +729,7 @@ impl App {
             Ok(())
         })?;
         self.detecting.joining.banned.forget(&settings.id);
+
         Ok(())
     }
 
@@ -712,6 +767,7 @@ impl App {
         if !keeps_departures(settings) {
             return Ok(());
         }
+
         change_cases!(self, settings, |work| {
             work.forget_departures(id, replaces).await?;
             let check = &work.context.detection().risk_analysis.quick_return;
@@ -722,6 +778,7 @@ impl App {
             Ok(())
         })?;
         self.detecting.joining.banned.forget(&settings.id);
+
         Ok(())
     }
 
@@ -744,6 +801,7 @@ impl App {
             .first(&mut connection)
             .await
             .optional()?;
+
         Ok(found.map(|(kind, at)| {
             let exit = match kind {
                 Kicked => Exit::Kick,
@@ -769,6 +827,7 @@ impl App {
                 .select((row::user_id, row::names, row::avatar, row::avatar_print))
                 .load(&mut connection)
                 .await?;
+
             let accounts = rows.into_iter().filter_map(|(id, names, avatar, print)| {
                 let names = names.unwrap_or_default();
                 Some(BannedAccount {
@@ -778,8 +837,10 @@ impl App {
                     print: print.as_deref().and_then(read_print),
                 })
             });
+
             Ok(Arc::new(accounts.collect()))
         };
+
         self.detecting.joining.banned.get(guild_id, load).await
     }
 
@@ -803,9 +864,11 @@ impl App {
         if !risks.banned_name.enabled {
             off.push(Banned);
         }
+
         if !risks.quick_return.enabled {
             off.extend([Kicked, Unbanned]);
         }
+
         change_cases!(self, settings, |work| {
             let is_over = row::expires_at.le(work.context.now);
             let sizes: Vec<i32> = diesel::delete(row::table)
@@ -853,9 +916,10 @@ pub struct AccountLink {
 
 impl AccountLink {
     pub fn other(&self, id: UserId) -> Option<UserId> {
-        let other = match self.first_id == id.to_string() {
-            true => &self.second_id,
-            false => &self.first_id,
+        let other = if self.first_id == id.to_string() {
+            &self.second_id
+        } else {
+            &self.first_id
         };
         other.parse().ok()
     }
@@ -913,6 +977,7 @@ fn named_accounts(found: &PatternCaptures, sender_id: u64) -> Vec<UserId> {
     {
         return vec![main, alt];
     }
+
     let mut ids = Vec::new();
     for account in ACCOUNTS.find_iter(&found.value) {
         let id = read_account(&found.value[account.range()]);
@@ -920,7 +985,9 @@ fn named_accounts(found: &PatternCaptures, sender_id: u64) -> Vec<UserId> {
             ids.push(id);
         }
     }
+
     ids.truncate(MAX_NAMED);
+
     ids
 }
 
@@ -947,15 +1014,18 @@ impl App {
         if !detection.enabled || detection.alt_patterns.is_empty() {
             return;
         }
+
         let webhook_id = message.webhook_id.map(|id| id.get());
         let sender_id = webhook_id.unwrap_or(message.author.id.get());
-        let patterns = detection.alt_patterns.iter();
-        let mut patterns = patterns
+        let mut patterns = detection
+            .alt_patterns
+            .iter()
             .filter(|pattern| reads(pattern, sender_id, &scope.channel_ids))
             .peekable();
         if patterns.peek().is_none() {
             return;
         }
+
         let member = message.member.as_ref();
         let may_link = webhook_id.is_some()
             || message.author.bot
@@ -963,7 +1033,9 @@ impl App {
         if !may_link {
             return;
         }
+
         let text = cut(&message.text_with_embeds(), MAX_READ);
+
         // Messages of these senders are few, so patterns aren't kept between them.
         let found = patterns.find_map(|pattern| {
             let compiled = Pattern::new(&pattern.pattern, MatchOptions::default()).ok()?;
@@ -973,7 +1045,9 @@ impl App {
         let Some((pattern, ids)) = found.filter(|(_, ids)| ids.len() > 1) else {
             return;
         };
-        let (app, own) = (Arc::clone(self), Arc::clone(settings));
+
+        let app = Arc::clone(self);
+        let own = Arc::clone(settings);
         let place = (message.channel_id, message.id);
         let operation = "Run alt patterns over a message.";
         self.in_background(settings.id, operation, async move {
@@ -995,12 +1069,14 @@ impl App {
                 known.push(*id);
             }
         }
+
         let [main, others @ ..] = &*known else {
             return Ok(());
         };
         if *main != ids[0] {
             return Ok(());
         }
+
         for other in others {
             match self
                 .add_link(settings, pattern, place, (*main, *other))
@@ -1018,6 +1094,7 @@ impl App {
                     if !self.hears_risk(settings, RiskCheck::LinkedBanned) {
                         continue;
                     }
+
                     for (one, other) in [(*main, *other), (*other, *main)] {
                         if self.is_banned(settings.id, other).await?
                             && self.is_member(settings.id, one).await?
@@ -1028,6 +1105,7 @@ impl App {
                 }
             }
         }
+
         Ok(())
     }
 
@@ -1043,6 +1121,7 @@ impl App {
         let mut pair = [one.to_string(), other.to_string()];
         pair.sort();
         let [first, second] = &pair;
+
         change_cases!(self, settings, |work| {
             let guild_id = &work.context.guild_id;
             let links = row::table.filter(row::guild_id.eq(guild_id));
@@ -1092,6 +1171,7 @@ impl App {
     ) -> Result<Vec<AccountLink>, Failure> {
         use detection_account_link as row;
         let id = id.to_string();
+
         let mut connection = self.database.get().await?;
         let links = row::table
             .filter(row::guild_id.eq(guild_id.to_string()))
@@ -1101,6 +1181,7 @@ impl App {
             .select(AccountLink::as_select())
             .load(&mut connection)
             .await?;
+
         Ok(links)
     }
 
@@ -1151,6 +1232,7 @@ impl App {
         if !self.hears_risk(settings, RiskCheck::LinkedBanned) {
             return Ok(());
         }
+
         for link in self.account_links(settings.id, id).await? {
             if let Some(other) = link.other(id)
                 && self.is_banned(settings.id, other).await?
@@ -1158,6 +1240,7 @@ impl App {
                 return self.tell_of_link(settings, id, other).await;
             }
         }
+
         Ok(())
     }
 
@@ -1170,6 +1253,7 @@ impl App {
         if !self.hears_risk(settings, RiskCheck::LinkedBanned) {
             return Ok(());
         }
+
         for link in self.account_links(settings.id, id).await? {
             if let Some(other) = link.other(id)
                 && self.is_member(settings.id, other).await?
@@ -1177,6 +1261,7 @@ impl App {
                 self.tell_of_link(settings, other, id).await?;
             }
         }
+
         Ok(())
     }
 

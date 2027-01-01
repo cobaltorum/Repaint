@@ -106,11 +106,13 @@ fn record_acceptance(next: &mut Guild, saved: &Guild, actor: &str) -> Result<(),
              then save again.",
         );
     }
+
     evidence.acceptance = Some(Acceptance {
         version: MEDIA_WARNING,
         user_id: actor.to_owned(),
         accepted_at: Timestamp::now().as_millisecond(),
     });
+
     Ok(())
 }
 
@@ -118,6 +120,7 @@ fn record_acceptance(next: &mut Guild, saved: &Guild, actor: &str) -> Result<(),
 /// runs Repaint registered.
 fn plugin_problem(saved: &Detection, next: &Detection, registered: &[String]) -> Option<String> {
     let apps = &next.plugins.apps;
+
     // One that was connected before it was taken away doesn't hold up other changes.
     let unknown = apps.iter().find(|app| {
         let is_connected = saved.plugins.apps.iter().any(|own| own.id == app.id);
@@ -129,6 +132,7 @@ fn plugin_problem(saved: &Detection, next: &Detection, registered: &[String]) ->
             "\"{id}\" isn't an app this Repaint instance has registered."
         ));
     }
+
     let belongs = |kind: &str| {
         let app = kind.rsplit_once('.').map(|(app, _)| app);
         app.is_some_and(|app| apps.iter().any(|own| own.id == app))
@@ -137,6 +141,7 @@ fn plugin_problem(saved: &Detection, next: &Detection, registered: &[String]) ->
         .signals
         .keys()
         .find(|kind| !saved.signals.contains_key(*kind) && belongs(kind))?;
+
     Some(format!(
         "Set how \"{stray}\" counts where its app is connected, under Plugins."
     ))
@@ -165,7 +170,9 @@ fn plugin_changes(saved: &Plugins, next: &Plugins) -> Vec<(Action, String)> {
         (Action::PluginKindOn, added(&kinds(saved), kinds(next))),
         (Action::PluginKindOff, added(&kinds(next), kinds(saved))),
     ];
+
     let listed = listed.into_iter();
+
     listed
         .flat_map(|(action, names)| names.into_iter().map(move |name| (action, name)))
         .collect()
@@ -187,23 +194,28 @@ impl Context {
         if !next.dashboard.require_editor_permissions || self.guild.owner_id == self.actor {
             return Ok(());
         }
+
         let requirements = next.new_requirements(saved);
         if requirements.is_empty() {
             return Ok(());
         }
+
         let editor = self.editor().await?;
         for requirement in &requirements {
             let Some(reason) = self.missing_ability(&editor, &requirement.need).await? else {
                 continue;
             };
+
             let note = if requirements.len() > 1 {
                 " Settings you haven't changed aren't checked again."
             } else {
                 ""
             };
             let setting = &requirement.setting;
+
             return rejected(format!("You can't save {setting}, because {reason}.{note}"));
         }
+
         Ok(())
     }
 
@@ -212,7 +224,8 @@ impl Context {
         editor: &Member,
         need: &Need,
     ) -> Result<Option<String>, Failure> {
-        let (cache, guild_id) = (&self.app.cache, self.guild.id);
+        let cache = &self.app.cache;
+        let guild_id = self.guild.id;
         let own = cache.permissions(guild_id, editor);
         if let Need::Permission { permission: needed } = need {
             let (bit, name) = permission(*needed);
@@ -222,6 +235,7 @@ impl Context {
         if !own.contains(Permissions::MANAGE_ROLES) {
             return Ok(Some("you need the Manage Roles permission".to_owned()));
         }
+
         let rank = |member| {
             let role = cache.highest_role(guild_id, member)?;
             Some((role.position, Reverse(role.id)))
@@ -236,22 +250,26 @@ impl Context {
             let missing = "it replaces roles, so your highest role has to be above Repaint's";
             return Ok((!is_above).then(|| missing.to_owned()));
         };
+
         // Nobody can be given @everyone, and a role that's gone can't be given at all.
-        let role = role_id.parse().ok();
-        let role = role.filter(|id| *id != guild_id.cast());
+        let role = role_id.parse().ok().filter(|id| *id != guild_id.cast());
         let Some(role) = role.and_then(|id| cache.role(guild_id, id)) else {
             return Ok(None);
         };
+
         let name = &role.name;
         if role.managed {
             return Ok(Some(format!("an integration manages the {name} role")));
         }
+
         let is_below = rank(editor).is_some_and(|rank| rank > (role.position, Reverse(role.id)));
+
         Ok((!is_below).then(|| format!("the {name} role isn't below your highest role")))
     }
 
     pub(super) async fn config(&self) -> Answered {
-        let (app, id) = (&self.app, self.guild.id);
+        let app = &self.app;
+        let id = self.guild.id;
         let config = write(&self.settings.data)?;
         let mut body = json!({
             "revision": revision(&config),
@@ -262,11 +280,13 @@ impl Context {
             // Turning it on in the settings alone reads nothing.
             "readsStatuses": app.is_relay_reading_statuses().await.unwrap_or(false),
         });
+
         if app.detecting.instance.statuses
             && let Ok(unread) = app.unread_statuses(id).await
         {
             body["unreadStatuses"] = unread.into();
         }
+
         Ok(body)
     }
 
@@ -277,7 +297,8 @@ impl Context {
             revision: String,
         }
         let input: Input = read(input)?;
-        let (app, guild_id) = (&self.app, self.guild.id);
+        let app = &self.app;
+        let guild_id = self.guild.id;
         let Some(_saving) = app.dashboard.saving.start(guild_id) else {
             return rejected("This server is already being saved. Try again shortly.");
         };
@@ -290,20 +311,26 @@ impl Context {
         let Ok(mut next) = Guild::read(input.config) else {
             return rejected("The supplied configuration is invalid.");
         };
+
         let over = next.over_limits(&latest.plan.limits, Some(saved));
         if let Some(issue) = over.into_iter().next() {
             return rejected(issue.message);
         }
+
         // Dictionaries can hold many words and patterns, which take a while to go through.
         let (checked, problem) = tokio::task::spawn_blocking(move || {
-            let problem = next.dictionary_problems().into_iter().next();
-            let problem = problem.map(|issue| issue.message.to_string());
+            let problem = next
+                .dictionary_problems()
+                .into_iter()
+                .next()
+                .map(|issue| issue.message.to_string());
             let patterns = || find_alt_pattern_problem(&next.detection.alt_patterns);
             let problem = problem.or_else(patterns);
             (next, problem)
         })
         .await
         .map_err(|error| Failure::Other(format!("settings can't be checked: {error}")))?;
+
         next = checked;
         let registered = &app.detecting.plugins.apps;
         let registered: Vec<String> = registered.iter().map(|app| app.id.clone()).collect();
@@ -327,10 +354,12 @@ impl Context {
                  saving settings requires.",
             );
         }
+
         // A developer who helps out needn't be in the server.
         if !admission.is_developer {
             self.check_editor(saved, &next).await?;
         }
+
         record_acceptance(&mut next, saved, &self.actor.to_string())?;
         self.check_alerts(saved, &next).await?;
         if self.is_late() {
@@ -338,6 +367,7 @@ impl Context {
         }
 
         app.settings.replace_guild(guild_id, &next).await?;
+
         for (action, name) in plugin_changes(&saved.detection.plugins, &next.detection.plugins) {
             self.record(action, name.clone());
             // A disconnected app's keys stop at once.
@@ -345,6 +375,7 @@ impl Context {
                 app.disconnect_plugin(guild_id, &name).await?;
             }
         }
+
         self.delete_unused_webhooks(saved, &next).await;
         let note = if admission.is_developer {
             " as a developer"
@@ -356,6 +387,7 @@ impl Context {
             self.actor
         );
         let config = write(&next)?;
+
         Ok(json!({ "revision": revision(&config), "config": config }))
     }
 
@@ -372,7 +404,9 @@ impl Context {
         if place(saved) == place(next) {
             return Ok(());
         }
+
         let checked = self.app.check_alert_channel(self.guild.id, webhook, true);
+
         match checked.await {
             Ok(_) => Ok(()),
             Err(ChannelProblem::NotAgeRestricted) => rejected(NOT_RESTRICTED),
@@ -408,10 +442,12 @@ impl Context {
         }
         let used = all(next);
         let mut seen: HashSet<_> = used.iter().map(|(webhook, _)| webhook.id).collect();
+
         for (webhook, place) in all(saved) {
             if !seen.insert(webhook.id) {
                 continue;
             }
+
             if let Err(failure) = self.delete_webhook(&webhook, place).await {
                 let place = Place {
                     channel_id: place.channel_id.parse().ok(),
@@ -428,6 +464,7 @@ impl Context {
         let Some(found) = self.app.discord.channel_webhook(webhook.id).await? else {
             return Ok(());
         };
+
         let is_here = found.guild_id == Some(self.guild.id)
             && found
                 .channel_id
@@ -435,6 +472,7 @@ impl Context {
         if is_here && self.app.cache.me().is_some_and(|me| found.is_by(&me)) {
             self.app.discord.delete_webhook(webhook.id).await?;
         }
+
         Ok(())
     }
 
@@ -451,7 +489,8 @@ impl Context {
             channel_id,
             age_restricted,
         } = read(input)?;
-        let (app, guild_id) = (&self.app, self.guild.id);
+        let app = &self.app;
+        let guild_id = self.guild.id;
         let channel = app.cache.channel(guild_id, channel_id);
         let Some(channel) = channel.filter(|channel| matches!(u8::from(channel.kind), 0 | 5))
         else {
@@ -472,6 +511,7 @@ impl Context {
                 );
             }
         }
+
         if age_restricted && !channel.nsfw {
             return rejected(NOT_RESTRICTED);
         }
@@ -489,6 +529,7 @@ impl Context {
             });
             is_own && webhook.url().is_some()
         });
+
         let url = if let Some(url) = existing.and_then(|webhook| webhook.url()) {
             url
         } else {
@@ -504,9 +545,12 @@ impl Context {
             if self.is_late() {
                 return rejected("The webhook request expired. Reload before retrying.");
             }
+
             let body = json!({ "name": "Repaint", "avatar": avatar });
+
             app.discord.create_webhook(channel_id, &body, None).await?
         };
+
         Ok(json!({ "channel_id": channel_id, "url": url }))
     }
 
@@ -524,8 +568,10 @@ impl Context {
                     "actions": actions,
                 })
             });
+
             Ok::<Value, Failure>(rules.collect())
         };
+
         let rules = &self.app.dashboard.native_rules;
         Ok(rules.get(self.guild.id, look_up).await?)
     }
@@ -535,18 +581,23 @@ impl Context {
 
 /// Reads a plan's key as someone typed it, and gets what it's saved as.
 fn hash_key(code: &str) -> Option<String> {
-    let typed = code.to_uppercase();
-    let typed: String = typed
+    let typed: String = code
+        .to_uppercase()
         .chars()
         .filter(|character| !character.is_whitespace() && *character != '-')
         .collect();
+
     // The prefix has letters that are read as digits in the rest.
-    let typed = typed.strip_prefix("REPAINT").unwrap_or(&typed);
-    let typed = typed.replace(['I', 'L'], "1").replace('O', "0");
+    let typed = typed
+        .strip_prefix("REPAINT")
+        .unwrap_or(&typed)
+        .replace(['I', 'L'], "1")
+        .replace('O', "0");
     let is_key = typed.len() == 20
         && typed
             .bytes()
             .all(|byte| byte != b'U' && (byte.is_ascii_uppercase() || byte.is_ascii_digit()));
+
     is_key.then(|| hex(&Sha256::digest(typed)))
 }
 
@@ -579,7 +630,8 @@ impl Context {
     async fn plan(&self) -> Result<Value, Failure> {
         type Grant = (i32, i32, TierGrantSource, Timestamp, Option<Timestamp>);
 
-        let (guild_id, id) = (self.guild.id, self.guild.id.to_string());
+        let guild_id = self.guild.id;
+        let id = self.guild.id.to_string();
         let messages = async {
             let usage = self.app.messages.usage(guild_id).await;
             usage
@@ -590,10 +642,11 @@ impl Context {
                 })
                 .ok()
         };
-        let messages = messages.await;
-        let messages = messages.map(|usage| {
-            let oldest = usage.oldest_created_at;
-            let oldest = oldest.and_then(|time| Timestamp::from_millisecond(time).ok());
+
+        let messages = messages.await.map(|usage| {
+            let oldest = usage
+                .oldest_created_at
+                .and_then(|time| Timestamp::from_millisecond(time).ok());
             json!({
                 "bytes": usage.bytes,
                 "oldestCreatedAt": oldest.map(iso),
@@ -621,18 +674,21 @@ impl Context {
             ))
             .load(connection)
             .await?;
+
         let reports: i64 = message_report::table
             .filter(message_report::guild_id.eq(&id))
             .filter(message_report::status.eq(MessageReportStatus::Pending))
             .count()
             .get_result(connection)
             .await?;
+
         let requests: i64 = ban_request::table
             .filter(ban_request::guild_id.eq(&id))
             .filter(ban_request::status.eq(BanRequestStatus::Pending))
             .count()
             .get_result(connection)
             .await?;
+
         let links: i64 = detection_account_link::table
             .filter(detection_account_link::guild_id.eq(&id))
             .count()
@@ -651,7 +707,8 @@ impl Context {
         let limits: Map<String, Value> = Limit::ALL
             .iter()
             .map(|limit| {
-                let (definition, value) = (limit.definition(), plan.limits.get(*limit));
+                let definition = limit.definition();
+                let value = plan.limits.get(*limit);
                 let upgrade = limit
                     .tier_above(value)
                     .map(|tier| json!({ "tierName": tier.name(), "value": limit.on(tier) }));
@@ -662,9 +719,11 @@ impl Context {
                     "value": value,
                     "upgrade": upgrade,
                 });
+
                 (limit.key().to_owned(), described)
             })
             .collect();
+
         let grants = grants.into_iter().map(|(id, tier, source, created, ends)| {
             json!({
                 "id": id,
@@ -674,6 +733,7 @@ impl Context {
                 "expiresAt": ends.map(iso),
             })
         });
+
         Ok(json!({
             "tier": plan.tier.id(),
             "tierName": plan.tier.name(),
@@ -698,6 +758,7 @@ impl Context {
         let Some(hash) = read_code(input)? else {
             return Ok(Value::Null);
         };
+
         let mut connection = self.app.database.get().await?;
         let found: Option<(i32, Option<i64>)> = tier_key::table
             .filter(redeemable!(hash, Timestamp::now()))
@@ -705,6 +766,7 @@ impl Context {
             .first(&mut connection)
             .await
             .optional()?;
+
         Ok(found.map_or(Value::Null, |(tier, duration)| {
             json!({
                 "tier": tier,
@@ -719,11 +781,15 @@ impl Context {
         let Some(hash) = read_code(input)? else {
             return Ok(Value::Null);
         };
-        let (guild_id, actor) = (self.guild.id.to_string(), self.actor.to_string());
+
+        let guild_id = self.guild.id.to_string();
+        let actor = self.actor.to_string();
+
         let mut connection = self.app.database.get().await?;
         let granted: Option<(Tier, Option<Timestamp>)> = connection
             .transaction(async |connection| {
                 let now = Timestamp::now();
+
                 // Counting it and checking that it's left happen at once, so a key can't be used
                 // more often than it allows.
                 let key: Option<(i32, i32, Option<i64>, Option<String>)> =
@@ -741,6 +807,7 @@ impl Context {
                 let Some((key_id, tier, duration, note)) = key else {
                     return Ok(None);
                 };
+
                 let tier = known_tier(tier);
                 let ends = duration.and_then(|duration| {
                     let duration = SignedDuration::from_millis(duration);
@@ -760,16 +827,20 @@ impl Context {
                     ))
                     .execute(connection)
                     .await?;
+
                 // Every program loads the server's settings again, and its plan with them.
                 diesel::sql_query("SELECT pg_notify($1, $2)")
                     .bind::<diesel::sql_types::Text, _>(GUILD_CHANGED)
                     .bind::<diesel::sql_types::Text, _>(&guild_id)
                     .execute(connection)
                     .await?;
+
                 Ok::<_, Failure>(Some((tier, ends)))
             })
             .await?;
+
         self.app.settings.forget_guild(self.guild.id);
+
         Ok(granted.map_or(Value::Null, |(tier, ends)| {
             json!({ "tier": tier.id(), "tierName": tier.name(), "expiresAt": ends.map(iso) })
         }))
@@ -804,7 +875,8 @@ impl Context {
     }
 
     pub(super) async fn plugins(&self) -> Answered {
-        let (app, guild_id) = (&self.app, self.guild.id);
+        let app = &self.app;
+        let guild_id = self.guild.id;
         let (keys, states, webhooks) = tokio::try_join!(
             app.plugin_keys(guild_id),
             app.plugin_states(guild_id),
@@ -830,6 +902,7 @@ impl Context {
                     "failure": webhook.failure,
                 })
             });
+
             let kinds = app.plugin_kinds(guild_id, id).await?;
             let kinds = kinds.iter().map(|kind| {
                 json!({
@@ -843,6 +916,7 @@ impl Context {
                     "expiresAfter": kind.expires_after,
                 })
             });
+
             let keys = keys.iter().filter(|key| key.app_id == id).map(|key| {
                 json!({
                     "id": key.id,
@@ -857,6 +931,7 @@ impl Context {
                     "lastIp": key.last_ip,
                 })
             });
+
             apps.push(json!({
                 "id": id,
                 "webhook": webhook,
@@ -868,8 +943,14 @@ impl Context {
                 "keys": keys.collect::<Value>(),
             }));
         }
-        let registered = app.detecting.plugins.apps.iter();
-        let registered = registered.map(|app| json!({ "id": app.id, "name": app.name }));
+
+        let registered = app
+            .detecting
+            .plugins
+            .apps
+            .iter()
+            .map(|app| json!({ "id": app.id, "name": app.name }));
+
         Ok(json!({
             "registered": registered.collect::<Value>(),
             "appLimit": self.settings.limit(Limit::PluginApps),
@@ -891,18 +972,22 @@ impl Context {
         let name = input.name.trim().to_owned();
         ensure((1..=40).contains(&length(&name)), "name")?;
         ensure(input.kinds.len() <= 30, "kinds")?;
+
         let asked = input.requests_per_minute;
         let is_rate = asked.is_none_or(|asked| (1..=100_000).contains(&asked));
         ensure(is_rate, "requestsPerMinute")?;
 
-        let (app, guild_id) = (&self.app, self.guild.id);
+        let app = &self.app;
+        let guild_id = self.guild.id;
         let Some(connected) = self.connected_app(app_id) else {
             return refused("Connect the app and save before making it a key.");
         };
+
         let registered = &app.detecting.plugins.apps;
         if !app_id.starts_with("own.") && !registered.iter().any(|app| app.id == app_id) {
             return refused("This Repaint instance no longer registers that app.");
         }
+
         let declared = app.plugin_kinds(guild_id, app_id).await?;
         let is_known = |kind: &String| {
             declared.iter().any(|own| own.kind == *kind)
@@ -911,12 +996,14 @@ impl Context {
         if !input.kinds.iter().all(is_known) {
             return refused("A key can only be limited to kinds the app has declared.");
         }
+
         let limit = self.settings.limit(Limit::ApiRequestsPerMinute);
         if asked.is_some_and(|asked| i64::from(asked) > limit) {
             return refused(format!(
                 "This server's plan allows {limit} requests a minute."
             ));
         }
+
         let mut kinds = input.kinds;
         let mut seen = HashSet::new();
         kinds.retain(|kind| seen.insert(kind.clone()));
@@ -929,7 +1016,9 @@ impl Context {
         let Issued::Key { id, key } = issued.await? else {
             return refused("This app has as many keys as it may. Revoke one first.");
         };
+
         self.record(Action::PluginKeyMade, format!("{app_id}, key {id}"));
+
         Ok(json!({ "status": "issued", "key": key, "keyId": id }))
     }
 
@@ -945,13 +1034,17 @@ impl Context {
         let Input { overlap_hours } = read(input)?;
         ensure((0..=720).contains(&overlap_hours), "overlapHours")?;
         ensure(is_key_id(key_id), "keyId")?;
-        let (app, guild_id) = (&self.app, self.guild.id);
+
+        let app = &self.app;
+        let guild_id = self.guild.id;
         let keys = app.plugin_keys(guild_id).await?;
         let Some(key) = keys.iter().find(|key| key.id == key_id) else {
             return refused(MISSING);
         };
+
         let overlap = SignedDuration::from_hours(overlap_hours);
         let issued = app.rotate_plugin_key(guild_id, key_id, overlap, self.actor);
+
         match issued.await? {
             Issued::NotFound => refused(MISSING),
             Issued::TooMany => {
@@ -989,6 +1082,7 @@ impl Context {
         if self.connected_app(app_id).is_none() {
             return refused("Connect the app and save before giving it an address.");
         }
+
         let address = match read_address(&url) {
             Ok(address) => address,
             Err(problem) => return refused(problem),
@@ -1006,6 +1100,7 @@ impl Context {
             WebhookChange::NewSecret => "signing secret replaced",
         };
         self.record(Action::PluginWebhookSet, format!("{app_id}, {change}"));
+
         Ok(json!({ "status": "set", "secret": secret }))
     }
 

@@ -188,6 +188,7 @@ pub(crate) fn check_targets(
         if name.ends_with(suffix) && variables.get(name).is_some() {
             continue;
         }
+
         let kind = suffix.replace('_', " ");
         issues.add(
             [path, &at![field]].concat(),
@@ -256,6 +257,7 @@ pub(crate) fn variable(
         nullable: false,
         items: VariableGroup::new(),
     };
+
     (name.into(), Arc::new(definition))
 }
 
@@ -276,6 +278,7 @@ pub(crate) fn list_variable(
         nullable: false,
         items,
     };
+
     (name.into(), Arc::new(definition))
 }
 
@@ -374,14 +377,17 @@ impl Guild {
                 let setting = format!("automod rule \"{}\"", rule.name);
                 found.within(format!("automod:{}", rule.id), setting, rule);
             }
+
             for rule in automod.native_rules.iter().filter(|rule| rule.enabled) {
                 let setting = format!("native AutoMod rule \"{}\"", rule.name);
                 found.within(format!("native:{}", rule.rule_id), setting, rule);
             }
+
             for rule in automod.name_rules.iter().filter(|rule| rule.enabled) {
                 let setting = format!("name rule \"{}\"", rule.name);
                 found.within(format!("name-rule:{}", rule.id), setting, rule);
             }
+
             if automod.dehoist_names {
                 found.fixed(
                     "dehoist",
@@ -398,6 +404,7 @@ impl Guild {
                 &threshold.actions,
             );
         }
+
         if let Value::Object(punishments) = json!(self.infractions.actions) {
             for (punishment, actions) in punishments {
                 found.within(
@@ -407,6 +414,7 @@ impl Guild {
                 );
             }
         }
+
         for command in self
             .commands
             .custom
@@ -431,6 +439,7 @@ impl Guild {
             let value = json!([joins.screening_action, joins.screening_roles]);
             found.add("join-screening", "join screening", &value, needs);
         }
+
         let reports = &self.message_reports;
         if reports.enabled && reports.automation.delete_message_on_resolve {
             found.fixed(
@@ -452,6 +461,7 @@ impl Guild {
                     vec![BanMembers.into()],
                 );
             }
+
             if risk.is_on(RiskCheck::LinkedBanned) {
                 found.fixed(
                     "risk:linked_banned",
@@ -459,6 +469,7 @@ impl Guild {
                     BanMembers,
                 );
             }
+
             if risk.is_on(RiskCheck::QuickReturn) {
                 found.fixed(
                     "risk:quick_return",
@@ -466,11 +477,13 @@ impl Guild {
                     ViewAuditLog,
                 );
             }
+
             for flow in detection.flows.iter().filter(|flow| flow.enabled) {
                 let setting = format!("AI Auto Moderation flow \"{}\"", flow.name);
                 found.within(format!("flow:{}", flow.id), setting, &flow.levels);
             }
         }
+
         if self.ban_requests.enabled && self.ban_requests.automatically_timeout {
             found.fixed(
                 "ban-request-timeout",
@@ -478,6 +491,7 @@ impl Guild {
                 TimeoutMembers,
             );
         }
+
         found.0
     }
 }

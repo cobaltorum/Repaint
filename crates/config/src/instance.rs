@@ -143,14 +143,17 @@ fn every_hour() -> Value {
 /// A duration such as `5m`, read as milliseconds.
 fn interval() -> Rule {
     text().trim().then(|value, issues| {
-        let duration = value.as_str().and_then(parse_duration);
-        let duration = duration.filter(|time| *time > 0.0 && *time <= MAX_TIMER_DELAY as f64);
+        let duration = value
+            .as_str()
+            .and_then(parse_duration)
+            .filter(|time| *time > 0.0 && *time <= MAX_TIMER_DELAY as f64);
         if duration.is_none() {
             issues.add(
                 Vec::new(),
                 "Provide a positive duration supported by Node.js timers.",
             );
         }
+
         duration.map(Value::from)
     })
 }

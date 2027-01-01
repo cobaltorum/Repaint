@@ -73,10 +73,12 @@ impl Cache {
         if member.id() == guild.owner_id {
             return true;
         }
+
         let rank = |member| {
             let role = self.highest_role(guild_id, member)?;
             Some((role.position, Reverse(role.id)))
         };
+
         match (rank(member), rank(other)) {
             (Some(own), Some(theirs)) => own > theirs,
             _ => false,
@@ -128,6 +130,7 @@ impl App {
         if member.is_timed_out() {
             return Ok(Some("you're timed out".to_owned()));
         }
+
         if needs_command {
             let may_use = match find_command(command) {
                 Some(command) => self.may_use(settings, member, command).await?,
@@ -141,6 +144,7 @@ impl App {
         let Some((permission, name)) = permission else {
             return Ok(None);
         };
+
         let has = match channel_id {
             Some(id) => self
                 .cache
@@ -151,7 +155,9 @@ impl App {
         if has.contains(permission) {
             return Ok(None);
         }
+
         let place = channel_id.map(|id| format!(" in <#{id}>"));
+
         Ok(Some(format!(
             "you need the {name} permission{}",
             place.unwrap_or_default()
@@ -175,10 +181,12 @@ impl App {
         if place.is_hidden() {
             return None;
         }
+
         let permissions = self.cache.channel_permissions(guild_id, place.id, viewer)?;
         let is_private = channel.kind == ChannelType::PrivateThread;
         let can_see = permissions.contains(Permissions::VIEW_CHANNEL)
             && (!is_private || permissions.contains(Permissions::MANAGE_THREADS));
+
         can_see.then_some(permissions)
     }
 
@@ -212,6 +220,7 @@ impl App {
                     let operation = "Could not read a flagged message's channel.";
                     self.report(&error.into(), operation, place);
                 }
+
                 None
             }
         };
@@ -219,10 +228,12 @@ impl App {
         let Some(permissions) = self.in_sight(guild_id, &channel, viewer) else {
             return false;
         };
+
         let is_voice = matches!(
             channel.kind,
             ChannelType::GuildVoice | ChannelType::GuildStageVoice
         );
+
         permissions.contains(Permissions::READ_MESSAGE_HISTORY)
             && (!is_voice || permissions.contains(Permissions::CONNECT))
     }

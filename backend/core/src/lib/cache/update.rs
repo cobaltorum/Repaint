@@ -214,12 +214,14 @@ impl Cache {
                 let Some(guild_id) = guild_id else {
                     return Ok(Change::None);
                 };
+
                 let channel: Arc<Channel> = Arc::new(serde_json::from_str(data)?);
                 let mut state = self.write();
                 let before = state
                     .guilds
                     .get_mut(&guild_id)
                     .and_then(|guild| guild.channels.insert(channel.id, Arc::clone(&channel)));
+
                 Change::Channel(Changed {
                     before,
                     after: Some(channel),
@@ -231,6 +233,7 @@ impl Cache {
                 let before = guild_id
                     .and_then(|guild_id| state.guilds.get_mut(&guild_id))
                     .and_then(|guild| guild.channels.remove(&id));
+
                 Change::Channel(Changed {
                     before,
                     after: None,
@@ -249,6 +252,7 @@ impl Cache {
                     .guilds
                     .get_mut(&guild_id)
                     .and_then(|guild| guild.roles.insert(role.id, Arc::clone(&role)));
+
                 Change::Role(Changed {
                     before,
                     after: Some(role),
@@ -261,6 +265,7 @@ impl Cache {
                     .guilds
                     .get_mut(&guild_id)
                     .and_then(|guild| guild.roles.remove(&role_id));
+
                 Change::Role(Changed {
                     before,
                     after: None,
@@ -288,6 +293,7 @@ impl Cache {
                     .get_mut(&guild_id)
                     .and_then(|guild| guild.members.remove(&user.id))
                     .map(|member| member.value);
+
                 Change::Member(Changed {
                     before,
                     after: None,
@@ -373,6 +379,7 @@ impl State {
             emojis: payload.emojis,
             unavailable: false,
         });
+
         let roles = payload
             .roles
             .into_iter()
@@ -406,6 +413,7 @@ impl State {
                 None
             }
         };
+
         for member in payload.members {
             self.set_member(id, member, None, now);
         }
@@ -427,6 +435,7 @@ impl State {
         let Some(state) = self.guilds.get_mut(&id) else {
             return Change::None;
         };
+
         let after = Arc::new(change(&state.guild));
         let before = std::mem::replace(&mut state.guild, Arc::clone(&after));
 
@@ -486,6 +495,7 @@ impl State {
                 .members
                 .insert(id, Kept::new(Arc::clone(&member), now));
         }
+
         Some(member)
     }
 
@@ -493,6 +503,7 @@ impl State {
         let Some(user) = &patch.user else {
             return Change::None;
         };
+
         let before = self.known_member(guild_id, user.id);
 
         let after = match &before {
@@ -548,6 +559,7 @@ impl State {
         let user = Arc::new(user);
         self.users
             .insert(user.id, Kept::new(Arc::clone(&user), now));
+
         user
     }
 }

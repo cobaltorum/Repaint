@@ -173,13 +173,17 @@ impl<Key: Eq + Hash> Recent<Key> {
         if known.get(&key).is_some_and(|ends| *ends > now) {
             return false;
         }
+
         if known.len() >= self.capacity {
             known.retain(|_, ends| *ends > now);
         }
+
         if known.len() >= self.capacity {
             known.clear();
         }
+
         known.insert(key, now + remembered);
+
         true
     }
 }
@@ -286,6 +290,7 @@ impl<Key: Clone + Eq + Hash, Value: Clone> Remembered<Key, Value> {
             }
             Arc::clone(&entry.1)
         };
+
         looked.get_or_try_init(|| look_up).await.cloned()
     }
 
@@ -422,9 +427,11 @@ mod tests {
         assert!(written.lock().unwrap().is_empty());
         lines.wait(&"a").await;
         assert_eq!(*written.lock().unwrap(), [0, 1, 2]);
+
         for task in tasks {
             task.await.unwrap();
         }
+
         assert!(lines.last.lock().unwrap().is_empty());
     }
 
@@ -436,6 +443,7 @@ mod tests {
         assert!(!recent.claim(1, long) && recent.has(&1) && !recent.has(&2));
         assert!(recent.claim(2, Duration::ZERO));
         assert!(recent.claim(2, Duration::ZERO));
+
         // What's over makes room first.
         assert!(recent.claim(3, long));
         assert!(!recent.claim(1, long));

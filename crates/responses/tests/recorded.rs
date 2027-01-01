@@ -59,18 +59,22 @@ fn matches_the_typescript_version() {
             }
         }
     }
+
     assert_eq!(wrong, 0, "of {} cases differ", recorded.cases.len());
 
     assert_eq!(serde_json::to_value(ACTIONS).unwrap(), recorded.actions);
+
     for (text, expected) in &recorded.mentions {
         assert_eq!(break_mass_mentions(text), *expected);
     }
+
     for (budget, most, texts, expected) in &recorded.budgets {
         assert_eq!(
             share_text_budget(texts.each_ref().map(String::as_str), *budget, *most),
             *expected
         );
     }
+
     for (id, expected) in &recorded.decoded {
         let decoded = match decode_action(id) {
             Some((action, target)) => json!({ "action": action.id, "target": target }),
@@ -83,6 +87,7 @@ fn matches_the_typescript_version() {
 fn answer(case: &Case, variables: &Variables) -> Value {
     let mut values = variables.examples();
     values.extend(case.values.clone());
+
     for name in &case.without {
         values.shift_remove(name);
     }
@@ -104,6 +109,7 @@ fn answer(case: &Case, variables: &Variables) -> Value {
             Err(error) => json!({ "throws": error.to_string() }),
         };
     }
+
     match compiled.render(&values) {
         Ok(Rendered::Ready {
             body,

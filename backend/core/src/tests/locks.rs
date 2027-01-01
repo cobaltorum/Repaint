@@ -27,6 +27,7 @@ async fn types(scene: &Scene, text: &str, answer: &[Value]) -> Vec<Value> {
     let typed = message(text, &[MODERATORS]);
     let asked = scene.happens("MESSAGE_CREATE", typed).await;
     let edits = asked.into_iter().filter(|asked| asked.what == edit);
+
     edits
         .map(|asked| asked.body["permission_overwrites"].clone())
         .collect()
@@ -41,12 +42,14 @@ async fn lock_scene(name: &str) -> Scene {
             "lockdown_channels": [CHANNEL, "300000000000000009"],
         },
     });
+
     save_settings(&scene.app.database, &settings).await;
     let channel = json!({
         "id": CHANNEL, "guild_id": GUILD, "type": 0, "name": "general",
         "permission_overwrites": [overwrite(GUILD, SEND, 1 << 15), overwrite(MODERATORS, SEND, 0)],
     });
     scene.happens("CHANNEL_UPDATE", channel).await;
+
     scene
 }
 
@@ -58,6 +61,7 @@ async fn puts_back_what_a_lock_took() {
     let locked = [moderators.clone(), locked];
     let edits = types(&scene, "!lock Paint is wet", &locked).await;
     assert_eq!(edits, [json!(locked)]);
+
     // Locking again changes nothing, but unlocking restores the permission that was allowed.
     assert!(types(&scene, "!lock", &[]).await.is_empty());
     let before = [moderators, overwrite(GUILD, SEND, 1 << 15)];
@@ -69,14 +73,17 @@ async fn puts_back_what_a_lock_took() {
 #[tokio::test]
 async fn ends_locks_and_lockdowns_on_time() {
     let scene = lock_scene("lock_ends").await;
-    let (app, guild_id) = (&scene.app, GUILD.parse().unwrap());
+    let app = &scene.app;
+    let guild_id = GUILD.parse().unwrap();
     let channel_id = CHANNEL.parse().unwrap();
+
     let locked = [overwrite(GUILD, 0, SEND | REACT)];
     types(&scene, "!lock 30m", &locked).await;
     end_locks(app).await.unwrap();
     assert!(scene.discord.asked().is_empty());
 
     let past = Timestamp::now() - 1.minute();
+
     let due = async |app: &Arc<App>| {
         let mut connection = app.database.get().await.unwrap();
         let guilds = [GUILD.to_owned()];
@@ -84,6 +91,7 @@ async fn ends_locks_and_lockdowns_on_time() {
         let lockdowns = queries::due_lockdowns(&mut connection, &guilds).await;
         (locks.len(), lockdowns.unwrap().len())
     };
+
     app.set_lock_end(guild_id, channel_id, Some(past))
         .await
         .unwrap();
@@ -103,15 +111,18 @@ async fn ends_locks_and_lockdowns_on_time() {
     let typed = message("!lockdown start 2h Raid", &[MODERATORS]);
     let refused = scene.happens("MESSAGE_CREATE", typed.clone()).await;
     assert!(refused.iter().all(|asked| !asked.what.starts_with("PATCH")));
+
     let mut typed = typed;
     typed["author"]["id"] = json!("5");
     let asked = scene.happens("MESSAGE_CREATE", typed).await;
     assert!(asked.iter().any(|asked| asked.what.starts_with("PATCH")));
     assert!(asked.last().unwrap().raw.contains("300000000000000009"));
+
     let mut connection = app.database.get().await.unwrap();
     let ended = queries::set_lockdown_end(&mut connection, guild_id, channel_id, past);
     ended.await.unwrap();
     drop(connection);
+
     assert_eq!(due(app).await, (0, 1));
     end_lockdowns(app).await.unwrap();
     assert_eq!(due(app).await, (0, 0));

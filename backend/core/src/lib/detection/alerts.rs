@@ -106,6 +106,7 @@ fn gap_input(input: &str) -> String {
     let Some(rest) = input.strip_prefix("plugin.") else {
         return input.trim().to_owned();
     };
+
     let own = if rest.starts_with("own.") { 4 } else { 0 };
     let is_name = |byte: &u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'_';
     let name = rest.as_bytes()[own..]
@@ -113,6 +114,7 @@ fn gap_input(input: &str) -> String {
         .take_while(|byte| is_name(byte));
     let (app, left) = rest.split_at(own + name.count());
     let left = left.strip_prefix('.').unwrap_or(left);
+
     format!("Plugin app {app} {left}").trim().to_owned()
 }
 
@@ -186,10 +188,12 @@ pub fn describe_state(
         Some(DetectionUndoStatus::Failed) => return format!("couldn't be undone{because}"),
         _ => {}
     }
+
     // That's what the action would have done.
     if code == Some(MESSAGES_DELETED) {
         return "already done".to_owned();
     }
+
     match status {
         DetectionActionStatus::Proposed => "waiting for review".to_owned(),
         DetectionActionStatus::Pending => "queued".to_owned(),
@@ -231,14 +235,17 @@ pub fn is_discord_media(url: &str) -> bool {
     let Ok(url) = reqwest::Url::parse(url) else {
         return false;
     };
+
     let host = url.host_str().unwrap_or_default();
     let is_proxy = || {
-        let number = host.strip_prefix("images-ext-");
-        let number = number.and_then(|rest| rest.strip_suffix(".discordapp.net"));
+        let number = host
+            .strip_prefix("images-ext-")
+            .and_then(|rest| rest.strip_suffix(".discordapp.net"));
         number.is_some_and(|number| {
             !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
         })
     };
+
     url.scheme() == "https"
         && url.port().is_none()
         && url.username().is_empty()
@@ -325,14 +332,17 @@ fn limit_lines(items: &[String], separator: &str, limit: usize) -> Option<String
         } else {
             format!("{joined}{separator}{item}")
         };
+
         // There has to be room to say what was left out.
         let room = if index + 1 < items.len() { 20 } else { 0 };
         if length(&next) + room > limit {
             let left = items.len() - index;
             return Some(format!("{joined}{separator}…{left} more"));
         }
+
         joined = next;
     }
+
     (!joined.is_empty()).then_some(joined)
 }
 
@@ -349,6 +359,7 @@ fn quote(text: &str) -> String {
             safe.push('\u{200b}');
         }
     }
+
     format!("```\n{safe}\n```")
 }
 
@@ -364,6 +375,7 @@ fn describe_text(signals: &[&StoredSignal]) -> Option<String> {
     if withheld("unchecked") {
         return Some("Text withheld: it couldn't be screened.".to_owned());
     }
+
     let text = signals.iter().find_map(|signal| {
         let text = signal.content.as_ref()?["text"].as_str();
         text.filter(|text| !text.is_empty())
@@ -373,6 +385,7 @@ fn describe_text(signals: &[&StoredSignal]) -> Option<String> {
             .iter()
             .any(|signal| signal.content_removed_at.is_some())
     };
+
     match text {
         Some(text) => Some(quote(text)),
         None => is_removed().then(|| "Text no longer kept.".to_owned()),
@@ -389,6 +402,7 @@ fn link_file(index: usize, url: &str) -> String {
             safe.push(character);
         }
     }
+
     format!("||[File {}]({safe})||", index + 1)
 }
 
@@ -401,11 +415,13 @@ fn describe_content(
     if messages.is_empty() && profiles.is_empty() {
         return None;
     }
+
     let mut lines = Vec::new();
     for (id, signals) in profiles.iter().take(MAX_MESSAGES) {
         let text = describe_text(signals).unwrap_or_else(|| "No text to show.".to_owned());
         lines.push(format!("Profile of <@{id}>\n{text}"));
     }
+
     for (id, signals) in messages.iter().take(MAX_MESSAGES) {
         let channel_id = signals[0].channel_id.as_deref().unwrap_or_default();
         let url = format!("https://discord.com/channels/{guild_id}/{channel_id}/{id}");
@@ -415,6 +431,7 @@ fn describe_content(
             None => link,
         });
     }
+
     let more = |count: usize, what: &str| {
         let more = count.saturating_sub(MAX_MESSAGES);
         (more > 0).then(|| format!("{more} more {what}"))
@@ -430,6 +447,7 @@ fn describe_content(
         format!("\n…and {}.", unshown.join(" and "))
     };
     let shown = limit_lines(&lines, "\n", limit.saturating_sub(length(&more)));
+
     Some(shown.unwrap_or_default() + &more)
 }
 
@@ -449,11 +467,13 @@ fn describe_deletion(actor_id: Option<&str>, data: &Value) -> Option<String> {
         let actor = actor_id.unwrap_or("null");
         return Some(format!("<@{actor}> deleted {messages} from {place}"));
     }
+
     let source = data["source"].as_str();
     let mut sources = MessageDeletionSource::ALL.iter();
     let source = sources.find(|known| Some(known.name()) == source);
     let deleter = data["deleted_by"].as_str().map(str::to_owned);
     let deleter = describe_deleter(source.copied(), &deleter);
+
     Some(format!("{messages} deleted by {deleter}"))
 }
 
@@ -480,6 +500,7 @@ impl App {
                 None => kinds.push((&signal.kind, signal.confidence, 1, signal.fallback)),
             }
         }
+
         let describe = |(kind, confidence, count, is_fallback): &(&str, f64, usize, bool)| {
             // JavaScript rounds halves up.
             let percent = (confidence * 100.0 + 0.5).floor();
@@ -487,11 +508,14 @@ impl App {
             if *count > 1 {
                 details.push_str(&format!(", {count} times"));
             }
+
             if *is_fallback {
                 details.push_str(", fallback result");
             }
+
             format!("{} ({details})", self.kind_label(settings, kind))
         };
+
         kinds.iter().map(describe).collect()
     }
 
@@ -506,11 +530,13 @@ impl App {
         if signals.is_empty() {
             return Ok(Vec::new());
         }
+
         let signal_ids = signals.iter().map(|signal| signal.id);
         let message_ids = messages.iter().map(|(id, _)| *id);
         let is_message = gap::subject_type
             .eq(DetectionSubjectType::Message)
             .and(gap::subject_id.eq_any(message_ids));
+
         let mut connection = self.database.get().await?;
         let gaps: Vec<(String, DetectionGapReason)> = gap::table
             .filter(gap::guild_id.eq(guild_id.to_string()))
@@ -519,15 +545,16 @@ impl App {
             .select((gap::input, gap::reason))
             .load(&mut connection)
             .await?;
+
         // Messages that weren't scanned are listed apart from other gaps.
         let listed: Vec<(MessageId, Option<UserId>)> = messages
             .iter()
             .filter_map(|(id, signals)| {
-                let author = signals[0].member_id.as_ref();
-                let author = author.and_then(|id| id.parse().ok());
+                let author = signals[0].member_id.as_ref().and_then(|id| id.parse().ok());
                 Some((id.parse().ok()?, author))
             })
             .collect();
+
         let skipped = skips::reasons(&mut connection, guild_id, &listed).await?;
         let skipped = skipped.iter().map(|why| describe_gap(MESSAGE_TEXT, *why));
         let gaps = gaps.iter().map(|(input, why)| describe_gap(input, *why));
@@ -537,6 +564,7 @@ impl App {
                 all.push(gap);
             }
         }
+
         Ok(all)
     }
 
@@ -559,6 +587,7 @@ impl App {
         };
 
         let guild_id = settings.id.to_string();
+
         let mut connection = self.database.get().await?;
         let on_link = link::guild_id
             .eq(signal::guild_id)
@@ -572,6 +601,7 @@ impl App {
             .select(StoredSignal::as_select())
             .load(&mut connection)
             .await?;
+
         let actions: Vec<Action> = action::table
             .filter(action::guild_id.eq(&guild_id))
             .filter(action::case_id.eq(case.id))
@@ -579,6 +609,7 @@ impl App {
             .select(Action::as_select())
             .load(&mut connection)
             .await?;
+
         let deletions: Vec<(Option<String>, Value)> = event::table
             .filter(event::guild_id.eq(&guild_id))
             .filter(event::case_id.eq(case.id))
@@ -614,8 +645,12 @@ impl App {
                 }
             }
         }
-        let links = shown.iter().enumerate();
-        let links: Vec<_> = links.map(|(index, url)| link_file(index, url)).collect();
+
+        let links: Vec<_> = shown
+            .iter()
+            .enumerate()
+            .map(|(index, url)| link_file(index, url))
+            .collect();
         let media = limit_lines(&links, " ", MEDIA_LENGTH);
         let content = match without_content {
             Some(instead) => Some(instead.to_owned()),
@@ -624,26 +659,33 @@ impl App {
                 describe_content(settings.id, &messages, &profiles, CONTENT_LENGTH - taken)
             }
         };
+
         let shows_content = without_content.is_none()
             && (media.is_some() || content.as_ref().is_some_and(|text| text.contains("```")));
 
         // This counts every signal, as confirming does, and not only what's shown.
         let is_withheld = signals.iter().any(|signal| is_withheld(&signal.evidence));
+
         // Nobody reviews a case from an alert that can't show its content.
         let can_review = without_content.is_none() && is_reviewable(case.status);
         let yes = |is_so: bool| is_so.then_some("yes");
         let is_moderator = case.closed_by_type == Some(DetectionActorType::Moderator);
-        let actions = actions.iter().filter(|action| is_shown(action));
         let actions = actions
+            .iter()
+            .filter(|action| is_shown(action))
             .map(|action| format!("{}: {}", action_name(action), action_state(action)))
             .collect::<Vec<_>>();
         let deletions = deletions
             .iter()
             .filter_map(|(actor, data)| describe_deletion(actor.as_deref(), data))
             .collect::<Vec<_>>();
+
         let gaps = self.describe_gaps(settings.id, &signals, &messages).await?;
-        let files = shown.iter().take(MAX_FILES);
-        let files: Vec<_> = files.map(|url| json!({ "url": url })).collect();
+        let files: Vec<_> = shown
+            .iter()
+            .take(MAX_FILES)
+            .map(|url| json!({ "url": url }))
+            .collect();
         let kinds = self.describe_signals(settings, &signals);
         let kinds = limit_lines(&kinds, ", ", SIGNALS_LENGTH);
         let variables = object!({
@@ -669,6 +711,7 @@ impl App {
             "detection_opened_timestamp": seconds(case.opened_at),
             "detection_updated_timestamp": seconds(case.updated_at),
         });
+
         Ok(BuiltAlert {
             variables,
             shows_content,
@@ -694,6 +737,7 @@ impl App {
         if settings.data.logging.detection.webhooks.is_empty() {
             return Ok(Outcome::Skipped("no_log_channel"));
         }
+
         let hidden = Some("Not shown in logs.");
         let built = self.build_alert(settings, case, None, hidden).await?;
         let mut variables = built.variables;
@@ -701,7 +745,9 @@ impl App {
         if let Rendered::Skipped(_) = settings.render(KEY, variables.clone())? {
             return Ok(Outcome::Skipped("response_disabled"));
         }
+
         let sent = self.send_log(settings, Category::Detection, KEY, variables, &[]);
+
         Ok(if sent.await.is_empty() {
             Outcome::Failed("log_not_sent")
         } else {
@@ -790,9 +836,13 @@ impl App {
             Some(known) => known,
             None => {
                 let webhook = Webhook::parse(&saved.url).ok_or(ChannelProblem::WebhookMissing)?;
-                let found = self.discord.webhook_place(&webhook).await;
-                let found = found.map_err(|_| ChannelProblem::Unavailable)?;
-                let found = found.ok_or(ChannelProblem::WebhookMissing)?;
+                let found = self
+                    .discord
+                    .webhook_place(&webhook)
+                    .await
+                    .map_err(|_| ChannelProblem::Unavailable)?
+                    .ok_or(ChannelProblem::WebhookMissing)?;
+
                 let own = self.cache.me().map(|me| me.application_id);
                 let found = Destination {
                     guild_id: found.guild_id,
@@ -800,21 +850,26 @@ impl App {
                     is_own: own.is_some() && found.application_id == own,
                     forgotten_at: Instant::now() + WEBHOOK_REMEMBERED,
                 };
+
                 let mut destinations = lock(&self.detecting.destinations);
                 if destinations.len() >= MAX_WEBHOOKS {
                     destinations.clear();
                 }
+
                 destinations.insert(key, found);
+
                 found
             }
         };
+
         let channel_id = found
             .channel_id
-            .filter(|id| found.guild_id == Some(guild_id) && id.to_string() == saved.channel_id);
-        let channel_id = channel_id.ok_or(ChannelProblem::WrongChannel)?;
+            .filter(|id| found.guild_id == Some(guild_id) && id.to_string() == saved.channel_id)
+            .ok_or(ChannelProblem::WrongChannel)?;
         if !found.is_own {
             return Err(ChannelProblem::NotOwned);
         }
+
         match self.cache.channel(guild_id, channel_id) {
             None => Err(ChannelProblem::Unavailable),
             Some(channel) if !channel.nsfw => Err(ChannelProblem::NotAgeRestricted),
@@ -968,6 +1023,7 @@ impl App {
         let Some(saved) = &settings.data.detection.alerts.webhook else {
             return Ok(Outcome::Skipped("no_alert_channel"));
         };
+
         let missed = is_alert.then_some(case_id);
         let checked = self.check_alert_channel(settings.id, saved, false).await;
         let parsed = Webhook::parse(&saved.url).ok_or(ChannelProblem::WebhookMissing);
@@ -978,11 +1034,13 @@ impl App {
                 return Ok(Outcome::Failed("alerts_paused"));
             }
         };
+
         self.resume_alerts(settings, &webhook).await?;
 
         // A webhook can only edit its own messages.
         let own = existing.filter(|alert| alert.webhook_id == webhook.id.to_string());
         let own = own.as_ref();
+
         // Escalating alerts again once, whatever the band.
         let is_escalation =
             case.escalated_at.is_some() && !own.is_some_and(|alert| alert.is_escalated);
@@ -991,6 +1049,7 @@ impl App {
         if !is_fresh && own.is_none() {
             return Ok(Outcome::Skipped("no_alert"));
         }
+
         let delivery = Delivery {
             settings,
             case: &case,
@@ -1001,6 +1060,7 @@ impl App {
             is_fresh,
             is_escalation,
         };
+
         self.deliver_alert(delivery).await
     }
 
@@ -1013,8 +1073,10 @@ impl App {
             is_fresh,
             ..
         } = delivery;
+
         let guild_id = settings.id;
         let roles = &settings.data.detection.alerts.mention_roles;
+
         // An edit can't mention anyone, so only a new alert names the roles.
         let roles = if is_fresh && own.is_none() {
             &roles[..]
@@ -1038,6 +1100,7 @@ impl App {
                 return Ok(Outcome::Failed("invalid_response"));
             }
         };
+
         let posted = self.post_alert(&delivery, body, roles, built.shows_content);
         let error = match posted.await {
             Err(Failure::Discord(error)) => error,
@@ -1055,9 +1118,11 @@ impl App {
         if !is_forbidden(&error) {
             return Err(error.into());
         }
+
         let operation = "Post an AI Auto Moderation alert.";
         let report = Report::new(guild_id, Problem::MissingPermissions, operation);
         self.errors.record(report);
+
         Ok(Outcome::Failed(MISSING_PERMISSIONS))
     }
 
@@ -1074,6 +1139,7 @@ impl App {
         let Delivery { settings, case, .. } = delivery;
         let guild_id = settings.id;
         let id = (guild_id.to_string(), case.id);
+
         if let Some(own) = delivery.own {
             let message_id = own.message_id.parse().map_err(|_| unreadable_id())?;
             let edit = mentioning(body.clone(), &[]);
@@ -1081,10 +1147,12 @@ impl App {
                 .discord
                 .edit_webhook_message(delivery.webhook, message_id, &edit, &[])
                 .await;
+
             match edited {
                 Ok(_) => {
                     self.mark_shown(guild_id, case.id, shows_content, false)
                         .await?;
+
                     if delivery.is_fresh {
                         let mut connection = self.database.get().await?;
                         diesel::update(alert::table.find((&id.0, id.1)))
@@ -1096,8 +1164,10 @@ impl App {
                             .execute(&mut connection)
                             .await?;
                         drop(connection);
+
                         self.mention_again(delivery, message_id).await;
                     }
+
                     return Ok(Outcome::Done(None));
                 }
                 Err(error) if code(&error) == UNKNOWN_MESSAGE => {
@@ -1105,6 +1175,7 @@ impl App {
                 }
                 Err(error) => return Err(error.into()),
             }
+
             // Someone deleted the alert, and only a flow that alerts again brings it back.
             if !delivery.is_alert {
                 return Ok(Outcome::Skipped("alert_deleted"));
@@ -1123,6 +1194,7 @@ impl App {
             alert::is_escalated.eq(case.escalated_at.is_some()),
             alert::updated_at.eq(Timestamp::now()),
         );
+
         let mut connection = self.database.get().await?;
         diesel::insert_into(alert::table)
             .values((
@@ -1135,16 +1207,19 @@ impl App {
             .set(values)
             .execute(&mut connection)
             .await?;
+
         Ok(Outcome::Done(None))
     }
 
     /// Mentions the alert roles below an alert that got worse, as far as the settings want that.
     async fn mention_again(&self, delivery: &Delivery<'_>, message_id: MessageId) {
-        let (settings, case) = (delivery.settings, delivery.case);
+        let settings = delivery.settings;
+        let case = delivery.case;
         let alerts = &settings.data.detection.alerts;
         let Some(mentions) = mentions(&alerts.mention_roles) else {
             return;
         };
+
         match alerts.mention_again {
             MentionAgain::Never => return,
             MentionAgain::Escalation if !delivery.is_escalation => return,
@@ -1156,15 +1231,20 @@ impl App {
             }
             _ => {}
         }
+
         let guild_id = settings.id;
-        let url = delivery.saved.channel_id.parse::<ChannelId>();
-        let url = url.map(|channel_id| message_url(guild_id, channel_id, message_id));
+        let url = delivery
+            .saved
+            .channel_id
+            .parse::<ChannelId>()
+            .map(|channel_id| message_url(guild_id, channel_id, message_id));
         let variables = object!({
             "detection_case_id": case.id,
             "detection_mentions": mentions,
             "detection_alert_url": url.unwrap_or_default(),
             "detection_is_escalated": delivery.is_escalation,
         });
+
         let key = "detection.alert_mention";
         let roles = &alerts.mention_roles;
         self.post_alert_notice(settings, delivery.webhook, key, variables, roles)
@@ -1187,6 +1267,7 @@ impl App {
             }
             Ok::<_, Failure>(())
         };
+
         if let Err(failure) = sent.await {
             self.report(&failure, CASE_WORK, Place::server(settings.id));
         }
@@ -1210,6 +1291,7 @@ impl App {
             ))
             .execute(&mut connection)
             .await?;
+
         Ok(())
     }
 
@@ -1237,6 +1319,7 @@ impl App {
         use detection_alert_pause as pause;
 
         let guild_id = settings.id.to_string();
+
         let mut connection = self.database.get().await?;
         diesel::insert_into(pause::table)
             .values((
@@ -1249,6 +1332,7 @@ impl App {
             .set(pause::problem.eq(problem.key()))
             .execute(&mut connection)
             .await?;
+
         if let Some(case_id) = missed {
             sql_query(
                 r#"UPDATE "DetectionAlertPause"
@@ -1262,15 +1346,18 @@ impl App {
             .execute(&mut connection)
             .await?;
         }
+
         let operation = format!("Post AI Auto Moderation alerts. {}", problem.reason());
         let report = Report::new(settings.id, Problem::DetectionAlertChannel, &operation);
         self.errors.record(report);
+
         // Only a channel that's known to be the one in the settings is posted in. The notice has
         // nothing of what was flagged.
         let webhook = Webhook::parse(&saved.url);
         let Some(webhook) = webhook.filter(|_| problem == ChannelProblem::NotAgeRestricted) else {
             return Ok(());
         };
+
         let claimed = diesel::update(pause::table.find(&guild_id))
             .filter(pause::is_noticed.eq(false))
             .set(pause::is_noticed.eq(true))
@@ -1279,18 +1366,22 @@ impl App {
         drop(connection);
 
         // What the channel already has comes out too. Waiting for every edit would hold this up.
-        let (app, own, saved) = (Arc::clone(self), Arc::clone(settings), saved.clone());
+        let app = Arc::clone(self);
+        let own = Arc::clone(settings);
+        let saved = saved.clone();
         self.tasks.spawn(async move {
             if let Err(failure) = app.redact_alerts(&own, &saved).await {
                 app.report(&failure, CASE_WORK, Place::server(own.id));
             }
         });
+
         if claimed > 0 {
             let variables = object!({ "detection_pause_reason": problem.reason() });
             let key = "detection.alerts_paused";
             self.post_alert_notice(settings, &webhook, key, variables, &[])
                 .await;
         }
+
         Ok(())
     }
 
@@ -1310,9 +1401,11 @@ impl App {
                 .await
                 .optional()?;
         drop(connection);
+
         let Some((is_noticed, missed)) = ended else {
             return Ok(());
         };
+
         let count = missed.unwrap_or_default().len();
         if is_noticed || count > 0 {
             let variables = object!({ "detection_missed_count": count });
@@ -1320,6 +1413,7 @@ impl App {
             self.post_alert_notice(settings, webhook, key, variables, &[])
                 .await;
         }
+
         Ok(())
     }
 
@@ -1334,6 +1428,7 @@ impl App {
         let Some(webhook) = Webhook::parse(&saved.url) else {
             return Ok(());
         };
+
         let mut connection = self.database.get().await?;
         let cases: Vec<i32> = alert::table
             .filter(alert::guild_id.eq(settings.id.to_string()))
@@ -1345,11 +1440,13 @@ impl App {
             .load(&mut connection)
             .await?;
         drop(connection);
+
         for case_id in cases {
             if let Err(failure) = self.redact_alert(settings, &webhook, case_id).await {
                 self.report(&failure, CASE_WORK, Place::server(settings.id));
             }
         }
+
         Ok(())
     }
 
@@ -1366,11 +1463,13 @@ impl App {
         let (Some(alert), Some(case)) = (alert.filter(|alert| alert.shows_content), case) else {
             return Ok(());
         };
+
         let built = self.build_alert(settings, &case, None, Some(REDACTED));
         let variables = built.await?.variables;
         let key = alert_key(case.status);
         self.empty_alert(settings, webhook, &alert, key, variables)
             .await?;
+
         self.mark_shown(settings.id, case_id, false, true).await
     }
 
@@ -1396,11 +1495,13 @@ impl App {
                 })
             }
         };
+
         let message_id = alert.message_id.parse().map_err(|_| unreadable_id())?;
         let body = mentioning(body, &[]);
         let edited = self
             .discord
             .edit_webhook_message(webhook, message_id, &body, &[]);
+
         match edited.await {
             Err(error) if ![UNKNOWN_MESSAGE, UNKNOWN_WEBHOOK].contains(&code(&error)) => {
                 Err(error.into())
@@ -1416,8 +1517,10 @@ impl App {
         let Some(alert) = self.find_alert(settings.id, case_id).await? else {
             return Ok(());
         };
+
         let saved = settings.data.detection.alerts.webhook.as_ref();
         let webhook = saved.and_then(|saved| Webhook::parse(&saved.url));
+
         // Only the webhook that posted an alert can edit it. Without it, nothing more can be done.
         let webhook = webhook.filter(|webhook| webhook.id.to_string() == alert.webhook_id);
         if let Some(webhook) = webhook {
@@ -1426,6 +1529,7 @@ impl App {
             self.empty_alert(settings, &webhook, &alert, key, variables)
                 .await?;
         }
+
         self.forget_alert(settings.id, case_id).await
     }
 
@@ -1440,6 +1544,7 @@ impl App {
         let Some(saved) = saved.filter(|saved| saved.channel_id == channel_id.to_string()) else {
             return Ok(());
         };
+
         match self.check_alert_channel(guild_id, saved, false).await {
             Ok(_) => Ok(()),
             Err(problem) => self.pause_alerts(&settings, saved, problem, None).await,
@@ -1449,6 +1554,7 @@ impl App {
     /// Brings alerts up to date that don't show what their case is now.
     pub async fn sweep_alerts(self: &Arc<Self>, guild_id: GuildId) -> Result<(), Failure> {
         let settings = self.settings.guild(guild_id).await?;
+
         // Without a channel that can be used, only alerts of cases that are gone are emptied, which
         // just takes content away.
         let mut is_usable = false;
@@ -1458,6 +1564,7 @@ impl App {
                 Err(problem) => self.pause_alerts(&settings, saved, problem, None).await?,
             }
         }
+
         let mut connection = self.database.get().await?;
         let due: Vec<DueAlert> = sql_query(
             r#"SELECT alert.case_id, found.id AS found
@@ -1481,15 +1588,18 @@ impl App {
         .load(&mut connection)
         .await?;
         drop(connection);
+
         for DueAlert { case_id, found } in due {
             let swept = async {
                 if found.is_none() {
                     return self.remove_alert(&settings, case_id).await;
                 }
+
                 let outcome = self.update_alert(&settings, case_id).await?;
                 let (Outcome::Skipped(code) | Outcome::Failed(code)) = outcome else {
                     return Ok(());
                 };
+
                 // It isn't picked again until something changes.
                 if SETTLED.contains(&code) {
                     use detection_alert as alert;
@@ -1503,12 +1613,15 @@ impl App {
                         .execute(&mut connection)
                         .await?;
                 }
+
                 Ok(())
             };
+
             if let Err(failure) = swept.await {
                 self.report(&failure, CASE_WORK, Place::server(guild_id));
             }
         }
+
         Ok(())
     }
 }

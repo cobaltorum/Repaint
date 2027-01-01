@@ -7,7 +7,8 @@ use crate::lib::infractions::Order;
 #[tokio::test]
 async fn logs_deleted_and_edited_messages() {
     let scene = scene("message_logs").await;
-    let (first, second) = (recent_id(2_000), recent_id(1_000));
+    let first = recent_id(2_000);
+    let second = recent_id(1_000);
     scene.relay.store(stored(&first, TARGET, "red paint"));
     let mut reply = stored(&second, TARGET, "blue paint");
     reply.reference_id = Some(first.clone());
@@ -20,8 +21,10 @@ async fn logs_deleted_and_edited_messages() {
     for text in ["blue paint", "green paint", "red paint"] {
         assert!(log.contains(text), "{log}");
     }
+
     let content = scene.relay.get(&second).unwrap().content;
     assert_eq!(content.as_deref(), Some("green paint"));
+
     // Discord also says so when it only adds an embed.
     assert!(scene.happens("MESSAGE_UPDATE", edited).await.is_empty());
 
@@ -54,8 +57,10 @@ async fn logs_what_changes_in_a_server() {
             .is_empty()
     );
     channel["topic"] = json!("Oil only");
+
     let log = scene.logs("CHANNEL_UPDATE", channel.clone()).await;
     assert!(log.contains("**Topic:** None → Oil only"), "{log}");
+
     // Repaint can't see it anymore, and Discord makes up the rest.
     channel["flags"] = json!(1 << 17);
     channel["name"] = json!("___hidden___");
@@ -73,6 +78,7 @@ async fn logs_what_changes_in_a_server() {
         "id": "300000000000000006", "guild_id": GUILD, "type": 11, "name": "brushes",
         "parent_id": CHANNEL,
     });
+
     // Repaint was only added to it.
     let joined = scene.happens("THREAD_CREATE", thread.clone()).await;
     assert!(joined.is_empty());
@@ -96,6 +102,7 @@ async fn logs_what_changes_in_a_server() {
     let log = scene.logs("GUILD_MEMBER_ADD", member.clone()).await;
     assert!(log.contains("400000000000000008"), "{log}");
     member["nick"] = json!("Miró");
+
     let log = scene.logs("GUILD_MEMBER_UPDATE", member.clone()).await;
     assert!(log.contains("**Nickname:** None → Miró"), "{log}");
     let log = scene.logs("GUILD_MEMBER_REMOVE", member).await;
@@ -113,6 +120,7 @@ async fn records_punishments_from_the_audit_log() {
             "new_value": "2099-01-01T00:00:00+00:00",
         }],
     });
+
     let moderator = json!({ "id": "400000000000000004", "username": "ada" });
     scene
         .discord
@@ -121,18 +129,21 @@ async fn records_punishments_from_the_audit_log() {
         .logs("GUILD_AUDIT_LOG_ENTRY_CREATE", entry.clone())
         .await;
     assert!(log.contains("Too loud."), "{log}");
+
     // The same entry can arrive again after a reconnect.
     let again = scene
         .happens("GUILD_AUDIT_LOG_ENTRY_CREATE", entry.clone())
         .await;
     assert!(again.is_empty());
+
     // Repaint's own are recorded when they're given.
     entry["id"] = json!(recent_id(-1));
     entry["user_id"] = json!(ME);
     let own = scene.happens("GUILD_AUDIT_LOG_ENTRY_CREATE", entry).await;
     assert!(own.is_empty());
 
-    let (guild_id, target_id) = (GUILD.parse().unwrap(), TARGET.parse().unwrap());
+    let guild_id = GUILD.parse().unwrap();
+    let target_id = TARGET.parse().unwrap();
     let saved = scene
         .app
         .infractions_of(guild_id, target_id, Order::Oldest, None)
@@ -150,6 +161,7 @@ async fn purges_with_a_typed_punishment() {
     for id in &ids {
         scene.relay.store(stored(id, TARGET, "spam"));
     }
+
     let typed = |text: &str| message(text, &[MODERATORS]);
 
     let asked = scene.happens("MESSAGE_CREATE", typed("!warn")).await;
@@ -173,11 +185,13 @@ async fn purges_with_a_typed_punishment() {
     let event = json!({ "ids": ids[1..], "channel_id": CHANNEL, "guild_id": GUILD });
     assert!(scene.happens("MESSAGE_DELETE_BULK", event).await.is_empty());
 
-    let (guild_id, target_id) = (GUILD.parse().unwrap(), TARGET.parse().unwrap());
+    let guild_id = GUILD.parse().unwrap();
+    let target_id = TARGET.parse().unwrap();
     let infractions = scene
         .app
-        .infractions_of(guild_id, target_id, Order::Oldest, None);
-    let infractions = infractions.await.unwrap();
+        .infractions_of(guild_id, target_id, Order::Oldest, None)
+        .await
+        .unwrap();
     assert_eq!(infractions.len(), 1);
     assert_eq!(infractions[0].reason.as_deref(), Some("Spamming"));
 }

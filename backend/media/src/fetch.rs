@@ -60,6 +60,7 @@ pub fn is_discord_media_url(url: &Url) -> bool {
     let Some(host) = url.host_str() else {
         return false;
     };
+
     let is_proxy = host
         .strip_prefix("images-ext-")
         .and_then(|rest| rest.strip_suffix(".discordapp.net"))
@@ -173,6 +174,7 @@ impl Fetcher {
                 }
                 _ => 0,
             };
+
             let limit = range
                 .as_ref()
                 .map_or(cap, |range| (range.end - range.start).min(cap));
@@ -189,6 +191,7 @@ impl Fetcher {
                 .open(path)
                 .await
                 .map_err(io_error)?;
+
             file.seek(std::io::SeekFrom::Start(start))
                 .await
                 .map_err(io_error)?;
@@ -216,6 +219,7 @@ impl Fetcher {
             }
 
             file.flush().await.map_err(io_error)?;
+
             Ok(())
         })
         .await
@@ -334,6 +338,7 @@ pub mod tests {
                 let Ok((mut socket, _)) = listener.accept().await else {
                     return;
                 };
+
                 let respond = respond.clone();
                 let record = record.clone();
 
@@ -353,11 +358,13 @@ pub mod tests {
 
                     record.lock().unwrap().push(head);
                     let _ = socket.write_all(reply.head.as_bytes()).await;
+
                     for chunk in reply.body.chunks(64 * 1024) {
                         if socket.write_all(chunk).await.is_err() {
                             return;
                         }
                     }
+
                     let _ = socket.shutdown().await;
                 });
             }
@@ -424,6 +431,7 @@ pub mod tests {
             }
         })
         .await;
+
         let fetcher = Fetcher::with_check(local);
 
         let body = fetcher
@@ -441,6 +449,7 @@ pub mod tests {
             body: Arc::new(vec![7; 2 * 1024 * 1024]),
         })
         .await;
+
         let fetcher = Fetcher::with_check(local);
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("file");
@@ -532,6 +541,7 @@ pub mod tests {
             .await;
 
         assert_eq!(result, Err(FetchError::Status(404)));
+
         // A 404 right after upload can be the CDN catching up, so it's tried twice.
         assert_eq!(seen.lock().unwrap().len(), 2);
     }

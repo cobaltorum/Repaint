@@ -61,12 +61,14 @@ impl SecretKey {
     pub fn seal(&self, secret: &str) -> Result<String, Failure> {
         let mut nonce = [0; 12];
         fill(&mut nonce)?;
-        let sealed = self.0.encrypt(&nonce.into(), secret.as_bytes());
-        let sealed =
-            sealed.map_err(|_| Failure::Other("a webhook secret can't be sealed".to_owned()))?;
+        let sealed = self
+            .0
+            .encrypt(&nonce.into(), secret.as_bytes())
+            .map_err(|_| Failure::Other("a webhook secret can't be sealed".to_owned()))?;
         let (text, tag) = sealed.split_at(sealed.len() - 16);
         let [nonce, text, tag] =
             [&nonce[..], text, tag].map(|part| BASE64_URL_SAFE_NO_PAD.encode(part));
+
         Ok(format!("v1.{nonce}.{text}.{tag}"))
     }
 
@@ -84,6 +86,7 @@ impl SecretKey {
             }
             _ => return Err(unreadable()),
         };
+
         String::from_utf8(opened.map_err(|_| unreadable())?).map_err(|_| unreadable())
     }
 }
@@ -120,8 +123,11 @@ pub struct KeyParts {
 impl KeyParts {
     pub fn read(key: &str) -> Option<Self> {
         let mut parts = key.split('.');
-        let (version, guild_id, key_id, secret) =
-            (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
+        let version = parts.next()?;
+        let guild_id = parts.next()?;
+        let key_id = parts.next()?;
+        let secret = parts.next()?;
+
         let is_guild = (17..=20).contains(&guild_id.len())
             && guild_id.bytes().all(|byte| byte.is_ascii_digit());
         let is_id = (8..=32).contains(&key_id.len())
@@ -134,6 +140,7 @@ impl KeyParts {
                 .all(|byte| byte.is_ascii_alphanumeric() || b"_-".contains(&byte));
         let is_key = version == "tk1" && is_guild && is_id && is_secret && parts.next().is_none();
         is_key.then_some(())?;
+
         Some(Self {
             guild_id: guild_id.parse().ok()?,
             key_id: key_id.to_owned(),
@@ -237,6 +244,7 @@ async fn working_keys(
     diesel::delete(key::table.filter(of_app).filter(is_dead))
         .execute(connection)
         .await?;
+
     key::table
         .filter(of_app)
         .filter(key::revoked_at.is_null())
@@ -260,10 +268,13 @@ async fn add_key(
 ) -> Result<Issued, Failure> {
     use plugin_key as key;
 
-    let (mut id, mut secret) = ([0; 8], [0; 32]);
+    let mut id = [0; 8];
+    let mut secret = [0; 32];
     fill(&mut id)?;
     fill(&mut secret)?;
-    let (id, secret) = (hex(&id), BASE64_URL_SAFE_NO_PAD.encode(secret));
+
+    let id = hex(&id);
+    let secret = BASE64_URL_SAFE_NO_PAD.encode(secret);
     diesel::insert_into(key::table)
         .values((
             key::guild_id.eq(guild_id),
@@ -279,6 +290,7 @@ async fn add_key(
         .execute(connection)
         .await?;
     let key = format!("tk1.{guild_id}.{id}.{secret}");
+
     Ok(Issued::Key { id, key })
 }
 
@@ -317,22 +329,26 @@ async fn forget_versions(
         .select((version::kind, version::version, version::superseded_at))
         .load(connection)
         .await?;
+
     let mut total = rows.iter().filter(|row| row.2.is_none()).count();
     let mut kept: HashMap<&str, usize> = HashMap::new();
     for (kind, number, superseded_at) in &rows {
         let Some(superseded_at) = superseded_at else {
             continue;
         };
+
         let older = kept.entry(kind).or_default();
         if *superseded_at > accepted_since && *older < MAX_OLD_VERSIONS && total < MAX_VERSIONS {
             *older += 1;
             total += 1;
             continue;
         }
+
         diesel::delete(version::table.find((guild_id, app_id, kind, number)))
             .execute(connection)
             .await?;
     }
+
     Ok(())
 }
 
@@ -380,6 +396,7 @@ impl App {
         ip: &str,
     ) -> Result<Authentication, Failure> {
         let guild_id = sent.guild_id.to_string();
+
         let mut connection = self.database.get().await?;
         let key = find_key(&mut connection, &guild_id, &sent.key_id).await?;
         let is_right =
@@ -387,10 +404,12 @@ impl App {
         let Some(key) = key.filter(is_right).map(Box::new) else {
             return Ok(Authentication::Unknown);
         };
+
         let now = Timestamp::now();
         if key.revoked_at.is_some() || key.expires_at.is_some_and(|end| end <= now) {
             return Ok(Authentication::Dead(key));
         }
+
         if key
             .last_used_at
             .is_none_or(|last| now.duration_since(last) >= TOUCH_EVERY)
@@ -400,6 +419,7 @@ impl App {
                 .execute(&mut connection)
                 .await?;
         }
+
         Ok(Authentication::Works(key))
     }
 
@@ -419,8 +439,11 @@ impl App {
         scope: &KeyScope,
         created_by: UserId,
     ) -> Result<Issued, Failure> {
-        let (guild_id, created_by) = (guild_id.to_string(), created_by.to_string());
+        let guild_id = guild_id.to_string();
+        let created_by = created_by.to_string();
+
         let mut connection = self.database.get().await?;
+
         connection
             .transaction(async |connection| {
                 lock_app(connection, &guild_id, app_id).await?;
@@ -443,16 +466,20 @@ impl App {
         overlap: SignedDuration,
         created_by: UserId,
     ) -> Result<Issued, Failure> {
-        let (guild_id, created_by) = (guild_id.to_string(), created_by.to_string());
+        let guild_id = guild_id.to_string();
+        let created_by = created_by.to_string();
+
         let mut connection = self.database.get().await?;
         let Some(key) = find_key(&mut connection, &guild_id, key_id).await? else {
             return Ok(Issued::NotFound);
         };
+
         connection
             .transaction(async |connection| {
                 lock_app(connection, &guild_id, &key.app_id).await?;
                 let now = Timestamp::now();
                 let working = working_keys(connection, &guild_id, &key.app_id, now).await?;
+
                 // One that already runs out isn't replaced twice.
                 if !working
                     .iter()
@@ -463,6 +490,7 @@ impl App {
                 if working.len() >= MAX_WORKING_KEYS {
                     return Ok(Issued::TooMany);
                 }
+
                 diesel::update(plugin_key::table.find((&guild_id, key_id)))
                     .set(plugin_key::expires_at.eq(now + overlap))
                     .execute(connection)
@@ -472,6 +500,7 @@ impl App {
                     kinds: key.kinds().to_vec(),
                     requests_per_minute: key.requests_per_minute,
                 };
+
                 add_key(connection, &guild_id, &key.app_id, &scope, &created_by, now).await
             })
             .await
@@ -491,6 +520,7 @@ impl App {
             .set(plugin_key::revoked_at.eq(Timestamp::now()))
             .execute(&mut connection)
             .await?;
+
         Ok(changed > 0)
     }
 
@@ -515,7 +545,9 @@ impl App {
             .map(|kind| Ok((kind, serde_json::to_value(kind)?)))
             .collect::<Result<_, serde_json::Error>>()
             .map_err(|error| Failure::Other(format!("a kind can't be written: {error}")))?;
+
         let mut connection = self.database.get().await?;
+
         connection
             .transaction(async |connection| {
                 lock_app(connection, &guild_id, app_id).await?;
@@ -528,6 +560,7 @@ impl App {
                     .select(Version::as_select())
                     .load(connection)
                     .await?;
+
                 let latest: HashMap<&str, &Version> =
                     rows.iter().map(|row| (row.kind.as_str(), row)).collect();
                 for (kind, declaration) in &declared {
@@ -549,21 +582,25 @@ impl App {
                     .collect();
                 for row in &rows {
                     let is_current = current.contains(&(row.kind.as_str(), row.version));
+
                     // A kind may be declared again after it was left out.
                     if is_current == row.superseded_at.is_none() {
                         continue;
                     }
+
                     let row = version::table.find((&guild_id, app_id, &row.kind, row.version));
                     diesel::update(row)
                         .set(version::superseded_at.eq((!is_current).then_some(now)))
                         .execute(connection)
                         .await?;
                 }
+
                 for (kind, declaration) in &declared {
                     let known = latest.get(kind.kind.as_str());
                     if known.is_some_and(|known| known.version == kind.version) {
                         continue;
                     }
+
                     diesel::insert_into(version::table)
                         .values((
                             version::guild_id.eq(&guild_id),
@@ -576,8 +613,10 @@ impl App {
                         .execute(connection)
                         .await?;
                 }
+
                 let since = now - self.version_grace();
                 forget_versions(connection, (&guild_id, app_id), since).await?;
+
                 Ok::<_, Failure>(Ok(()))
             })
             .await
@@ -600,6 +639,7 @@ impl App {
             .select(version::declaration)
             .load(&mut connection)
             .await?;
+
         Ok(declarations.into_iter().filter_map(Kind::saved).collect())
     }
 
@@ -619,8 +659,10 @@ impl App {
             .first(&mut connection)
             .await
             .optional()?;
+
         let since = Timestamp::now() - self.version_grace();
         let accepted = row.filter(|(_, superseded_at)| superseded_at.is_none_or(|at| at > since));
+
         Ok(accepted.and_then(|(declaration, _)| Kind::saved(declaration)))
     }
 
@@ -634,8 +676,10 @@ impl App {
         use plugin_app_state as state;
 
         let now = Timestamp::now();
-        let (day, guild_id) = (day_of(now), guild_id.to_string());
+        let day = day_of(now);
+        let guild_id = guild_id.to_string();
         let signal_at = (accepted > 0).then_some(now);
+
         let mut connection = self.database.get().await?;
         diesel::insert_into(state::table)
             .values((
@@ -667,6 +711,7 @@ impl App {
             ))
             .execute(&mut connection)
             .await?;
+
         Ok(())
     }
 
@@ -688,13 +733,17 @@ impl App {
             }
             (state.app_id.clone(), state)
         });
+
         Ok(states.collect())
     }
 
     /// Takes everything from an app that a server disconnected.
     pub async fn disconnect_plugin(&self, guild_id: GuildId, app_id: &str) -> Result<(), Failure> {
-        let (guild_id, now) = (guild_id.to_string(), Timestamp::now());
+        let guild_id = guild_id.to_string();
+        let now = Timestamp::now();
+
         let mut connection = self.database.get().await?;
+
         connection
             .transaction(async |connection| {
                 lock_app(connection, &guild_id, app_id).await?;
@@ -718,6 +767,7 @@ impl App {
                     .execute(connection)
                     .await?;
                 delete_webhook(connection, &guild_id, app_id).await?;
+
                 Ok(())
             })
             .await
@@ -748,7 +798,9 @@ impl App {
         use plugin_webhook as webhook;
 
         let guild_id = guild_id.to_string();
+
         let mut connection = self.database.get().await?;
+
         connection
             .transaction(async |connection| {
                 lock_app(connection, &guild_id, app_id).await?;
@@ -758,6 +810,7 @@ impl App {
                     .first(connection)
                     .await
                     .optional()?;
+
                 let values = (
                     webhook::url.eq(url),
                     webhook::secret.eq(sealed_secret),
@@ -768,6 +821,7 @@ impl App {
                     webhook::failure.eq(None::<String>),
                     webhook::is_reported.eq(false),
                 );
+
                 diesel::insert_into(webhook::table)
                     .values((
                         webhook::guild_id.eq(&guild_id),
@@ -779,6 +833,7 @@ impl App {
                     .set(values)
                     .execute(connection)
                     .await?;
+
                 Ok(match old {
                     None => WebhookChange::Set,
                     Some(old) if old == url => WebhookChange::NewSecret,
@@ -807,6 +862,7 @@ impl App {
     /// Deletes kinds that are no longer accepted, and keys that stopped working long ago.
     pub async fn clean_up_plugins(&self) -> Result<(), Failure> {
         let now = Timestamp::now();
+
         let mut connection = self.database.get().await?;
         let too_old = plugin_kind_version::superseded_at
             .assume_not_null()
@@ -819,6 +875,7 @@ impl App {
             .filter(plugin_key::revoked_at.lt(long_ago))
             .or_filter(plugin_key::expires_at.lt(long_ago));
         diesel::delete(keys).execute(&mut connection).await?;
+
         Ok(())
     }
 }
@@ -852,6 +909,7 @@ mod tests {
             (parts.key_id.as_str(), parts.secret),
             ("0123456789abcdef", secret)
         );
+
         for wrong in [
             format!("{key}a"),
             format!("{key}.a"),

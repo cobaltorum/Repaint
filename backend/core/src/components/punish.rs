@@ -16,7 +16,8 @@ pub const MASS_PUNISH_FORM: Component = Component {
             let is_private = settings.is_private(name);
             app.discord.defer_reply(interaction, is_private).await?;
             let list = interaction.field("list").unwrap_or_default();
-            let (executor, channel_id) = (&interaction.member, interaction.channel_id);
+            let executor = &interaction.member;
+            let channel_id = interaction.channel_id;
             punish_all(app, settings, name, list, executor, channel_id).await
         })
     },

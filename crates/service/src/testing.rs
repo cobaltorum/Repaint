@@ -28,7 +28,9 @@ fn start_container(
         );
         String::from_utf8_lossy(&output.stdout).trim().to_owned()
     };
+
     let name = format!("repaint-test-{name}");
+
     // There may be none to remove.
     let _ = Command::new("docker").args(["rm", "-f", &name]).output();
     let publish = format!("127.0.0.1::{port}");
@@ -36,8 +38,10 @@ fn start_container(
     arguments.extend(settings.iter().flat_map(|setting| ["-e", *setting]));
     arguments.extend([image, "timeout", "600"]);
     arguments.extend(command);
+
     let id = run(&arguments);
     let address = run(&["port", &id, &port.to_string()]);
+
     address.lines().next().expect("the port is open").to_owned()
 }
 
@@ -60,6 +64,7 @@ pub fn postgres_server() -> &'static str {
             // Tests don't need their data to survive a crash.
             &["docker-entrypoint.sh", "postgres", "-c", "fsync=off"],
         );
+
         format!("postgresql://postgres@{address}")
     })
 }

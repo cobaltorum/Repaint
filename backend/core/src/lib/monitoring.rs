@@ -51,14 +51,17 @@ impl Monitoring {
             }
             None => None,
         };
-        let axiom = environment::text("AXIOM_API_KEY").zip(environment::text("AXIOM_DATASET"));
-        let axiom = axiom.map(|(key, dataset)| {
-            let url = format!("https://api.axiom.co/v1/datasets/{dataset}/ingest");
-            Axiom::new(url, key).map(Arc::new)
-        });
-        let axiom = axiom.transpose()?;
 
-        let (own, has_sentry) = (axiom.clone(), sentry.is_some());
+        let axiom = environment::text("AXIOM_API_KEY")
+            .zip(environment::text("AXIOM_DATASET"))
+            .map(|(key, dataset)| {
+                let url = format!("https://api.axiom.co/v1/datasets/{dataset}/ingest");
+                Axiom::new(url, key).map(Arc::new)
+            })
+            .transpose()?;
+
+        let own = axiom.clone();
+        let has_sentry = sentry.is_some();
         if own.is_some() || has_sentry {
             log::listen(move |line| {
                 if let Some(axiom) = &own {
@@ -69,6 +72,7 @@ impl Monitoring {
                 }
             });
         }
+
         Ok(Self {
             axiom,
             _sentry: sentry,
@@ -147,6 +151,7 @@ impl Axiom {
         if waiting.len() >= MAX_WAITING {
             return;
         }
+
         let level = match line.level {
             Level::Info => "info",
             Level::Warn => "warn",
@@ -172,6 +177,7 @@ impl Axiom {
             outage.recover();
             return;
         };
+
         // Lines that Axiom refuses would be refused again.
         let is_refused = error
             .status()
@@ -179,6 +185,7 @@ impl Axiom {
         if !is_refused {
             lock(&self.waiting).splice(0..0, lines);
         }
+
         if let Some(progress) = outage.fail() {
             let error = error.without_url();
             warning!("Logs can't be sent to Axiom ({error}); {progress}.");
@@ -206,6 +213,7 @@ mod tests {
     async fn sends_lines_again_after_an_outage_but_not_refused_ones() {
         let server = FakeDiscord::start().await;
         let axiom = Axiom::new(format!("{}/ingest", server.address), "key".to_owned()).unwrap();
+
         for status in [500, 200, 400, 200] {
             server.answer("POST ingest", status, json!({}));
         }
@@ -226,6 +234,7 @@ mod tests {
                 lines.map(|line| line["msg"].as_str().unwrap()).collect()
             })
             .collect();
+
         assert_eq!(messages, [vec!["one"], vec!["one", "two"], vec!["three"]]);
         assert_eq!(asked[0].headers["authorization"], "Bearer key");
         assert_eq!(asked[0].body[0]["_time"], "1970-01-01T00:00:00.000Z");

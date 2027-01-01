@@ -40,9 +40,12 @@ struct SimulatedAction {
 
 impl SimulatedCase {
     pub fn describe_actions(&self) -> Vec<String> {
-        let actions = self.actions.iter().map(|action| match action.is_proposed {
-            true => format!("{}, proposed", action.what),
-            false => action.what.clone(),
+        let actions = self.actions.iter().map(|action| {
+            if action.is_proposed {
+                format!("{}, proposed", action.what)
+            } else {
+                action.what.clone()
+            }
         });
         actions.collect()
     }
@@ -73,6 +76,7 @@ pub async fn test_flows(
     let Ok(draft) = serde_json::from_str::<Value>(draft) else {
         return Ok(Err("The settings couldn't be read.".to_owned()));
     };
+
     let detection = match Detection::read(draft) {
         Ok(detection) => detection,
         Err(issues) => {
@@ -81,14 +85,18 @@ pub async fn test_flows(
             return Ok(Err(problem.unwrap_or_else(fallback)));
         }
     };
+
     let days = settings.limit(Limit::SignalRetentionDays);
     let since = Timestamp::now() - SignedDuration::from_hours(days * 24);
+
     let mut connection = app.database.get().await?;
     let signals = newest_signals(&mut connection, settings.id, since, MAX_TESTED_SIGNALS).await?;
     drop(connection);
+
     let limits = settings.plan.limits.clone();
-    let simulated = tokio::task::spawn_blocking(move || simulate(&detection, &limits, signals));
-    let simulated = simulated.await;
+    let simulated =
+        tokio::task::spawn_blocking(move || simulate(&detection, &limits, signals)).await;
+
     Ok(Ok(simulated.map_err(|error| {
         Failure::Other(format!("the flow test crashed: {error}"))
     })?))
@@ -107,17 +115,21 @@ fn simulate(
         signal.weight = known
             .as_ref()
             .map_or(0, |known| known.weigh(signal.confidence));
+
         Stored {
             signal,
             subject,
             is_known: known.is_some(),
         }
     });
-    let flows = detection.flows.iter();
-    let flows: Vec<_> = flows
+
+    let flows: Vec<_> = detection
+        .flows
+        .iter()
         .take(limits.get(Limit::DetectionFlows) as usize)
         .map(|flow| (flow, flow.analyze()))
         .collect();
+
     let mut simulation = Simulation {
         used: vec![HashSet::new(); flows.len()],
         flows,
@@ -130,7 +142,9 @@ fn simulate(
             ..Simulated::default()
         },
     };
+
     simulation.run();
+
     simulation.done
 }
 
@@ -188,6 +202,7 @@ impl Simulation<'_> {
             for (flow, subject) in &work {
                 self.give(*flow, subject, index);
             }
+
             for _ in 0..=MAX_ROUTE_HOPS {
                 let mut next = Vec::new();
                 for (flow, subject) in work {
@@ -225,16 +240,20 @@ impl Simulation<'_> {
             attached.retain(|signal| signal.expires_at > now);
         }
 
-        let (signals, used) = (&self.signals, &self.used[place]);
+        let signals = &self.signals;
+        let used = &self.used[place];
         let waiting = self.waiting.entry(key.clone()).or_default();
         waiting.retain(|index| {
             let signal = &signals[*index].signal;
             signal.expires_at > now && !used.contains(&signal.id)
         });
+
         let newest = waiting.len().saturating_sub(MAX_CANDIDATES as usize);
         let arrived = waiting[newest..].iter().map(|index| &signals[*index]);
-        let arrived = arrived.filter(|stored| stored.is_known);
-        let mut arrived: Vec<_> = arrived.map(|stored| stored.signal.clone()).collect();
+        let mut arrived: Vec<_> = arrived
+            .filter(|stored| stored.is_known)
+            .map(|stored| stored.signal.clone())
+            .collect();
         let (moved, must_wait) = match moving {
             Some(moving) => (Some(moving.signals), moving.must_wait),
             None => (None, false),
@@ -244,12 +263,17 @@ impl Simulation<'_> {
         let sorted = with_outside(millisecond(now), |outside| {
             sort_arrivals(&self.flows[place].1.arrival, &arrived, outside)
         });
-        let counted = sorted.counted.iter();
-        let mut counted: Vec<_> = counted.map(|index| arrived[*index].clone()).collect();
+        let mut counted: Vec<_> = sorted
+            .counted
+            .iter()
+            .map(|index| arrived[*index].clone())
+            .collect();
+
         for index in &sorted.ignored {
             self.used[place].insert(arrived[*index].id);
             self.done.ignored += 1;
         }
+
         let mut next = Vec::new();
         for (index, target) in &sorted.routed {
             let signal = &arrived[*index];
@@ -260,6 +284,7 @@ impl Simulation<'_> {
                 counted.push(signal.clone());
                 continue;
             };
+
             self.used[place].insert(signal.id);
             let subject = self.flows[target]
                 .0
@@ -284,6 +309,7 @@ impl Simulation<'_> {
             must_wait,
             must_open: false,
         };
+
         let change = match with_outside(millisecond(now), |outside| evaluate(&input, outside)) {
             Evaluation::Change(change) => change,
             Evaluation::None { .. } => return (false, next),
@@ -292,6 +318,7 @@ impl Simulation<'_> {
                 return (false, next);
             }
         };
+
         if let Some(moved) = &moved
             && !counted
                 .iter()
@@ -299,12 +326,14 @@ impl Simulation<'_> {
         {
             return (false, next);
         }
+
         if change.expires_oldest {
             let oldest = self.open.keys().find(|(flow, ..)| *flow == place).cloned();
             if let Some(case) = oldest.and_then(|oldest| self.open.shift_remove(&oldest)) {
                 self.done.cases[case].status = "expired";
             }
         }
+
         self.used[place].extend(counted.iter().map(|signal| signal.id));
         let case = self.save(&key, subject, case, &change, counted, sorted.is_unread);
         if let Some(target) = change.route
@@ -312,6 +341,7 @@ impl Simulation<'_> {
         {
             next.extend(self.route(case, &key, subject, now, &target));
         }
+
         (true, next)
     }
 
@@ -346,6 +376,7 @@ impl Simulation<'_> {
             });
             self.done.cases.len() - 1
         });
+
         let case = &mut self.done.cases[place];
         let state = &mut case.state;
         state.peak_score = change.peak_score;
@@ -356,16 +387,20 @@ impl Simulation<'_> {
         state.is_escalated |= change.escalates;
         state.signals.extend(counted);
         case.is_unread |= is_unread;
+
         if let Some(decision) = &change.decision {
             case.is_unread |= decision.is_unread;
+
             if decision.replaces_proposals {
                 case.actions.retain(|action| !action.is_proposed);
             }
+
             if decision.approved.is_some() {
                 for action in &mut case.actions {
                     action.is_proposed = false;
                 }
             }
+
             for action in &decision.actions {
                 let params = action_params(&action.step);
                 let text = |name: &str| params[name].as_str();
@@ -387,12 +422,14 @@ impl Simulation<'_> {
                     }
                     other => other.to_owned(),
                 };
+
                 case.actions.push(SimulatedAction {
                     what,
                     is_proposed: action.is_proposed,
                 });
             }
         }
+
         if change.closes.is_some() {
             let decision = change.decision.as_ref();
             let is_closing = decision.is_some_and(|decision| decision.is_closing);
@@ -401,6 +438,7 @@ impl Simulation<'_> {
         } else {
             self.open.insert(key.clone(), place);
         }
+
         place
     }
 
@@ -415,13 +453,16 @@ impl Simulation<'_> {
     ) -> Vec<(usize, Subject)> {
         let state = &self.done.cases[case].state;
         if let Some(target) = self.place_of(target) {
-            let signals = state.signals.iter();
-            let signals = signals.filter(|signal| !self.used[target].contains(&signal.id));
+            let signals = state
+                .signals
+                .iter()
+                .filter(|signal| !self.used[target].contains(&signal.id));
             let signals: Vec<_> = signals
                 .filter_map(|signal| self.stored(signal.id))
                 .map(|index| self.signals[index].signal.clone())
                 .collect();
             let must_wait = state.waits_for_review;
+
             if !signals.is_empty() {
                 let moving = Moving { signals, must_wait };
                 let (is_taken, next) = self.evaluate(target, subject, now, Some(moving));
@@ -434,8 +475,10 @@ impl Simulation<'_> {
                 }
             }
         }
+
         let state = &mut self.done.cases[case].state;
         state.held_level = Some(state.level_score);
+
         Vec::new()
     }
 }
@@ -470,6 +513,7 @@ mod tests {
                 facts: None,
             }),
         };
+
         let subject = Subject {
             kind: SubjectKind::Member,
             id: member.to_owned(),
@@ -492,6 +536,7 @@ mod tests {
             signal.kind = MESSAGE_REPORT.kind.to_owned();
             signal.source = Source::Report;
         }
+
         simulate(
             &settings(flows),
             &ServerLimits::new(Tier::Swatch, []),
@@ -508,6 +553,7 @@ mod tests {
                 "steps": [{ "type": "Infraction", "action": "Mute", "duration": "1h" }],
             }],
         }]);
+
         let done = run(
             flows,
             vec![signal(2, "b", 2), signal(3, "a", 3), signal(1, "a", 1)],

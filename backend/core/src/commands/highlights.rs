@@ -38,6 +38,7 @@ fn options() -> Value {
             "min_length": 1, "max_length": MAX_PATTERN_LENGTH,
         })
     };
+
     let channel = |description: &str| json!({ "name": "channel", "description": description, "type": 7, "required": true });
     let user = |description: &str| json!({ "name": "user", "description": description, "type": 6, "required": true });
     let scope = json!({
@@ -47,6 +48,7 @@ fn options() -> Value {
         "required": true,
         "choices": [{ "name": "Include", "value": 0 }, { "name": "Exclude", "value": 1 }],
     });
+
     json!([
         {
             "name": "pattern", "description": "Manage your highlight patterns.", "type": 2,
@@ -140,6 +142,7 @@ async fn on_interaction(
         ["clear"] => Change::Clear,
         _ => return Err(Failure::Other("the options can't be read".to_owned())),
     };
+
     app.change_highlights(settings, interaction.member.id(), change)
         .await
 }
@@ -183,6 +186,7 @@ async fn on_message(
         // Nothing says what can be typed, as with other commands.
         _ => return Ok(Reply::none()),
     };
+
     app.change_highlights(settings, message.author.id, change)
         .await
 }

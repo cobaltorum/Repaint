@@ -188,21 +188,27 @@ fn overwrite(channel: &Channel, role_id: RoleId) -> Option<&Overwrite> {
 /// Puts changes into a channel's settings, and leaves the others as they are.
 fn overwrites_with(channel: &Channel, changes: &[Change]) -> Vec<Overwrite> {
     let changed: HashSet<_> = changes.iter().map(|change| change.role_id.cast()).collect();
-    let others = channel.permission_overwrites.iter();
-    let others = others.filter(|overwrite| !changed.contains(&overwrite.id));
-    let new = changes.iter().filter(|change| !change.is_removed);
-    let new = new.map(|change| Overwrite {
-        id: change.role_id.cast(),
-        kind: Role,
-        allow: change.allow,
-        deny: change.deny,
-    });
+    let others = channel
+        .permission_overwrites
+        .iter()
+        .filter(|overwrite| !changed.contains(&overwrite.id));
+    let new = changes
+        .iter()
+        .filter(|change| !change.is_removed)
+        .map(|change| Overwrite {
+            id: change.role_id.cast(),
+            kind: Role,
+            allow: change.allow,
+            deny: change.deny,
+        });
+
     others.cloned().chain(new).collect()
 }
 
 fn audit_reason(action: &str, request: &LockRequest) -> String {
     let executor = &request.executor;
-    let (name, id) = (&executor.user.username, executor.id());
+    let name = &executor.user.username;
+    let id = executor.id();
     let reason = request.reason.as_deref().unwrap_or("No reason provided.");
     shorten(&format!("{action} by @{name} ({id}) - {reason}"), 512)
 }
@@ -222,7 +228,9 @@ impl GuildSettings {
         } else {
             roles
         };
+
         let denied = settings.denied_permissions.iter().copied().map(bit);
+
         (roles, denied.collect())
     }
 }
@@ -242,8 +250,10 @@ impl App {
         } else {
             return Ok(None);
         };
+
         let executor = &request.executor;
         let variables = member_variables("executor", &self.cache, settings.id, executor);
+
         settings.reply(key, variables).map(Some)
     }
 
@@ -266,6 +276,7 @@ impl App {
             "lock_reason": request.reason,
             "lock_expires_timestamp": request.expires_at.map(seconds),
         }));
+
         variables
     }
 
@@ -277,7 +288,9 @@ impl App {
         if !channel.has_messages() {
             return;
         }
+
         let sent = self.discord.create_message(channel.id, &body, &[]);
+
         if let Err(error) = sent.await {
             let place = Place {
                 channel_id: Some(channel.id),
@@ -342,11 +355,13 @@ impl App {
                 })
             })
             .collect();
+
         let changes = json!({ "permission_overwrites": overwrites });
         let edited = self
             .discord
             .edit_channel(guild_id, channel.id, &changes, Some(reason));
         edited.await?;
+
         Ok(())
     }
 
@@ -361,6 +376,7 @@ impl App {
         if channel.is_hidden() {
             return Ok(Outcome::MissingPermission("View Channel"));
         }
+
         let guild_id = settings.id;
         let (roles, denied) = settings.lock_rules();
         let myself = self.myself(guild_id).await?;
@@ -373,7 +389,9 @@ impl App {
         let mut connection = self.database.get().await?;
         let stored = queries::stored(&mut connection, channel.id).await?;
         drop(connection);
-        let (mut changes, mut locks) = (Vec::new(), Vec::new());
+
+        let mut changes = Vec::new();
+        let mut locks = Vec::new();
         for role_id in self.existing_roles(guild_id, roles) {
             let overwrite = overwrite(channel, role_id);
             let allow = overwrite.map_or(Permissions::empty(), |own| own.allow);
@@ -382,6 +400,7 @@ impl App {
             if new.is_empty() {
                 continue;
             }
+
             changes.push(Change {
                 role_id,
                 allow: allow.difference(denied),
@@ -397,9 +416,11 @@ impl App {
             };
             locks.push((role_id, lock));
         }
+
         if changes.is_empty() {
             return Ok(Outcome::Unchanged);
         }
+
         if !is_administrator {
             let locked = Channel {
                 permission_overwrites: overwrites_with(channel, &changes).into(),
@@ -421,8 +442,10 @@ impl App {
             self.report(&failure, "Could not lock the channel.", place);
             return Ok(Outcome::Failed);
         }
+
         let mut connection = self.database.get().await?;
         queries::store(&mut connection, guild_id, channel.id, locks.into_iter()).await?;
+
         Ok(Outcome::Changed)
     }
 
@@ -438,17 +461,24 @@ impl App {
         if channel.is_hidden() {
             return Ok(Outcome::MissingPermission("View Channel"));
         }
+
         let guild_id = settings.id;
         let (roles, denied) = settings.lock_rules();
+
         let mut connection = self.database.get().await?;
         let stored = queries::stored(&mut connection, channel.id).await?;
         drop(connection);
+
         let mut roles = self.existing_roles(guild_id, roles);
-        let others = stored.keys().filter(|id| !roles.contains(id));
-        let others: Vec<_> = others.copied().collect();
+        let others: Vec<_> = stored
+            .keys()
+            .filter(|id| !roles.contains(id))
+            .copied()
+            .collect();
         roles.extend(others);
 
-        let (mut changes, mut lifted) = (Vec::new(), Vec::new());
+        let mut changes = Vec::new();
+        let mut lifted = Vec::new();
         let mut changed = Permissions::empty();
         for role_id in roles {
             let before = stored.get(&role_id);
@@ -463,9 +493,11 @@ impl App {
                 changed |= (own.deny ^ deny) | (own.allow ^ allow);
                 differs.then_some((allow, deny))
             });
+
             if before.is_some() {
                 lifted.push(role_id);
             }
+
             if let Some((allow, deny)) = next {
                 changes.push(Change {
                     role_id,
@@ -488,6 +520,7 @@ impl App {
             {
                 return Ok(Outcome::MissingPermission(name));
             }
+
             let reason = audit_reason("Unlocked", request);
             let written = self.write_overwrites(guild_id, channel, &changes, &reason);
             if let Err(failure) = written.await {
@@ -498,14 +531,18 @@ impl App {
                 self.report(&failure, "Could not unlock the channel.", place);
                 return Ok(Outcome::Failed);
             }
+
             Outcome::Changed
         };
+
         // What to put back is only forgotten once it was.
         let mut connection = self.database.get().await?;
         if !lifted.is_empty() {
             queries::forget_roles(&mut connection, channel.id, &lifted).await?;
         }
+
         queries::forget_end(&mut connection, channel.id).await?;
+
         Ok(outcome)
     }
 }
@@ -528,10 +565,14 @@ pub struct Lockdown {
 }
 
 fn list(channels: &[ChannelId]) -> Option<String> {
-    let listed = channels.iter().take(LISTED);
-    let listed: Vec<_> = listed.map(|id| format!("<#{id}>")).collect();
+    let listed: Vec<_> = channels
+        .iter()
+        .take(LISTED)
+        .map(|id| format!("<#{id}>"))
+        .collect();
     let more = channels.len() - listed.len();
     let listed = listed.join(", ");
+
     match more {
         _ if channels.is_empty() => None,
         0 => Some(listed),
@@ -559,8 +600,13 @@ impl App {
             ..
         } = lockdown;
         let pick = |start: &'static str, end: &'static str| if is_start { start } else { end };
-        let starting = self.discord.channel(guild_id, starting_id).await;
-        let starting = starting.ok().flatten();
+        let starting = self
+            .discord
+            .channel(guild_id, starting_id)
+            .await
+            .ok()
+            .flatten();
+
         let known = starting.as_ref().filter(|channel| !channel.is_hidden());
         let place = object!({
             "starting_channel_id": starting_id,
@@ -574,6 +620,7 @@ impl App {
             "lock_reason": request.reason,
             "lock_expires_timestamp": request.expires_at.map(seconds),
         }));
+
         let channels = &settings.data.lockdown.lockdown_channels;
         if channels.is_empty() {
             return settings.reply("lockdown.not_configured", variables);
@@ -590,7 +637,10 @@ impl App {
             let message = settings.render(key, variables.clone())?;
             replier.send(message).await?;
         }
-        let (mut changed, mut skipped, mut failed) = (0, Vec::new(), Vec::new());
+
+        let mut changed = 0;
+        let mut skipped = Vec::new();
+        let mut failed = Vec::new();
         let ids = channels
             .iter()
             .filter_map(|id| id.parse::<ChannelId>().ok());
@@ -599,6 +649,7 @@ impl App {
                 failed.push((id, Problem::MissingAccess));
                 continue;
             };
+
             let outcome = if is_start {
                 self.lock_channel(settings, &channel, &request).await?
             } else {
@@ -610,6 +661,7 @@ impl App {
                     if lockdown.is_silent || id == starting_id {
                         continue;
                     }
+
                     let key = pick("lockdown.start_notification", "lockdown.end_notification");
                     let mut variables = self.lock_variables(settings, id, &request);
                     variables.extend(place.clone());
@@ -623,7 +675,9 @@ impl App {
                 _ => failed.push((id, Problem::MissingPermissions)),
             }
         }
+
         let mut connection = self.database.get().await?;
+
         // Nobody sees how it went when it ends on its own, so the error log says which channels
         // are still locked. Trying again could unlock one during a later lockdown.
         if !is_start && replier.is_none() {
@@ -631,6 +685,7 @@ impl App {
                 if queries::stored(&mut connection, *id).await?.is_empty() {
                     continue;
                 }
+
                 let operation = "Unlock a channel when a timed lockdown ended. Check Repaint's \
                                  access and permissions there, then unlock it.";
                 self.errors.record(Report {
@@ -639,6 +694,7 @@ impl App {
                 });
             }
         }
+
         let expires_at = request.expires_at.filter(|_| is_start);
         match expires_at {
             Some(at) => {
@@ -662,6 +718,7 @@ impl App {
                 ..Event::new(guild_id, action, self.actor(executor.id()))
             });
         }
+
         let failed: Vec<_> = failed.into_iter().map(|(id, _)| id).collect();
         variables.extend(object!({
             "lockdown_total": channels.len(),
@@ -684,11 +741,13 @@ impl App {
                 }
             }
         }
+
         if let Some(replier) = replier {
             let key = pick("lockdown.started", "lockdown.ended");
             replier.send(settings.render(key, variables)?).await?;
             replier.finish(|| None).await;
         }
+
         Ok(Reply::none())
     }
 }
@@ -721,20 +780,24 @@ pub async fn end_locks(app: &Arc<App>) -> Result<(), Failure> {
     if guilds.is_empty() {
         return Ok(());
     }
+
     let mut connection = app.database.get().await?;
     let due = queries::due(&mut connection, &guilds, BATCH).await?;
     drop(connection);
+
     for due in due {
         let mut connection = app.database.get().await?;
         if !queries::claim(&mut connection, due.channel_id).await? {
             continue;
         }
         drop(connection);
+
         if let Err(failure) = app.end_lock(due).await {
             let operation = "Could not unlock a channel whose lock expired.";
             app.report(&failure, operation, place(due));
         }
     }
+
     Ok(())
 }
 
@@ -751,18 +814,22 @@ pub async fn end_lockdowns(app: &Arc<App>) -> Result<(), Failure> {
     if guilds.is_empty() {
         return Ok(());
     }
+
     let mut connection = app.database.get().await?;
     let due = queries::due_lockdowns(&mut connection, &guilds).await?;
     drop(connection);
+
     for due in due {
         if app.locks.lockdowns.is_on(due.guild_id) {
             continue;
         }
+
         let mut connection = app.database.get().await?;
         if !queries::claim_lockdown(&mut connection, due.guild_id).await? {
             continue;
         }
         drop(connection);
+
         if let Err(failure) = app.end_lockdown(due).await {
             let operation = "Could not end a lockdown that expired.";
             app.report(&failure, operation, Place::server(due.guild_id));
@@ -773,6 +840,7 @@ pub async fn end_lockdowns(app: &Arc<App>) -> Result<(), Failure> {
             queries::retry_lockdown_end(&mut connection, due, at).await?;
         }
     }
+
     Ok(())
 }
 
@@ -790,6 +858,7 @@ impl App {
             is_silent: false,
             has_announcement: true,
         };
+
         self.run_lockdown(&settings, lockdown, request, None)
             .await
             .map(drop)
@@ -810,6 +879,7 @@ impl App {
                 return self.retry_lock(due, Problem::MissingAccess).await;
             }
         };
+
         // Only a channel that Discord says is gone takes its lock with it.
         let channel = channel.filter(|channel| LOCKABLE.contains(&channel.kind));
         let Some(channel) = channel else {
@@ -835,6 +905,7 @@ impl App {
                 let variables = self.lock_variables(&settings, channel_id, &request);
                 let message = settings.render("unlock.notification", variables)?;
                 self.notify_locked(guild_id, &channel, message).await;
+
                 return Ok(());
             }
             Outcome::Unchanged => {
@@ -843,6 +914,7 @@ impl App {
             }
             _ => Problem::MissingPermissions,
         };
+
         self.retry_lock(due, problem).await
     }
 
@@ -852,6 +924,7 @@ impl App {
         let retry_at = now + RETRY_MINUTES.minutes();
         let is_over = {
             let mut failing = self.failing();
+
             // A retry that never came was called off by a moderator, so this is another lock.
             failing.retain(|_, known| now <= known.retry_at + RETRY_MINUTES.minutes());
             let since = failing
@@ -863,8 +936,10 @@ impl App {
             } else {
                 failing.insert(due.channel_id, Failing { since, retry_at });
             }
+
             is_over
         };
+
         let operation = if is_over {
             "Unlock a channel whose timed lock ended. Repaint stopped trying after a day; unlock \
              it by hand."
@@ -872,14 +947,17 @@ impl App {
             "Unlock a channel whose timed lock ended. Repaint tries again every 10 minutes for a \
              day."
         };
+
         self.errors.record(Report {
             channel_id: Some(due.channel_id),
             ..Report::new(due.guild_id, problem, operation)
         });
+
         if !is_over {
             let mut connection = self.database.get().await?;
             queries::retry_end(&mut connection, due, retry_at).await?;
         }
+
         Ok(())
     }
 
@@ -934,8 +1012,10 @@ pub mod queries {
             ))
             .load(connection)
             .await?;
+
         let bits = |saved: i64| Permissions::from_bits_retain(saved as u64);
         let rows = rows.into_iter();
+
         Ok(rows
             .map(|(role_id, denied, allowed, is_created)| {
                 let lock = StoredLock {
@@ -966,6 +1046,7 @@ pub mod queries {
                 )
             })
             .collect();
+
         diesel::insert_into(channel_lock::table)
             .values(rows)
             .on_conflict((channel_lock::channel_id, channel_lock::role_id))
@@ -1177,6 +1258,7 @@ pub mod queries {
             .get_result(connection)
             .await
             .optional()?;
+
         Ok(claimed.is_some())
     }
 }

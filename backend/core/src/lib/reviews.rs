@@ -66,6 +66,7 @@ pub fn notify_mentions(roles: &[String]) -> Option<String> {
             }
         })
         .collect();
+
     (!mentions.is_empty()).then(|| mentions.join(" "))
 }
 
@@ -77,10 +78,14 @@ pub fn with_mentions(mut body: Object, roles: &[String]) -> Object {
     } else {
         &[]
     };
-    let named = roles.iter().filter(|role| !is_mass_mention(role));
-    let named: BTreeSet<_> = named.take(MAX_MENTIONED_ROLES).collect();
+    let named: BTreeSet<_> = roles
+        .iter()
+        .filter(|role| !is_mass_mention(role))
+        .take(MAX_MENTIONED_ROLES)
+        .collect();
     let allowed = json!({ "parse": parsed, "roles": named });
     body.insert("allowed_mentions".to_owned(), allowed);
+
     body
 }
 
@@ -141,14 +146,17 @@ impl App {
         if is_v2 || !is_layout_refused {
             return Err(error.into());
         }
+
         match settings.render_default(key, variables)? {
             Rendered::Ready { body, .. } if uses_components_v2(&body) => edit(body).await?,
             _ => return Err(error.into()),
         };
+
         self.errors.record(Report {
             response_key: Some(key),
             ..Report::new(settings.id, Problem::ReviewResponseFormat, operation)
         });
+
         Ok(true)
     }
 }
@@ -170,6 +178,7 @@ pub async fn remind_all(app: &Arc<App>) -> Result<(), Failure> {
             }
         }
     }
+
     Ok(())
 }
 
@@ -189,6 +198,7 @@ async fn remind(app: &App, what: Reviewed, waiting: queries::Waiting) -> Result<
     let (Some(saved), Some(oldest_at)) = (webhook, waiting.oldest_at) else {
         return Ok(());
     };
+
     let now = Timestamp::now();
     let ago = |milliseconds| now - SignedDuration::from_millis(milliseconds);
     if !is_on || !reminder.enabled || oldest_at > ago(reminder.after_ms) {
@@ -225,6 +235,7 @@ async fn remind(app: &App, what: Reviewed, waiting: queries::Waiting) -> Result<
         "oldest_target_id": oldest.target_id,
         "reminder_role_mentions": notify_mentions(&reminder.mention_roles),
     });
+
     let own = own.into_iter();
     let variables = own.map(|(name, value)| (format!("{prefix}_{name}"), value));
     let key = format!("{prefix}.reminder");
@@ -242,6 +253,7 @@ async fn remind(app: &App, what: Reviewed, waiting: queries::Waiting) -> Result<
         }
         Rendered::Skipped(_) => {}
     }
+
     Ok(())
 }
 
@@ -274,11 +286,13 @@ impl App {
             let variables = member_variables("executor", &self.cache, settings.id, executor);
             return settings.reply(&format!("clear_{key}.none"), variables);
         }
+
         let variables = self.clear_open_variables(settings, executor, count);
         let reply = settings.reply(&format!("clear_{key}.confirm"), variables)?;
         let Some(Rendered::Ready { body, .. }) = reply.message else {
             return Ok(reply);
         };
+
         let id = asker.id();
         let button = |answer: &str| format!("{CLEAR_OPEN_BUTTONS}{key}:{answer}:{id}");
         let row = confirm_row("Confirm", &button("confirm"), &button("cancel"));
@@ -288,6 +302,7 @@ impl App {
             settings: Arc::clone(settings),
             count,
         };
+
         let prompts: fn(&App) -> &Prompts<PendingClear> = |app| &app.open_clears;
         let body = with_control_rows(body, vec![row]);
         self.ask(asker, prompts, pending, body, |app, pending| {
@@ -300,6 +315,7 @@ impl App {
             }
         })
         .await?;
+
         Ok(Reply::none())
     }
 
@@ -314,9 +330,12 @@ impl App {
         let [_, key, answer, id] = *parts else {
             return Err(unreadable());
         };
+
         let what = [Reviewed::Reports, Reviewed::BanRequests];
-        let what = what.into_iter().find(|what| what.key() == key);
-        let what = what.ok_or_else(unreadable)?;
+        let what = what
+            .into_iter()
+            .find(|what| what.key() == key)
+            .ok_or_else(unreadable)?;
         let id: u64 = id.parse().map_err(|_| unreadable())?;
         let member = &interaction.member;
 
@@ -325,6 +344,7 @@ impl App {
             let variables = member_variables("executor", &self.cache, settings.id, member);
             return settings.reply(&format!("clear_{key}.not_allowed"), variables);
         }
+
         // Taken before anything else, so pressing twice can't clear twice.
         let pending = self.open_clears.take(id);
         self.discord.defer_update(interaction).await?;
@@ -334,8 +354,10 @@ impl App {
             Some(pending) if answer == "cancel" => ("cancelled", pending.count),
             Some(_) => ("done", self.clear_open(settings, member, what).await?),
         };
+
         let variables = self.clear_open_variables(settings, member, count);
         let reply = settings.reply(&format!("clear_{key}.{ending}"), variables)?;
+
         Ok(reply.with_rows(Vec::new()))
     }
 
@@ -360,10 +382,12 @@ impl App {
                 }
             }
         }
+
         let mut connection = self.database.get().await?;
         let id = executor.id();
         let count =
             queries::count_disregarded(&mut connection, settings.id, what, &ids, id).await?;
+
         Ok(usize::try_from(count).unwrap_or_default())
     }
 
@@ -478,6 +502,7 @@ mod queries {
             .set(review_reminder::sent_at.eq(now));
         let claimed =
             diesel::query_dsl::methods::FilterDsl::filter(claim, review_reminder::sent_at.le(last));
+
         Ok(claimed.execute(connection).await? > 0)
     }
 
@@ -515,6 +540,7 @@ mod queries {
                         .first(connection)
                         .await
                         .optional()?;
+
                 Ok(found.map(|(id, target_id, review_message_id)| Oldest {
                     id,
                     target_id: target_id.0,
@@ -562,7 +588,8 @@ mod queries {
         ids: &[i32],
         reviewer_id: UserId,
     ) -> QueryResult<i64> {
-        let (guild_id, reviewer_id) = (guild_id.to_string(), reviewer_id.to_string());
+        let guild_id = guild_id.to_string();
+        let reviewer_id = reviewer_id.to_string();
         match what {
             Reviewed::Reports => {
                 let own = message_report::guild_id
@@ -604,6 +631,7 @@ mod tests {
                 .map(|role| (*role).to_owned())
                 .collect::<Vec<_>>()
         };
+
         assert_eq!(notify_mentions(&[]), None);
         let both = roles(&["here", "1"]);
         assert_eq!(notify_mentions(&both).unwrap(), "@here <@&1>");

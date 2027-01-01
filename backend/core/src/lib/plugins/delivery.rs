@@ -122,11 +122,13 @@ pub fn read_address(typed: &str) -> Result<Url, &'static str> {
     if !url.username().is_empty() || url.password().is_some() {
         return Err("Leave names and passwords out of it.");
     }
+
     let host = url.host_str().unwrap_or_default();
     let is_fine = match address_in(host) {
         Some(address) => is_public(address),
         None => host.contains('.') && !host.ends_with(".localhost"),
     };
+
     is_fine
         .then_some(url)
         .ok_or("Use an address on the public internet.")
@@ -145,6 +147,7 @@ async fn look_up(host: &str) -> Result<SocketAddr, Undelivered> {
             found.map_err(|_| "failed".to_owned())?.collect()
         }
     };
+
     let first = found.first().copied();
     first
         .filter(|_| found.iter().all(|found| is_public(found.ip())))
@@ -173,10 +176,13 @@ async fn post(url: &str, secret: &str, body: String) -> Result<(), Undelivered> 
         .body(body)
         .send()
         .await;
+
     let status = sent.map_err(|_| "unreachable".to_owned())?.status();
-    match status.is_success() {
-        true => Ok(()),
-        false => Err(format!("status_{}", status.as_u16())),
+
+    if status.is_success() {
+        Ok(())
+    } else {
+        Err(format!("status_{}", status.as_u16()))
     }
 }
 
@@ -203,6 +209,7 @@ impl App {
         let Some(key) = &self.plugins.secret_key else {
             return Ok(());
         };
+
         let mut connection = self.database.get().await?;
         let old = plugin_notice::created_at.le(Timestamp::now() - KEPT);
         diesel::delete(plugin_notice::table.filter(old))
@@ -215,6 +222,7 @@ impl App {
             let lane = (notice.guild_id.clone(), notice.app_id.clone());
             lanes.entry(lane).or_default().push(notice);
         }
+
         // An app's notices go one after another, so a slow one only holds up its own.
         stream::iter(lanes.into_values())
             .for_each_concurrent(AT_ONCE, |notices| async move {
@@ -229,12 +237,18 @@ impl App {
                 }
             })
             .await;
+
         Ok(())
     }
 
     async fn take_notices(&self) -> Result<Vec<Notice>, Failure> {
-        let guild_ids = self.cache.guild_ids();
-        let guild_ids: Vec<_> = guild_ids.iter().map(ToString::to_string).collect();
+        let guild_ids: Vec<_> = self
+            .cache
+            .guild_ids()
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+
         let mut connection = self.database.get().await?;
         let taken = connection
             .transaction(async |connection| -> QueryResult<_> {
@@ -249,6 +263,7 @@ impl App {
                     .skip_locked()
                     .load(connection)
                     .await?;
+
                 let mut taken: HashMap<(String, String), usize> = HashMap::new();
                 due.retain(|notice| {
                     let lane = (notice.guild_id.clone(), notice.app_id.clone());
@@ -257,6 +272,7 @@ impl App {
                     *count <= MAX_SENT_TO_APP
                 });
                 due.truncate(MAX_SENT);
+
                 for notice in &due {
                     let notice = (&notice.guild_id, &notice.app_id, notice.id);
                     diesel::update(plugin_notice::table.find(notice))
@@ -264,9 +280,11 @@ impl App {
                         .execute(connection)
                         .await?;
                 }
+
                 Ok(due)
             })
             .await?;
+
         Ok(taken)
     }
 
@@ -275,6 +293,7 @@ impl App {
 
         let app = (&notice.guild_id, &notice.app_id);
         let own = plugin_notice::table.find((&notice.guild_id, &notice.app_id, notice.id));
+
         let mut connection = self.database.get().await?;
         let found: Option<Webhook> = webhook::table
             .find(app)
@@ -286,8 +305,10 @@ impl App {
             diesel::delete(own).execute(&mut connection).await?;
             return Ok(());
         };
+
         // Sending may take seconds, so the connection is given back for it.
         drop(connection);
+
         let sent = match key.open(&found.secret) {
             Ok(secret) => {
                 let sending = post(&found.url, &secret, notice.payload.to_string());
@@ -303,6 +324,7 @@ impl App {
         };
 
         let now = Timestamp::now();
+
         let mut connection = self.database.get().await?;
         let Err(why) = sent else {
             diesel::delete(own).execute(&mut connection).await?;
@@ -317,10 +339,12 @@ impl App {
                 .await?;
             return Ok(());
         };
+
         diesel::update(webhook::table.find(app))
             .set((webhook::failed_at.eq(now), webhook::failure.eq(why)))
             .execute(&mut connection)
             .await?;
+
         // The server is told once, until something arrives again.
         let unreported = webhook::table
             .find(app)
@@ -334,6 +358,7 @@ impl App {
             let report = Report::new(guild_id, Problem::PluginWebhookFailing, &operation);
             self.errors.record(report);
         }
+
         let wait = usize::try_from(notice.attempts).ok();
         match wait.and_then(|attempts| RETRY_AFTER.get(attempts)) {
             None => diesel::delete(own).execute(&mut connection).await?,
@@ -347,6 +372,7 @@ impl App {
                     .await?
             }
         };
+
         Ok(())
     }
 }
@@ -365,6 +391,7 @@ mod tests {
         ] {
             assert!(read_address(fine).is_ok(), "{fine}");
         }
+
         let private = "Use an address on the public internet.";
         for (wrong, problem) in [
             ("example", "That isn't a web address."),
@@ -395,6 +422,7 @@ mod tests {
         ] {
             assert_eq!(read_address(wrong), Err(problem), "{wrong}");
         }
+
         assert!(is_public("172.32.0.1".parse().unwrap()));
         assert!(is_public("198.20.0.1".parse().unwrap()));
     }

@@ -86,7 +86,8 @@ impl Flow {
         arriving.extend(MEMBER_VARIABLES.clone());
         let mut reached = arriving.clone();
         reached.extend(CASE_VARIABLES.clone());
-        let (arriving, reached) = (Arc::new(arriving), Arc::new(reached));
+        let arriving = Arc::new(arriving);
+        let reached = Arc::new(reached);
 
         let arrival = planner.list(
             &self.on_signal,
@@ -94,13 +95,17 @@ impl Flow {
             &arriving,
             &at!["on_signal"],
         );
-        let levels = self.levels.iter().enumerate();
-        let levels = levels
+
+        let levels = self
+            .levels
+            .iter()
+            .enumerate()
             .map(|(index, level)| {
                 let path = at!["levels", index, "steps"];
                 planner.list(&level.steps, Place::Level, &reached, &path)
             })
             .collect();
+
         let mut verdict = |steps: &[FlowStep], name: &str| {
             planner.list(steps, Place::Verdict, &reached, &at!["on_review", name])
         };
@@ -191,12 +196,14 @@ impl Planner {
             }
 
             self.count += 1;
+
             if self.count == MAX_FLOW_STEPS + 1 {
                 self.issues.add(
                     &path[..],
                     format!("A flow can have at most {MAX_FLOW_STEPS} steps."),
                 );
             }
+
             self.found.scopes.insert(join(&path), known.scope.clone());
 
             let position = Position { path: &path, ..*at };
@@ -207,6 +214,7 @@ impl Planner {
 
         let end = [at.path, &at![steps.len()]].concat();
         self.found.scopes.insert(join(&end), known.scope.clone());
+
         Branch {
             steps: planned,
             stops,
@@ -221,7 +229,8 @@ impl Planner {
         at: &Position<'_>,
         known: &mut Known,
     ) -> (Option<PlannedStep>, bool) {
-        let (place, path) = (at.place, at.path);
+        let place = at.place;
+        let path = at.path;
         match step {
             FlowStep::DeleteContent(_)
             | FlowStep::Infraction(_)
@@ -248,6 +257,7 @@ impl Planner {
                     self.issues
                         .add(path, "This path already escalates the case.");
                 }
+
                 known.taken.insert("Escalate".to_owned());
                 (Some(PlannedStep::Escalate), false)
             }
@@ -272,6 +282,7 @@ impl Planner {
                         path: path.to_vec(),
                     });
                 }
+
                 (Some(PlannedStep::Route(step.flow.clone())), true)
             }
             FlowStep::SetVariable(step) => {
@@ -279,6 +290,7 @@ impl Planner {
                 let Some(value) = self.expression(&step.value, &known.scope, &path) else {
                     return (None, false);
                 };
+
                 let name = format!("vars.{}", step.name);
                 let earlier = self.kinds.insert(name.clone(), value.kind.base);
                 if earlier.is_some_and(|earlier| earlier != value.kind.base) {
@@ -287,8 +299,10 @@ impl Planner {
                         format!("\"{}\" already holds a different kind of value.", step.name),
                     );
                 }
+
                 let (name, definition) = set_variable(name, value.kind);
                 Arc::make_mut(&mut known.scope).insert(name.clone(), definition);
+
                 (Some(PlannedStep::SetVariable { name, value }), false)
             }
             FlowStep::If(inner) => {
@@ -302,6 +316,7 @@ impl Planner {
                     then,
                     otherwise,
                 });
+
                 (planned, stops)
             }
             FlowStep::Switch(inner) => {
@@ -315,6 +330,7 @@ impl Planner {
                     cases: values.zip(branches).collect(),
                     default,
                 });
+
                 (planned, stops)
             }
         }
@@ -344,17 +360,21 @@ impl Planner {
         let stops = planned.iter().all(|branch| branch.stops);
         for branch in planned.iter().filter(|branch| !branch.stops) {
             known.taken.extend(branch.known.taken.iter().cloned());
+
             // Most branches set nothing.
             if Arc::ptr_eq(&branch.known.scope, &known.scope) {
                 continue;
             }
+
             for (name, definition) in branch.known.scope.iter() {
                 if !known.scope.contains_key(name) {
                     Arc::make_mut(&mut known.scope).insert(name.clone(), or_empty(definition));
                 }
             }
         }
+
         let steps = planned.into_iter().map(|branch| branch.steps).collect();
+
         (steps, stops)
     }
 
@@ -390,6 +410,7 @@ impl Planner {
             }
             _ => return,
         };
+
         self.issues.add(at.path, problem);
     }
 
@@ -404,6 +425,7 @@ impl Planner {
                 ),
             );
         }
+
         if known.taken.contains("Escalate") {
             self.issues
                 .add(path, format!("{doing} can't follow escalating it."));
@@ -427,11 +449,13 @@ fn set_variable(name: String, kind: Type) -> crate::actions::Variable {
         Base::Boolean => variable(name, description, true),
         Base::Text | Base::Empty => variable(name, description, "value"),
     };
+
     let definition = if kind.nullable {
         or_empty(&definition)
     } else {
         definition
     };
+
     (name, definition)
 }
 
@@ -539,6 +563,7 @@ impl<'s> Run<'s, '_, '_> {
                 }
             },
         }
+
         false
     }
 
@@ -549,6 +574,7 @@ impl<'s> Run<'s, '_, '_> {
             if self.known.contains_key(name) {
                 continue;
             }
+
             // One that only a branch not taken sets is empty, rather than unknown.
             if name.starts_with("vars.") && !self.unset.contains(name.as_str()) {
                 self.known.insert(name.clone(), Value::Null);
@@ -557,6 +583,7 @@ impl<'s> Run<'s, '_, '_> {
                 is_missing = true;
             }
         }
+
         if is_missing {
             return None;
         }
@@ -567,6 +594,7 @@ impl<'s> Run<'s, '_, '_> {
             let variables = expression.variables.iter().cloned();
             self.outcome.unread.extend(variables);
         }
+
         value.ok()
     }
 

@@ -165,6 +165,7 @@ impl App {
                 return Vec::new();
             }
         };
+
         vec![File {
             name,
             data: text.into_bytes(),
@@ -217,6 +218,7 @@ impl App {
             response_key: Some(key),
             ..Place::default()
         };
+
         let body = match settings.render(key, variables) {
             Ok(Rendered::Ready { body, .. }) => body,
             Ok(Rendered::Invalid(_)) => {
@@ -253,6 +255,7 @@ impl App {
                 self.report(&Failure::Setting(Problem::InvalidWebhook), operation, place);
                 return None;
             };
+
             match self.discord.post(&webhook, body, files).await {
                 Ok(message) => Some(message),
                 Err(error) => {
@@ -261,6 +264,7 @@ impl App {
                 }
             }
         });
+
         let sent = futures_util::future::join_all(sending).await;
         sent.into_iter().flatten().collect()
     }
@@ -328,12 +332,15 @@ impl App {
             if names(ignored.channels, id) {
                 return true;
             }
+
             let channel = self.cache.channel(settings.id, id);
             next = channel.and_then(|channel| channel.parent_id);
+
             if next.is_none() && Some(id) == subject.channel_id {
                 next = subject.parent_id;
             }
         }
+
         false
     }
 }
@@ -372,6 +379,7 @@ pub fn differences(before: Option<&Values>, after: Option<&Values>) -> String {
     let (Some(before), Some(after)) = (before, after) else {
         return UNKNOWN.to_owned();
     };
+
     fn find<'a>(values: &'a Values, name: &str) -> Option<&'a str> {
         let mut values = values.iter();
         let found = values.find(|(known, _)| *known == name)?;
@@ -390,13 +398,16 @@ pub fn differences(before: Option<&Values>, after: Option<&Values>) -> String {
             format!("**{name}:** {} → {}", text(before), text(after))
         })
         .collect();
+
     shorten(&lines.join("\n"), MAX_LENGTH)
 }
 
 /// Describes a change for messages.
 pub fn change_variables(before: Option<&Values>, after: Option<&Values>) -> Object {
     let changes = differences(before, after);
-    let (before, after) = (describe(before), describe(after));
+    let before = describe(before);
+    let after = describe(after);
+
     object!({
         "before_short": shorten(&before, SHORT_LENGTH),
         "before": before,
@@ -440,6 +451,7 @@ impl App {
         if !logs(&settings, MessageEvent::Delete) {
             return Ok(());
         }
+
         let message = self.messages.get(guild_id, id).await?;
         let author_id = message.as_ref().map(|message| message.author_id);
         let subject = Subject {
@@ -462,8 +474,10 @@ impl App {
                 why.to_owned()
             }
         };
-        let urls = message.map(|message| message.attachment_urls.join("\n"));
-        let urls = urls.unwrap_or_default();
+
+        let urls = message
+            .map(|message| message.attachment_urls.join("\n"))
+            .unwrap_or_default();
         variables.extend(object!({
             "target_id": author_id.map_or_else(String::new, |id| id.to_string()),
             "target_mention": author_id
@@ -475,6 +489,7 @@ impl App {
         }));
         self.send_event_log(&settings, Category::Messages, "message_delete", variables)
             .await;
+
         Ok(())
     }
 
@@ -491,6 +506,7 @@ impl App {
             self.messages.update_content(guild_id, id, &content).await?;
             return Ok(());
         }
+
         let stored = self.messages.get(guild_id, id).await?;
         self.messages.update_content(guild_id, id, &content).await?;
         let before = stored
@@ -499,6 +515,7 @@ impl App {
         if before.as_ref() == Some(&content) {
             return Ok(());
         }
+
         let author_id = message.author.id;
         let subject = Subject {
             user_id: Some(author_id),
@@ -510,8 +527,9 @@ impl App {
             return Ok(());
         }
 
-        let replied = stored.and_then(|stored| stored.reference_id);
-        let replied = replied.or_else(|| message.reference_id());
+        let replied = stored
+            .and_then(|stored| stored.reference_id)
+            .or_else(|| message.reference_id());
         let mut variables = message_variables(guild_id, message.channel_id, id);
         variables.extend(self.replied_variables(&settings, replied).await);
         let before = match before {
@@ -521,6 +539,7 @@ impl App {
                 why.to_owned()
             }
         };
+
         let urls = message.attachment_urls().join("\n");
         variables.extend(object!({
             "target_id": author_id,
@@ -534,6 +553,7 @@ impl App {
         }));
         self.send_event_log(&settings, Category::Messages, "message_update", variables)
             .await;
+
         Ok(())
     }
 
@@ -550,10 +570,12 @@ impl App {
         {
             return Ok(());
         }
+
         let mut messages = self.messages.get_many(guild_id, ids).await?;
         messages.retain(|message| {
             message.channel_id == channel_id && !self.is_author_ignored(&settings, message)
         });
+
         // Whose the others were isn't known, so they may be ones to leave out.
         let has_exclusions = has_member_exclusions(&settings);
         let count = if has_exclusions {
@@ -564,12 +586,14 @@ impl App {
         if count == 0 {
             return Ok(());
         }
+
         let new = NewTranscript {
             channel_id: Some(channel_id),
             title: "Messages deleted",
             messages: &messages,
             has_replied: !has_exclusions,
         };
+
         let operation = "Create a bulk-delete transcript.";
         let url = self.transcript(&settings, new, operation).await;
         self.send_bulk_log(
@@ -579,6 +603,7 @@ impl App {
             url.unwrap_or_default().as_deref(),
         )
         .await;
+
         Ok(())
     }
 
@@ -613,6 +638,7 @@ impl App {
         if shown.is_empty() {
             return Ok(());
         }
+
         // The transcript is only linked when it shows nobody who's left out of the log.
         let mut is_shareable = shown.len() == purged.messages.len();
         if is_shareable && transcript.is_some() {
@@ -627,9 +653,11 @@ impl App {
                 });
             }
         }
+
         let transcript = transcript.filter(|_| is_shareable);
         self.send_bulk_log(settings, channel_id, shown.len(), transcript)
             .await;
+
         Ok(())
     }
 
@@ -646,6 +674,7 @@ impl App {
             "count": count.to_string(),
             "transcript_url": transcript.unwrap_or_default(),
         });
+
         let event = "message_bulk_delete";
         self.send_event_log(settings, Category::Messages, event, variables)
             .await;
@@ -699,6 +728,7 @@ impl App {
 
         let content = message.content.unwrap_or_default();
         let urls = message.attachment_urls.join("\n");
+
         object!({
             "has_reference": true,
             "reference_id": message.id,
@@ -790,11 +820,13 @@ impl App {
             "target_id": user_id,
             "target_mention": format!("<@{user_id}>"),
         });
+
         let event = match event {
             MemberEvent::Join => "member_join",
             MemberEvent::Leave => "member_leave",
             MemberEvent::Update => {
-                let (before, after) = (before.map(member_values), member.map(member_values));
+                let before = before.map(member_values);
+                let after = member.map(member_values);
                 if before.is_none() || after.is_none() || before == after {
                     return Ok(());
                 }
@@ -802,8 +834,10 @@ impl App {
                 "member_update"
             }
         };
+
         self.send_event_log(&settings, Category::Members, event, variables)
             .await;
+
         Ok(())
     }
 }
@@ -815,9 +849,11 @@ fn mentions(member: &Member, separator: &str) -> String {
 
 fn member_values(member: &Member) -> Values {
     let mut roles = member.roles.to_vec();
+
     // By their text, as the TypeScript version did.
     roles.sort_unstable_by_key(ToString::to_string);
     let roles: Vec<_> = roles.iter().map(|id| format!("<@&{id}>")).collect();
+
     vec![
         (
             "Nickname",
@@ -937,6 +973,7 @@ impl App {
             variables.insert(format!("{side}_short"), short.into());
             variables.insert(side.to_owned(), text.into());
         }
+
         let event = match event {
             ServerEvent::Create => "role_create",
             ServerEvent::Update => "role_update",
@@ -944,6 +981,7 @@ impl App {
         };
         self.send_event_log(&settings, Category::Roles, event, variables)
             .await;
+
         Ok(())
     }
 }
@@ -961,6 +999,7 @@ pub fn role_values(role: &Role) -> Values {
     };
     let colors = &role.colors;
     let icon = role.icon.as_deref().or(role.unicode_emoji.as_deref());
+
     vec![
         ("Name", role.name.to_string()),
         (
@@ -1008,11 +1047,13 @@ impl App {
         let Some(channel) = channel else {
             return Ok(());
         };
+
         let settings = self.settings.guild(guild_id).await?;
         let log = &settings.data.logging.channels;
         if log.destination.webhooks.is_empty() || !log.events.contains(&event) {
             return Ok(());
         }
+
         let subject = Subject {
             channel_id: Some(channel.id),
             parent_id: channel.parent_id,
@@ -1029,6 +1070,7 @@ impl App {
         if is_update && (is_hidden || before.is_some_and(Channel::is_hidden)) {
             return Ok(());
         }
+
         let before = before.map(channel_values);
         let now = channel_values(channel);
         if is_update && before.as_ref().is_none_or(|before| *before == now) {
@@ -1044,6 +1086,7 @@ impl App {
             "channel_id": channel.id,
             "channel_mention": mention,
         });
+
         if is_update {
             variables.extend(change_variables(before.as_ref(), Some(&now)));
         } else {
@@ -1057,6 +1100,7 @@ impl App {
             variables.insert(format!("{side}_short"), short.into());
             variables.insert(side.to_owned(), text.into());
         }
+
         let event = match event {
             ServerEvent::Create => "channel_create",
             ServerEvent::Update => "channel_update",
@@ -1064,6 +1108,7 @@ impl App {
         };
         self.send_event_log(&settings, Category::Channels, event, variables)
             .await;
+
         Ok(())
     }
 }
@@ -1093,33 +1138,42 @@ pub fn channel_values(channel: &Channel) -> Values {
     if is_forum || matches!(kind, GuildText | GuildAnnouncement) {
         values.push(("Topic", or_none(channel.topic.as_deref())));
     }
+
     if !is_thread {
         values.push(("Age restricted", yes_or_no(channel.nsfw)));
     }
+
     if kind != GuildCategory {
         let slowmode = number(channel.rate_limit_per_user);
         values.push(("Slowmode (seconds)", slowmode));
     }
+
     if is_voice {
         values.push(("Bitrate", number(channel.bitrate)));
         values.push(("User limit", number(channel.user_limit)));
     }
+
     if !is_thread {
-        let overwrites = channel.permission_overwrites.iter();
-        let overwrites: Vec<_> = overwrites
+        let overwrites: Vec<_> = channel
+            .permission_overwrites
+            .iter()
             .map(|overwrite| {
-                let (allow, deny) = (overwrite.allow.bits(), overwrite.deny.bits());
+                let allow = overwrite.allow.bits();
+                let deny = overwrite.deny.bits();
                 let own = json!({
                     "id": overwrite.id,
                     "type": overwrite.kind,
                     "allow": allow.to_string(),
                     "deny": deny.to_string(),
                 });
+
                 json!([overwrite.id, own])
             })
             .collect();
+
         values.push(("Permission overwrites", json!(overwrites).to_string()));
     }
+
     if let Some(thread) = channel.thread_metadata.as_deref().filter(|_| is_thread) {
         let time = |text: &str| text.parse::<jiff::Timestamp>().ok().map(iso);
         let created = thread.create_timestamp.as_deref();
@@ -1133,8 +1187,10 @@ pub fn channel_values(channel: &Channel) -> Values {
             "invitable": thread.invitable,
             "locked": thread.locked,
         });
+
         values.push(("Thread settings", settings.to_string()));
     }
+
     if is_forum {
         let tags: Vec<_> = channel
             .available_tags
@@ -1155,12 +1211,15 @@ pub fn channel_values(channel: &Channel) -> Values {
                 })
             })
             .collect();
+
         values.push(("Tags", json!(tags).to_string()));
-        let reaction = channel.default_reaction_emoji.as_ref();
-        let reaction = reaction
+        let reaction = channel
+            .default_reaction_emoji
+            .as_ref()
             .map(|emoji| json!({ "id": emoji.emoji_id, "name": emoji.emoji_name }).to_string());
         values.push(("Default reaction", or_none(reaction.as_deref())));
     }
+
     values
 }
 
@@ -1179,5 +1238,6 @@ fn type_name(kind: ChannelType) -> String {
         ChannelType::PrivateThread => "Guild Private Thread",
         _ => return u8::from(kind).to_string(),
     };
+
     name.to_owned()
 }

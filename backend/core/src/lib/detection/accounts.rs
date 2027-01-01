@@ -107,7 +107,9 @@ fn active_surfaces(settings: &GuildSettings) -> Vec<Surface> {
         on.server_tag,
         on.custom_status,
     ];
+
     let active = SURFACES.into_iter().zip(on);
+
     active
         .filter_map(|(surface, on)| on.then_some(surface))
         .collect()
@@ -140,6 +142,7 @@ fn profile_values(member: &Member) -> Values {
         let badge = tag.badge.as_deref().unwrap_or_default();
         Some(format!("{name}\n{badge}\n{}", guild_id.unwrap_or_default()))
     });
+
     let mut values = Values::from([
         ("username", user.username.to_string()),
         ("display_name", text(&user.global_name)),
@@ -150,9 +153,11 @@ fn profile_values(member: &Member) -> Values {
         ("server_banner", text(&member.banner)),
         ("server_tag", tag.unwrap_or_default()),
     ]);
+
     if let Some(banner) = &user.banner {
         values.insert(BANNER, banner.to_string());
     }
+
     values
 }
 
@@ -166,13 +171,17 @@ struct Hasher {
 impl Hasher {
     fn new(key: &str) -> Option<Self> {
         let key = Hmac::<Sha256>::new_from_slice(key.as_bytes()).ok()?;
-        let id = key.clone().chain_update("repaint.account.key").finalize();
-        let id = id.into_bytes();
+        let id = key
+            .clone()
+            .chain_update("repaint.account.key")
+            .finalize()
+            .into_bytes();
         let key_id = id
             .iter()
             .take(8)
             .map(|byte| format!("{byte:02x}"))
             .collect();
+
         Some(Self { key, key_id })
     }
 
@@ -190,12 +199,14 @@ impl Hasher {
     fn profile(&self, guild_id: GuildId, values: &Values, surfaces: &[Surface]) -> Hashes {
         let known = surfaces.iter().filter_map(|surface| {
             let value = values.get(surface)?;
-            let hash = match value.is_empty() {
-                true => String::new(),
-                false => self.hash(guild_id, value),
+            let hash = if value.is_empty() {
+                String::new()
+            } else {
+                self.hash(guild_id, value)
             };
             Some((*surface, hash))
         });
+
         known.collect()
     }
 }
@@ -225,12 +236,15 @@ fn compare(kept: &Hashes, now: &Hashes) -> Compared {
         if before == Some(hash) || (before.is_some() && hash.is_empty()) {
             continue;
         }
+
         if before.is_some() {
             compared.changed.push(surface);
         }
+
         compared.next.insert(surface, hash.clone());
         compared.is_new = true;
     }
+
     compared
 }
 
@@ -256,6 +270,7 @@ fn found_texts(
         ("server_tag", "Server tag"),
         (STATUS, "Custom status"),
     ];
+
     let found = labels.iter().filter_map(|(surface, label)| {
         let value = values.get(surface).filter(|_| surfaces.contains(surface))?;
         let mut lines = value.split('\n');
@@ -274,12 +289,14 @@ fn found_texts(
             "server_tag" => first.to_owned(),
             _ => value.clone(),
         };
+
         (!text.is_empty()).then(|| Found {
             surface,
             hash: hasher.hash(guild_id, &text),
             what: format!("{label}: {text}"),
         })
     });
+
     found.collect()
 }
 
@@ -300,6 +317,7 @@ fn found_pictures(
         let Some(value) = values.get(surface).filter(|value| !value.is_empty()) else {
             continue;
         };
+
         let mut lines = value.split('\n').skip(1);
         let mut line = || lines.next().filter(|line| !line.is_empty());
         let mut add = |id: &str, path: String| {
@@ -309,6 +327,7 @@ fn found_pictures(
                 what: format!("https://cdn.discordapp.com/{path}"),
             });
         };
+
         match *surface {
             "avatar" => add(value, picture(&format!("avatars/{member_id}"), value)),
             "server_avatar" => add(value, picture(&format!("{of_member}/avatars"), value)),
@@ -334,6 +353,7 @@ fn found_pictures(
             _ => {}
         }
     }
+
     found
 }
 
@@ -384,7 +404,9 @@ impl Banners {
             None if waiting.len() >= MAX_BANNERS => return false,
             None => {}
         }
+
         waiting.insert(id, fetch);
+
         true
     }
 
@@ -434,6 +456,7 @@ impl Accounts {
         if key.as_ref().is_some_and(|key| key.chars().count() < 32) {
             return Err("ACCOUNT_HASH_KEY must have at least 32 characters.".to_owned());
         }
+
         Ok(Self {
             hasher: key.as_deref().and_then(Hasher::new),
             held: Mutex::new(Bounded::new(MAX_HELD)),
@@ -508,7 +531,9 @@ impl App {
         member: &Arc<Member>,
         is_join: bool,
     ) {
-        let (app, before, member) = (Arc::clone(self), before.cloned(), Arc::clone(member));
+        let app = Arc::clone(self);
+        let before = before.cloned();
+        let member = Arc::clone(member);
         self.in_turn(guild_id, member.id(), async move {
             let settings = app.settings.guild(guild_id).await?;
             app.observe_profile(&settings, before.as_deref(), &member, is_join)
@@ -543,6 +568,7 @@ impl App {
         if !accounts.has_key() || accounts.waiting.load(Ordering::Relaxed) >= MAX_WAITING {
             return;
         }
+
         accounts.waiting.fetch_add(1, Ordering::Relaxed);
         let mut turn = accounts.turns.join((guild_id, id));
         let app = Arc::clone(self);
@@ -572,11 +598,15 @@ impl App {
         if member.user.bot || !is_reading(settings) {
             return Ok(());
         }
-        let (guild_id, id) = (settings.id, member.id());
+
+        let guild_id = settings.id;
+        let id = member.id();
+
         // A member's profile holds no custom status; those arrive as presences.
         let mut surfaces = active_surfaces(settings);
         let count = surfaces.len();
         surfaces.retain(|surface| *surface != STATUS);
+
         // A joiner starts with none, so the first one they take is new.
         let starts_status = is_join && surfaces.len() < count;
         if surfaces.is_empty() && !starts_status {
@@ -586,21 +616,25 @@ impl App {
         let values = profile_values(member);
         let now = hasher.profile(guild_id, &values, &surfaces);
         let before = before.map(profile_values);
-        let was = before.as_ref();
-        let was = was.map(|before| hasher.profile(guild_id, before, &surfaces));
+        let was = before
+            .as_ref()
+            .map(|before| hasher.profile(guild_id, before, &surfaces));
+
         // A banner Discord didn't send is only worth fetching when something of theirs changed.
         let is_touched = before.is_some_and(|before| before != values);
         let wants_banner =
             surfaces.contains(&BANNER) && !values.contains_key(BANNER) && reads_pictures(settings);
+
         // Most updates are of roles and the like, and need nothing read.
         let is_same = was.as_ref().is_some_and(|was| !compare(was, &now).is_new);
         if !is_join && is_same && !(wants_banner && is_touched) {
             return Ok(());
         }
 
-        let kept = match is_join {
-            true => None,
-            false => self.fingerprint(hasher, guild_id, id).await?,
+        let kept = if is_join {
+            None
+        } else {
+            self.fingerprint(hasher, guild_id, id).await?
         };
         let baseline = match (&was, &kept) {
             (None, None) => None,
@@ -610,6 +644,7 @@ impl App {
                 Some(baseline)
             }
         };
+
         let compared = baseline.map(|baseline| compare(&baseline, &now));
         let is_new = compared.as_ref().is_some_and(|compared| compared.is_new);
         let changed = match &compared {
@@ -621,6 +656,7 @@ impl App {
             Some(compared) => compared.changed.clone(),
             None => Vec::new(),
         };
+
         let mut next = compared.map_or(now, |compared| compared.next);
         if starts_status {
             next.insert(STATUS, String::new());
@@ -628,10 +664,9 @@ impl App {
 
         let immune = &settings.data.detection.content_analysis.immune_roles;
         let is_left_out = member.roles.iter().any(|role| names(immune, *role));
-        let names = NAMES
+        let names: Vec<_> = NAMES
             .into_iter()
-            .filter(|name| changed.contains(name) && !is_left_out);
-        let names: Vec<_> = names
+            .filter(|name| changed.contains(name) && !is_left_out)
             .filter_map(|surface| {
                 let value = values.get(surface).filter(|value| !value.is_empty())?;
                 Some(NewName {
@@ -642,6 +677,7 @@ impl App {
                 })
             })
             .collect();
+
         if let (Some(kept), false) = (kept, is_new) {
             lock(&accounts.held).insert((guild_id, id), kept);
         } else {
@@ -649,6 +685,7 @@ impl App {
             let merge: Merge = if is_join { replace } else { keep_status };
             self.keep_profile(settings, id, next, merge).await?;
         }
+
         self.keep_names(settings, names).await?;
 
         if wants_banner && (is_join || is_touched || !changed.is_empty()) && !is_left_out {
@@ -662,9 +699,11 @@ impl App {
                     .await?;
             }
         }
+
         if changed.is_empty() || is_left_out {
             return Ok(());
         }
+
         self.scan_profile(settings, (id, member.roles.to_vec()), &changed, &values)
             .await
     }
@@ -695,9 +734,11 @@ impl App {
         let Some(hasher) = &self.detecting.accounts.hasher else {
             return Ok(());
         };
+
         let guild_id = settings.id;
         let mut texts = found_texts(hasher, guild_id, surfaces, values);
         self.drop_withheld(guild_id, &mut texts).await?;
+
         if !texts.is_empty() {
             let lines: Vec<_> = texts.iter().map(|found| found.what.as_str()).collect();
             let text = lines.join("\n");
@@ -711,14 +752,17 @@ impl App {
         if pictures.is_empty() {
             return Ok(());
         }
+
         let count = pictures.len();
         pictures.truncate(self.detecting.instance.media.max_items as usize);
         let mut hashes: Vec<_> = pictures.iter().map(|found| found.hash.as_str()).collect();
         hashes.sort_unstable();
+
         let whole = format!("images:{}", hashes.join(","));
         let reading = reading(hasher, guild_id, &pictures, &whole);
         let unread = count - pictures.len();
         let urls = pictures.into_iter().map(|found| found.what).collect();
+
         self.scan_profile_pictures(settings, (id, roles), reading, urls, unread)
             .await
     }
@@ -743,7 +787,9 @@ impl App {
         let Some(profile) = job.profile() else {
             return;
         };
-        let (app, guild_id) = (Arc::clone(self), job.guild_id);
+
+        let app = Arc::clone(self);
+        let guild_id = job.guild_id;
         let hashes: HashSet<_> = profile.values.iter().cloned().collect();
         let operation = "Could not withhold what a member's profile holds.";
         self.in_background(guild_id, operation, async move {
@@ -823,19 +869,31 @@ fn plan_sweep(
 ) -> SweepPlan {
     let known = kept.filter(|kept| kept.key_id == key_id);
     let is_on = |surface: &String| surfaces.contains(&surface.as_str());
-    let held = known
+    let held: HashSet<_> = known
         .iter()
-        .flat_map(|known| known.taken.iter().chain(&known.reading));
-    let held: HashSet<_> = held.filter(|surface| !is_on(surface)).cloned().collect();
+        .flat_map(|known| known.taken.iter().chain(&known.reading))
+        .filter(|surface| !is_on(surface))
+        .cloned()
+        .collect();
+
     let dropped = Vec::from_iter(held);
-    let taken = known.iter().flat_map(|known| &known.taken);
-    let mut taken: Vec<_> = taken.filter(|surface| is_on(surface)).cloned().collect();
+    let mut taken: Vec<_> = known
+        .iter()
+        .flat_map(|known| &known.taken)
+        .filter(|surface| is_on(surface))
+        .cloned()
+        .collect();
+
     // A member list holds no custom statuses, so there are none to read for that surface.
     if surfaces.contains(&STATUS) && !taken.iter().any(|surface| surface == STATUS) {
         taken.push(STATUS.to_owned());
     }
-    let missing = surfaces.iter().map(|surface| (*surface).to_owned());
-    let missing: Vec<_> = missing.filter(|surface| !taken.contains(surface)).collect();
+
+    let missing: Vec<_> = surfaces
+        .iter()
+        .map(|surface| (*surface).to_owned())
+        .filter(|surface| !taken.contains(surface))
+        .collect();
     if let Some(known) = &known
         && !missing.is_empty()
         && is_same(&known.reading, &missing)
@@ -851,9 +909,11 @@ fn plan_sweep(
             is_new: false,
         };
     }
+
     let is_settled = known.as_ref().is_some_and(|known| {
         missing.is_empty() && known.reading.is_empty() && is_same(&known.taken, &taken)
     });
+
     SweepPlan {
         is_new: !is_settled || !dropped.is_empty(),
         sweep: Sweep {
@@ -875,10 +935,12 @@ impl App {
         let Some(hasher) = &accounts.hasher else {
             return Ok(());
         };
+
         let listed_at = lock(&accounts.listed).at;
         if listed_at.is_none_or(|at| at.elapsed() >= LISTED_EVERY) {
             self.list_accounts().await?;
         }
+
         let cleared = lock(&accounts.listed).cleared.pop_front();
         if let Some(guild_id) = cleared {
             let settings = self.settings.guild(guild_id).await?;
@@ -886,6 +948,7 @@ impl App {
                 lock(&accounts.listed).cleared.push_back(guild_id);
             }
         }
+
         let unread = lock(&accounts.listed).unread.pop_front();
         if let Some(guild_id) = unread {
             let settings = self.settings.guild(guild_id).await?;
@@ -894,6 +957,7 @@ impl App {
                 lock(&accounts.listed).unread.push_back(guild_id);
             }
         }
+
         self.fetch_banner().await
     }
 
@@ -902,10 +966,13 @@ impl App {
         let listed = &self.detecting.accounts.listed;
         lock(listed).at = Some(Instant::now());
         let guild_ids = self.cache.guild_ids();
+
         let mut connection = self.database.get().await?;
         let started = queries::swept(&mut connection, &guild_ids).await?;
         drop(connection);
-        let (mut unread, mut cleared) = (VecDeque::new(), VecDeque::new());
+
+        let mut unread = VecDeque::new();
+        let mut cleared = VecDeque::new();
         for guild_id in guild_ids {
             let settings = self.settings.guild(guild_id).await?;
             // Scanning switched off for a while keeps what was taken; no surface keeps nothing.
@@ -915,9 +982,11 @@ impl App {
                 cleared.push_back(guild_id);
             }
         }
+
         let mut listed = lock(listed);
         listed.unread = unread;
         listed.cleared = cleared;
+
         Ok(())
     }
 
@@ -933,17 +1002,21 @@ impl App {
     ) -> Result<bool, Failure> {
         let guild_id = settings.id;
         let surfaces = active_surfaces(settings);
+
         let mut connection = self.database.get().await?;
         let kept = queries::sweep(&mut connection, guild_id).await?;
         drop(connection);
+
         let plan = plan_sweep(kept, &surfaces, &hasher.key_id, Timestamp::now());
         for surface in &plan.dropped {
             while self.forget_surface(settings, surface).await? {}
         }
+
         let mut sweep = plan.sweep;
         if plan.is_new {
             self.save_sweep(guild_id, &sweep).await?;
         }
+
         if sweep.reading.is_empty() {
             return Ok(true);
         }
@@ -951,8 +1024,10 @@ impl App {
             return Ok(false);
         }
 
-        let members = self.discord.members(guild_id, &sweep.cursor, MEMBER_PAGE);
-        let members = members.await?;
+        let members = self
+            .discord
+            .members(guild_id, &sweep.cursor, MEMBER_PAGE)
+            .await?;
         let mut reading = surfaces;
         reading.retain(|surface| sweep.reading.iter().any(|name| name == surface));
         let people = members.iter().filter(|member| !member.user.bot);
@@ -963,26 +1038,31 @@ impl App {
                 (member.id(), hashes)
             })
             .collect();
-        let refusal = match fingerprints.is_empty() {
-            true => None,
-            false => {
-                self.write_fingerprints(settings, fingerprints, prefer_held)
-                    .await?
-            }
+
+        let refusal = if fingerprints.is_empty() {
+            None
+        } else {
+            self.write_fingerprints(settings, fingerprints, prefer_held)
+                .await?
         };
+
         if let Some(refusal) = refusal {
             self.report_full(guild_id, refusal);
         }
+
         if let Some(last) = members.last() {
             sweep.cursor = last.id().to_string();
         }
+
         let is_last = members.len() < MEMBER_PAGE || refusal.is_some();
         if is_last {
             let read = mem::take(&mut sweep.reading);
             sweep.taken.extend(read);
             sweep.finished_at = Some(Timestamp::now());
         }
+
         self.save_sweep(guild_id, &sweep).await?;
+
         Ok(is_last)
     }
 
@@ -1015,6 +1095,7 @@ impl App {
         if lock(banners).0.is_empty() || !self.take_account_request().await {
             return Ok(());
         }
+
         let next = lock(banners).next(|guild_id| self.has_join_wave(guild_id));
         if let Some((guild_id, id, fetch)) = next {
             let app = Arc::clone(self);
@@ -1022,6 +1103,7 @@ impl App {
                 app.read_banner(guild_id, id, fetch).await
             });
         }
+
         Ok(())
     }
 
@@ -1039,6 +1121,7 @@ impl App {
         ) else {
             return Ok(());
         };
+
         let user = match self.discord.fresh_user(id).await {
             Ok(Some(user)) => user,
             found => {
@@ -1048,25 +1131,31 @@ impl App {
                 return Ok(());
             }
         };
+
         let banner = user.banner.as_deref().unwrap_or_default().to_owned();
         let has_banner = !banner.is_empty();
         let values = Values::from([(BANNER, banner)]);
         let now = hasher.profile(guild_id, &values, &[BANNER]);
+
         let mut connection = self.database.get().await?;
         let kept = queries::fingerprint(&mut connection, guild_id, id, &hasher.key_id).await?;
         drop(connection);
+
         let compared = compare(&kept.unwrap_or_default(), &now);
-        let is_new = match fetch.is_join {
-            true => has_banner,
-            false => !compared.changed.is_empty(),
+        let is_new = if fetch.is_join {
+            has_banner
+        } else {
+            !compared.changed.is_empty()
         };
         if compared.is_new {
             self.keep_profile(&settings, id, compared.next, replace)
                 .await?;
         }
+
         if !is_new {
             return Ok(());
         }
+
         self.scan_profile(&settings, (id, fetch.roles), &[BANNER], &values)
             .await
     }
@@ -1165,6 +1254,7 @@ impl Activity {
         if text.is_empty() && name.is_empty() {
             return String::new();
         }
+
         let id = emoji
             .and_then(|emoji| emoji.id.as_deref())
             .unwrap_or_default();
@@ -1173,6 +1263,7 @@ impl Activity {
         } else {
             ""
         };
+
         [text.as_str(), name, id, moves].join("\n")
     }
 }
@@ -1185,16 +1276,18 @@ impl Statuses {
     /// Takes the statuses that lasted long enough, longest first.
     fn due(&self) -> Vec<((GuildId, UserId), Status)> {
         let mut held = lock(&self.held);
-        let due = held
+        let mut due: Vec<_> = held
             .iter()
-            .filter(|(_, (since, _))| since.elapsed() >= STATUS_HELD_FOR);
-        let mut due: Vec<_> = due.map(|(member, (since, _))| (*since, *member)).collect();
+            .filter(|(_, (since, _))| since.elapsed() >= STATUS_HELD_FOR)
+            .map(|(member, (since, _))| (*since, *member))
+            .collect();
         due.sort_unstable_by_key(|(since, _)| *since);
         due.truncate(COMPARED);
         let taken = due.into_iter().filter_map(|(_, member)| {
             let (_, status) = held.remove(&member)?;
             Some((member, status))
         });
+
         taken.collect()
     }
 
@@ -1203,11 +1296,13 @@ impl Statuses {
         if unread.is_empty() {
             return;
         }
+
         let key = self.day_key(Timestamp::now());
         for (guild_id, count) in unread {
             let change = pipeline.cmd("HINCRBY").arg(&key);
             change.arg(guild_id.to_string()).arg(*count).ignore();
         }
+
         let change = pipeline.cmd("EXPIRE").arg(&key);
         change.arg(COUNTS_KEPT).ignore();
     }
@@ -1225,6 +1320,7 @@ impl App {
         if !self.detecting.instance.statuses {
             return;
         }
+
         let statuses = &self.detecting.accounts.statuses;
         let member = (presence.guild_id, presence.user.id);
         let activity = presence
@@ -1232,6 +1328,7 @@ impl App {
             .iter()
             .find(|entry| entry.kind == CUSTOM);
         let value = activity.map(Activity::value).unwrap_or_default();
+
         // What waited for this member's earlier status is done with.
         let mut lookups = lock(&statuses.lookups);
         if lookups
@@ -1241,15 +1338,18 @@ impl App {
             lookups.shift_remove(&member);
         }
         drop(lookups);
+
         let mut held = lock(&statuses.held);
         if value.is_empty() {
             held.remove(&member);
             return;
         }
+
         let waiting = held.get(&member);
         if waiting.is_none() && held.len() >= MAX_HELD_STATUSES {
             return statuses.leave_unread(presence.guild_id);
         }
+
         let is_change = activity.is_some_and(|activity| activity.id.as_deref() == Some("changed"));
         let since = match waiting {
             Some((since, status)) if status.value == value => *since,
@@ -1267,25 +1367,30 @@ impl App {
         if !self.detecting.instance.statuses {
             return Ok(());
         }
+
         self.say_statuses().await?;
         let statuses = &self.detecting.accounts.statuses;
-        let compared = stream::iter(statuses.due());
-        let compared =
-            compared.for_each_concurrent(COMPARED_AT_ONCE, |(member, status)| async move {
+        let compared = stream::iter(statuses.due()).for_each_concurrent(
+            COMPARED_AT_ONCE,
+            |(member, status)| async move {
                 if let Err(failure) = self.compare_status(member, status).await {
                     self.report(&failure, STATUS_OPERATION, Place::server(member.0));
                 }
-            });
+            },
+        );
+
         compared.await;
 
         loop {
             if lock(&statuses.lookups).is_empty() || !self.take_account_request().await {
                 return Ok(());
             }
+
             let next = lock(&statuses.lookups).shift_remove_index(0);
             let Some((member, status)) = next else {
                 return Ok(());
             };
+
             if let Err(failure) = self.read_status(member, &status).await {
                 self.report(&failure, STATUS_OPERATION, Place::server(member.0));
                 statuses.leave_unread(member.0);
@@ -1320,14 +1425,18 @@ impl App {
         if !self.reads_statuses(&settings) {
             return Ok(());
         }
+
         let hash = hasher.hash(guild_id, &status.value);
+
         let mut connection = self.database.get().await?;
         let kept = queries::fingerprint(&mut connection, guild_id, id, &hasher.key_id).await?;
         drop(connection);
+
         let before = kept.and_then(|mut kept| kept.remove(STATUS));
         if before.as_ref() == Some(&hash) {
             return Ok(());
         }
+
         // One that was already there when Repaint first saw it is only noted.
         if before.is_none() && !status.is_change {
             return self.keep_status(&settings, id, hash).await;
@@ -1335,12 +1444,14 @@ impl App {
         if self.cache.member(guild_id, id).is_some() {
             return self.read_status(member, &status).await;
         }
+
         let mut lookups = lock(&accounts.statuses.lookups);
         if !lookups.contains_key(&member) && lookups.len() >= MAX_LOOKUPS {
             accounts.statuses.leave_unread(guild_id);
         } else {
             lookups.insert(member, status);
         }
+
         Ok(())
     }
 
@@ -1362,13 +1473,16 @@ impl App {
         if member.user.bot {
             return Ok(());
         }
+
         let hash = hasher.hash(guild_id, &status.value);
         self.keep_status(&settings, id, hash).await?;
         let immune = &settings.data.detection.content_analysis.immune_roles;
         if member.roles.iter().any(|role| names(immune, *role)) {
             return Ok(());
         }
+
         let values = Values::from([(STATUS, status.value.clone())]);
+
         self.scan_profile(&settings, (id, member.roles.to_vec()), &[STATUS], &values)
             .await
     }
@@ -1384,9 +1498,11 @@ impl App {
             .write_fingerprints(settings, written, prefer_given)
             .await?;
         lock(&self.detecting.accounts.held).remove(&(settings.id, id));
+
         if let Some(refusal) = refusal {
             self.report_full(settings.id, refusal);
         }
+
         Ok(())
     }
 
@@ -1397,6 +1513,7 @@ impl App {
         if said.at.is_some_and(|at| at.elapsed() < SAID_EVERY) {
             return Ok(());
         }
+
         said.at = Some(Instant::now());
         let mut reading = HashSet::new();
         for guild_id in self.cache.guild_ids() {
@@ -1404,6 +1521,7 @@ impl App {
                 reading.insert(guild_id);
             }
         }
+
         let key = format!("{}:statuses:guilds", statuses.namespace);
         let now = Timestamp::now().as_millisecond();
         let unread = mem::take(&mut *lock(&statuses.unread));
@@ -1412,10 +1530,12 @@ impl App {
             let change = pipeline.cmd("ZADD").arg(&key);
             change.arg(now).arg(guild_id.to_string()).ignore();
         }
+
         for guild_id in said.listed.difference(&reading) {
             let change = pipeline.cmd("ZREM").arg(&key);
             change.arg(guild_id.to_string()).ignore();
         }
+
         // Servers whose process stopped saying them fall away.
         let change = pipeline.cmd("ZREMRANGEBYSCORE").arg(&key);
         change.arg("-inf").arg(now - SAID_FOR).ignore();
@@ -1428,7 +1548,9 @@ impl App {
             }
             return Err(redis_failed(error));
         }
+
         said.listed = reading;
+
         Ok(())
     }
 
@@ -1437,19 +1559,23 @@ impl App {
         if !self.detecting.instance.statuses {
             return;
         }
+
         let statuses = &self.detecting.accounts.statuses;
         let held = mem::take(&mut *lock(&statuses.held));
         let lookups = mem::take(&mut *lock(&statuses.lookups));
         for (guild_id, _) in held.into_keys().chain(lookups.into_keys()) {
             statuses.leave_unread(guild_id);
         }
+
         let unread = mem::take(&mut *lock(&statuses.unread));
         if unread.is_empty() {
             return;
         }
+
         let mut pipeline = redis::pipe();
         statuses.count_unread(&mut pipeline, &unread);
         let counted = pipeline.query_async::<()>(&mut self.redis.clone()).await;
+
         if let Err(error) = counted {
             let operation = "Could not count unread custom statuses.";
             self.report(&redis_failed(error), operation, Place::default());
@@ -1461,6 +1587,7 @@ impl App {
         if !self.detecting.instance.statuses {
             return Ok(false);
         }
+
         let statuses = &self.detecting.accounts.statuses;
         redis::cmd("EXISTS")
             .arg(format!("{}:statuses:relay", statuses.namespace))
@@ -1479,10 +1606,12 @@ impl App {
             let read = pipeline.cmd("HGET").arg(statuses.day_key(at));
             read.arg(guild_id.to_string());
         }
+
         let counts: Vec<Option<i64>> = pipeline
             .query_async(&mut self.redis.clone())
             .await
             .map_err(redis_failed)?;
+
         Ok(counts.into_iter().flatten().sum())
     }
 }
@@ -1517,6 +1646,7 @@ impl App {
         let Some(hasher) = &accounts.hasher else {
             return Ok(None);
         };
+
         let counted = lock(&accounts.counts).get(&settings.id).copied();
         let counted = counted.filter(|(_, since)| since.elapsed() < COUNTED_FOR);
         let (refusal, count) = change_cases!(self, settings, |work| {
@@ -1527,10 +1657,12 @@ impl App {
             work.write_fingerprints(&hasher.key_id, fingerprints, merge, count)
                 .await
         })?;
+
         let since = counted.map_or_else(Instant::now, |(_, since)| since);
         let mut counts = lock(&accounts.counts);
         counts.retain(|_, (_, since)| since.elapsed() < COUNTED_FOR);
         counts.insert(settings.id, (count, since));
+
         Ok(refusal)
     }
 
@@ -1542,6 +1674,7 @@ impl App {
         if names.is_empty() {
             return Ok(());
         }
+
         let has_room = change_cases!(self, settings, |work| {
             let mut has_room = true;
             for name in &names {
@@ -1549,9 +1682,11 @@ impl App {
             }
             Ok(has_room)
         })?;
+
         if !has_room {
             self.report_full(settings.id, Refusal::Storage);
         }
+
         Ok(())
     }
 
@@ -1719,6 +1854,7 @@ mod queries {
             .first(connection)
             .await
             .optional()?;
+
         let read = |(key_id, taken, reading, cursor, started_at, finished_at): SweepRow| Sweep {
             key_id,
             taken: taken.unwrap_or_default(),
@@ -1727,6 +1863,7 @@ mod queries {
             started_at,
             finished_at,
         };
+
         Ok(found.map(read))
     }
 
@@ -1744,6 +1881,7 @@ mod queries {
             sweep::started_at.eq(saved.started_at),
             sweep::finished_at.eq(saved.finished_at),
         );
+
         diesel::insert_into(sweep::table)
             .values((sweep::guild_id.eq(guild_id.to_string()), changes))
             .on_conflict(sweep::guild_id)
@@ -1751,6 +1889,7 @@ mod queries {
             .set(changes)
             .execute(connection)
             .await?;
+
         Ok(())
     }
 
@@ -1788,10 +1927,11 @@ mod queries {
                 ))
                 .load(self.connection)
                 .await?;
-            let known = known
+
+            let known: HashMap<_, _> = known
                 .into_iter()
-                .map(|(id, key, hashes, size)| (id, (key, hashes, size)));
-            let known: HashMap<_, _> = known.collect();
+                .map(|(id, key, hashes, size)| (id, (key, hashes, size)))
+                .collect();
             let mut refusal = None;
             let mut rows = Vec::new();
             for ((_, hashes), id) in fingerprints.into_iter().zip(ids) {
@@ -1806,11 +1946,13 @@ mod queries {
                     refusal = Some(Refusal::Limit);
                     continue;
                 }
+
                 let most = self.context.limit(Limit::DetectionStorageBytes);
                 if added > 0 && self.used_bytes + added > most {
                     refusal = Some(Refusal::Storage);
                     continue;
                 }
+
                 rows.push((
                     profile::guild_id.eq(guild_id),
                     profile::member_id.eq(id),
@@ -1822,9 +1964,11 @@ mod queries {
                 self.used_bytes += added;
                 count += i64::from(row.is_none());
             }
+
             if rows.is_empty() {
                 return Ok((refusal, count));
             }
+
             diesel::insert_into(profile::table)
                 .values(rows)
                 .on_conflict((profile::guild_id, profile::member_id))
@@ -1837,6 +1981,7 @@ mod queries {
                 ))
                 .execute(self.connection)
                 .await?;
+
             // A server that keeps any is known to, so they're cleared with its switches.
             diesel::insert_into(detection_profile_sweep::table)
                 .values((
@@ -1850,6 +1995,7 @@ mod queries {
                 .on_conflict_do_nothing()
                 .execute(self.connection)
                 .await?;
+
             Ok((refusal, count))
         }
 
@@ -1868,6 +2014,7 @@ mod queries {
             {
                 return Ok(true);
             }
+
             let member_id = new.member_id.to_string();
             let kept: Vec<(i32, String, i32)> = name::table
                 .filter(name::guild_id.eq(guild_id))
@@ -1880,10 +2027,12 @@ mod queries {
             if kept.first().is_some_and(|(_, hash, _)| *hash == new.hash) {
                 return Ok(true);
             }
+
             let size = NAME_BYTES + new.value.len() as i64;
             if self.used_bytes + size > self.context.limit(Limit::DetectionStorageBytes) {
                 return Ok(false);
             }
+
             let id = next_id(self.connection, guild_id, CountedTable::DetectionName).await?;
             diesel::insert_into(name::table)
                 .values((
@@ -1909,6 +2058,7 @@ mod queries {
                     .await?;
                 self.used_bytes -= extra.iter().map(|(.., size)| i64::from(*size)).sum::<i64>();
             }
+
             Ok(true)
         }
 
@@ -1921,6 +2071,7 @@ mod queries {
             .bind::<Text, _>(id.to_string())
             .load(self.connection)
             .await?;
+
             Ok(self.free(&rows))
         }
 
@@ -1940,9 +2091,11 @@ mod queries {
             if self.free(&rows) == CLEARED_AT_ONCE as usize {
                 return Ok(true);
             }
+
             diesel::delete(detection_profile_sweep::table.find(&self.context.guild_id))
                 .execute(self.connection)
                 .await?;
+
             Ok(false)
         }
 
@@ -1964,6 +2117,7 @@ mod queries {
             .bind::<BigInt, _>(CHANGED_AT_ONCE)
             .execute(self.connection)
             .await?;
+
             self.used_bytes -= changed as i64 * SURFACE_BYTES;
             Ok(changed as i64 == CHANGED_AT_ONCE)
         }
@@ -1981,6 +2135,7 @@ mod queries {
                     value::created_at.eq(now),
                 )
             });
+
             diesel::insert_into(value::table)
                 .values(Vec::from_iter(rows))
                 .on_conflict((value::guild_id, value::value_hash))
@@ -2005,7 +2160,9 @@ mod queries {
             .bind::<Array<Text>, _>(hashes)
             .load(self.connection)
             .await?;
+
             self.free(&names);
+
             Ok(())
         }
     }
@@ -2038,6 +2195,7 @@ mod tests {
                 .map(|(surface, hash)| (*surface, (*hash).to_owned()))
                 .collect()
         };
+
         let kept = hashes(&[("username", "a"), ("avatar", "b")]);
         let compared = compare(
             &kept,
@@ -2069,9 +2227,13 @@ mod tests {
             texts,
             ["Server tag: TAG", "Custom status: :wave: join my server"]
         );
+
         let pictures = found_pictures(&hasher, (SERVER, MEMBER), &SURFACES, &values);
-        let paths = pictures.iter().map(|found| found.what.as_str());
-        let paths: Vec<_> = paths.filter_map(|url| url.split(".com/").nth(1)).collect();
+        let paths: Vec<_> = pictures
+            .iter()
+            .map(|found| found.what.as_str())
+            .filter_map(|url| url.split(".com/").nth(1))
+            .collect();
         assert_eq!(
             paths,
             [
@@ -2121,6 +2283,7 @@ mod tests {
         banners.add(SERVER, UserId::new(3), fetch(false));
         banners.add(other, MEMBER, fetch(false));
         banners.add(SERVER, MEMBER, fetch(false));
+
         let mut next = || {
             banners
                 .next(|_| false)

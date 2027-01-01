@@ -52,22 +52,27 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         }
         return Ok(());
     }
+
     let target_id = entry.target_id.and_then(|id| id.parse().ok());
     let (Some(executor_id), Some(target_id)) = (entry.user_id, target_id) else {
         return Ok(());
     };
+
     // Repaint's own bans can delete messages that reports are about too.
     if entry.action_type == BAN {
         app.deletions
             .observe_ban(entry.guild_id, target_id, Some(executor_id));
     }
+
     if entry.action_type == KICK {
-        let (own, guild_id) = (Arc::clone(app), entry.guild_id);
+        let own = Arc::clone(app);
+        let guild_id = entry.guild_id;
         app.in_background(guild_id, "Note a kick.", async move {
             let settings = own.settings.guild(guild_id).await?;
             own.note_kick(&settings, target_id).await
         });
     }
+
     if app.cache.me().is_some_and(|me| me.user.id == executor_id) {
         return Ok(());
     }
@@ -94,6 +99,7 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         }
         _ => return Ok(()),
     };
+
     app.record_native(Native {
         id: entry.id,
         action,

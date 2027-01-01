@@ -53,6 +53,7 @@ impl Arguments {
                 arguments.words.push(word);
             }
         }
+
         arguments
     }
 
@@ -204,6 +205,7 @@ fn parse_id<Kind>(text: &str) -> Option<Id<Kind>> {
 fn split(text: &str) -> Vec<Word> {
     let mut words = Vec::new();
     let mut spaces = 0;
+
     // What's between two spaces is empty, and counts toward the next word.
     for (index, part) in text.split(' ').enumerate() {
         spaces += usize::from(index > 0);
@@ -214,6 +216,7 @@ fn split(text: &str) -> Vec<Word> {
             });
         }
     }
+
     words
 }
 
@@ -232,6 +235,7 @@ fn join_values(words: Vec<Word>, flags: &[Flag]) -> Vec<Word> {
             joined.push(word);
             continue;
         };
+
         let fits = |next: &Word| !is_flag(next) && flag.accepts.is_none_or(|fits| fits(&next.text));
 
         let mut taken = 0;
@@ -249,10 +253,12 @@ fn join_values(words: Vec<Word>, flags: &[Flag]) -> Vec<Word> {
                 break;
             }
         }
+
         if taken == 0 {
             joined.push(word);
         }
     }
+
     joined
 }
 
@@ -292,5 +298,6 @@ fn with_value<'a>(word: &'a str, flags: &[Flag]) -> Option<(&'a str, &'a str)> {
         let is_known = !value.is_empty() && find(key, flags, true).is_some();
         return is_known.then_some((key, value));
     }
+
     None
 }

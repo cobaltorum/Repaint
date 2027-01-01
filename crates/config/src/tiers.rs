@@ -209,12 +209,14 @@ impl ServerLimits {
         for limit in Limit::ALL {
             limits[*limit as usize] = limit.on(tier);
         }
+
         for (key, value) in overrides {
             if let Some(limit) = Limit::from_key(key) {
                 let current = &mut limits[limit as usize];
                 *current = value.max(*current);
             }
         }
+
         Self(limits)
     }
 
@@ -303,8 +305,10 @@ impl Guild {
             value,
             name: "",
         };
+
         let list = |limit, path: &[PathPart], length: usize| one(limit, path, length as i64);
-        let (automod, detection) = (&self.automod, &self.detection);
+        let automod = &self.automod;
+        let detection = &self.detection;
         let signals = &detection.content_analysis.custom_signals;
         let commands = &self.commands;
 
@@ -346,6 +350,7 @@ impl Guild {
                 commands.tables.len(),
             ),
         ];
+
         let tables = commands.tables.iter().enumerate();
         limited.extend(tables.map(|(index, table)| Limited {
             limit: CustomCommandTableEntries,
@@ -371,6 +376,7 @@ impl Guild {
                 self.transcripts.retention_days.unwrap_or(i64::MAX),
             ),
         ]);
+
         limited
     }
 }

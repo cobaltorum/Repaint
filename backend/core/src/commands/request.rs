@@ -70,7 +70,10 @@ async fn on_interaction(
     let Some(target) = interaction.picked_user("target") else {
         return Ok(Reply::none());
     };
-    let (duration, reason) = (interaction.text("duration"), interaction.text("reason"));
+
+    let duration = interaction.text("duration");
+    let reason = interaction.text("reason");
+
     app.request_ban(settings, target, &interaction.member, duration, reason)
         .await
 }
@@ -87,10 +90,12 @@ async fn on_message(
     if let Some(refusal) = refuse_when_off(settings, &requester.user)? {
         return Ok(refusal);
     }
+
     let action = arguments.word().unwrap_or_default();
     if action.to_lowercase() != "ban" {
         return Ok(Reply::none());
     }
+
     let refuse = |key: &str| settings.reply(key, user_variables("requester", &requester.user));
     if arguments.is_finished() {
         return refuse("ban_request.target_required");
@@ -98,9 +103,12 @@ async fn on_message(
     let Some(target) = arguments.user(&app.discord).await? else {
         return refuse("ban_request.target_not_found");
     };
+
     let duration = arguments.duration(false);
     let reason = arguments.rest();
-    let (duration, reason) = (duration.as_deref(), reason.as_deref());
+    let duration = duration.as_deref();
+    let reason = reason.as_deref();
+
     app.request_ban(settings, &target, requester, duration, reason)
         .await
 }

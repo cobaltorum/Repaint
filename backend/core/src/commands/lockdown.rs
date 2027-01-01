@@ -33,6 +33,7 @@ pub const LOCKDOWN: Command = Command {
             let Some(channel_id) = interaction.channel_id else {
                 return Ok(Reply::none());
             };
+
             let is_on = |name| interaction.is_on(name).unwrap_or_default();
             let lockdown = Lockdown {
                 is_start: interaction.subcommands != ["end"],
@@ -40,10 +41,12 @@ pub const LOCKDOWN: Command = Command {
                 is_silent: is_on("silent"),
                 has_announcement: !is_on("silent-announcement"),
             };
+
             let duration = interaction.text("duration");
             let reason = interaction.text("reason").map(str::to_owned);
             let executor = &interaction.member;
             let replier = Replier::to_interaction(app, settings, "lockdown", interaction);
+
             run(app, settings, lockdown, duration, reason, executor, replier).await
         })
     },
@@ -56,22 +59,27 @@ pub const LOCKDOWN: Command = Command {
                 // The message may be for another bot with the same prefix.
                 _ => return Ok(Reply::none()),
             };
+
             let Some(executor) = &message.member else {
                 return Ok(Reply::none());
             };
+
             let lockdown = Lockdown {
                 is_start,
                 channel_id: message.channel_id,
                 is_silent: arguments.has(SILENT.keys),
                 has_announcement: !arguments.has(SILENT_ANNOUNCEMENT.keys),
             };
+
             let duration = if is_start {
                 arguments.duration(false)
             } else {
                 None
             };
-            let (duration, reason) = (duration.as_deref(), arguments.rest());
+            let duration = duration.as_deref();
+            let reason = arguments.rest();
             let replier = Replier::to_message(app, settings, "lockdown", message);
+
             run(app, settings, lockdown, duration, reason, executor, replier).await
         })
     }),
@@ -99,6 +107,7 @@ fn options() -> Value {
             }),
         ]
     };
+
     let mut start = shared("starting");
     let duration = json!({
         "name": "duration",
@@ -107,7 +116,9 @@ fn options() -> Value {
         "type": 3,
         "max_length": 32,
     });
+
     start.insert(0, duration);
+
     json!([
         {
             "name": "start",
@@ -142,11 +153,13 @@ async fn run(
         }
         expires_at => expires_at.unwrap_or_default(),
     };
+
     let request = LockRequest {
         executor: Arc::clone(executor),
         reason,
         expires_at,
     };
+
     app.run_lockdown(settings, lockdown, request, Some(replier))
         .await
 }

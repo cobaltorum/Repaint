@@ -46,8 +46,10 @@ pub fn member_variables(prefix: &str, cache: &Cache, guild_id: GuildId, member: 
         "is_timed_out": until.is_some_and(|until| until > Timestamp::now()),
         "premium_since": member.premium_since.map(time).map(iso),
     });
+
     let mut variables = user_variables(prefix, &member.user);
     add(&mut variables, prefix, own);
+
     variables
 }
 
@@ -71,8 +73,10 @@ pub fn person_variables(prefix: &str, user: &User) -> Object {
         "is_timed_out": false,
         "premium_since": null,
     });
+
     let mut variables = user_variables(prefix, user);
     add(&mut variables, prefix, own);
+
     variables
 }
 
@@ -92,8 +96,10 @@ pub fn user_variables(prefix: &str, user: &User) -> Object {
         "account_created_timestamp": seconds(created),
         "is_bot": user.bot,
     });
+
     let mut variables = Object::new();
     add(&mut variables, prefix, own);
+
     variables
 }
 
@@ -128,8 +134,10 @@ pub fn user_info_variables(
         "is_banned": ban.is_some(),
         "ban_reason": ban.and_then(|ban| ban.reason.as_deref()),
     });
+
     let mut variables = Object::new();
     add(&mut variables, "target", own);
+
     variables
 }
 

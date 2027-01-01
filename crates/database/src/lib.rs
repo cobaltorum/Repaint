@@ -116,7 +116,9 @@ impl Target {
                 _ => options.push((name.into_owned(), value.into_owned())),
             }
         }
+
         url.set_query(None);
+
         if !options.is_empty() {
             url.query_pairs_mut().extend_pairs(options);
         }
@@ -135,6 +137,7 @@ impl Target {
             });
 
         let tls = if wants_tls { Some(tls()?) } else { None };
+
         Ok(Self { config, tls })
     }
 
@@ -258,6 +261,7 @@ async fn apply(connection: &mut AsyncPgConnection) -> Result<usize, String> {
     if foreign.found {
         return Err("it has tables, but no record of Prisma's migrations.".to_owned());
     }
+
     connection.batch_execute(RECORD).await.map_err(failed)?;
 
     let applied: Vec<Applied> = diesel::sql_query(
@@ -293,6 +297,7 @@ async fn apply(connection: &mut AsyncPgConnection) -> Result<usize, String> {
         info!("Applied the database migration {name}.");
         count += 1;
     }
+
     Ok(count)
 }
 
@@ -364,10 +369,13 @@ pub async fn listen(
                             log::duration(lasted)
                         );
                     }
+
                     if was_listening {
                         handle(Notice::Missed);
                     }
+
                     was_listening = true;
+
                     receive(&mut connection, &mut handle).await
                 }
                 Err(error) => error.to_string(),
@@ -378,6 +386,7 @@ pub async fn listen(
         if let Some(progress) = outage.fail() {
             warning!("Changes in the database can't be heard ({problem}); {progress}.");
         }
+
         time::sleep(RETRY_DELAY).await;
     }
 }

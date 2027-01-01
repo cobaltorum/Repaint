@@ -85,6 +85,7 @@ impl Work<'_> {
         .bind::<BigInt, _>(BATCH)
         .load::<Sized>(self.connection)
         .await?;
+
         Ok(self.free(&rows))
     }
 
@@ -115,6 +116,7 @@ impl Work<'_> {
         .bind::<BigInt, _>(BATCH)
         .load::<Sized>(self.connection)
         .await?;
+
         Ok(self.free(&rows))
     }
 
@@ -130,6 +132,7 @@ impl Work<'_> {
         } else {
             String::new()
         };
+
         // `old` still has the sizes from before.
         let rows = sql_query(format!(
             r#"UPDATE "DetectionSignal" changed SET content = NULL,
@@ -149,6 +152,7 @@ impl Work<'_> {
         .bind::<BigInt, _>(BATCH)
         .load::<Sized>(self.connection)
         .await?;
+
         Ok(self.free(&rows))
     }
 
@@ -169,6 +173,7 @@ impl Work<'_> {
         .bind::<BigInt, _>(CASE_BATCH)
         .load(self.connection)
         .await?;
+
         let ids: Vec<i32> = ids.into_iter().map(|case| case.id).collect();
         if ids.is_empty() {
             return Ok(0);
@@ -182,6 +187,7 @@ impl Work<'_> {
         .bind::<Array<Integer>, _>(&ids)
         .load(self.connection)
         .await?;
+
         let signals: Vec<i32> = links.into_iter().map(|signal| signal.id).collect();
         let mut gone = Vec::new();
         for (table, column) in [
@@ -197,8 +203,10 @@ impl Work<'_> {
             .bind::<Array<Integer>, _>(&ids)
             .load::<Sized>(self.connection)
             .await?;
+
             gone.extend(rows);
         }
+
         // Those that still count stay, so that they aren't forgotten as used.
         let rows = sql_query(format!(
             r#"DELETE FROM "DetectionSignal" signal
@@ -211,8 +219,10 @@ impl Work<'_> {
         .bind::<Timestamptz, _>(self.context.now)
         .load::<Sized>(self.connection)
         .await?;
+
         gone.extend(rows);
         self.free(&gone);
+
         Ok(ids.len())
     }
 }
@@ -251,6 +261,7 @@ async fn clean_step(
     let now = work.context.now;
     let newest = now - MIN_GAP_HOURS.hours();
     let before = cutoff.map_or(newest, |cutoff| cutoff.min(newest));
+
     match step {
         Step::UnusedSignals => work.delete_unused(cutoff, Some(now)).await,
         Step::Gaps => work.delete_gaps(before).await,
@@ -294,6 +305,7 @@ pub async fn find_due(
     .bind::<Timestamptz, _>(interrupted)
     .load(connection)
     .await?;
+
     Ok(servers.into_iter().map(|server| server.guild_id).collect())
 }
 
@@ -360,6 +372,7 @@ impl App {
                 }
             }
         }
+
         Ok(())
     }
 
@@ -376,6 +389,7 @@ impl App {
                 break;
             }
         }
+
         change_cases!(self, settings, |work| {
             // Keeping none leaves nothing, not even today's.
             let kept = work.context.detection().statistics_days;
@@ -414,6 +428,7 @@ impl App {
         if plan.created_before.is_some() && plan.takes_newer {
             cutoffs.push(None);
         }
+
         for cutoff in cutoffs {
             for step in STEPS {
                 while used > plan.target {
@@ -428,6 +443,7 @@ impl App {
                 }
             }
         }
+
         Ok(used)
     }
 }

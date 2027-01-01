@@ -122,7 +122,9 @@ impl ErrorLog {
             self.report_failure("too many entries are waiting");
             return id;
         }
+
         self.arrived.notify_one();
+
         id
     }
 
@@ -155,6 +157,7 @@ impl ErrorLog {
             if batch.is_empty() {
                 break;
             }
+
             remaining -= batch.len();
 
             if let Err(error) = queries::save(&self.database, &batch).await {
@@ -170,6 +173,7 @@ impl ErrorLog {
                 log::duration(lasted)
             );
         }
+
         true
     }
 
@@ -198,6 +202,7 @@ impl NewEntry {
         let operation: String = without_links(report.operation).chars().take(300).collect();
         let code = report.problem.code();
         let channel_id = report.channel_id.map(|id| id.to_string());
+
         let target_id = report.target_id.map(|id| id.to_string());
         let response_key = report.response_key.map(|key| keep(key, "_.:-", 128));
         let rule_id = report.rule_id.map(|id| keep(id, "_-", 64));
@@ -214,6 +219,7 @@ impl NewEntry {
             rule_id,
             day
         ]);
+
         let hash = Sha256::digest(identity.to_string());
         let id = hash[..16]
             .iter()
@@ -256,6 +262,7 @@ fn without_links(text: &str) -> String {
             .find(|scheme| link.starts_with(scheme));
 
         result.push_str(&text[position..start]);
+
         match scheme {
             Some(scheme) if start + scheme.len() < end => {
                 result.push_str("[URL]");
@@ -267,6 +274,7 @@ fn without_links(text: &str) -> String {
             }
         }
     }
+
     result + &text[position..]
 }
 

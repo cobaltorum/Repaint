@@ -155,12 +155,14 @@ impl Interaction {
             5 => InteractionKind::Modal,
             _ => return Ok(None),
         };
+
         let (Some(guild_id), Some(mut member)) = (payload.guild_id, payload.member) else {
             return Ok(None);
         };
         let Some(user) = member.user.take() else {
             return Ok(None);
         };
+
         let member = Arc::new(member.apply(None, Arc::new(user)));
 
         let data = payload.data.unwrap_or_default();
@@ -170,6 +172,7 @@ impl Interaction {
             .into_iter()
             .map(|(id, user)| (id, Arc::new(user)))
             .collect();
+
         let members = data
             .resolved
             .members
@@ -330,7 +333,9 @@ fn read_fields(component: &Value, fields: &mut HashMap<String, String>) {
     if let (Some(id), Some(value)) = (component["custom_id"].as_str(), value.as_str()) {
         fields.insert(id.to_owned(), value.to_owned());
     }
+
     let inner = component["components"].as_array();
+
     for component in inner
         .into_iter()
         .flatten()
@@ -382,6 +387,7 @@ pub async fn run_interaction(
                     }
                 }
             };
+
             RUNNING
                 .scope((command.clone(), false), run)
                 .await
@@ -398,6 +404,7 @@ pub async fn run_interaction(
 
     let delete_after = settings.delete_reply_after(name, reply.kind);
     let is_private = settings.is_private(name);
+
     send_reply(app, interaction, &settings, reply, is_private, delete_after).await
 }
 
@@ -449,10 +456,12 @@ pub(super) async fn send_reply(
             }
             Ok(())
         };
+
         if let Err(failure) = sent.await {
             report_follow_up(app, &failure, settings);
         }
     }
+
     Ok(())
 }
 
@@ -468,7 +477,8 @@ pub fn delete_reply_later(
     id: Option<MessageId>,
     after: i64,
 ) {
-    let (app, interaction) = (Arc::clone(app), Arc::clone(interaction));
+    let app = Arc::clone(app);
+    let interaction = Arc::clone(interaction);
     tokio::spawn(async move {
         tokio::time::sleep(Duration::from_millis(after.max(0) as u64)).await;
         let _ = match id {
@@ -499,6 +509,7 @@ pub fn hide(body: &mut Object) {
 pub async fn suggest(app: &Arc<App>, interaction: &Arc<Interaction>) -> Result<(), Failure> {
     let settings = app.settings.guild(interaction.guild_id).await?;
     let name = &interaction.command;
+
     // Only servers' own commands suggest anything.
     let command = settings.custom_command(name);
     let suggested = match (command, interaction.focused()) {
@@ -507,5 +518,6 @@ pub async fn suggest(app: &Arc<App>, interaction: &Arc<Interaction>) -> Result<(
         }
         _ => Vec::new(),
     };
+
     Ok(app.discord.suggest(interaction, &suggested).await?)
 }

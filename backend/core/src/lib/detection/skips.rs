@@ -90,13 +90,15 @@ pub async fn record(work: &mut Work<'_>, skips: &[SkippedMessage]) -> QueryResul
     for skip in skips {
         let hour = message_hour(skip.message_id);
         let id = skip.message_id.to_string();
-        let (member_id, channel_id) = (skip.member_id.to_string(), skip.channel_id.to_string());
+        let member_id = skip.member_id.to_string();
+        let channel_id = skip.channel_id.to_string();
         let known = groups.iter_mut().find(|group| {
             group.member_id == member_id
                 && group.channel_id == channel_id
                 && group.hour == hour
                 && group.reason == skip.reason
         });
+
         match known {
             Some(group) if group.ids.contains(&id) => {}
             Some(group) => group.ids.push(id),
@@ -123,9 +125,11 @@ pub async fn record(work: &mut Work<'_>, skips: &[SkippedMessage]) -> QueryResul
             }
         }
     }
+
     note_on_open_cases(work, &listed).await?;
     add_listed(work, added).await?;
     keep_within_share(work).await?;
+
     Ok(is_full)
 }
 
@@ -149,6 +153,7 @@ async fn list(work: &mut Work<'_>, group: &mut Group) -> QueryResult<Option<i64>
         .first(work.connection)
         .await
         .optional()?;
+
     let mut known = last
         .as_ref()
         .and_then(|row| row.message_ids.clone())
@@ -157,6 +162,7 @@ async fn list(work: &mut Work<'_>, group: &mut Group) -> QueryResult<Option<i64>
     if group.ids.is_empty() {
         return Ok(Some(0));
     }
+
     let room = match &last {
         Some(_) => MAX_ROW_MESSAGES.saturating_sub(known.len()),
         None => 0,
@@ -183,6 +189,7 @@ async fn list(work: &mut Work<'_>, group: &mut Group) -> QueryResult<Option<i64>
             .execute(work.connection)
             .await?;
     }
+
     let first = last.map_or(0, |row| row.part + 1);
     for (part, ids) in (first..).zip(rows) {
         let id = next_id(work.connection, guild_id, CountedTable::DetectionSkip).await?;
@@ -202,7 +209,9 @@ async fn list(work: &mut Work<'_>, group: &mut Group) -> QueryResult<Option<i64>
             .execute(work.connection)
             .await?;
     }
+
     work.used_bytes += bytes;
+
     Ok(Some(bytes))
 }
 
@@ -222,6 +231,7 @@ pub async fn note_on_new_case(
         .limit(MAX_OPENING_ROWS)
         .select(Row::as_select())
         .into_boxed();
+
     let mut message = None;
     found = match case.subject_type {
         DetectionSubjectType::Member if is_member_flow => found.filter(skip::member_id.eq(id)),
@@ -230,10 +240,13 @@ pub async fn note_on_new_case(
             let Ok(known) = id.parse() else {
                 return Ok(());
             };
+
             message = Some(id);
+
             if let Some(member) = &case.member_id {
                 found = found.filter(skip::member_id.eq(member));
             }
+
             found
                 .filter(skip::hour.eq(message_hour(known)))
                 .filter(skip::message_ids.contains(vec![id]))
@@ -259,11 +272,14 @@ pub async fn note_on_new_case(
             ids: ids.into_iter().filter(|id| !held.contains(id)).collect(),
         }
     });
+
     let mut notes = merge(notes);
     notes.truncate(MAX_OPENING_NOTES);
+
     for note in notes.iter().rev() {
         write_note(work, case, note).await?;
     }
+
     Ok(())
 }
 
@@ -288,6 +304,7 @@ async fn held_elsewhere(
         .select(signal::subject_id)
         .distinct()
         .into_boxed();
+
     found = match case.subject_type {
         DetectionSubjectType::Member => found.filter(signal::member_id.eq(&case.subject_id)),
         DetectionSubjectType::Channel => found.filter(signal::channel_id.eq(&case.subject_id)),
@@ -301,6 +318,7 @@ async fn held_elsewhere(
         .select(signal::subject_id)
         .load(work.connection)
         .await?;
+
     Ok(held.into_iter().filter(|id| !own.contains(id)).collect())
 }
 
@@ -323,6 +341,7 @@ pub async fn unlist(
             .select(Row::as_select())
             .load(work.connection)
             .await?;
+
         for mut row in rows {
             let mut kept = row.message_ids.take().unwrap_or_default();
             kept.retain(|known| *known != id);
@@ -330,6 +349,7 @@ pub async fn unlist(
                 remove(work, &[row]).await?;
                 continue;
             }
+
             diesel::update(skip::table.find((guild_id, row.id)))
                 .set((
                     skip::message_ids.eq(kept),
@@ -341,6 +361,7 @@ pub async fn unlist(
             add_listed(work, -i64::from(ID_BYTES)).await?;
         }
     }
+
     Ok(())
 }
 
@@ -361,16 +382,20 @@ pub async fn reasons(
             .select(skip::reason)
             .distinct()
             .into_boxed();
+
         if let Some(author) = author {
             found = found.filter(skip::member_id.eq(author.to_string()));
         }
+
         let found: Vec<DetectionGapReason> = found.load(connection).await?;
+
         for reason in found {
             if !reasons.contains(&reason) {
                 reasons.push(reason);
             }
         }
     }
+
     Ok(reasons)
 }
 
@@ -401,6 +426,7 @@ pub async fn expire(work: &mut Work<'_>, before: Timestamp, limit: i64) -> Query
         .execute(work.connection)
         .await?;
     work.used_bytes -= days as i64 * DAY_BYTES;
+
     Ok(rows.len())
 }
 
@@ -418,6 +444,7 @@ fn merge(notes: impl Iterator<Item = Group>) -> Vec<Group> {
             None => merged.push(note),
         }
     }
+
     merged
 }
 
@@ -425,6 +452,7 @@ async fn note_on_open_cases(work: &mut Work<'_>, groups: &[Group]) -> QueryResul
     if groups.is_empty() {
         return Ok(());
     }
+
     let members = groups.iter().map(|group| &group.member_id);
     let channels = groups.iter().map(|group| &group.channel_id);
     let messages = groups.iter().flat_map(|group| &group.ids);
@@ -434,6 +462,7 @@ async fn note_on_open_cases(work: &mut Work<'_>, groups: &[Group]) -> QueryResul
             .eq(kind)
             .and(detection_case::subject_id.eq_any(ids))
     };
+
     let cases: Vec<Case> = detection_case::table
         .filter(detection_case::guild_id.eq(&work.context.guild_id))
         .filter(detection_case::status.eq(DetectionCaseStatus::Open))
@@ -445,6 +474,7 @@ async fn note_on_open_cases(work: &mut Work<'_>, groups: &[Group]) -> QueryResul
         .select(Case::as_select())
         .load(work.connection)
         .await?;
+
     for case in cases {
         let gathers_by = work.context.case_subject(&case);
         let notes = groups
@@ -454,6 +484,7 @@ async fn note_on_open_cases(work: &mut Work<'_>, groups: &[Group]) -> QueryResul
             write_note(work, &case, &note).await?;
         }
     }
+
     Ok(())
 }
 
@@ -491,6 +522,7 @@ async fn write_note(work: &mut Work<'_>, case: &Case, note: &Group) -> QueryResu
         "channel_id": note.channel_id,
         "hour": hour,
     }));
+
     let entry: Option<(i32, Value, i32)> = event::table
         .filter(event::guild_id.eq(guild_id))
         .filter(event::case_id.eq(case.id))
@@ -512,13 +544,20 @@ async fn write_note(work: &mut Work<'_>, case: &Case, note: &Group) -> QueryResu
             "messages": listed,
             "count": note.ids.len(),
         });
+
         let kind = DetectionCaseEventType::CoverageGap;
+
         return work.write_event(case, kind, &Actor::SYSTEM, data).await;
     };
 
-    let messages = data["messages"].as_array();
-    let messages = messages.into_iter().flatten().filter_map(Value::as_str);
-    let mut messages: Vec<String> = messages.map(str::to_owned).collect();
+    let mut messages: Vec<String> = data["messages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+
     let fresh: Vec<_> = note
         .ids
         .iter()
@@ -528,10 +567,12 @@ async fn write_note(work: &mut Work<'_>, case: &Case, note: &Group) -> QueryResu
     if fresh.is_empty() {
         return Ok(());
     }
+
     let counted = data["count"].as_u64().unwrap_or(messages.len() as u64);
     data["count"] = json!(counted + fresh.len() as u64);
     messages.extend(fresh);
     messages.truncate(MAX_ROW_MESSAGES);
+
     data["messages"] = json!(messages);
     let new_size = EVENT_BYTES + json_bytes(&data);
     diesel::update(event::table.find((guild_id, id)))
@@ -539,6 +580,7 @@ async fn write_note(work: &mut Work<'_>, case: &Case, note: &Group) -> QueryResu
         .execute(work.connection)
         .await?;
     work.used_bytes += i64::from(new_size - size);
+
     Ok(())
 }
 
@@ -553,16 +595,20 @@ async fn keep_within_share(work: &mut Work<'_>) -> QueryResult<()> {
         .first(work.connection)
         .await
         .optional()?;
+
     let mut over = f64::from(total.unwrap_or_default()) - share;
     if over <= 0.0 {
         return Ok(());
     }
+
     over += share * (1.0 - SHARE_TARGET);
+
     while over > 0.0 {
         let mut rows = oldest(work, DROP_BATCH, None).await?;
         if rows.is_empty() {
             break;
         }
+
         rows.retain(|row| {
             let is_over = over > 0.0;
             if is_over {
@@ -572,6 +618,7 @@ async fn keep_within_share(work: &mut Work<'_>) -> QueryResult<()> {
         });
         drop_rows(work, &rows).await?;
     }
+
     Ok(())
 }
 
@@ -586,9 +633,11 @@ async fn oldest(
         .limit(limit)
         .select(Row::as_select())
         .into_boxed();
+
     if let Some(before) = before {
         found = found.filter(detection_skip::created_at.lt(before));
     }
+
     found.load(work.connection).await
 }
 
@@ -605,6 +654,7 @@ async fn remove(work: &mut Work<'_>, rows: &[Row]) -> QueryResult<()> {
     if rows.is_empty() {
         return Ok(());
     }
+
     let ids = rows.iter().map(|row| row.id);
     diesel::delete(detection_skip::table)
         .filter(detection_skip::guild_id.eq(&work.context.guild_id))
@@ -613,6 +663,7 @@ async fn remove(work: &mut Work<'_>, rows: &[Row]) -> QueryResult<()> {
         .await?;
     let bytes: i64 = rows.iter().map(|row| i64::from(row.size)).sum();
     work.used_bytes -= bytes;
+
     add_listed(work, -bytes).await
 }
 
@@ -628,6 +679,7 @@ async fn count_dropped(
         let key = (utc_day(*hour), reason.name());
         days.entry(key).or_insert((*reason, 0)).1 += count;
     }
+
     for ((name, _), (reason, count)) in days {
         let messages: i32 = diesel::insert_into(day::table)
             .values((
@@ -642,11 +694,13 @@ async fn count_dropped(
             .returning(day::messages)
             .get_result(work.connection)
             .await?;
+
         // A row that holds only these is new.
         if messages == count {
             work.used_bytes += DAY_BYTES;
         }
     }
+
     Ok(())
 }
 
@@ -657,10 +711,12 @@ async fn add_listed(work: &mut Work<'_>, change: i64) -> QueryResult<()> {
     if change == 0 {
         return Ok(());
     }
+
     let change = change as i32;
     let bytes = sql::<Integer>(r#"greatest(0, "DetectionSkipTotal"."bytes" + "#)
         .bind::<Integer, _>(change)
         .sql(")");
+
     diesel::insert_into(total::table)
         .values((
             total::guild_id.eq(&work.context.guild_id),

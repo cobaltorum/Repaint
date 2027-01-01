@@ -49,12 +49,14 @@ async fn set_rules(scene: &Scene) {
             "screen_joins": true, "screening_action": "Kick",
             "blocked_username_pattern_dictionaries": ["bots"],
         });
+
         for log in ["automod", "name_filter", "join_protection"] {
             data["logging"][log]["webhooks"] = json!([{
                 "id": "500000000000000001", "channel_id": CHANNEL,
                 "url": format!("https://discord.com/api/{HOOK}"),
             }]);
         }
+
         data["logging"]["members"]["webhooks"] = json!([]);
         data["logging"]["infractions"]["webhooks"] = json!([]);
     })
@@ -76,6 +78,7 @@ async fn acts_on_messages() {
         message["author"] = json!({ "id": TARGET, "username": "grace" });
         message
     };
+
     let sent = scene.happens("MESSAGE_CREATE", by_target("hello")).await;
     assert!(sent.is_empty(), "{sent:?}");
 
@@ -86,6 +89,7 @@ async fn acts_on_messages() {
     let posted = raws(&asked, &format!("POST channels/{CHANNEL}/messages"));
     assert!(posted[0].contains("Hi grace: Words: paint"), "{posted:?}");
     assert!(raws(&asked, HOOK)[0].contains("wet PAINT"));
+
     let mut connection = scene.app.database.get().await.unwrap();
     let reasons: Vec<Option<String>> = infraction::table
         .filter(infraction::target_id.eq(TARGET))
@@ -93,6 +97,7 @@ async fn acts_on_messages() {
         .load(&mut connection)
         .await
         .unwrap();
+
     assert_eq!(reasons, [Some("Painting".to_owned())]);
 
     // Forwards count as what they show, and edits are checked again.
@@ -100,6 +105,7 @@ async fn acts_on_messages() {
     forward["message_snapshots"] = json!([{ "message": { "content": "paint" } }]);
     let asked = scene.happens("MESSAGE_CREATE", forward).await;
     assert_eq!(raws(&asked, "DELETE channels/").len(), 1);
+
     let mut edited = by_target("paint");
     assert!(
         raws(
@@ -124,10 +130,12 @@ async fn follows_up_on_discords_own_rules() {
             "matched_keyword": "paint", "matched_content": "paint", "action": { "type": kind },
         })
     };
+
     let kind = "AUTO_MODERATION_ACTION_EXECUTION";
     assert!(scene.happens(kind, blocked(2)).await.is_empty());
     let asked = scene.happens(kind, blocked(1)).await;
     assert!(raws(&asked, HOOK)[0].contains("wet paint"), "{asked:?}");
+
     // It's too soon for another.
     assert!(scene.happens(kind, blocked(1)).await.is_empty());
 }
@@ -142,7 +150,9 @@ async fn checks_new_members_and_names() {
             "user": { "id": id, "username": name },
         })
     };
-    let (first, second) = ("400000000000000021", "400000000000000022");
+
+    let first = "400000000000000021";
+    let second = "400000000000000022";
     let asked = scene
         .happens("GUILD_MEMBER_ADD", member(first, "spam12"))
         .await;
@@ -174,6 +184,7 @@ async fn checks_new_members_and_names() {
         raws(&asked, &place)[0].contains("\"nick\":\"ada\""),
         "{asked:?}"
     );
+
     // Changing their roles doesn't change their name.
     hoisted["nick"] = json!("ada");
     scene.happens("GUILD_MEMBER_UPDATE", hoisted.clone()).await;

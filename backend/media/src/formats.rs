@@ -55,6 +55,7 @@ pub fn detect(bytes: &[u8]) -> Option<Format> {
     if at(0, 4) == b"\x1a\x45\xdf\xa3" {
         return Some(Format::Webm);
     }
+
     // A bitmap starts with "BM", the file size, then four reserved bytes that are always zero.
     if at(0, 2) == b"BM" && bytes.len() > 14 && at(6, 10) == [0, 0, 0, 0] {
         return Some(Format::Bmp);
@@ -79,6 +80,7 @@ pub fn detect(bytes: &[u8]) -> Option<Format> {
     if at(0, 4) == b"fLaC" {
         return Some(Format::Flac);
     }
+
     // An MP3 starts with an ID3 tag or straight with a frame, whose first 11 bits are set.
     if at(0, 3) == b"ID3"
         || (at(0, 1) == [0xff] && at(1, 2).first().is_some_and(|byte| byte & 0xe0 == 0xe0))
@@ -207,6 +209,7 @@ pub fn pick_frame_indexes(count: usize, maximum: usize) -> Vec<usize> {
         .collect();
 
     indexes.dedup();
+
     indexes
 }
 
@@ -223,6 +226,7 @@ pub fn pick_timestamps(duration: f64, maximum: usize) -> Vec<f64> {
         .collect();
 
     timestamps.dedup();
+
     timestamps
 }
 

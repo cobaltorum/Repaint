@@ -181,6 +181,7 @@ impl Store {
         connection
             .busy_timeout(std::time::Duration::from_secs(5))
             .map_err(to_error)?;
+
         // Counting each server's usage in a trigger makes SQLite copy every page it changes to a
         // temporary file first, which took longer than saving the messages.
         for (setting, value) in [
@@ -284,6 +285,7 @@ impl Store {
         transaction.commit().map_err(to_error)?;
 
         self.active_guilds.extend(active);
+
         Ok(inserted)
     }
 
@@ -311,6 +313,7 @@ impl Store {
         transaction.commit().map_err(to_error)?;
 
         self.active_guilds.extend(active);
+
         Ok(inserted)
     }
 
@@ -347,12 +350,14 @@ impl Store {
             let placeholders = vec!["?"; search.channel_ids.len()].join(", ");
             format!(" AND channel_id IN ({placeholders})")
         };
+
         let sql = format!(
             "SELECT * FROM messages
              WHERE author_id = ? AND id < ? AND id > ? AND guild_id = ?{channel_filter}
              ORDER BY id DESC
              LIMIT ?"
         );
+
         let mut statement = self.connection.prepare_cached(&sql).map_err(to_error)?;
         let mut messages = Vec::new();
 
@@ -363,6 +368,7 @@ impl Store {
                 search.after_id.unwrap_or(0),
                 search.guild_id,
             ];
+
             values.extend(&search.channel_ids);
             values.push(i64::from(search.limit));
 
@@ -403,6 +409,7 @@ impl Store {
              ORDER BY id {order}
              LIMIT ?5"
         );
+
         let mut values = vec![
             search.channel_id,
             search.from_id.unwrap_or(0),
@@ -410,6 +417,7 @@ impl Store {
             search.guild_id,
             i64::from(search.limit),
         ];
+
         values.extend(search.author_id);
 
         self.connection
@@ -458,6 +466,7 @@ impl Store {
         }
 
         transaction.commit().map_err(to_error)?;
+
         Ok(missing)
     }
 
@@ -513,6 +522,7 @@ impl Store {
             .map_err(to_error)?;
 
         transaction.commit().map_err(to_error)?;
+
         Ok(removed)
     }
 
@@ -587,6 +597,7 @@ impl Store {
         }
 
         transaction.commit().map_err(to_error)?;
+
         Ok(removed.len())
     }
 
@@ -866,6 +877,7 @@ impl Summary {
         if let Some((slowest, operation)) = self.slowest {
             requests.push_str(&format!(" (slowest {} for {operation})", duration(slowest)));
         }
+
         parts.push(requests);
 
         if self.waits > 0 {
@@ -930,6 +942,7 @@ mod tests {
             for migration in &migrations()[..3] {
                 connection.execute_batch(migration).unwrap();
             }
+
             connection.pragma_update(None, "user_version", 3).unwrap();
             connection
                 .execute(

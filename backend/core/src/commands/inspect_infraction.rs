@@ -56,6 +56,7 @@ async fn inspect(
         variables.extend(object!({ "infraction_id": id }));
         return settings.reply("inspect_infraction.not_found", variables);
     };
+
     let (people, evidence) =
         tokio::join!(app.people_of(&infraction), app.evidence_of(settings.id, id));
     let (target, executor) = people?;
@@ -63,5 +64,6 @@ async fn inspect(
     variables.extend(app.describe("target", settings.id, &target));
     variables.extend(infraction_variables(&infraction));
     variables.extend(evidence_variables("infraction_evidence", &evidence?, 1));
+
     settings.reply("inspect_infraction.result", variables)
 }

@@ -14,11 +14,13 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     let Some(guild_id) = guild_id else {
         return Ok(());
     };
+
     let incoming = IncomingMessage::read(data).map_err(|error| unreadable(&error))?;
     let incoming = incoming.map(Arc::new);
     if let Some(message) = &incoming {
         let turn = app.detecting.scans.arrive(message.id);
-        let (own, message) = (Arc::clone(app), Arc::clone(message));
+        let own = Arc::clone(app);
+        let message = Arc::clone(message);
         let operation = "Could not scan a changed message.";
         app.in_background(guild_id, operation, async move {
             let settings = own.settings.guild(guild_id).await?;
@@ -28,6 +30,7 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
             own.observe_embeds(&settings, &message, turn).await
         });
     }
+
     if let Some(incoming) =
         incoming.filter(|message| message.edited_at.is_some() && !message.author.bot)
     {
@@ -45,11 +48,13 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
             }
         }
     }
+
     let message: ReceivedMessage = read(data)?;
     if let Err(failure) = app.reported_message_edited(guild_id, &message).await {
         let place = Place::server(guild_id);
         app.report(&failure, "Record a reported message's edit.", place);
     }
+
     if let Err(failure) = app.log_edited_message(guild_id, &message).await {
         let place = Place {
             channel_id: Some(message.channel_id),
@@ -57,5 +62,6 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         };
         app.report(&failure, "Log an edited message.", place);
     }
+
     Ok(())
 }

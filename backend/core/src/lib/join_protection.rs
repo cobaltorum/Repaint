@@ -44,6 +44,7 @@ impl App {
         let Some(reason) = failed_check(settings, member) else {
             return false;
         };
+
         // A risk signal too, where the server wants one. Nothing waits for it.
         let evidence = json!({ "why": "screening" });
         self.member_caught(settings, RiskCheck::JoinScreen, member.id(), evidence);
@@ -54,6 +55,7 @@ impl App {
             ScreeningAction::Kick => "Kick",
             ScreeningAction::Ban => "Ban",
         };
+
         if let Err(failure) = self.act_on_join(settings, member, &reason).await {
             let place = Place {
                 command: Some(label),
@@ -65,8 +67,10 @@ impl App {
 
         let mut variables = member_variables("target", &self.cache, settings.id, member);
         variables.extend(object!({ "join_action": label, "screening_reason": reason }));
-        let (category, key) = (Category::JoinProtection, "logging.join_screened");
+        let category = Category::JoinProtection;
+        let key = "logging.join_screened";
         self.send_log(settings, category, key, variables, &[]).await;
+
         matches!(action, ScreeningAction::Kick | ScreeningAction::Ban)
     }
 
@@ -89,6 +93,7 @@ impl App {
             ScreeningAction::Kick => InfractionAction::Kick,
             ScreeningAction::Ban => InfractionAction::Ban,
         };
+
         let punishment = Automatic {
             target: Person::Member(Arc::clone(member)),
             action,
@@ -101,7 +106,9 @@ impl App {
             is_automod: false,
             threshold: None,
         };
+
         self.punish_automatically(settings, punishment).await?;
+
         Ok(())
     }
 }
@@ -119,12 +126,14 @@ fn failed_check(settings: &GuildSettings, member: &Member) -> Option<String> {
     if own.require_avatar && user.avatar.is_none() {
         return Some("The account has no profile picture.".to_owned());
     }
+
     let patterns = settings.automod.blocked_names.get_or_init(|| {
         let ids = &own.blocked_username_pattern_dictionaries;
         let entries = read_dictionaries(&settings.data.dictionaries, ids, Holds::Patterns).entries;
         if entries.is_empty() {
             return None;
         }
+
         let entries: Vec<_> = entries.into_iter().map(str::to_owned).collect();
         let options = MatchOptions {
             case_insensitive: true,
@@ -132,14 +141,17 @@ fn failed_check(settings: &GuildSettings, member: &Member) -> Option<String> {
         };
         let patterns = PatternSet::any(&entries, options);
         let id = settings.id;
+
         patterns
             .inspect_err(|error| error!("Server {id}'s blocked names can't be used: {error}."))
             .ok()
     });
+
     let patterns = patterns.as_ref()?;
     let mut names = [Some(&user.username), user.global_name.as_ref()]
         .into_iter()
         .flatten();
+
     names
         .any(|name| is_blocked(name, patterns, &own.disguises))
         .then(|| "The account's name matches a blocked pattern.".to_owned())

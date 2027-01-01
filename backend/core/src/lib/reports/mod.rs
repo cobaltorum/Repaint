@@ -199,6 +199,7 @@ impl MessageReport {
             "message_report_auto_disregard_at": self.auto_disregard_at.map(iso),
             "message_report_auto_disregard_timestamp": self.auto_disregard_at.map(seconds),
         });
+
         variables.extend(object!({
             "message_report_primary_reporter_id": self.reported_by,
             "message_report_reporter_mentions": reporters,
@@ -227,6 +228,7 @@ impl MessageReport {
             "message_report_closed_by_deletion":
                 self.auto_reason == Some(MessageReportAutoReason::MessageDeleted),
         }));
+
         variables
     }
 }
@@ -243,6 +245,7 @@ fn quote(content: &Option<String>, urls: &Option<Vec<String>>) -> String {
         quote.push('\n');
         quote.push_str(url);
     }
+
     quote
 }
 
@@ -254,6 +257,7 @@ pub fn describe_deleter(
     use MessageDeletionSource::{Author, Ban, Bot, Moderator, Repaint, Reviewer, Unknown};
     let actor = actor_id.as_ref().map(|id| format!("<@{id}>"));
     let otherwise = |phrase: &str| actor.clone().unwrap_or_else(|| phrase.to_owned());
+
     match source {
         Some(Repaint) => "Repaint".to_owned(),
         Some(Reviewer | Moderator) => otherwise("a moderator"),
@@ -321,12 +325,14 @@ impl Reports {
         let mut drafts = lock(&self.drafts);
         let now = Instant::now();
         drafts.retain(|_, (_, ends)| *ends > now);
+
         if drafts.len() >= MAX_DRAFTS {
             let oldest = drafts.iter().min_by_key(|(_, (_, ends))| *ends);
             if let Some(oldest) = oldest.map(|(key, _)| *key) {
                 drafts.remove(&oldest);
             }
         }
+
         drafts.insert(key, (Arc::new(message.clone()), now + DRAFT_LIFETIME));
     }
 
@@ -367,7 +373,9 @@ impl App {
         if let Some(refusal) = refuse_when_off(settings, interaction.user())? {
             return Ok(refusal);
         }
-        let (reporter, own) = (&interaction.member, &settings.data.message_reports);
+
+        let reporter = &interaction.member;
+        let own = &settings.data.message_reports;
         let Some(message) = interaction.target_message() else {
             let variables = user_variables("requester", interaction.user());
             return settings.reply("message_report.invalid_message", variables);
@@ -383,9 +391,11 @@ impl App {
         if let Some(refusal) = self.refuse_report(settings, reporter, message).await? {
             return Ok(refusal);
         }
+
         let mut connection = self.database.get().await?;
         let existing = queries::pending_about(&mut connection, settings.id, message.id).await?;
         drop(connection);
+
         if let Some(existing) = existing.filter(|existing| existing.is_reported_by(reporter.id())) {
             let mut variables = people(reporter, message);
             variables.extend(existing.variables(None, 0));
@@ -402,9 +412,11 @@ impl App {
             "min_length": 1,
             "max_length": MAX_REASON_LENGTH,
         });
+
         if let Some(placeholder) = &own.reason_modal.placeholder {
             field["placeholder"] = placeholder.as_str().into();
         }
+
         let form = json!({
             "custom_id": format!("{REPORT_FORM}{}", message.id),
             "title": own.reason_modal.title,
@@ -414,7 +426,9 @@ impl App {
                 "component": field,
             }],
         });
+
         self.discord.show_modal(interaction, &form).await?;
+
         Ok(Reply::none())
     }
 
@@ -427,6 +441,7 @@ impl App {
         if let Some(refusal) = refuse_when_off(settings, interaction.user())? {
             return Ok(refusal);
         }
+
         self.discord.defer_reply(interaction, true).await?;
         let reporter = &interaction.member;
         let id = interaction.custom_id.trim_start_matches(REPORT_FORM);
@@ -438,7 +453,9 @@ impl App {
             let variables = user_variables("requester", interaction.user());
             return settings.reply("message_report.invalid_message", variables);
         };
+
         let reason = interaction.field("reason");
+
         self.submit_report(settings, reporter, &message, reason)
             .await
     }
@@ -462,6 +479,7 @@ impl App {
         if message.author.id == reporter.id() {
             return refuse("self", variables);
         }
+
         let now = Timestamp::now().as_millisecond();
         if let Some(block) = own.block_of(&reporter.id().to_string(), now) {
             let mut variables = user_variables("requester", &reporter.user);
@@ -474,7 +492,9 @@ impl App {
         if !own.enforce_member_in_guild && own.immune_roles.is_empty() {
             return Ok(None);
         }
+
         let author = self.discord.member(settings.id, message.author.id).await?;
+
         match author {
             None if own.enforce_member_in_guild => refuse("member_required", variables),
             Some(author) if author.roles.iter().any(|id| names(&own.immune_roles, *id)) => {
@@ -494,10 +514,13 @@ impl App {
         if let Some(refusal) = self.refuse_report(settings, reporter, message).await? {
             return Ok(refusal);
         }
-        let (guild_id, own) = (settings.id, &settings.data.message_reports);
+
+        let guild_id = settings.id;
+        let own = &settings.data.message_reports;
         let mut variables = people(reporter, message);
         let refuse =
             |key: &str, variables| settings.reply(&format!("message_report.{key}"), variables);
+
         let given = reason.map(trim).filter(|reason| !reason.is_empty());
         let reason = given.or(own.default_reason.as_deref());
         if own.enforce_report_reason && reason.is_none() {
@@ -533,7 +556,9 @@ impl App {
             reason: reason.map(str::to_owned),
             ends_at: ends_after.and_then(until),
         };
+
         let limit = settings.limit(Limit::OpenMessageReports);
+
         let report = match queries::store(&self.database, new, limit).await? {
             Stored::Full => {
                 variables.extend(object!({ "open_limit": limit }));
@@ -551,14 +576,17 @@ impl App {
             Stored::New(report) => {
                 let id = report.id;
                 let published = self.publish_report(settings, &report, &message.author);
+
                 let Some(report) = published.await? else {
                     let mut connection = self.database.get().await?;
                     queries::delete_pending(&mut connection, &report).await?;
                     variables.extend(object!({ "message_report_id": id }));
                     return refuse("submission_failed", variables);
                 };
+
                 if let Some(app) = self.own.upgrade() {
-                    let (guild_id, author_id) = (settings.id, report.author_id);
+                    let guild_id = settings.id;
+                    let author_id = report.author_id;
                     let place = (report.channel_id, report.message_id);
                     self.tasks.spawn(async move {
                         let sent = app.report_filed(guild_id, id, place, author_id);
@@ -568,10 +596,13 @@ impl App {
                         }
                     });
                 }
+
                 report
             }
         };
+
         variables.extend(report.variables(None, 0));
+
         settings.reply("message_report.submitted", variables)
     }
 
@@ -599,12 +630,16 @@ impl App {
         let Some(id) = message.reference_id() else {
             return Ok(None);
         };
+
         let replied = match &message.referenced_message {
             Some(replied) => Some(replied.stored(guild_id)),
             None => self.messages.get(guild_id, id).await?,
         };
-        let channel_id = replied.as_ref().map(|replied| replied.channel_id);
-        let channel_id = channel_id.or_else(|| message.reference_channel_id());
+        let channel_id = replied
+            .as_ref()
+            .map(|replied| replied.channel_id)
+            .or_else(|| message.reference_channel_id());
+
         Ok(Some((id, channel_id, replied)))
     }
 }
@@ -665,6 +700,7 @@ impl App {
         let Some(webhook) = self.report_webhook(settings) else {
             return Ok(None);
         };
+
         let latest = async || {
             let mut connection = self.database.get().await?;
             let latest = queries::find(&mut connection, report.guild_id, report.id).await?;
@@ -683,6 +719,7 @@ impl App {
             }
             Rendered::Skipped(_) => return Ok(None),
         };
+
         let body = with_mentions(body, &settings.data.message_reports.notify_roles);
         let message = match self.discord.post(&webhook, &body, &[]).await {
             Ok(message) => message,
@@ -693,21 +730,25 @@ impl App {
         };
 
         let mut connection = self.database.get().await?;
-        let (channel_id, id) = (message.channel_id, message.id);
-        let published = queries::set_review_message(&mut connection, &shown, channel_id, id);
-        let published = published.await?;
+        let channel_id = message.channel_id;
+        let id = message.id;
+        let published =
+            queries::set_review_message(&mut connection, &shown, channel_id, id).await?;
         drop(connection);
+
         if published.is_none() {
             if let Err(error) = self.discord.delete_webhook_message(&webhook, id).await {
                 self.report(&error.into(), DELIVER, place(settings));
             }
             return Ok(None);
         }
+
         // Others may have reported or deleted the message while its card was posted.
         let latest = latest().await?;
         if looks_different(&shown, &latest) {
             self.update_report_card(settings, &latest, author).await;
         }
+
         Ok(Some(latest))
     }
 
@@ -738,7 +779,9 @@ impl App {
         let Some(id) = report.review_message_id else {
             return;
         };
+
         let edited = self.edit_review(settings, &webhook, id.0, key, variables, operation);
+
         match edited.await {
             Ok(true) => {}
             Ok(false) => self.report_message(settings.id, Place::server(settings.id), RENDER),
@@ -771,7 +814,9 @@ impl App {
                 .await;
             return;
         }
+
         let webhook = self.report_webhook(settings);
+
         if let (Some(webhook), Some(id)) = (webhook, report.review_message_id)
             && let Err(error) = self.discord.delete_webhook_message(&webhook, id.0).await
         {
@@ -820,6 +865,7 @@ fn wanted(settings: &GuildSettings, source: MessageDeletionSource) -> Option<End
         Author => outcomes.author,
         Unknown => return None,
     };
+
     match outcome {
         DeletionOutcome::Nothing => None,
         DeletionOutcome::Resolve => Some(Ending::Resolved),
@@ -877,15 +923,19 @@ impl App {
         let (Some(ending), Some(me)) = (ending, self.cache.me()) else {
             return Ok(false);
         };
+
         let mut connection = self.database.get().await?;
         let reason = Some(MessageReportAutoReason::MessageDeleted);
         let status = ending.status();
         let closed = queries::close(&mut connection, report, status, me.user.id, reason).await?;
         drop(connection);
+
         let Some(closed) = closed else {
             return Ok(false);
         };
+
         self.record_report_closing(&closed, Actor::repaint(), Some("Its message was deleted"));
+
         // It's closed whatever happens next, and whoever deleted the message shouldn't hear that
         // its card couldn't be changed.
         let shown = async {
@@ -897,6 +947,7 @@ impl App {
             let operation = "Redraw a report a deleted-message rule closed.";
             self.report(&failure, operation, Place::server(settings.id));
         }
+
         Ok(true)
     }
 
@@ -913,6 +964,7 @@ impl App {
         if !are_on(&settings) || ids.is_empty() {
             return Ok(());
         }
+
         let mut connection = self.database.get().await?;
         let reports = queries::pending_with(&mut connection, guild_id, channel_id, ids).await?;
         drop(connection);
@@ -928,11 +980,13 @@ impl App {
                     let author_id = report.reference_author_id.map(|id| id.0);
                     (Part::Reference, id, author_id)
                 });
+
             original
                 .into_iter()
                 .chain(reference)
                 .map(move |found| (report, found))
         });
+
         let updated = join_all(updates.map(async |(report, (part, id, author_id))| {
             // Asking again for another report about the same message gives the same answer.
             let deleted = Deleted {
@@ -943,17 +997,22 @@ impl App {
                 at,
                 is_bulk,
             };
+
             let by = self.attribute_deletion(deleted).await;
+
             let mut connection = self.database.get().await?;
             let marked = queries::mark_deleted(&mut connection, report, part, by, true).await?;
             drop(connection);
+
             // A review or the card's own button may have been faster.
             let Some(marked) = marked else {
                 return Ok(());
             };
+
             self.show_deletion(&settings, &marked, part, by.source)
                 .await
         }));
+
         updated.await.into_iter().collect()
     }
 
@@ -984,20 +1043,25 @@ impl App {
         let Some(edited_at) = message.edited_at() else {
             return Ok(());
         };
+
         let settings = self.settings.guild(guild_id).await?;
         if !settings.data.message_reports.enabled {
             return Ok(());
         }
+
         let content = self.reported_content(guild_id, &message.stored(guild_id));
+
         let mut connection = self.database.get().await?;
         let id = message.id;
         let edited = queries::record_edit(&mut connection, guild_id, id, &content, edited_at);
         let reports = edited.await?;
         drop(connection);
+
         for report in &reports {
             self.update_report_card(&settings, report, &message.author)
                 .await;
         }
+
         Ok(())
     }
 
@@ -1010,19 +1074,25 @@ impl App {
         let Some(me) = self.cache.me() else {
             return Ok(());
         };
+
         let kept = self.reports.take_kept(settings.id, author.id);
+
         let mut connection = self.database.get().await?;
-        let (own_id, author_id): (UserId, _) = (me.user.id, author.id);
+        let own_id: UserId = me.user.id;
+        let author_id = author.id;
         let closed =
             queries::resolve_about(&mut connection, settings.id, author_id, own_id, kept).await?;
         drop(connection);
+
         for report in &closed {
             self.record_report_closing(report, Actor::repaint(), Some("Its author was banned"));
         }
+
         for report in &closed {
             self.show_report_ending(settings, report, author, Ending::Resolved)
                 .await?;
         }
+
         Ok(())
     }
 }
@@ -1032,9 +1102,11 @@ pub async fn end_reports(app: &App) -> Result<(), Failure> {
     let Some(me) = app.cache.me() else {
         return Ok(());
     };
+
     let mut connection = app.database.get().await?;
     let closed = queries::expire(&mut connection, me.user.id).await?;
     drop(connection);
+
     let mut by_server: HashMap<GuildId, Vec<MessageReport>> = HashMap::new();
     for report in closed {
         app.record_report_closing(
@@ -1044,6 +1116,7 @@ pub async fn end_reports(app: &App) -> Result<(), Failure> {
         );
         by_server.entry(report.guild_id).or_default().push(report);
     }
+
     for (guild_id, reports) in by_server {
         // One server's trouble mustn't keep the others' cards from changing.
         let shown = async {
@@ -1055,10 +1128,12 @@ pub async fn end_reports(app: &App) -> Result<(), Failure> {
             }
             Ok::<_, Failure>(())
         };
+
         if let Err(failure) = shown.await {
             let operation = "Show that a report expired.";
             app.report(&failure, operation, Place::server(guild_id));
         }
     }
+
     Ok(())
 }

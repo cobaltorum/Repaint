@@ -124,7 +124,9 @@ impl Settings {
                 Arc::clone(&self.errors),
             )
         };
-        let (media, loaded) = (self.media.clone(), self.loaded.clone());
+
+        let media = self.media.clone();
+        let loaded = self.loaded.clone();
         let when_kept = move |settings: &GuildSettings| {
             // Nothing listens anymore while shutting down.
             let _ = media.send(MediaSettings {
@@ -134,7 +136,9 @@ impl Settings {
             });
             let _ = loaded.send((id, false));
         };
+
         let is_current = |settings: &GuildSettings| settings.plan.is_current();
+
         self.guilds.get(id, is_current, load, when_kept).await
     }
 
@@ -173,6 +177,7 @@ impl Settings {
         let broken =
             |issues: Vec<Issue>| Failure::Other(format!("they're broken: {}", explain(&issues)));
         let key = id.to_string();
+
         let mut connection = self.database.get().await?;
         connection
             .transaction(async |connection| {
@@ -186,8 +191,10 @@ impl Settings {
                 Ok::<_, Failure>(())
             })
             .await?;
+
         // The database announces it too, but whoever asks next may be faster.
         self.guilds.forget(id);
+
         Ok(())
     }
 
@@ -204,11 +211,13 @@ impl Settings {
         let data = serde_json::to_value(data)
             .map_err(|error| Failure::Other(format!("can't be written: {error}")))?;
         let key = id.to_string();
+
         let mut connection = self.database.get().await?;
         connection
             .transaction(async |connection| queries::save_guild(connection, &key, &data).await)
             .await?;
         self.guilds.forget(id);
+
         Ok(())
     }
 
@@ -232,7 +241,9 @@ impl Settings {
                 let Some(id) = Id::new_checked(id) else {
                     return;
                 };
+
                 self.guilds.forget(id);
+
                 vec![id]
             }
             Notice::Missed => {
@@ -273,7 +284,8 @@ async fn load_guild(
     // Large settings take long enough to check that other work would wait for them.
     let reading = spawn_blocking(move || {
         let build = |data| {
-            let (cache, errors) = (Arc::clone(&cache), Arc::clone(&errors));
+            let cache = Arc::clone(&cache);
+            let errors = Arc::clone(&errors);
             GuildSettings::new(id, data, plan.clone(), cache, errors)
         };
         let problem = match repaint_config::Guild::read(saved) {
@@ -295,8 +307,10 @@ async fn load_guild(
         #[expect(clippy::expect_used, reason = "a test compiles the defaults")]
         let mut settings = build(initial()).expect("the defaults can be used");
         settings.is_broken = true;
+
         settings
     });
+
     reading.await.map_err(|_| LoadError::Crashed)
 }
 
@@ -318,9 +332,11 @@ async fn load_user(
         },
         Some(Err(issues)) => Some(explain(&issues)),
     };
+
     if let Some(problem) = problem {
         error!("User {id}'s settings are broken, so they get the defaults: {problem}.");
     }
+
     #[expect(clippy::expect_used, reason = "a test compiles the defaults")]
     Ok(UserSettings::new(&initial(), cache).expect("the defaults can be used"))
 }
@@ -362,6 +378,7 @@ pub async fn publish_media_settings(
                 .map_err(|error| error.to_string()),
             Err(error) => Err(error.to_string()),
         };
+
         if let Err(problem) = result {
             warning!("The media service wasn't told about server {id}'s settings: {problem}.");
         }
@@ -536,6 +553,7 @@ impl GuildSettings {
                 )
             });
         }
+
         Ok(rendered)
     }
 
@@ -558,6 +576,7 @@ impl GuildSettings {
         let is_explained = ["command_usage", "command_help"]
             .iter()
             .any(|name| message.variables().contains_key(*name));
+
         if let Some(me) = self.cache.me().filter(|_| is_explained) {
             running_usage(variables, &self.data, me.user.id);
         }
@@ -616,6 +635,7 @@ impl UserSettings {
         };
         let used = message.variables().keys();
         add(&mut variables, used, &self.cache, guild_id, NOTIFICATION);
+
         message
             .render(&variables)
             .map_err(|error| RenderError::Variable(NOTIFICATION.to_owned(), error))
@@ -642,6 +662,7 @@ pub fn load() -> Result<Instance, String> {
             _ => format!("{FILE} can't be read: {error}."),
         })?,
     };
+
     read(&text)
 }
 
@@ -686,6 +707,7 @@ impl Messages {
             let Some(definition) = definition(&response.key) else {
                 continue;
             };
+
             let compiled = compile(
                 &response.template,
                 &definition.variables,
@@ -693,6 +715,7 @@ impl Messages {
                 definition.format,
                 response.enabled,
             )?;
+
             messages.overrides.insert(response.key.clone(), compiled);
         }
 
@@ -703,6 +726,7 @@ impl Messages {
         }
 
         messages.compile_infractions(settings)?;
+
         Ok(messages)
     }
 
@@ -724,6 +748,7 @@ impl Messages {
                     _ => None,
                 })
         });
+
         let messages = [
             ("Kick", &actions.Kick),
             ("Ban", &actions.Ban),
@@ -735,6 +760,7 @@ impl Messages {
                 (punishment, index, &message.template)
             })
         });
+
         for (punishment, index, template) in with_roles.chain(messages) {
             let compiled = compile_message(template, &INFRACTION_VARIABLES)?;
             self.infractions
@@ -753,6 +779,7 @@ impl Messages {
                     .insert(format!("threshold:{}:{index}", threshold.id), compiled);
             }
         }
+
         Ok(())
     }
 }
@@ -826,6 +853,7 @@ pub fn describe_id(cache: &Cache, guild_id: GuildId, key: &str) -> Object {
         variables.insert("bot_avatar_url".to_owned(), media::avatar(bot).into());
         variables.insert("bot_banner_url".to_owned(), media::user_banner(bot).into());
     }
+
     variables
 }
 
@@ -908,6 +936,7 @@ where
                 }
             }
         };
+
         loading.await
     }
 
@@ -922,8 +951,10 @@ where
         let kept = Arc::clone(self);
         let task = tokio::spawn(async move {
             // A crash must not leave the slot waiting forever.
-            let result = tokio::spawn(load).await;
-            let result = result.unwrap_or(Err(LoadError::Crashed)).map(Arc::new);
+            let result = tokio::spawn(load)
+                .await
+                .unwrap_or(Err(LoadError::Crashed))
+                .map(Arc::new);
 
             let mut slots = kept.lock();
             if matches!(slots.get(&key), Some(Slot::Loading(current, _)) if *current == number) {
@@ -937,8 +968,10 @@ where
                     }
                 }
             }
+
             result
         });
+
         task.map(|result| result.unwrap_or(Err(LoadError::Crashed)))
             .boxed()
             .shared()
@@ -980,12 +1013,14 @@ mod queries {
         if let Some(found) = saved.first(&mut connection).await.optional()? {
             return Ok(found);
         }
+
         // Someone else may be saving them at the same time, so theirs are read back.
         diesel::insert_into(config::table)
             .values((config::id.eq(id), config::data.eq(default)))
             .on_conflict_do_nothing()
             .execute(&mut connection)
             .await?;
+
         Ok(saved.first(&mut connection).await?)
     }
 
@@ -1004,8 +1039,13 @@ mod queries {
         id: &str,
         default: &Value,
     ) -> QueryResult<Value> {
-        let saved = config::table.find(id).select(config::data).for_update();
-        let saved: Option<Value> = saved.first(connection).await.optional()?;
+        let saved: Option<Value> = config::table
+            .find(id)
+            .select(config::data)
+            .for_update()
+            .first(connection)
+            .await
+            .optional()?;
         Ok(saved.unwrap_or_else(|| default.clone()))
     }
 

@@ -109,6 +109,7 @@ impl Window {
         while self.counts.front().is_some_and(|(at, _)| *at <= oldest) {
             self.counts.pop_front();
         }
+
         match self.counts.back_mut() {
             Some((at, counts)) if *at == moment => counts.add(more),
             _ => self.counts.push_back((moment, more)),
@@ -161,6 +162,7 @@ impl Server {
         if self.channels.len() >= MAX_COUNTED_CHANNELS && !self.channels.contains_key(&id) {
             return;
         }
+
         let new = || (Window::new(5 * SECOND, 5 * MINUTE), now);
         let (window, used_at) = self.channels.entry(id).or_insert_with(new);
         window.add(now, counts);
@@ -169,11 +171,16 @@ impl Server {
 
     /// Gets how long most scans took at most.
     fn scan_time(&self, now: i64, percent: usize) -> Option<i64> {
-        let times = self.scan_times.iter();
-        let times = times.filter(|(at, _)| now - at <= SCAN_TIMES_KEPT);
-        let mut times: Vec<_> = times.map(|(_, took)| *took).collect();
+        let mut times: Vec<_> = self
+            .scan_times
+            .iter()
+            .filter(|(at, _)| now - at <= SCAN_TIMES_KEPT)
+            .map(|(_, took)| *took)
+            .collect();
+
         times.sort_unstable();
         let index = (percent * times.len()).div_ceil(100).saturating_sub(1);
+
         times.get(index).copied()
     }
 }
@@ -226,20 +233,24 @@ impl Servers {
                 let at = now / SECOND * SECOND;
                 writes.push((*id, Series::Seconds, Point { at, counts }));
             }
+
             let current = server.minutes.split_off(&minute);
             let mut over = std::mem::replace(&mut server.minutes, current);
             if is_last {
                 over.append(&mut server.minutes);
             }
+
             let over = over.into_iter();
             writes.extend(over.map(|(at, counts)| (*id, Series::Minutes, Point { at, counts })));
             server
                 .channels
                 .retain(|_, (_, used_at)| now - *used_at <= IDLE);
         }
+
         self.0.retain(|_, server| {
             !server.minutes.is_empty() || server.watched_until > now || now - server.used_at <= IDLE
         });
+
         writes
     }
 
@@ -293,7 +304,8 @@ impl Live {
 
     /// Gets how long half of a server's scans took at most lately, and nearly all of them.
     pub fn scan_times(&self, guild_id: GuildId) -> (Option<i64>, Option<i64>) {
-        let (servers, now) = (lock(&self.servers), now());
+        let servers = lock(&self.servers);
+        let now = now();
         let time = |percent| servers.0.get(&guild_id)?.scan_time(now, percent);
         (time(50), time(95))
     }
@@ -311,16 +323,19 @@ impl Live {
 
     /// Gets channels' messages of the last minute, and their scans of the last five.
     fn channels(&self, guild_id: GuildId) -> HashMap<String, (i64, i64)> {
-        let (servers, now) = (lock(&self.servers), now());
+        let servers = lock(&self.servers);
+        let now = now();
         let channels = servers.0.get(&guild_id).into_iter();
-        let channels = channels.flat_map(|server| &server.channels);
-        let channels = channels.map(|(id, (window, _))| {
-            let messages = window.sum(now, MINUTE).messages;
-            (
-                id.to_string(),
-                (messages, window.sum(now, 5 * MINUTE).scanned),
-            )
-        });
+        let channels = channels
+            .flat_map(|server| &server.channels)
+            .map(|(id, (window, _))| {
+                let messages = window.sum(now, MINUTE).messages;
+                (
+                    id.to_string(),
+                    (messages, window.sum(now, 5 * MINUTE).scanned),
+                )
+            });
+
         channels.filter(|(_, counts)| *counts != (0, 0)).collect()
     }
 }
@@ -335,7 +350,9 @@ fn read_points(entries: &[String], after: i64) -> Vec<Point> {
             points.entry(point.at).or_default().add(point.counts);
         }
     }
+
     let points = points.into_iter();
+
     points.map(|(at, counts)| Point { at, counts }).collect()
 }
 
@@ -370,6 +387,7 @@ impl App {
                 self.report_live(&failure, "Could not write the Live page's numbers.");
             }
         });
+
         writing.await;
     }
 
@@ -380,13 +398,15 @@ impl App {
         point: Point,
     ) -> Result<(), Failure> {
         let settings = self.settings.guild(guild_id).await?;
-        let (key, kept) = (series.key(guild_id), series.kept(&settings));
+        let key = series.key(guild_id);
+        let kept = series.kept(&settings);
         let mut writes = redis::pipe();
         writes
             .atomic()
             .zadd(&key, json!(point).to_string(), point.at);
         writes.zrembyscore(&key, "-inf", now() - kept);
         writes.expire(&key, kept / SECOND);
+
         in_time(writes.exec_async(&mut self.redis.clone())).await
     }
 
@@ -399,14 +419,17 @@ impl App {
             let from = after.max(now() - series.kept(settings));
             let mut redis = self.redis.clone();
             let mut asked = redis::cmd("ZRANGEBYSCORE");
+
             // The bracket leaves out the time itself.
             asked
                 .arg(series.key(settings.id))
                 .arg(format!("({from}"))
                 .arg("+inf");
             let entries: Vec<String> = in_time(asked.query_async(&mut redis)).await?;
+
             Ok::<_, Failure>(read_points(&entries, from))
         };
+
         let (seconds, minutes) = tokio::try_join!(
             read(Series::Seconds, after.second),
             read(Series::Minutes, after.minute)
@@ -465,8 +488,8 @@ fn rank_channels(
     signals: &[ChannelSignals],
     (hot_5m, hot_15m): (i64, i64),
 ) -> Vec<Busyness> {
-    let signals = signals.iter();
     let signals: HashMap<&str, (i64, i64)> = signals
+        .iter()
         .map(|channel| (&*channel.channel_id, (channel.recent, channel.count)))
         .collect();
     let ids: BTreeSet<&str> = counted
@@ -486,13 +509,16 @@ fn rank_channels(
             is_hot: signals5m >= hot_5m || signals15m >= hot_15m,
         }
     });
+
     let mut channels: Vec<_> = channels.collect();
+
     // Channels that are as busy stay in the order of their IDs.
     channels.sort_by_key(|channel| {
         let heat = channel.signals5m * 10 + channel.messages1m;
         (!channel.is_hot, -heat, -channel.signals15m)
     });
     channels.truncate(MAX_BOARD_CHANNELS);
+
     channels
 }
 
@@ -514,6 +540,7 @@ impl Context {
             &query.source,
             "source",
         )?;
+
         let ask = |selected: &str| {
             sql_query(format!(
                 r#"WITH reached AS (
@@ -531,6 +558,7 @@ impl Context {
             .bind::<Nullable<SignalSourceType>, _>(source)
             .bind::<Nullable<Text>, _>(query.channel_id.map(|id| id.to_string()))
         };
+
         let mut connection = self.app.database.get().await?;
         let counted = ask("SELECT count(*) AS count FROM matching");
         let Counted { count: total } = counted.get_result(&mut connection).await?;
@@ -540,11 +568,13 @@ impl Context {
             "SELECT * FROM matching ORDER BY created_at DESC, id DESC
                 LIMIT {FEED_PAGE_SIZE} OFFSET {skipped}"
         ));
+
         Ok((signals.load(&mut connection).await?, total, page))
     }
 
     async fn channel_signals(&self) -> Result<Vec<ChannelSignals>, Failure> {
         let ago = |minutes| Timestamp::now() - SignedDuration::from_mins(minutes);
+
         let mut connection = self.app.database.get().await?;
         let signals = sql_query(
             r#"SELECT channel_id, count(*) AS count,
@@ -558,6 +588,7 @@ impl Context {
         .bind::<Timestamptz, _>(ago(5))
         .load(&mut connection)
         .await?;
+
         Ok(signals)
     }
 
@@ -569,25 +600,35 @@ impl Context {
         let Input { query } = read(input)?;
         ensure((1..=1_000).contains(&query.page), "page")?;
         ensure(query.after.second >= 0 && query.after.minute >= 0, "after")?;
-        let (app, settings, guild_id) = (&self.app, &self.settings, self.guild.id);
-        let (detection, live) = (&settings.data.detection, &app.dashboard.live);
+
+        let app = &self.app;
+        let settings = &self.settings;
+        let guild_id = self.guild.id;
+        let detection = &settings.data.detection;
+        let live = &app.dashboard.live;
         let reach = settings.limit(Limit::LiveEvents);
+
         if detection.enabled {
             live.watch(guild_id);
         }
+
         let history = async {
-            let history = app.live_history(settings, &query.after).await;
-            let history = history.inspect_err(|failure| {
-                app.report_live(failure, "Could not read the Live page's numbers.");
-            });
+            let history = app
+                .live_history(settings, &query.after)
+                .await
+                .inspect_err(|failure| {
+                    app.report_live(failure, "Could not read the Live page's numbers.");
+                });
             Ok::<_, Refusal>(history.ok())
         };
+
         let (history, (signals, total, page), flagged, pipeline) = tokio::try_join!(
             history,
             self.live_feed(&query, reach),
             async { Ok(self.channel_signals().await?) },
             async { Ok(app.describe_scanning(settings).await?) },
         )?;
+
         let found = self.find_signals(signals).await?;
         let lookups = self
             .lookups(self.viewer().await?, found.people(), [], NAME_TIME)
@@ -597,13 +638,15 @@ impl Context {
             detection.live.hot_signals_5m,
             detection.live.hot_signals_15m,
         );
-        let shares = app.scan_shares(settings).into_iter();
-        let shares: HashMap<String, f64> = shares
+        let shares: HashMap<String, f64> = app
+            .scan_shares(settings)
+            .into_iter()
             .map(|share| {
                 let sampled = (share.scans / share.messages * 100.0).round();
                 (share.channel_id.to_string(), sampled)
             })
             .collect();
+
         let channels = rank_channels(&live.channels(guild_id), &flagged, hot);
         let channels = channels.iter().map(|channel| {
             let mut described = json!(channel);
@@ -611,6 +654,7 @@ impl Context {
             described["sampledPercent"] = json!(shares.get(&channel.channel_id));
             described
         });
+
         let peaks = app.active_peaks(guild_id).into_iter().map(|peak| {
             // A channel is named only to those who can see it.
             let name = peak.channel_id.map(|id| lookups.channel(id));
@@ -618,6 +662,7 @@ impl Context {
             let name = name.map(|name| format!("#{name}"));
             json!({ "words": peak.describe(name.as_deref()), "startedAt": peak.started_at })
         });
+
         Ok(json!({
             "isOn": detection.enabled,
             "countingSince": live.counting_since,
@@ -643,8 +688,10 @@ impl Context {
     // The overview.
 
     pub(super) async fn overview(&self) -> Answered {
-        let (app, settings) = (&self.app, &self.settings);
-        let (live, is_on) = (&app.dashboard.live, settings.data.detection.enabled);
+        let app = &self.app;
+        let settings = &self.settings;
+        let live = &app.dashboard.live;
+        let is_on = settings.data.detection.enabled;
         let search = Search::new(View::Queue, Sort::Score, 1);
         let (mut waiting, queue, actions, pipeline, plugins) = tokio::try_join!(
             self.list(search),
@@ -653,6 +700,7 @@ impl Context {
             async { Ok(app.describe_scanning(settings).await?) },
             async { Ok(self.plugin_health().await?) },
         )?;
+
         waiting.entries.truncate(5);
         let people = waiting.entries.iter().flat_map(Entry::people);
         let people = people.chain(actions.iter().flat_map(AuditRow::people));
@@ -661,6 +709,7 @@ impl Context {
             .await;
         let entries = waiting.entries.iter().map(|entry| entry.describe(&lookups));
         let actions = actions.iter().filter_map(|row| row.describe(&lookups));
+
         Ok(json!({
             "isOn": is_on,
             "countingSince": live.counting_since,
@@ -676,13 +725,17 @@ impl Context {
 
     /// Describes how the apps are doing that send kinds of signals.
     async fn plugin_health(&self) -> Result<Value, Failure> {
-        let (app, settings) = (&self.app, &self.settings);
+        let app = &self.app;
+        let settings = &self.settings;
         let detection = &settings.data.detection;
-        let apps = detection.running_apps(&settings.plan.limits);
-        let apps: Vec<_> = apps.filter(|it| !it.kinds.is_empty()).collect();
+        let apps: Vec<_> = detection
+            .running_apps(&settings.plan.limits)
+            .filter(|it| !it.kinds.is_empty())
+            .collect();
         if !detection.enabled || apps.is_empty() {
             return Ok(json!([]));
         }
+
         let states = app.plugin_states(settings.id).await?;
         let webhooks = app.plugin_webhooks(settings.id).await?;
         let quiet_after = detection.plugins.quiet_after_minutes * MINUTE;
@@ -690,6 +743,7 @@ impl Context {
             let state = states.get(&plugin.id);
             let heard_at = state.map(|state| state.heard_at.as_millisecond());
             let webhook = webhooks.get(&plugin.id);
+
             json!({
                 "name": app.app_name(settings, &plugin.id),
                 "heardAt": heard_at,
@@ -699,6 +753,7 @@ impl Context {
                 "isWebhookFailing": webhook.is_some_and(|webhook| webhook.failed_at.is_some()),
             })
         });
+
         Ok(apps.collect())
     }
 
@@ -714,6 +769,7 @@ impl Context {
         }
         let Input { detection } = read(input)?;
         ensure(repaint_text::length(&detection) <= 262_144, "detection")?;
+
         let tested = match test_flows(&self.app, &self.settings, &detection).await? {
             Ok(tested) => tested,
             Err(problem) => return Ok(json!({ "status": "invalid", "problem": problem })),
@@ -745,6 +801,7 @@ impl Context {
                 "actions": case.describe_actions(),
             })
         });
+
         let with = |status| {
             tested
                 .cases
@@ -752,6 +809,7 @@ impl Context {
                 .filter(|case| case.status == status)
                 .count()
         };
+
         Ok(json!({
             "status": "ran",
             "signals": tested.signals,
@@ -800,6 +858,7 @@ mod tests {
         servers.server(SERVER, 0).count(10, messages(1), None);
         assert!(servers.take(MINUTE - 1, false).is_empty());
         servers.server(SERVER, 0).count(MINUTE, messages(2), None);
+
         let first = Point {
             at: 0,
             counts: messages(1),
@@ -822,6 +881,7 @@ mod tests {
             r#"{"at":1,"counts":{"messages":9}}"#,
             "broken",
         ];
+
         let points = read_points(&entries.map(str::to_owned), 1);
         let counts = messages(3);
         assert_eq!(points, [Point { at: 5, counts }]);

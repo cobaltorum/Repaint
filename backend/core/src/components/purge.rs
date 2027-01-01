@@ -29,6 +29,7 @@ async fn confirm(
     let [_, answer, id] = *parts else {
         return Err(unreadable());
     };
+
     let id: u64 = id.parse().map_err(|_| unreadable())?;
     let member = &interaction.member;
     let variables = member_variables("executor", &app.cache, settings.id, member);
@@ -37,6 +38,7 @@ async fn confirm(
     if pending.is_some_and(|order| order.executor.id() != member.id()) {
         return settings.reply("purge.not_allowed", variables);
     }
+
     // Taken before anything else, so pressing twice can't purge twice.
     let pending = prompts.take(id);
     let was_answered = pending.is_none() && prompts.was_answered(id);
@@ -58,12 +60,14 @@ async fn confirm(
             app.run_purge(&order).await?
         }
     };
+
     // Only errors go on their own after a button, but the command's replies can be set to.
     if !matches!(reply.kind, Kind::Error)
         && let Some(after) = settings.delete_reply_after("purge", Kind::Normal)
     {
         delete_reply_later(app, interaction, None, after);
     }
+
     Ok(reply.with_rows(Vec::new()))
 }
 
@@ -91,6 +95,7 @@ async fn choose(
     let read = read.ok_or_else(|| Failure::Other("the button can't be read".to_owned()))?;
     let (is_confirmed, from_id, before_id, user_id) = read;
     app.discord.defer_update(interaction).await?;
+
     if is_confirmed && let Some(channel_id) = interaction.channel_id {
         let command = match user_id {
             Some(_) => PURGE_USER_FROM_HERE.name,
@@ -107,11 +112,14 @@ async fn choose(
                 app.run_purge(&order).await?
             }
         };
+
         if let Some(Rendered::Ready { mut body, .. }) = reply.message {
             hide(&mut body);
             app.discord.follow_up(interaction, &body, &[]).await?;
         }
     }
+
     let _ = app.discord.delete_reply(interaction).await;
+
     Ok(Reply::none())
 }

@@ -46,6 +46,7 @@ pub const HELP: Command = Command {
             let Some(member) = &message.member else {
                 return Ok(Reply::none());
             };
+
             let name = arguments.rest();
             help(
                 app,
@@ -74,6 +75,7 @@ async fn help(
     let (Some(channel), Some(me)) = (channel, app.cache.me()) else {
         return settings.reply("help.not_found", object!({}));
     };
+
     let prefix = message_prefix(&settings.data, me.user.id);
 
     if let Some(name) = name.map(repaint_text::trim).filter(|name| !name.is_empty()) {
@@ -96,6 +98,7 @@ async fn help(
             visible.push(command);
         }
     }
+
     // Like a dictionary: capital letters only matter between names that are otherwise the same.
     visible.sort_by_cached_key(|command| {
         let name = command.name();
@@ -114,11 +117,14 @@ async fn help(
                 let commands = std::mem::take(&mut names);
                 fields.push(json!({ "name": category, "commands": commands }));
             }
+
             if !names.is_empty() {
                 names.push_str(", ");
             }
+
             names.push_str(&name);
         }
+
         if !names.is_empty() {
             fields.push(json!({ "name": category, "commands": names }));
         }
@@ -136,6 +142,7 @@ async fn help(
             })
         })
         .collect();
+
     settings.reply(
         "help.list",
         object!({
@@ -183,11 +190,12 @@ fn describe(
             AnyCommand::BuiltIn(command) => command.examples,
             AnyCommand::Custom(_) => &[""],
         };
-        let examples = examples.iter();
-        let examples = examples.map(|example| format!("{prefix}{} {example}", command.name()));
         let examples: Vec<_> = examples
+            .iter()
+            .map(|example| format!("{prefix}{} {example}", command.name()))
             .map(|example| example.trim_end().to_owned())
             .collect();
+
         examples.join("\n")
     };
 
@@ -197,6 +205,7 @@ fn describe(
         AnyCommand::BuiltIn(_) => None,
     }
     .unwrap_or_default();
+
     settings.reply(
         "help.command",
         object!({

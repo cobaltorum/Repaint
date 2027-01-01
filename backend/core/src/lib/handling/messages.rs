@@ -173,6 +173,7 @@ impl IncomingMessage {
         let Some(guild_id) = payload.guild_id else {
             return Ok(None);
         };
+
         let author = Arc::new(payload.author);
         let member = payload.member;
         let member = member.map(|member| Arc::new(member.apply(None, Arc::clone(&author))));
@@ -215,10 +216,14 @@ impl IncomingMessage {
         if self.forwarded.is_empty() {
             return Cow::Borrowed(&self.content);
         }
+
         let forwarded = self.forwarded.iter();
         let forwarded = forwarded.map(|forwarded| &*forwarded.message.content);
-        let texts = iter::once(&*self.content).chain(forwarded);
-        let texts: Vec<_> = texts.filter(|text| !text.is_empty()).collect();
+        let texts: Vec<_> = iter::once(&*self.content)
+            .chain(forwarded)
+            .filter(|text| !text.is_empty())
+            .collect();
+
         Cow::Owned(texts.join("\n"))
     }
 
@@ -226,8 +231,11 @@ impl IncomingMessage {
     pub fn scan_text(&self) -> Option<String> {
         let forwarded = self.forwarded.iter();
         let forwarded = forwarded.map(|forwarded| &*forwarded.message.content);
-        let texts = iter::once(&*self.content).chain(forwarded).map(trim);
-        let texts: Vec<_> = texts.filter(|text| !text.is_empty()).collect();
+        let texts: Vec<_> = iter::once(&*self.content)
+            .chain(forwarded)
+            .map(trim)
+            .filter(|text| !text.is_empty())
+            .collect();
         (!texts.is_empty()).then(|| texts.join("\n"))
     }
 
@@ -302,7 +310,9 @@ impl IncomingMessage {
             parts.extend(fields.map(|field| format!("{}: {}", field.name, field.value)));
             parts.extend(embed.footer.iter().map(|footer| footer.text.to_string()));
         }
+
         parts.retain(|part| !part.is_empty());
+
         parts.join("\n")
     }
 
@@ -357,10 +367,12 @@ pub async fn run_message(
         run_for_developer(app, message, command, content, settings).await;
         return Ok(());
     }
+
     let (name, parameters) = content.split_once(is_whitespace).unwrap_or((content, ""));
     let Some(command) = settings.find_typed(name) else {
         return Ok(());
     };
+
     // Nothing is said when it's off, since the message may be for another bot with the same
     // prefix.
     let name = command.name();
@@ -398,6 +410,7 @@ pub async fn run_message(
     let reply = if let Some(key) = refusal {
         let mut variables = member_variables("executor", &app.cache, settings.id, member);
         variables.insert("command_name".to_owned(), name.into());
+
         if key != "command.permission_denied" {
             variables.insert("channel_id".to_owned(), channel.id.to_string().into());
             variables.insert("channel_name".to_owned(), json!(channel.name));
@@ -406,6 +419,7 @@ pub async fn run_message(
                 json!(format!("<#{}>", channel.id)),
             );
         }
+
         settings.reply(key, variables)?
     } else {
         if let Some(after) = settings.delete_input_after(name) {
@@ -436,6 +450,7 @@ pub async fn run_message(
                 }
             }
         };
+
         RUNNING
             .scope((command.clone(), true), run)
             .await
@@ -443,14 +458,19 @@ pub async fn run_message(
     };
 
     // A reply to a message that's about to go would show that the original was deleted.
-    let answer = |body: Object| match is_input_deleted {
-        true => body,
-        false => in_reply(message, body),
+    let answer = |body: Object| {
+        if is_input_deleted {
+            body
+        } else {
+            in_reply(message, body)
+        }
     };
+
     match reply.message {
         None => return Ok(()),
         Some(Rendered::Ready { body, .. }) => {
-            let (discord, body) = (&app.discord, answer(body));
+            let discord = &app.discord;
+            let body = answer(body);
             let sent = discord
                 .create_message(channel.id, &body, &reply.files)
                 .await?;
@@ -471,10 +491,12 @@ pub async fn run_message(
             }
             Ok(())
         };
+
         if let Err(failure) = sent.await {
             report_follow_up(app, &failure, settings);
         }
     }
+
     Ok(())
 }
 
@@ -515,10 +537,13 @@ async fn run_for_developer(
     let Some(run) = command.on_message else {
         return;
     };
+
     let parameters = content.split_once(' ').map_or("", |(_, rest)| trim(rest));
     let arguments = Arguments::new(settings.id, parameters, command.flags);
-    let reply = run(app, message, arguments, settings).await;
-    let reply = reply.unwrap_or_else(|failure| explain(app, message, command.name, &failure));
+    let reply = run(app, message, arguments, settings)
+        .await
+        .unwrap_or_else(|failure| explain(app, message, command.name, &failure));
+
     if let Some(Rendered::Ready { body, .. }) = reply.message {
         let body = in_reply(message, body);
         // They may have run it where Repaint can't write.
@@ -547,6 +572,7 @@ fn after_prefix<'a>(content: &'a str, settings: &GuildSettings, me: UserId) -> O
         .iter()
         .filter(|prefix| content.starts_with(prefix.as_str()));
     let longest = matching.max_by_key(|prefix| prefix.len())?;
+
     Some(&content[longest.len()..])
 }
 

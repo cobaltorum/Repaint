@@ -24,11 +24,13 @@ async fn add(
     settings: &GuildSettings,
 ) -> Result<Reply, Failure> {
     app.discord.defer_reply(interaction, true).await?;
-    let (executor, channel_id) = (&interaction.member, interaction.channel_id);
+    let executor = &interaction.member;
+    let channel_id = interaction.channel_id;
     let refusal = app.command_refusal(settings, executor, channel_id, ADD_NOTE.name);
     if let Some(refusal) = refusal.await? {
         return Ok(refusal);
     }
+
     let id = interaction.custom_id.trim_start_matches(NOTE_FORM_ID);
     let target = match id.parse() {
         Ok(id) => app.discord.user(id).await?,
@@ -36,6 +38,7 @@ async fn add(
     };
     let missing = || Failure::Other("the note's user can't be found".to_owned());
     let target = target.ok_or_else(missing)?;
+
     app.add_note(settings, target, interaction.field("content"), executor)
         .await
 }
@@ -58,10 +61,12 @@ async fn turn(
         let variables = member_variables("executor", &app.cache, settings.id, viewer);
         return settings.reply("note.pagination_denied", variables);
     }
+
     let target = app.discord.user(target_id).await?;
     let missing = || Failure::Other(format!("Discord knows no user {target_id}"));
     let target = target.ok_or_else(missing)?;
     app.discord.defer_update(interaction).await?;
+
     app.list_notes(settings, target, viewer, page).await
 }
 

@@ -212,10 +212,12 @@ impl Job {
     /// Describes something about it that wasn't checked.
     pub fn gap(&self, input: impl Into<String>, reason: DetectionGapReason) -> NewGap {
         let mut input = input.into();
+
         // A profile's pictures are named as that.
         if self.profile().is_some() && input == "message_media" {
             input = "account_images".to_owned();
         }
+
         NewGap {
             input,
             reason,
@@ -248,13 +250,11 @@ impl RiskQueue {
             self.0.push(job);
             return None;
         }
+
         let last = self
             .0
             .iter_mut()
-            .reduce(|last, job| match is_before(last, job) {
-                true => job,
-                false => last,
-            });
+            .reduce(|last, job| if is_before(last, job) { job } else { last });
         match last {
             Some(last) if is_before(&job, last) => Some(mem::replace(last, job)),
             _ => Some(job),
@@ -263,12 +263,13 @@ impl RiskQueue {
 
     fn first(&self) -> Option<usize> {
         let indexes = 0..self.0.len();
-        indexes.reduce(
-            |first, index| match is_before(&self.0[index], &self.0[first]) {
-                true => index,
-                false => first,
-            },
-        )
+        indexes.reduce(|first, index| {
+            if is_before(&self.0[index], &self.0[first]) {
+                index
+            } else {
+                first
+            }
+        })
     }
 
     fn peek(&self) -> Option<&Arc<Job>> {
@@ -366,6 +367,7 @@ pub fn should_escalate(outcome: &Moderation, sensitivity: GateSensitivity) -> bo
         GateSensitivity::Medium => 0.3,
         GateSensitivity::Strict => 0.15,
     };
+
     // Without an answer, nothing says the text is safe to skip.
     match outcome {
         Ok(found) => found.scores.values().any(|score| *score >= least),
@@ -527,6 +529,7 @@ impl ScanQueue {
         if self.is_stopped {
             return;
         }
+
         let server = self.server(job.guild_id, per_minute, now);
         server.bucket.set_rate(per_minute, now);
         server.used_at = now;
@@ -536,14 +539,17 @@ impl ScanQueue {
             }
             return;
         };
+
         let share = profile.share as f64 / 100.0;
         let rate = (per_minute as f64 * share).floor() as i64;
         server.profile_bucket.set_rate(rate.max(1), now);
         let room = (QUEUE_CAPACITY as f64 * share).floor() as usize;
-        let refused = match server.profiles.0.len() >= room {
-            true => Some(job),
-            false => server.profiles.push(job),
+        let refused = if server.profiles.0.len() >= room {
+            Some(job)
+        } else {
+            server.profiles.push(job)
         };
+
         if let Some(job) = refused {
             self.skip(job, DetectionGapReason::OverBudget, per_minute, now);
         }
@@ -553,9 +559,11 @@ impl ScanQueue {
     pub fn skip(&mut self, job: Arc<Job>, reason: DetectionGapReason, per_minute: i64, now: i64) {
         let server = self.server(job.guild_id, per_minute, now);
         server.used_at = now;
+
         if server.gaps.is_empty() && server.skips.is_empty() {
             server.waiting_since = now;
         }
+
         match job.target {
             // A question given up on is missing from its message, which may have been scanned.
             _ if job.asked.is_some() => {
@@ -573,6 +581,7 @@ impl ScanQueue {
             // A profile isn't a message, so it has no place in the lists of those not scanned.
             Target::Profile(_) => server.gaps.push(job.gap("account_text", reason)),
         }
+
         self.skipped.push((job, reason));
     }
 
@@ -595,11 +604,14 @@ impl ScanQueue {
         let Some(server) = self.servers.get_mut(&guild_id) else {
             return;
         };
+
         let messages = server.messages.prune(now, max_wait);
         let profiles = server.profiles.prune(now, max_wait);
+
         for job in messages {
             self.give_up(job, now);
         }
+
         for job in profiles {
             self.skip(job, DetectionGapReason::OverBudget, 1, now);
         }
@@ -610,6 +622,7 @@ impl ScanQueue {
         for guild_id in Vec::from_iter(self.turns.iter().copied()) {
             self.prune(guild_id, now);
         }
+
         self.servers.retain(|_, server| {
             !server.messages.0.is_empty()
                 || !server.profiles.0.is_empty()
@@ -632,12 +645,14 @@ impl ScanQueue {
             if count == 0 || !is_due {
                 continue;
             }
+
             taken.push(Unchecked {
                 guild_id: *guild_id,
                 gaps: mem::take(&mut server.gaps),
                 skips: mem::take(&mut server.skips),
             });
         }
+
         taken
     }
 
@@ -657,6 +672,7 @@ impl ScanQueue {
             let is_gated = false;
             started.push(Started { job, is_gated });
         }
+
         while !self.is_stopped
             && self.running < self.settings.max_running
             && now >= self.paused_until
@@ -670,6 +686,7 @@ impl ScanQueue {
             let Some(guild_id) = ready.and_then(|index| self.turns.remove(index)) else {
                 break;
             };
+
             // To the back of the line, whether or not anything is left to scan.
             self.turns.push_back(guild_id);
             self.update_gate(guild_id, now);
@@ -680,11 +697,13 @@ impl ScanQueue {
             let Some(job) = server.next(now) else {
                 continue;
             };
+
             server.running += 1;
             let is_gated = server.gate.reason.is_some();
             self.running += 1;
             started.push(Started { job, is_gated });
         }
+
         started
     }
 
@@ -694,6 +713,7 @@ impl ScanQueue {
         let Some(server) = self.servers.get_mut(&guild_id) else {
             return;
         };
+
         let wait = server.messages.oldest().map_or(0, |oldest| now - oldest);
         let reason = if is_limited {
             Some(GateReason::RateLimited)
@@ -704,7 +724,9 @@ impl ScanQueue {
         } else {
             None
         };
+
         let gate = &mut server.gate;
+
         if reason.is_some() {
             gate.reason = reason;
             gate.pressured_at = now;
@@ -716,16 +738,20 @@ impl ScanQueue {
     /// Notes what came of a scan.
     pub fn finish(&mut self, job: Arc<Job>, scanned: Scanned, now: i64) {
         let is_late = lock(&job.progress).is_late;
-        match is_late {
-            true => self.late_running = self.late_running.saturating_sub(1),
-            false => self.running = self.running.saturating_sub(1),
+        if is_late {
+            self.late_running = self.late_running.saturating_sub(1)
+        } else {
+            self.running = self.running.saturating_sub(1)
         }
+
         let server = self.server(job.guild_id, 1, now);
         server.running = server.running.saturating_sub(1);
+
         // When Jev wasn't asked, the server keeps its turn.
         if !is_late && !matches!(scanned, Scanned::Done(_)) {
             server.bucket.refund();
         }
+
         match scanned {
             Scanned::Done(gaps) | Scanned::Unasked(gaps) => {
                 if server.gaps.is_empty() && server.skips.is_empty() {
@@ -749,6 +775,7 @@ impl ScanQueue {
                 } else if let Some(job) = self.server(guild_id, 1, now).messages.push(job) {
                     self.give_up(job, now);
                 }
+
                 self.update_gate(guild_id, now);
             }
             Scanned::Off => {}
@@ -763,6 +790,7 @@ impl ScanQueue {
             waiting.append(&mut server.messages.0);
             waiting.append(&mut server.profiles.0);
         }
+
         for job in waiting {
             self.skip(job, DetectionGapReason::Unavailable, 1, now);
         }
@@ -789,6 +817,7 @@ impl ScanQueue {
                 ..QueueStatus::default()
             };
         };
+
         QueueStatus {
             waiting: server.messages.0.len() + server.profiles.0.len(),
             oldest_wait: server.messages.oldest().map(|oldest| now - oldest),
@@ -807,21 +836,24 @@ impl ServerQueue {
 
     /// Takes whatever is riskiest, as far as profiles have a turn.
     fn next(&mut self, now: i64) -> Option<Arc<Job>> {
-        let profile = self.profiles.peek();
-        let profile = profile.filter(|_| self.profile_bucket.is_ready(now));
+        let profile = self
+            .profiles
+            .peek()
+            .filter(|_| self.profile_bucket.is_ready(now));
         let is_profile_first = profile.is_some_and(|profile| {
             let message = self.messages.peek();
             message.is_none_or(|message| is_before(profile, message))
         });
-        let job = match is_profile_first {
-            true => {
-                self.profile_bucket.take();
-                self.profiles.pop()
-            }
-            false => self.messages.pop(),
+        let job = if is_profile_first {
+            self.profile_bucket.take();
+            self.profiles.pop()
+        } else {
+            self.messages.pop()
         }?;
+
         self.bucket.take();
         self.used_at = now;
+
         Some(job)
     }
 }
@@ -887,13 +919,17 @@ pub mod tests {
         for (id, risk) in [(1, 0.2), (2, 0.9), (3, 0.2), (4, 0.5)] {
             queue.enqueue(Arc::new(job(id, risk, id as i64)), 60, 10);
         }
+
         let started = queue.start(10);
         assert_eq!(ids(&started), [2, 4]);
+
         // Four were waiting, and then three.
         assert!(started.iter().all(|started| started.is_gated));
+
         for started in started {
             queue.finish(started.job, Scanned::Done(Vec::new()), 20);
         }
+
         assert_eq!(ids(&queue.start(20)), [1, 3]);
     }
 
@@ -903,8 +939,10 @@ pub mod tests {
         for id in 1..=3 {
             queue.enqueue(Arc::new(job(id, 0.2, 0)), 1, 0);
         }
+
         let first = queue.start(0).remove(0);
         assert!(queue.start(0).is_empty());
+
         // Nothing had to be asked, so it has another turn.
         queue.finish(first.job, Scanned::Unasked(Vec::new()), 0);
         let second = queue.start(0).remove(0);
@@ -923,6 +961,7 @@ pub mod tests {
         queue.finish(started.job, Scanned::Retry(200_000), 0);
         assert!(queue.start(100_000).is_empty());
         queue.sweep(120_001);
+
         let skipped = queue.take_skipped();
         assert_eq!(skipped.len(), 1);
         assert_eq!(skipped[0].1, DetectionGapReason::OverBudget);

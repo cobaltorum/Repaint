@@ -162,8 +162,10 @@ fn log_key(action: InfractionAction) -> String {
 
 /// Describes an infraction for messages.
 pub fn infraction_variables(infraction: &Infraction) -> Object {
-    let (created, expires) = (infraction.created_at, infraction.expires_at);
+    let created = infraction.created_at;
+    let expires = infraction.expires_at;
     let ends = expires.map(seconds);
+
     object!({
         "infraction_id": infraction.id,
         "infraction_audit_log_id": infraction.audit_log_id,
@@ -195,7 +197,9 @@ impl GuildSettings {
             InfractionAction::Ban => &immune.ban,
             InfractionAction::Unmute | InfractionAction::Unban => return false,
         };
+
         let mut roles = member.roles.iter();
+
         roles.any(|id| names(&immune.global, *id) || names(own, *id))
     }
 
@@ -259,6 +263,7 @@ impl App {
             self.report_message(settings.id, place, OPERATION);
             rendered = settings.render_text_default(key, variables);
         }
+
         match rendered {
             Ok(RenderedText::Ready(text)) => {
                 let text = repaint_text::trim(&text);
@@ -283,10 +288,12 @@ impl App {
         if infraction.action == InfractionAction::Warn {
             return None;
         }
+
         let mut variables = infraction_variables(infraction);
         let executor = member_variables("executor", &self.cache, settings.id, executor);
         variables.extend(executor);
         let key = format!("audit_log.{}", key(infraction.action));
+
         self.audit_reason(settings, &key, variables)
     }
 }
@@ -381,6 +388,7 @@ impl App {
             includes_ended,
             limit,
         );
+
         Ok(found.await?)
     }
 
@@ -404,11 +412,14 @@ impl App {
         if ids.is_empty() {
             return Ok(Vec::new());
         }
+
         let mut connection = self.database.get().await?;
         let deleted = queries::delete(&mut connection, guild_id, ids).await?;
         drop(connection);
+
         let ids = deleted.iter().map(|infraction| infraction.id).collect();
         self.settle_files(guild_id, ids);
+
         Ok(deleted)
     }
 
@@ -450,6 +461,7 @@ impl App {
                 .edit_member(settings.id, id, &changes, reason.as_deref());
             changed.await?;
         }
+
         let mut connection = self.database.get().await?;
         Ok(queries::set_expiration(&mut connection, infraction, expires_at).await?)
     }
@@ -467,6 +479,7 @@ impl App {
             InfractionAction::Mute | InfractionAction::Ban => {}
             _ => return Ok(Undone::Unsupported),
         }
+
         let mut connection = self.database.get().await?;
         if !queries::is_current(&mut connection, infraction).await? {
             return Ok(Undone::Replaced);
@@ -476,9 +489,12 @@ impl App {
         let key = "audit_log.punishment_undone";
         let reason = self.change_reason(settings, infraction, executor, reason, key);
         let reason = reason.as_deref();
-        let (discord, id) = (&self.discord, infraction.target_id);
+        let discord = &self.discord;
+        let id = infraction.target_id;
+
         if infraction.action == InfractionAction::Mute {
             let member = discord.member(settings.id, id).await?;
+
             // Discord keeps a timeout for someone who left and joins again.
             let is_running = infraction
                 .expires_at
@@ -493,6 +509,7 @@ impl App {
             if !member.is_timed_out() {
                 return Ok(Undone::Replaced);
             }
+
             let changes = json!({ "communication_disabled_until": Value::Null });
             discord
                 .edit_member(settings.id, id, &changes, reason)
@@ -507,6 +524,7 @@ impl App {
             let ended = InfractionAction::Ban;
             queries::delete_removals(&mut connection, settings.id, id, ended).await?;
         }
+
         Ok(Undone::Lifted)
     }
 
@@ -524,6 +542,7 @@ impl App {
             }
             self.known_user(id).await.map(Person::User)
         };
+
         let (target, executor) =
             tokio::join!(find(infraction.target_id), find(infraction.executor_id));
         Ok((target?, executor?))
@@ -607,6 +626,7 @@ impl App {
                 && self
                     .may_use(settings, viewer, &commands::VIEW_INFRACTIONS)
                     .await?);
+
         let target = if can_inspect {
             target
         } else {
@@ -621,6 +641,7 @@ impl App {
             flag: filters.source.map(Source::flag),
             executor_id: filters.moderator_id,
         };
+
         let mut connection = self.database.get().await?;
         let total = queries::count_listed(&mut connection, listed).await?;
         let pages = (total + size - 1).div_euclid(size).max(1);
@@ -637,11 +658,13 @@ impl App {
         let target = self.person(guild_id, target).await;
         let mut variables = member_variables("executor", &self.cache, guild_id, viewer);
         variables.extend(self.describe("target", guild_id, &target));
-        let executors = self.people(
-            guild_id,
-            found.iter().map(|infraction| infraction.executor_id),
-        );
-        let executors = executors.await?;
+        let executors = self
+            .people(
+                guild_id,
+                found.iter().map(|infraction| infraction.executor_id),
+            )
+            .await?;
+
         let entries: Vec<_> = found
             .iter()
             .map(|infraction| {
@@ -649,6 +672,7 @@ impl App {
                 self.list_entry(infraction, executor)
             })
             .collect();
+
         variables.extend(object!({
             "executor_is_moderator": can_inspect,
             "infraction_list_page": page,
@@ -667,6 +691,7 @@ impl App {
 
         let reply = settings.reply("list_infractions.result", variables)?;
         let state = list_state([viewer.id(), target_id], filters);
+
         Ok(reply.with_rows(page_rows(PAGE_BUTTONS, &state, page, pages)))
     }
 
@@ -694,9 +719,12 @@ impl App {
 
     /// Describes an infraction in a list.
     pub fn list_entry(&self, infraction: &Infraction, executor: &Person) -> Object {
-        let (created, expires) = (infraction.created_at, infraction.expires_at);
+        let created = infraction.created_at;
+        let expires = infraction.expires_at;
         let ends = expires.map(seconds);
-        let (action, id) = (infraction.action.name(), infraction.id);
+        let action = infraction.action.name();
+        let id = infraction.id;
+
         let reason = infraction.reason.as_deref();
         let shown = shorten(reason.unwrap_or("No reason provided."), REASON_LENGTH);
         let short = reason.filter(|reason| !reason.is_empty());
@@ -728,6 +756,7 @@ impl App {
             "is_native": is(InfractionFlag::Native),
             "is_automatic": is(InfractionFlag::Automatic),
         }));
+
         entry
     }
 }
@@ -766,10 +795,12 @@ impl App {
             executor_id,
             ..
         } = native;
+
         let settings = self.settings.guild(guild_id).await?;
         if !settings.data.infractions.track_native_punishments {
             return Ok(());
         }
+
         if action == InfractionAction::Unban {
             let mut connection = self.database.get().await?;
             let ended = InfractionAction::Ban;
@@ -801,6 +832,7 @@ impl App {
         let Some(infraction) = queries::store(&self.database, new).await? else {
             return Ok(());
         };
+
         let actor = Actor {
             // Another bot's reason may name something its readers can't see.
             is_reason_hidden: is_bot != Some(false),
@@ -811,22 +843,26 @@ impl App {
             }),
             ..Actor::moderator(executor_id)
         };
+
         self.audit.record(Event::punished(&infraction, actor));
 
         let target = self.discord.user(target_id).await.ok().flatten();
         let (Some(executor), Some(target)) = (executor, target) else {
             return Ok(());
         };
+
         let member = |id| self.cache.member(guild_id, id).map(Person::Member);
         let executor = member(executor_id).unwrap_or(Person::User(executor));
         let target = member(target_id).unwrap_or(Person::User(target));
         let mut variables = self.describe("executor", guild_id, &executor);
         variables.extend(self.describe("target", guild_id, &target));
         variables.extend(infraction_variables(&infraction));
+
         // Evidence comes later, through the evidence command.
         variables.extend(evidence_variables("infraction_evidence", &[], 1));
         self.run_actions(&settings, &infraction, &target, &executor);
         self.log_punishment(&settings, &infraction, variables).await;
+
         Ok(())
     }
 }
@@ -855,12 +891,15 @@ pub async fn end_punishments(app: &Arc<App>) -> Result<(), Failure> {
     if guilds.is_empty() {
         return Ok(());
     }
+
     let mut connection = app.database.get().await?;
     let due = queries::due_removals(&mut connection, &guilds, BATCH).await?;
     drop(connection);
+
     for removal in due {
         end(app, &removal).await?;
     }
+
     Ok(())
 }
 
@@ -875,8 +914,10 @@ async fn end(app: &Arc<App>, removal: &Removal) -> Result<(), Failure> {
         return Ok(());
     }
 
-    let myself = app.cache.me().map(|me| Arc::clone(&me.user));
-    let Some(myself) = myself else { return Ok(()) };
+    let Some(myself) = app.cache.me().map(|me| Arc::clone(&me.user)) else {
+        return Ok(());
+    };
+
     let mut connection = app.database.get().await?;
     let noted = connection
         .transaction(async |connection| {
@@ -884,6 +925,7 @@ async fn end(app: &Arc<App>, removal: &Removal) -> Result<(), Failure> {
             if !is_taken || matches!(ended, Ended::Before) {
                 return Ok(None);
             }
+
             let end = NewInfraction {
                 guild_id: removal.guild_id,
                 target_id: removal.target_id,
@@ -905,6 +947,7 @@ async fn end(app: &Arc<App>, removal: &Removal) -> Result<(), Failure> {
                 threshold_basis: None,
                 audit_log_id: None,
             };
+
             queries::store_in(connection, end).await
         })
         .await
@@ -919,6 +962,7 @@ async fn end(app: &Arc<App>, removal: &Removal) -> Result<(), Failure> {
             app.report(&failure, "Could not log an expired punishment.", place);
         }
     }
+
     Ok(())
 }
 
@@ -949,6 +993,7 @@ async fn end_mute(app: &App, removal: &Removal) -> Result<Ended, Failure> {
         None => false,
     };
     drop(connection);
+
     if !is_current {
         return Ok(Ended::Before);
     }
@@ -956,6 +1001,7 @@ async fn end_mute(app: &App, removal: &Removal) -> Result<Ended, Failure> {
     let found = app
         .discord
         .fresh_member(removal.guild_id, removal.target_id);
+
     match found.await {
         // Someone set a later end in Discord without Repaint seeing it, so it waits for that.
         Ok(Some(member)) if member.is_timed_out() => {
@@ -996,10 +1042,14 @@ async fn announce(app: &Arc<App>, end: &Infraction, myself: Person) -> Result<()
     variables.extend(app.describe("target", end.guild_id, &target));
     variables.extend(infraction_variables(end));
     variables.extend(evidence_variables("infraction_evidence", &[], 1));
-    let (own, log, noted) = (Arc::clone(app), Arc::clone(&settings), end.clone());
+
+    let own = Arc::clone(app);
+    let log = Arc::clone(&settings);
+    let noted = end.clone();
     app.follow_up(end.guild_id, end.target_id, async move {
         own.log_punishment(&log, &noted, variables).await;
     });
     app.run_actions(&settings, end, &target, &myself);
+
     Ok(())
 }

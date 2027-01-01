@@ -104,6 +104,7 @@ impl Plugins {
         let header = environment::text("API_ADDRESS_HEADER").map(|name| name.to_lowercase());
         let proxies = environment::number("API_TRUSTED_PROXIES", 1, 0, 5)?;
         let limit = environment::number("API_ADDRESS_LIMIT", 1_200, 1, 1_000_000)?;
+
         Ok(Self {
             settings: Settings {
                 port: http::port("API_PORT", 3004)?,
@@ -138,8 +139,10 @@ pub async fn serve_on(app: Arc<App>, listener: TcpListener, stopping: watch::Rec
     let handle = move |request, caller| {
         let app = Arc::clone(&app);
         async move {
-            let answer = app.answer_plugin(request, caller).await;
-            let answer = answer.unwrap_or_else(|refused| refused);
+            let answer = app
+                .answer_plugin(request, caller)
+                .await
+                .unwrap_or_else(|refused| refused);
             answer
                 .with(CACHE_CONTROL, "no-store")
                 .with(X_CONTENT_TYPE_OPTIONS, "nosniff")
@@ -147,6 +150,7 @@ pub async fn serve_on(app: Arc<App>, listener: TcpListener, stopping: watch::Rec
                 .with(STRICT_TRANSPORT_SECURITY, "max-age=31536000")
         }
     };
+
     http::serve(listener, stopping, handle).await;
 }
 
@@ -287,7 +291,9 @@ fn caller_address(forwarded: Option<&str>, connection: IpAddr, trusted_proxies: 
             .checked_sub(proxies)
             .map(|index| entries[index]),
     };
+
     let claimed = claimed.and_then(|claimed| claimed.trim().parse().ok());
+
     claimed.unwrap_or(connection)
 }
 
@@ -305,7 +311,9 @@ fn read_place(after: &str) -> Option<(i64, i32)> {
     if !is_number(at, 13) || !is_number(id, 10) {
         return None;
     }
+
     let id: i64 = id.parse().ok()?;
+
     Some((at.parse().ok()?, id.min(i32::MAX.into()) as i32))
 }
 
@@ -355,6 +363,7 @@ impl App {
         let Some(key) = key.and_then(KeyParts::read) else {
             return Err(Refusal::Unauthorized.answer());
         };
+
         let call = match (path.as_str(), case_id) {
             (_, Some(id)) => {
                 let id = id.parse().ok().filter(|id| *id > 0);
@@ -381,10 +390,12 @@ impl App {
                         return Err(invalid(vec!["Send the body as JSON."]).closing());
                     }
                 };
+
                 let sent: Option<Value> = serde_json::from_slice(&sent).ok();
                 let Some(sent) = sent.filter(|_| is_json(content_type.as_deref())) else {
                     return Err(invalid(vec!["Send the body as JSON."]));
                 };
+
                 match path.as_str() {
                     "/v1/signals" => Call::Signals(Batch::from_app(sent).map_err(invalid)?),
                     _ => Call::Manifest(sent),
@@ -405,7 +416,9 @@ impl App {
             Ok(Err(crash)) => Failure::Other(crash.to_string()),
             Err(_) => Failure::Other("it took too long".to_owned()),
         };
+
         self.report(&failure, "Answer a plugin app.", Place::server(guild_id));
+
         Err(Refusal::Unavailable.answer())
     }
 
@@ -431,9 +444,11 @@ impl App {
                 return Ok(Refusal::Unauthorized.answer());
             }
         };
+
         if self.cache.guild(guild_id).is_none() {
             return Ok(Refusal::Unauthorized.answer());
         }
+
         let settings = self.settings.guild(guild_id).await?;
         let detection = &settings.data.detection;
         let app = detection
@@ -456,6 +471,7 @@ impl App {
                 return Ok(rate.on(refused));
             }
         };
+
         let caller = Admitted {
             settings: &settings,
             app,
@@ -475,6 +491,7 @@ impl App {
             Call::Manifest(manifest) => self.take_manifest(&caller, manifest).await?,
             Call::Signals(batch) => okay(&self.take_batch(&caller, &batch).await?),
         };
+
         Ok(rate.on(answer))
     }
 
@@ -496,14 +513,19 @@ impl App {
         if used > of_key {
             return Err(rate(of_key, 0));
         }
+
         let used_by_all = self.plugins.servers.count(settings.id);
         if used_by_all > of_server {
             return Err(rate(of_server, 0));
         }
-        let (left, left_for_all) = (of_key - used, of_server - used_by_all);
-        Ok(match left <= left_for_all {
-            true => rate(of_key, left),
-            false => rate(of_server, left_for_all),
+
+        let left = of_key - used;
+        let left_for_all = of_server - used_by_all;
+
+        Ok(if left <= left_for_all {
+            rate(of_key, left)
+        } else {
+            rate(of_server, left_for_all)
         })
     }
 
@@ -521,6 +543,7 @@ impl App {
                 "expiresAfterMs": on.and_then(|on| parse_duration(&on.expires_after)),
             })
         });
+
         Ok(okay(&json!({
             "server": settings.id.to_string(),
             "app": app.id,
@@ -535,7 +558,8 @@ impl App {
         caller: &Admitted<'_>,
         manifest: Value,
     ) -> Result<Answer, Failure> {
-        let (guild_id, app_id) = (caller.settings.id, &caller.app.id);
+        let guild_id = caller.settings.id;
+        let app_id = &caller.app.id;
         let manifest = match Manifest::from_app(app_id, manifest) {
             Ok(manifest) => manifest,
             Err(problems) => return Ok(invalid(problems)),
@@ -543,6 +567,7 @@ impl App {
         let declared = self
             .declare_plugin_kinds(guild_id, app_id, &manifest)
             .await?;
+
         Ok(match declared {
             Ok(()) => okay(&json!({ "declared": true })),
             Err((kind, conflict)) => {
@@ -562,7 +587,8 @@ impl App {
         caller: &Admitted<'_>,
         batch: &Batch,
     ) -> Result<Value, Failure> {
-        let (settings, app) = (caller.settings, caller.app);
+        let settings = caller.settings;
+        let app = caller.app;
         let mut declared = HashMap::new();
         let mut observation = Observation::default();
         let mut refusals = Vec::with_capacity(batch.signals.len());
@@ -576,6 +602,7 @@ impl App {
             };
             refusals.push(refusal);
         }
+
         observation.gaps = batch
             .gaps
             .iter()
@@ -602,7 +629,8 @@ impl App {
         };
 
         let mut results = done.iter().flat_map(|done| &done.signals);
-        let (mut accepted, mut refused) = (0, 0);
+        let mut accepted = 0;
+        let mut refused = 0;
         let signals: Vec<Value> = batch
             .signals
             .iter()
@@ -618,11 +646,13 @@ impl App {
                         Some(_) => ("stored", None),
                     },
                 };
+
                 match result.0 {
                     "stored" => accepted += 1,
                     "rejected" | "refused" => refused += 1,
                     _ => {}
                 }
+
                 match result {
                     (status, None) => json!({ "key": sent.key, "status": status }),
                     (status, Some(reason)) => {
@@ -631,9 +661,11 @@ impl App {
                 }
             })
             .collect();
+
         self.hear_plugin(settings.id, &app.id, (accepted, refused))
             .await?;
         let gaps = done.map_or(0, |done| observation.gaps.len() - done.rejected_gaps);
+
         Ok(json!({ "signals": signals, "gaps": gaps }))
     }
 
@@ -655,6 +687,7 @@ impl App {
         if !app.kinds.iter().any(|kind| kind.kind == sent.kind) {
             return refused("The server hasn't turned that kind on.");
         }
+
         let version = (sent.kind.as_str(), sent.version);
         let kind = match declared.entry(version) {
             Entry::Occupied(known) => known.into_mut(),
@@ -666,6 +699,7 @@ impl App {
         let Some(kind) = kind else {
             return refused("That version of the kind isn't declared, or is too old.");
         };
+
         let evidence = match kind.read_evidence(&sent.evidence) {
             Ok(evidence) => evidence,
             Err(field) => {
@@ -673,11 +707,13 @@ impl App {
                 return Ok(Err(reason));
             }
         };
+
         let gaps = sent.gaps.iter().map(|gap| {
             let input = gap_input(&app.id, gap.input.as_deref());
             (input, gap_reason(gap.reason))
         });
         let related = sent.related.iter();
+
         Ok(Ok(NewSignal {
             related: related
                 .map(|id| (SubjectKind::Member, id.clone()))
@@ -712,14 +748,17 @@ impl App {
             let later = case::updated_at.eq(since).and(case::id.gt(id));
             query = query.filter(case::updated_at.gt(since).or(later));
         }
+
         let mut connection = self.database.get().await?;
         let query = query.select(CaseRow::as_select());
         let rows: Vec<CaseRow> = query.load(&mut connection).await?;
         drop(connection);
+
         let next = match rows.last() {
             Some(last) => Some((last.updated_at.as_millisecond(), last.id)),
             None => after,
         };
+
         Ok(json!({
             "cases": self.describe_plugin_cases(guild_id, app_id, &rows).await?,
             "next": next.map(|(at, id)| format!("{at}.{id}")),
@@ -739,6 +778,7 @@ impl App {
             .load(&mut connection)
             .await?;
         drop(connection);
+
         Ok(self
             .describe_plugin_cases(guild_id, app_id, &rows)
             .await?
@@ -758,8 +798,10 @@ impl App {
         if rows.is_empty() {
             return Ok(Vec::new());
         }
+
         let guild_id = guild_id.to_string();
         let ids: Vec<i32> = rows.iter().map(|row| row.id).collect();
+
         let mut connection = self.database.get().await?;
         let links: Vec<(i32, Option<String>)> = link::table
             .inner_join(
@@ -774,6 +816,7 @@ impl App {
             .select((link::case_id, signal::idempotency_key))
             .load(&mut connection)
             .await?;
+
         let moves: Vec<(i32, Value)> = event::table
             .filter(event::guild_id.eq(&guild_id))
             .filter(event::case_id.eq_any(&ids))
@@ -781,8 +824,9 @@ impl App {
             .select((event::case_id, event::data))
             .load(&mut connection)
             .await?;
-        let moves = moves.iter();
+
         let moves: HashMap<i32, i64> = moves
+            .iter()
             .filter_map(|(id, data)| Some((*id, data["to_case"].as_i64()?)))
             .collect();
 
@@ -797,15 +841,20 @@ impl App {
                 "status": plugin_status(row.status, row.close_reason),
                 "updated_at": iso(row.updated_at),
             });
+
             if let Some(to) = moves.get(&row.id) {
                 case["to"] = json!(to);
             }
+
             case["keys"] = json!(keys);
+
             if has_more {
                 case["more"] = json!(true);
             }
+
             case
         });
+
         Ok(cases.collect())
     }
 }
@@ -832,6 +881,7 @@ fn cases_of(guild_id: GuildId, app_id: &str) -> detection_case::BoxedQuery<'stat
                 AND "link"."case_id" = "DetectionCase"."id"
                 AND "signal"."plugin_app_id" = "#,
     );
+
     detection_case::table
         .into_boxed()
         .filter(detection_case::guild_id.eq(guild_id.to_string()))
@@ -895,6 +945,7 @@ mod tests {
         assert_eq!(read_place("+1.2"), None);
         assert!(is_json(Some("application/json; charset=utf-8")));
         assert!(!is_json(Some("text/plain")) && !is_json(None));
+
         // Seconds can be left out.
         let whole = time(Some("2026-01-01T00:00:00Z"));
         assert!(whole.is_some());

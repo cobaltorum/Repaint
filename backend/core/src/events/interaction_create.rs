@@ -21,6 +21,7 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
             run_component(app, &interaction).await
         }
     };
+
     if let Err(failure) = result {
         let place = Place {
             guild_id: Some(interaction.guild_id),
@@ -29,5 +30,6 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         };
         app.report(&failure, "Handle a Discord interaction.", place);
     }
+
     Ok(())
 }

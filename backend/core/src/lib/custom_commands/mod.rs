@@ -66,8 +66,10 @@ impl CustomCommand {
             if let Some(template) = template {
                 messages.insert(name, kind.compile(template).ok()?);
             }
+
             Some(())
         };
+
         for kind in [
             MessageKind::Cooldown,
             MessageKind::Failed,
@@ -75,6 +77,7 @@ impl CustomCommand {
         ] {
             add(kind_name(kind), kind, own_message(data, kind))?;
         }
+
         for argument in &data.arguments {
             for (kind, message) in [
                 (MessageKind::Missing, &argument.messages.missing),
@@ -84,6 +87,7 @@ impl CustomCommand {
                 add(name, kind, message.as_ref())?;
             }
         }
+
         Some(Self {
             hash: revision(&json!(data)),
             plan: data.plan().ok()?,
@@ -131,6 +135,7 @@ impl CustomCommand {
                 _ => Flag::value(keys),
             })
             .collect();
+
         use_flags(&flags)
     }
 
@@ -143,6 +148,7 @@ impl CustomCommand {
             _ => None,
         })?;
         let shown = |text: &str| !text.is_empty() && !text.contains("${");
+
         Some((
             text_of(&json!(punish.action)),
             Some(punish.reason.as_str()).filter(|text| shown(text)),
@@ -163,9 +169,11 @@ impl CustomCommand {
             "description": self.data.description,
             "options": self.options(),
         });
+
         if let Some(permissions) = self.permissions() {
             registration["default_member_permissions"] = permissions.bits().to_string().into();
         }
+
         registration
     }
 
@@ -179,12 +187,14 @@ impl CustomCommand {
                 (false, ArgumentType::Text) => format!("{own}..."),
                 (false, _) => own.clone(),
             };
+
             if argument.required {
                 format!(" <{name}>")
             } else {
                 format!(" [{name}]")
             }
         });
+
         self.name().to_owned() + &arguments.collect::<String>()
     }
 
@@ -194,6 +204,7 @@ impl CustomCommand {
         let argument = arguments.find(|argument| argument.name == option);
         let table = argument.and_then(|argument| argument.autocomplete.as_deref());
         let typed = repaint_text::trim(typed).to_lowercase();
+
         let keys = table.into_iter().flat_map(|table| settings.table(table));
         let mut found: Vec<_> = keys
             .map(|entry| (entry.key.to_lowercase(), &entry.key))
@@ -202,6 +213,7 @@ impl CustomCommand {
         found.sort_by_key(|(key, _)| !key.starts_with(&typed));
         found.truncate(MAX_SUGGESTIONS);
         let found = found.into_iter();
+
         found
             .map(|(_, key)| json!({ "name": cut(key, 100), "value": cut(key, 100) }))
             .collect()
@@ -238,7 +250,9 @@ impl CustomCommand {
             let message = settings.render_custom(compiled, &key, variables)?;
             return Ok(Reply::new(message, compiled.kind));
         }
+
         let default = kind.default_response();
+
         settings.reply(default.unwrap_or("command.failed"), variables)
     }
 
@@ -256,9 +270,11 @@ impl CustomCommand {
         let Some(channel) = channel else {
             return Ok(());
         };
+
         let replier = Replier::to_interaction(app, settings, self.name(), interaction);
         let read = from_interaction(app, &self.data.arguments, interaction).await?;
         let executor = Arc::clone(&interaction.member);
+
         self.begin(app, settings, executor, channel, &replier, read)
             .await
     }
@@ -275,10 +291,12 @@ impl CustomCommand {
         let (Some(channel), Some(executor)) = (channel, &message.member) else {
             return Ok(());
         };
+
         let replier = Replier::to_message(app, settings, self.name(), message);
         let typed = self.with_flags(|flags| Arguments::new(settings.id, parameters, flags));
         let read = from_message(app, settings.id, &self.data.arguments, typed).await?;
         let executor = Arc::clone(executor);
+
         self.begin(app, settings, executor, channel, &replier, read)
             .await
     }
@@ -293,14 +311,20 @@ impl CustomCommand {
         read: Read<'_>,
     ) -> Result<(), Failure> {
         let mut variables = self.variables(app, settings, &executor);
+
         // Discord checked who may use it, or whoever read the message did.
         let refusal = match &read {
             Err(problem) => {
                 let Problem {
                     argument, message, ..
                 } = problem;
-                let prefix = settings.data.commands.prefixes.first();
-                let prefix = prefix.map_or("/", String::as_str);
+                let prefix = settings
+                    .data
+                    .commands
+                    .prefixes
+                    .first()
+                    .map_or("/", String::as_str);
+
                 variables.extend(object!({
                     "argument_name": argument.name,
                     "argument_description": argument.description,
@@ -312,8 +336,10 @@ impl CustomCommand {
                     variables.extend(object!({ "argument_problem": message }));
                     MessageKind::Invalid
                 };
+
                 let reply = self.message(settings, kind, variables, Some(argument))?;
                 let why = format!("{}: {message}", argument.name);
+
                 Some((Status::InvalidArguments, reply, why))
             }
             Ok(_) => match self.wait_until(app, settings, &executor, &channel).await? {
@@ -347,7 +373,9 @@ impl CustomCommand {
             start.record(status, Some(&why), None, 0, 0);
             return Ok(());
         }
+
         start.run().await;
+
         Ok(())
     }
 
@@ -362,16 +390,19 @@ impl CustomCommand {
         let Some(cooldown) = &self.data.cooldown else {
             return Ok(None);
         };
+
         // Members with one of these roles, such as staff, don't wait.
         let mut roles = executor.roles.iter();
         if roles.any(|id| cooldown.bypass_roles.contains(&id.to_string())) {
             return Ok(None);
         }
+
         let subject = match cooldown.scope {
             CooldownScope::User => executor.id().to_string(),
             CooldownScope::Channel => channel.id.to_string(),
             CooldownScope::Guild => settings.id.to_string(),
         };
+
         queries::claim_cooldown(app, settings.id, self.name(), &subject, &cooldown.duration).await
     }
 
@@ -443,19 +474,24 @@ fn option(argument: &Argument) -> Value {
         Role => 8,
         Number => 10,
     };
+
     let mut option = json!({
         "name": argument.name,
         "description": argument.description,
         "type": kind,
         "required": argument.required,
     });
+
     if argument.r#type == Choice {
         option["choices"] = json!(argument.choices);
     }
+
     if argument.autocomplete.is_some() {
         option["autocomplete"] = true.into();
     }
-    let (min, max) = (argument.min, argument.max);
+
+    let min = argument.min;
+    let max = argument.max;
     match argument.r#type {
         Integer | Number => {
             if let Some(min) = min {
@@ -475,6 +511,7 @@ fn option(argument: &Argument) -> Value {
         }
         _ => {}
     }
+
     option
 }
 
@@ -501,6 +538,7 @@ fn described(message: Option<&Rendered>) -> String {
     let found = [&body["content"], &embed["description"], &embed["title"]];
     let mut found = found.into_iter().filter_map(Value::as_str);
     let found = found.find(|text| !text.is_empty());
+
     found.unwrap_or("The action failed.").to_owned()
 }
 
@@ -567,8 +605,10 @@ pub async fn from_interaction<'a>(
             }
             _ => interaction.option(name).cloned().map(Given::Plain),
         };
+
         values.extend(given.map(|given| (name, given)));
     }
+
     Ok(finish(app, interaction.guild_id, arguments, values))
 }
 
@@ -591,6 +631,7 @@ pub async fn from_message<'a>(
         let Some(found) = find(app, guild_id, argument, value).await? else {
             return Ok(Err(invalid(argument, expectation(argument))));
         };
+
         values.insert(&argument.name, found);
     }
 
@@ -600,6 +641,7 @@ pub async fn from_message<'a>(
             values.extend(rest.map(|rest| (argument.name.as_str(), rest)));
             continue;
         }
+
         let word = typed.parsed(|word| fits(argument, word).then(|| word.to_owned()));
         let Some(word) = word else {
             // One that can be left out is skipped: the word may be for the next.
@@ -611,8 +653,10 @@ pub async fn from_message<'a>(
         let Some(found) = find(app, guild_id, argument, &word).await? else {
             return Ok(Err(invalid(argument, not_found(argument))));
         };
+
         values.insert(&argument.name, found);
     }
+
     Ok(finish(app, guild_id, arguments, values))
 }
 
@@ -638,6 +682,7 @@ fn finish<'a>(
                     message: "This argument is required.".to_owned(),
                 });
             }
+
             let nothing = match argument.r#type {
                 ArgumentType::Boolean => false.into(),
                 _ => Value::Null,
@@ -650,8 +695,10 @@ fn finish<'a>(
         {
             return Err(invalid(argument, problem));
         }
+
         variables.extend(describe(app, guild_id, argument, value));
     }
+
     Ok(variables)
 }
 
@@ -685,8 +732,9 @@ fn describe(app: &App, guild_id: GuildId, argument: &Argument, given: Given) -> 
         Given::Plain(value) => match argument.r#type {
             ArgumentType::Duration => {
                 let text = value.as_str().unwrap_or_default();
-                let duration = parse_duration(text).filter(|_| !is_permanent(text));
-                let duration = duration.map_or(Value::Null, json_number);
+                let duration = parse_duration(text)
+                    .filter(|_| !is_permanent(text))
+                    .map_or(Value::Null, json_number);
                 object!({ name: text, format!("{inside}ms"): duration })
             }
             ArgumentType::Choice => {
@@ -703,7 +751,8 @@ fn describe(app: &App, guild_id: GuildId, argument: &Argument, given: Given) -> 
 /// Finds what's wrong with a value of the right kind.
 fn check(argument: &Argument, value: &Value) -> Option<String> {
     let kind = argument.r#type;
-    let (min, max) = (argument.min, argument.max);
+    let min = argument.min;
+    let max = argument.max;
     if let Some(number) = value.as_f64() {
         if kind == ArgumentType::Integer && number.fract() != 0.0 {
             return Some("Use a whole number.".to_owned());
@@ -715,7 +764,9 @@ fn check(argument: &Argument, value: &Value) -> Option<String> {
             return Some(format!("Use a number of at most {}.", format_number(max)));
         }
     }
+
     let text = value.as_str()?;
+
     match kind {
         ArgumentType::Word | ArgumentType::Text => {
             let characters = length(text) as f64;
@@ -830,6 +881,7 @@ async fn find_named(
             None => id.to_string(),
         })
     };
+
     Ok(name.map(|name| Given::Named {
         id: id.to_owned(),
         name,
@@ -850,11 +902,15 @@ fn expectation(argument: &Argument) -> String {
         ArgumentType::Role => "Mention a role or enter its ID.",
         ArgumentType::Duration => "Enter a duration such as 10m, 2h, or 7d.",
         ArgumentType::Choice => {
-            let choices = argument.choices.iter().map(|choice| choice.value.as_str());
-            let choices: Vec<_> = choices.collect();
+            let choices: Vec<_> = argument
+                .choices
+                .iter()
+                .map(|choice| choice.value.as_str())
+                .collect();
             return format!("Choose one of: {}.", choices.join(", "));
         }
     };
+
     text.to_owned()
 }
 
@@ -890,14 +946,17 @@ impl Run<'_> {
     async fn recall(&mut self, plan: &Plan, step: &StoredValue) -> Result<(), End> {
         let scope = self.scope(plan, step.scope)?;
         let key = self.text(plan, "key")?;
+
         let mut connection = self.start.app.database.get().await?;
         let guild_id = self.start.settings.id;
         let value = queries::value(&mut connection, guild_id, &scope, &key).await?;
         drop(connection);
+
         self.set(
             plan,
             [("found", json!(value.is_some())), ("value", json!(value))],
         );
+
         Ok(())
     }
 
@@ -915,6 +974,7 @@ impl Run<'_> {
         let key = self.text(plan, "key")?;
         let value = self.evaluate(plan, "value")?;
         let guild_id = self.start.settings.id;
+
         let mut connection = self.start.app.database.get().await?;
         let connection = &mut connection;
         let known = queries::value(connection, guild_id, &scope, &key).await?;
@@ -923,6 +983,7 @@ impl Run<'_> {
                 "This server already stores {MAX_STORED} values. Forget some first."
             )));
         }
+
         match step.operation {
             StoreOperation::Add => {
                 let amount = format_number(value.as_f64().unwrap_or_default());
@@ -933,16 +994,19 @@ impl Run<'_> {
                 queries::set_value(connection, guild_id, &scope, &key, &text).await?;
             }
         }
+
         Ok(())
     }
 
     async fn rank(&mut self, plan: &Plan, step: &Leaderboard) -> Result<(), End> {
         let key = self.text(plan, "key")?;
+
         let mut connection = self.start.app.database.get().await?;
         let is_highest = step.order == Order::Highest;
         let guild_id = self.start.settings.id;
         let rows = queries::ranked(&mut connection, guild_id, &key, is_highest, step.limit).await?;
         drop(connection);
+
         let rows = rows.into_iter().enumerate();
         let entries: Vec<Value> = rows
             .map(|(index, row)| {
@@ -954,10 +1018,12 @@ impl Run<'_> {
                 })
             })
             .collect();
+
         self.set(
             plan,
             [("count", json!(entries.len())), ("entries", json!(entries))],
         );
+
         Ok(())
     }
 }

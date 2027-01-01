@@ -114,6 +114,7 @@ impl FoundSignals {
                 "case": case.map(|(id, status)| json!({ "id": id, "status": status.name() })),
             })
         });
+
         signals.collect()
     }
 }
@@ -126,6 +127,7 @@ impl Context {
         let kinds: BTreeSet<&str> = signals.iter().map(|signal| signal.kind.as_str()).collect();
         let labels = self.kind_names(kinds).await?;
         let ids = signals.iter().map(|signal| signal.id);
+
         let mut connection = self.app.database.get().await?;
         let on_link = detection_case::guild_id
             .eq(detection_case_signal::guild_id)
@@ -145,9 +147,12 @@ impl Context {
             ))
             .load(&mut connection)
             .await?;
+
         // Each later one replaces what came before.
-        let cases = links.into_iter();
-        let cases = cases.map(|(signal, id, status)| (signal, (id, status)));
+        let cases = links
+            .into_iter()
+            .map(|(signal, id, status)| (signal, (id, status)));
+
         Ok(FoundSignals {
             signals,
             labels,
@@ -163,21 +168,31 @@ impl Context {
         let Input { search } = read(input)?;
         let search = trim(&search);
         ensure((1..=64).contains(&length(search)), "search")?;
-        let (app, guild_id) = (&self.app, self.guild.id);
+        let app = &self.app;
+        let guild_id = self.guild.id;
         if let Some(Target::Member(id)) = Target::read(search) {
             let id = id.to_string();
             let named = app
                 .name_people(guild_id, [id.clone()], FULL_NAME_TIME)
                 .await;
+
             // Nobody whom Discord doesn't know is offered.
-            let person = named.get(&id).and_then(Option::as_ref);
-            let person = person.map(|named| describe_person(&id, Some(named)));
+            let person = named
+                .get(&id)
+                .and_then(Option::as_ref)
+                .map(|named| describe_person(&id, Some(named)));
+
             return Ok(person.into_iter().collect());
         }
-        let found = app.discord.search_members(guild_id, search, SEARCH_RESULTS);
-        let found = found.await?.into_iter();
+
+        let found = app
+            .discord
+            .search_members(guild_id, search, SEARCH_RESULTS)
+            .await?
+            .into_iter();
         let people = found
             .map(|member| describe_person(&member.id().to_string(), Some(&Named::member(&member))));
+
         Ok(people.collect())
     }
 
@@ -206,7 +221,10 @@ impl Context {
         let member_id: UserId = read_id(id, "memberId")?;
         let Input { section, page } = read(input)?;
         read_page(page)?;
-        let (app, settings, guild_id) = (&self.app, &self.settings, self.guild.id);
+        let app = &self.app;
+        let settings = &self.settings;
+
+        let guild_id = self.guild.id;
         let viewer = self.fresh_viewer().await?;
         let may_use = async |name| match find_command(name) {
             Some(command) => app.may_use(settings, &viewer, command).await,
@@ -223,7 +241,9 @@ impl Context {
                 None
             }
         };
+
         let links = app.account_links(guild_id, member_id).await?;
+
         let mut connection = app.database.get().await?;
         let counts: Counts = sql_query(
             r#"SELECT
@@ -261,6 +281,7 @@ impl Context {
             Section::Names => (Some(self.member_names(id, page).await?), "names"),
             Section::Links => (None, "links"),
         };
+
         let (mut people, describe) = match rows {
             Some((people, describe)) => (people, Some(describe)),
             None => (Vec::new(), None),
@@ -270,20 +291,29 @@ impl Context {
         people.extend(others.map(|id| id.to_string()));
         let channels = links.iter().map(|link| link.channel_id.clone());
         let lookups = self.lookups(viewer, people, channels, NAME_TIME).await;
-        let links = self.describe_links(&lookups, &links, member_id).await;
-        let links: Vec<Value> = links.as_array().cloned().unwrap_or_default();
+        let links: Vec<Value> = self
+            .describe_links(&lookups, &links, member_id)
+            .await
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
 
         let content = match describe {
             Some(describe) => json!({ "section": why, "items": describe(&lookups) }),
             None if section == Section::Links => {
                 let skipped = (page - 1) * MEMBER_PAGE_SIZE;
-                let items = links.iter().skip(skipped as usize);
-                let items: Vec<_> = items.take(MEMBER_PAGE_SIZE as usize).collect();
+                let items: Vec<_> = links
+                    .iter()
+                    .skip(skipped as usize)
+                    .take(MEMBER_PAGE_SIZE as usize)
+                    .collect();
                 json!({ "section": "links", "items": items })
             }
             None => hidden(why),
         };
+
         let joined_at = member.as_ref().and_then(|member| member.joined_at);
+
         Ok(json!({
             "person": lookups.person(id),
             "createdAt": created_at(member_id),
@@ -338,8 +368,10 @@ impl Context {
             .load(&mut connection)
             .await?;
         drop(connection);
+
         let found = self.find_signals(signals).await?;
         let people = found.people().collect();
+
         Ok((people, Box::new(move |lookups| found.describe(lookups))))
     }
 
@@ -357,6 +389,7 @@ impl Context {
             Option<Timestamp>,
         );
         let guild_id = self.guild.id.to_string();
+
         let mut connection = self.app.database.get().await?;
         let rows: Vec<Row> = infraction::table
             .filter(infraction::guild_id.eq(&guild_id))
@@ -374,17 +407,18 @@ impl Context {
             ))
             .load(&mut connection)
             .await?;
+
         let evidence: Vec<Evidence> = infraction_evidence::table
             .filter(infraction_evidence::guild_id.eq(&guild_id))
             .filter(infraction_evidence::infraction_id.eq_any(rows.iter().map(|row| row.0)))
             .order((infraction_evidence::created_at, infraction_evidence::id))
             .load(&mut connection)
             .await?;
+
         let mut people: Vec<String> = rows.iter().map(|row| row.3.clone()).collect();
         people.extend(evidence.iter().map(|item| item.author_id.to_string()));
         let describe = move |lookups: &Lookups| {
-            let rows = rows.iter();
-            let rows = rows.map(|(id, action, reason, by, at, expires_at)| {
+            let rows = rows.iter().map(|(id, action, reason, by, at, expires_at)| {
                 let own = evidence.iter().filter(|item| item.infraction_id == *id);
                 json!({
                     "id": id,
@@ -396,8 +430,10 @@ impl Context {
                     "evidence": own.map(|item| describe_evidence(lookups, item)).collect::<Value>(),
                 })
             });
+
             rows.collect()
         };
+
         Ok((people, Box::new(describe)))
     }
 
@@ -418,6 +454,7 @@ impl Context {
             ))
             .load(&mut connection)
             .await?;
+
         let people = rows.iter().map(|row| row.2.clone()).collect();
         let describe = move |lookups: &Lookups| {
             let rows = rows.iter().map(|(id, content, by, at, edited_at)| {
@@ -429,8 +466,10 @@ impl Context {
                     "editedAt": milliseconds(*edited_at),
                 })
             });
+
             rows.collect()
         };
+
         Ok((people, Box::new(describe)))
     }
 
@@ -453,6 +492,7 @@ impl Context {
             ))
             .load(&mut connection)
             .await?;
+
         let describe = move |_: &Lookups| {
             let rows = rows.iter().map(|(id, surface, value, at)| {
                 let name = surface_name(surface).unwrap_or(surface);
@@ -463,8 +503,10 @@ impl Context {
                     "firstSeenAt": at.as_millisecond(),
                 })
             });
+
             rows.collect()
         };
+
         Ok((Vec::new(), Box::new(describe)))
     }
 }
@@ -544,6 +586,7 @@ impl AuditRow {
         let kind = self.reference_type.as_deref();
         let kind = kind.filter(|kind| known.contains(kind));
         let reference = kind.zip(self.reference_id);
+
         Some(json!({
             "id": self.id,
             "at": self.at.as_millisecond(),
@@ -572,6 +615,7 @@ impl AuditRow {
             AuditKind::Lock => "Locks",
             AuditKind::Change => "Changes",
         };
+
         let actor = match self.actor_type {
             AuditActorType::Moderator => "A moderator",
             AuditActorType::Flow => "An AI Auto Moderation flow",
@@ -580,7 +624,9 @@ impl AuditRow {
             AuditActorType::JoinProtection => "Join protection",
             AuditActorType::Repaint => "Repaint",
         };
+
         let action = Action::from_key(&self.action).map_or(&*self.action, |action| action.label());
+
         [
             Some(iso(self.at)),
             Some(kind.to_owned()),
@@ -638,6 +684,7 @@ impl Context {
             &filter.actor_type,
             "actorType",
         )?;
+
         let since = self.audit_since();
         let since = read_time(filter.from, "from")?.map_or(since, |from| from.max(since));
         let before = read_time(filter.before, "before")?;
@@ -650,22 +697,28 @@ impl Context {
             if let Some(kind) = kind {
                 matching = matching.filter(audit_entry::kind.eq(kind));
             }
+
             if let Some(actor) = actor {
                 matching = matching.filter(audit_entry::actor_type.eq(actor));
             }
+
             if let Some(id) = filter.moderator_id {
                 matching = matching
                     .filter(audit_entry::actor_type.eq(AuditActorType::Moderator))
                     .filter(audit_entry::actor_id.eq(id.to_string()));
             }
+
             if let Some(id) = filter.member_id {
                 matching = matching.filter(audit_entry::target_id.eq(id.to_string()));
             }
+
             if let Some(before) = before {
                 matching = matching.filter(audit_entry::at.lt(before));
             }
+
             matching
         };
+
         let mut connection = self.app.database.get().await?;
         let total = matching().count().get_result(&mut connection).await?;
         let page = page.min(last_page(total, size));
@@ -676,6 +729,7 @@ impl Context {
             .select(AuditRow::as_select())
             .load(&mut connection)
             .await?;
+
         Ok((rows, total, page))
     }
 
@@ -691,6 +745,7 @@ impl Context {
             .select(AuditRow::as_select())
             .load(&mut connection)
             .await?;
+
         Ok(rows)
     }
 
@@ -708,6 +763,7 @@ impl Context {
             .lookups(self.viewer().await?, people, [], NAME_TIME)
             .await;
         let entries = rows.iter().filter_map(|row| row.describe(&lookups));
+
         Ok(json!({
             "entries": entries.collect::<Value>(),
             "total": total,
@@ -725,26 +781,31 @@ impl Context {
         let Input { filter } = read(input)?;
         let viewer = self.fresh_viewer().await?;
         let (rows, total, _) = self.audit_rows(&filter, 1, MAX_EXPORTED).await?;
+
         // The mark lets a spreadsheet read the file as UTF-8.
         let mut csv = format!(
             "\u{feff}{}",
             csv_line(COLUMNS.map(|name| Some(name.to_owned())))
         );
-        let (mut bytes, mut count) = (0, 0);
+        let mut bytes = 0;
+        let mut count = 0;
         for row in &rows {
             let channel_id = row.channel_id.as_ref().and_then(|id| id.parse().ok());
             let channel = channel_id.and_then(|id: ChannelId| {
                 self.app.visible_channel_name(self.guild.id, id, &viewer)
             });
             let line = csv_line(row.cells(channel));
+
             // As it's sent, where quotes and line breaks take more room.
             bytes += json!(line.trim_end_matches("\r\n")).to_string().len();
             if bytes > MAX_EXPORT_BYTES {
                 break;
             }
+
             csv += &line;
             count += 1;
         }
+
         Ok(json!({ "csv": csv, "count": count, "total": total }))
     }
 }
@@ -791,14 +852,18 @@ impl Context {
             if let Some(id) = filter.target_id {
                 matching = matching.filter(infraction::target_id.eq(id.to_string()));
             }
+
             if let Some(id) = filter.author_id {
                 matching = matching.filter(infraction_evidence::author_id.eq(id.to_string()));
             }
+
             if let Some(id) = filter.infraction_id {
                 matching = matching.filter(infraction_evidence::infraction_id.eq(id));
             }
+
             matching
         };
+
         let mut connection = self.app.database.get().await?;
         let total: i64 = matching().count().get_result(&mut connection).await?;
         let page = page.min(last_page(total, EVIDENCE_PAGE_SIZE));
@@ -817,6 +882,7 @@ impl Context {
             .load(&mut connection)
             .await?;
         drop(connection);
+
         let viewer = self.viewer().await?;
         let can_manage = self.app.can_manage_evidence(&self.settings, &viewer);
         let people = rows
@@ -832,6 +898,7 @@ impl Context {
             });
             entry
         });
+
         Ok(json!({
             "entries": entries.collect::<Value>(),
             "total": total,
@@ -855,9 +922,11 @@ impl Context {
         if !self.app.can_manage_evidence(&self.settings, &viewer) {
             return rejected("You aren't allowed to delete evidence in this server.");
         }
+
         let deleted = self
             .app
             .delete_evidence(&self.settings, &ids, Some(&viewer));
+
         Ok(json!({ "deleted": deleted.await?.len() }))
     }
 }
@@ -886,6 +955,7 @@ impl Period {
             let day = since + DAY * index;
             day.strftime("%Y-%m-%d").to_string()
         });
+
         Self {
             since,
             days: days.collect(),
@@ -934,6 +1004,7 @@ fn count_outcomes(period: &Period, rows: &[Outcome], median: Option<f64>) -> Val
     for day in &period.days {
         days.insert(day, none());
     }
+
     for row in rows {
         let Some(day) = days.get_mut(row.day.as_str()) else {
             continue;
@@ -944,16 +1015,22 @@ fn count_outcomes(period: &Period, rows: &[Outcome], median: Option<f64>) -> Val
             }
         }
     }
-    let days = period.days.iter().map(|day| {
-        let mut counts = json!(days.get(day.as_str()));
-        counts["day"] = day.as_str().into();
-        counts
-    });
-    let days: Value = days.collect();
+
+    let days: Value = period
+        .days
+        .iter()
+        .map(|day| {
+            let mut counts = json!(days.get(day.as_str()));
+            counts["day"] = day.as_str().into();
+            counts
+        })
+        .collect();
+
     let mut figures = json!(total);
     figures["total"] = total.values().sum::<i64>().into();
     figures["medianReviewMs"] = json!(median);
     figures["days"] = days;
+
     figures
 }
 
@@ -975,6 +1052,7 @@ impl Decided {
             upheld,
             not_upheld,
         } = self;
+
         let rows: Vec<Outcome> = sql_query(format!(
             r#"SELECT to_char({made_at} AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day,
                 CASE status WHEN '{upheld}' THEN 'upheld' WHEN '{not_upheld}' THEN 'notUpheld'
@@ -986,6 +1064,7 @@ impl Decided {
         .bind::<Timestamptz, _>(period.since)
         .load(connection)
         .await?;
+
         let median: Median = sql_query(format!(
             r#"SELECT percentile_cont(0.5) WITHIN GROUP (
                     ORDER BY extract(epoch FROM resolved_at - {made_at})::double precision
@@ -997,6 +1076,7 @@ impl Decided {
         .bind::<Timestamptz, _>(period.since)
         .get_result(connection)
         .await?;
+
         Ok(count_outcomes(period, &rows, median.median))
     }
 }
@@ -1123,7 +1203,9 @@ async fn flow_days(
         ))
         .load(connection)
         .await?;
+
     let rows = rows.into_iter();
+
     Ok(rows
         .map(|(id, name, counts, reviewed)| (id, name, counts.into(), reviewed.into()))
         .collect())
@@ -1145,6 +1227,7 @@ impl Context {
         let first_day = &period.days[0];
         let guild_id = &self.guild.id.to_string();
         let detection = &self.settings.data.detection;
+
         let mut connection = self.app.database.get().await?;
 
         let mut sums: HashMap<String, (String, [i32; 6], [i32; 6])> = HashMap::new();
@@ -1153,6 +1236,7 @@ impl Context {
             // The newest day's name wins, as the rows come oldest first.
             *sum = (name, add_up(sum.1, counts), add_up(sum.2, reviewed));
         }
+
         let mut flows: Vec<FlowFigures> = sums
             .into_iter()
             .map(|(flow_id, (name, counts, reviewed))| {
@@ -1164,6 +1248,7 @@ impl Context {
                     expired,
                     moved,
                 ] = counts;
+
                 let current = detection.flows.iter().find(|flow| flow.id == flow_id);
                 FlowFigures {
                     name: current.map_or(name, |flow| flow.name.clone()),
@@ -1179,6 +1264,7 @@ impl Context {
                 }
             })
             .collect();
+
         flows.sort_by(|first, second| second.opened.cmp(&first.opened));
 
         let mut kinds: Vec<KindFigures> = sql_query(
@@ -1190,6 +1276,7 @@ impl Context {
         .bind::<Text, _>(first_day)
         .load(&mut connection)
         .await?;
+
         kinds.sort_by_key(|kind| -(kind.confirmed + kind.false_positive));
 
         let mut reports = REPORTS.figures(&mut connection, guild_id, &period).await?;
@@ -1203,7 +1290,9 @@ impl Context {
         .bind::<Timestamptz, _>(period.since)
         .load(&mut connection)
         .await?;
+
         automatic.sort_by_key(|row| -row.count);
+
         // Everyone who joined a report made it too.
         let everyone = "unnest(array_prepend(reported_by, additional_reporters))";
         let reporters = rank_people(&mut connection, everyone, guild_id, &period).await?;
@@ -1221,6 +1310,7 @@ impl Context {
             .bind::<Text, _>(first_day)
             .load(&mut connection)
             .await?;
+
             let mut all: HashMap<(String, &str), Moderation> = HashMap::new();
             for row in rows {
                 let own = all
@@ -1229,17 +1319,20 @@ impl Context {
                 own.counts.insert(row.action, row.count.into());
                 own.total += row.count;
             }
+
             let mut all: Vec<_> = all.into_iter().collect();
             all.sort_by_key(|(_, own)| -own.total);
             all.truncate(MAX_MODERATORS);
+
             Some(all)
         } else {
             None
         };
         drop(connection);
 
-        let labels = self.kind_names(kinds.iter().map(|kind| kind.kind.as_str()).collect());
-        let labels = labels.await?;
+        let labels = self
+            .kind_names(kinds.iter().map(|kind| kind.kind.as_str()).collect())
+            .await?;
         let ranked = reporters.iter().chain(&reported);
         let mut people: Vec<String> = ranked.map(|person| person.user_id.clone()).collect();
         let moderators = moderation.iter().flatten().map(|((id, _), _)| id.clone());
@@ -1269,6 +1362,7 @@ impl Context {
                 "notUpheld": person.not_upheld,
             })
         };
+
         reports["reporters"] = reporters.iter().map(describe).collect();
         reports["reported"] = reported.iter().map(describe).collect();
         let kinds = kinds.iter().map(|kind| {
@@ -1279,6 +1373,7 @@ impl Context {
                 "falsePositive": kind.false_positive,
             })
         });
+
         let moderation = moderation.as_ref().map(|all| {
             let all = all.iter().map(|((id, source), own)| {
                 let id = Some(id.as_str()).filter(|id| !id.is_empty());
@@ -1288,8 +1383,10 @@ impl Context {
                     "counts": own.counts,
                 })
             });
+
             all.collect::<Value>()
         });
+
         Ok(json!({
             "days": days,
             "keptDays": detection.statistics_days,
@@ -1362,6 +1459,7 @@ impl Context {
                 Some(cursor)
             }
         };
+
         self.app.errors.flush().await;
         let days = self.settings.limit(Limit::ErrorLogRetentionDays);
         let since = Timestamp::now() - SignedDuration::from_hours(days * 24);
@@ -1374,6 +1472,7 @@ impl Context {
             let is_next = bot_error::last_seen_at.eq(at).and(bot_error::id.lt(id));
             query = query.filter(is_earlier.or(is_next));
         }
+
         let mut connection = self.app.database.get().await?;
         let mut rows: Vec<ErrorRow> = query
             .order((bot_error::last_seen_at.desc(), bot_error::id.desc()))
@@ -1381,10 +1480,12 @@ impl Context {
             .select(ErrorRow::as_select())
             .load(&mut connection)
             .await?;
+
         let has_more = rows.len() > ERROR_PAGE_SIZE;
         rows.truncate(ERROR_PAGE_SIZE);
         let next = rows.last().filter(|_| has_more).map(|last| {
-            let (at, id) = (iso(last.last_seen_at), last.id.clone());
+            let at = iso(last.last_seen_at);
+            let id = last.id.clone();
             BASE64_URL_SAFE_NO_PAD.encode(json!(Cursor { at, id }).to_string())
         });
         let entries = rows.iter().map(|row| {
@@ -1404,6 +1505,7 @@ impl Context {
                 "lastSeenAt": iso(row.last_seen_at),
             })
         });
+
         Ok(json!({ "entries": entries.collect::<Value>(), "nextCursor": next }))
     }
 
@@ -1415,6 +1517,7 @@ impl Context {
             ids: Option<Vec<String>>,
         }
         let Input { ids } = read(input)?;
+
         // Saved first, so one that's still waiting can't come back.
         self.app.errors.flush().await;
         let own = bot_error::guild_id.eq(self.guild.id.to_string());
@@ -1424,8 +1527,10 @@ impl Context {
             ensure(is_fine, "ids")?;
             query = query.filter(bot_error::id.eq_any(ids));
         }
+
         let mut connection = self.app.database.get().await?;
         let deleted = query.execute(&mut connection).await?;
+
         Ok(json!({ "deleted": deleted }))
     }
 
@@ -1449,6 +1554,7 @@ impl Context {
         let is_name = |byte: u8| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'-');
         let is_fine = (1..=32).contains(&name.len()) && name.bytes().all(is_name);
         ensure(is_fine, "commandName")?;
+
         let mut connection = self.app.database.get().await?;
         let runs: Vec<Run> = custom_command_run::table
             .filter(custom_command_run::guild_id.eq(self.guild.id.to_string()))
@@ -1461,6 +1567,7 @@ impl Context {
             .select(Run::as_select())
             .load(&mut connection)
             .await?;
+
         let runs = runs.iter().map(|run| {
             json!({
                 "id": run.id,
@@ -1476,6 +1583,7 @@ impl Context {
                 "createdAt": iso(run.created_at),
             })
         });
+
         Ok(runs.collect())
     }
 }
@@ -1509,6 +1617,7 @@ mod tests {
             row("2026-12-30", "waiting", 4),
             row("2020-01-01", "upheld", 9),
         ];
+
         let figures = count_outcomes(&period, &rows, None);
         assert_eq!(figures["upheld"], 3);
         assert_eq!(figures["total"], 7);
@@ -1518,7 +1627,8 @@ mod tests {
 
     #[test]
     fn reads_its_own_cursors() {
-        let (at, id) = ("2027-01-01T05:00:00.123Z".to_owned(), "a".repeat(32));
+        let at = "2027-01-01T05:00:00.123Z".to_owned();
+        let id = "a".repeat(32);
         let cursor = json!(Cursor {
             at: at.clone(),
             id: id.clone()

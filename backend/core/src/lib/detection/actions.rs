@@ -113,9 +113,12 @@ impl Basis {
         let Some(window) = self.window_ms else {
             return true;
         };
+
         times.sort();
+
         times.windows(self.count).any(|times| {
-            let (first, last) = (times[0], times[self.count - 1]);
+            let first = times[0];
+            let last = times[self.count - 1];
             last.as_millisecond() - first.as_millisecond() <= window
         })
     }
@@ -181,6 +184,7 @@ async fn claim(
                 .select(action::id)
                 .for_update()
                 .skip_locked();
+
             let ids: Vec<i32> = if is_undo {
                 let waiting = waiting.filter(action::undo_status.eq(DetectionUndoStatus::Pending));
                 waiting.load(connection).await?
@@ -188,6 +192,7 @@ async fn claim(
                 let waiting = waiting.filter(action::status.eq(DetectionActionStatus::Pending));
                 waiting.load(connection).await?
             };
+
             let claimed = diesel::update(action::table)
                 .filter(action::guild_id.eq(guild_id))
                 .filter(action::id.eq_any(ids));
@@ -211,7 +216,9 @@ async fn claim(
                     .get_results(connection)
                     .await?
             };
+
             actions.sort_by_key(|action| (action.created_at, action.position, action.id));
+
             Ok(actions)
         })
         .await
@@ -420,37 +427,45 @@ impl App {
         settings: &Arc<GuildSettings>,
     ) -> Result<Ran, Failure> {
         let mut ran = Ran::new();
+
         for is_undo in [false, true] {
             for _ in 0..MAX_CLAIMS {
                 let mut connection = self.database.get().await?;
                 let actions = claim(&mut connection, settings.id, is_undo).await?;
                 drop(connection);
+
                 if actions.is_empty() {
                     break;
                 }
+
                 for action in &actions {
                     ran.entry(action.case_id).or_default().push(action.type_);
                 }
+
                 for action in &actions {
                     let place = Place::server(settings.id);
                     if is_undo {
-                        let undone = self.undo_case_action(settings, action).await;
-                        let undone = undone.unwrap_or_else(|failure| {
-                            self.report(&failure, CASE_WORK, place);
-                            Undoing::Failed("executor_error")
-                        });
+                        let undone = self
+                            .undo_case_action(settings, action)
+                            .await
+                            .unwrap_or_else(|failure| {
+                                self.report(&failure, CASE_WORK, place);
+                                Undoing::Failed("executor_error")
+                            });
                         self.complete_undo(settings, action.id, undone).await?;
                     } else {
-                        let outcome = self.run_case_action(settings, action).await;
-                        let outcome = outcome.unwrap_or_else(|failure| {
-                            self.report(&failure, CASE_WORK, place);
-                            Outcome::Failed("executor_error")
-                        });
+                        let outcome = self.run_case_action(settings, action).await.unwrap_or_else(
+                            |failure| {
+                                self.report(&failure, CASE_WORK, place);
+                                Outcome::Failed("executor_error")
+                            },
+                        );
                         self.complete_action(settings, action.id, outcome).await?;
                     }
                 }
             }
         }
+
         Ok(ran)
     }
 }
@@ -535,6 +550,7 @@ impl App {
             self.discord.delete_message(channel_id, id, reason).await?;
             Ok(true)
         };
+
         match deleted.await {
             Ok(true) => {}
             Ok(false) => return Ok(false),
@@ -550,10 +566,13 @@ impl App {
                 return Err(error);
             }
         }
+
         reservation.finish();
+
         if let Err(error) = self.messages.mark_deleted(guild_id, &[id]).await {
             self.report(&error.into(), CASE_WORK, Place::server(guild_id));
         }
+
         Ok(true)
     }
 
@@ -569,6 +588,7 @@ impl App {
         if ids.is_empty() {
             return Ok(Vec::new());
         }
+
         let mut connection = self.database.get().await?;
         let signals = signal::table
             .filter(signal::guild_id.eq(guild_id.to_string()))
@@ -581,6 +601,7 @@ impl App {
                 signal::channel_id,
             ))
             .load(&mut connection);
+
         Ok(signals.await?)
     }
 
@@ -598,7 +619,9 @@ impl App {
         if messages.is_empty() {
             return Ok(Outcome::Skipped("nothing_to_delete"));
         }
-        let (mut deleted, mut channels) = (0, BTreeSet::new());
+
+        let mut deleted = 0;
+        let mut channels = BTreeSet::new();
         let mut is_refused = false;
         for (id, channel_id) in messages {
             match self.delete_flagged(settings.id, channel_id, id).await {
@@ -611,6 +634,7 @@ impl App {
                 Err(error) => return Err(error.into()),
             }
         }
+
         if deleted > 0 {
             let only = channels.first().filter(|_| channels.len() == 1);
             let actor = decided_by(action, case);
@@ -622,6 +646,7 @@ impl App {
                 ..Event::new(settings.id, audit_log::Action::MessageDeleted, actor)
             });
         }
+
         Ok(if is_refused {
             Outcome::Failed(MISSING_PERMISSIONS)
         } else {
@@ -646,13 +671,17 @@ impl App {
         else {
             return Ok(Outcome::Failed("invalid_punishment"));
         };
+
         let punishment = parse_action(name).filter(|action| severity(*action) > 0);
         let Some(punishment) = punishment else {
             return Ok(Outcome::Failed("invalid_punishment"));
         };
+
         let cooldown = settings.data.detection.punishment_cooldown_ms;
+
         if cooldown > 0 {
             let since = Timestamp::now() - SignedDuration::from_millis(cooldown);
+
             let mut connection = self.database.get().await?;
             let recent: Vec<InfractionAction> = infraction::table
                 .filter(infraction::guild_id.eq(settings.id.to_string()))
@@ -662,7 +691,9 @@ impl App {
                 .select(infraction::action)
                 .load(&mut connection)
                 .await?;
+
             let needed = severity(punishment);
+
             if recent.iter().any(|action| severity(*action) >= needed) {
                 return Ok(Outcome::Skipped("recently_punished"));
             }
@@ -676,6 +707,7 @@ impl App {
         let actor = decided_by(action, case);
         let punished =
             self.give_case_punishment(settings, (punishment, duration, &reason), member_id, actor);
+
         match punished.await {
             Err(Failure::Discord(error)) if is_forbidden(&error) => {
                 let name = punishment.name();
@@ -704,6 +736,7 @@ impl App {
             }
             None => Person::User(self.known_user(member_id).await?),
         };
+
         let duration =
             duration.filter(|duration| action != InfractionAction::Kick && !is_permanent(duration));
         let expires_at = match duration {
@@ -717,6 +750,7 @@ impl App {
             }
             None => None,
         };
+
         let given = self.punish_automatically(
             settings,
             Automatic {
@@ -732,6 +766,7 @@ impl App {
                 threshold: None,
             },
         );
+
         Ok(match given.await? {
             Some(infraction) => Outcome::Done(Some(infraction.id)),
             None => Outcome::Skipped("immune"),
@@ -752,12 +787,14 @@ impl App {
                 labels.push(label);
             }
         }
+
         let why = if labels.is_empty() {
             case.flow_name.clone()
         } else {
             labels.join(", ")
         };
         let reason = format!("AI Auto Moderation: {why}.");
+
         Ok(if length(&reason) > MAX_REASON_LENGTH {
             format!("{}…", cut(&reason, MAX_REASON_LENGTH - 1))
         } else {
@@ -774,10 +811,12 @@ impl App {
         let Some(id) = action.infraction_id.filter(|_| is_punishment) else {
             return Ok(Undoing::Skipped);
         };
+
         // A moderator may have removed it already.
         let Some(given) = self.infraction(settings.id, id).await? else {
             return Ok(Undoing::Skipped);
         };
+
         let undone = async {
             let reason = "AI Auto Moderation: marked as a false positive.";
             let is_lifted = self.lift_for_case(settings, &given, reason).await?;
@@ -786,6 +825,7 @@ impl App {
             self.undo_thresholds(settings, &given).await?;
             Ok::<_, Failure>(is_lifted)
         };
+
         let is_lifted = match undone.await {
             Ok(is_lifted) => is_lifted,
             Err(Failure::Discord(error)) if is_forbidden(&error) => {
@@ -793,6 +833,7 @@ impl App {
             }
             Err(failure) => return Err(failure),
         };
+
         let actor = match &action.undo_requested_by {
             Some(id) => audit_log::Actor {
                 id: Some(id.clone()),
@@ -800,6 +841,7 @@ impl App {
             },
             None => audit_log::Actor::repaint(),
         };
+
         let note = if is_lifted {
             "The punishment was lifted"
         } else {
@@ -811,6 +853,7 @@ impl App {
             note: Some(note.to_owned()),
             ..Event::punished(&given, actor)
         });
+
         Ok(if is_lifted {
             Undoing::Undone
         } else {
@@ -826,13 +869,15 @@ impl App {
         reason: &str,
     ) -> Result<bool, Failure> {
         let myself = self.myself(settings.id).await?;
-        let undone = self.undo_punishment(settings, given, &myself, Some(reason));
-        let undone = undone.await;
+        let undone = self
+            .undo_punishment(settings, given, &myself, Some(reason))
+            .await;
         if let Err(Failure::Discord(error)) = &undone {
             let operation = "Undo AI Auto Moderation's punishment after a false positive.";
             let place = Place::member(settings.id, given.target_id);
             self.report_refusal(error, operation, place);
         }
+
         Ok(undone? == Undone::Lifted)
     }
 
@@ -840,6 +885,7 @@ impl App {
         use infraction_removal_job as job;
 
         let guild_id = given.guild_id.to_string();
+
         let mut connection = self.database.get().await?;
         connection
             .transaction(async |connection| {
@@ -853,6 +899,7 @@ impl App {
                     .await
             })
             .await?;
+
         Ok(())
     }
 
@@ -864,6 +911,7 @@ impl App {
     ) -> Result<(), Failure> {
         let guild_id = removed.guild_id.to_string();
         let target_id = removed.target_id.to_string();
+
         let mut connection = self.database.get().await?;
         let punishments: Vec<Infraction> = infraction::table
             .filter(infraction::guild_id.eq(&guild_id))
@@ -872,6 +920,7 @@ impl App {
             .load(&mut connection)
             .await?;
         drop(connection);
+
         for given in punishments {
             let basis = given.threshold_basis.clone().unwrap_or_default();
             let Ok(basis) = serde_json::from_value::<Basis>(basis) else {
@@ -880,6 +929,7 @@ impl App {
             let Some(counted) = parse_action(&basis.action) else {
                 continue;
             };
+
             let can_be_lifted = matches!(
                 given.action,
                 InfractionAction::Warn | InfractionAction::Mute | InfractionAction::Ban
@@ -897,6 +947,7 @@ impl App {
                 .filter(infraction::created_at.ge(basis.since))
                 .select(infraction::created_at)
                 .into_boxed();
+
             left = if basis.r#type == "Automatic" {
                 left.filter(infraction::flag.eq(InfractionFlag::Automatic))
             } else {
@@ -911,13 +962,16 @@ impl App {
 
             let reason = "AI Auto Moderation: what this punishment counted was a false positive.";
             let is_lifted = self.lift_for_case(settings, &given, reason).await?;
+
             // One that a moderator has replaced since is theirs now, record and all. One that just
             // ended is removed, so its threshold can be reached again.
             if !is_lifted && self.was_punished_again(&given).await? {
                 continue;
             }
+
             self.remove_infraction(&given).await?;
         }
+
         Ok(())
     }
 
@@ -926,6 +980,7 @@ impl App {
             InfractionAction::Ban => InfractionAction::Unban,
             _ => InfractionAction::Unmute,
         };
+
         let mut connection = self.database.get().await?;
         let later: Option<i32> = infraction::table
             .filter(infraction::guild_id.eq(given.guild_id.to_string()))
@@ -936,6 +991,7 @@ impl App {
             .first(&mut connection)
             .await
             .optional()?;
+
         Ok(later.is_some())
     }
 }
@@ -953,6 +1009,7 @@ pub fn flagged_messages<'s>(
             messages.push((id, channel_id));
         }
     }
+
     messages
 }
 
@@ -980,11 +1037,13 @@ impl App {
                 }
                 drop(finish);
             });
+
             Queued {
                 changes: Changes::default(),
                 done,
             }
         });
+
         let Changes {
             changed,
             banded,
@@ -995,6 +1054,7 @@ impl App {
         queued.changes.escalated.extend(escalated);
         let mut done = queued.done.clone();
         drop(settling);
+
         Box::pin(async move {
             // It never says anything, and closes at the end.
             let _ = done.changed().await;
@@ -1007,6 +1067,7 @@ impl App {
         changes: Changes,
     ) -> BoxFuture<'static, Result<(), Failure>> {
         let app = Arc::clone(self);
+
         // Asking Jev can settle more, so this has to be boxed.
         Box::pin(async move {
             let Changes {
@@ -1016,6 +1077,7 @@ impl App {
             } = changes;
             let settings = app.settings.guild(guild_id).await?;
             let is_on = settings.data.detection.enabled;
+
             // Each run checks this, so nothing a flow left waiting runs while it's off, not even
             // after a restart.
             let cancelled = if is_on {
@@ -1041,6 +1103,7 @@ impl App {
                     published.insert(id);
                     report(app.publish_alert(&settings, id).await);
                 }
+
                 // So does a new highest band, even without a new level that notifies.
                 for id in banded {
                     let is_shown = published.contains(&id) || has_notified(&id);
@@ -1051,9 +1114,11 @@ impl App {
                     report(app.publish_alert(&settings, id).await);
                 }
             }
+
             let mut all = changed;
             all.extend(cancelled);
             all.extend(ran.keys());
+
             for id in all.difference(&published) {
                 // An alert from this run already shows the case, unless more ran since.
                 let only_publishes = ran.get(id).is_some_and(|kinds| {
@@ -1066,10 +1131,12 @@ impl App {
                         )
                     })
                 });
+
                 if !(only_publishes && has_notified(id)) {
                     report(app.update_alert(&settings, *id).await);
                 }
             }
+
             Ok(())
         })
     }
@@ -1088,6 +1155,7 @@ impl App {
             .first(&mut connection)
             .await
             .optional()?;
+
         Ok(found.is_some())
     }
 
@@ -1103,12 +1171,15 @@ impl App {
         if settings.data.detection.alerts.webhook.is_none() {
             return Ok(());
         }
+
         let mut changed = BTreeSet::new();
+
         for ids in ids.chunks(MESSAGE_BATCH) {
             let on_link = link::guild_id
                 .eq(signal::guild_id)
                 .and(link::signal_id.eq(signal::id));
             let ids = ids.iter().map(MessageId::to_string);
+
             let mut connection = self.database.get().await?;
             let cases: Vec<i32> = signal::table
                 .inner_join(link::table.on(on_link))
@@ -1119,14 +1190,17 @@ impl App {
                 .distinct()
                 .load(&mut connection)
                 .await?;
+
             let found: Vec<i32> = alert::table
                 .filter(alert::guild_id.eq(guild_id.to_string()))
                 .filter(alert::case_id.eq_any(cases))
                 .select(alert::case_id)
                 .load(&mut connection)
                 .await?;
+
             changed.extend(found);
         }
+
         if !changed.is_empty() {
             let changes = Changes {
                 changed,
@@ -1134,6 +1208,7 @@ impl App {
             };
             self.settle_cases(guild_id, changes).await;
         }
+
         Ok(())
     }
 
@@ -1144,6 +1219,7 @@ impl App {
         let Some(_working) = self.detecting.maintaining.start(()) else {
             return Ok(());
         };
+
         let mut connection = self.database.get().await?;
         let is_waiting = action::status.eq(DetectionActionStatus::Pending);
         let is_undone = action::undo_status.is_not_null().and(
@@ -1157,26 +1233,31 @@ impl App {
             .distinct()
             .load(&mut connection)
             .await?;
+
         let alerted: Vec<String> = alert::table
             .select(alert::guild_id)
             .distinct()
             .load(&mut connection)
             .await?;
         drop(connection);
+
         for id in distinct([waiting.clone(), alerted.clone()]) {
             let Some(guild_id) = id.parse().ok().filter(|id| self.cache.guild(*id).is_some())
             else {
                 continue;
             };
+
             if waiting.contains(&id) {
                 self.settle_cases(guild_id, Changes::default()).await;
             }
+
             if alerted.contains(&id)
                 && let Err(failure) = self.sweep_alerts(guild_id).await
             {
                 self.report(&failure, CASE_WORK, Place::server(guild_id));
             }
         }
+
         Ok(())
     }
 }
@@ -1198,12 +1279,14 @@ mod tests {
             since: Timestamp::UNIX_EPOCH,
             counted: vec![1],
         };
+
         let at = |times: &[i64]| {
             let times = times
                 .iter()
                 .map(|at| Timestamp::from_millisecond(*at).unwrap());
             times.collect::<Vec<_>>()
         };
+
         assert!(!basis(None).is_reached(at(&[1])));
         assert!(basis(None).is_reached(at(&[1, 999])));
         assert!(!basis(Some(10)).is_reached(at(&[30, 1, 15])));

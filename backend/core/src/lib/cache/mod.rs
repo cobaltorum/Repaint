@@ -192,6 +192,7 @@ impl Cache {
             counts.roles += guild.roles.len();
             counts.members += guild.members.len();
         }
+
         counts
     }
 
@@ -205,6 +206,7 @@ impl Cache {
     pub fn forget_unused_since(&self, expired: Option<u64>) {
         let mut state = self.write();
         let State { me, guilds, users } = &mut *state;
+
         // The bot's own member stays, since its permissions are checked all the time.
         let my_id = me.as_ref().map(|me| me.user.id);
 
@@ -220,6 +222,7 @@ impl Cache {
         }
 
         let cutoff = oldest_to_keep(users.values().map(Kept::used_at).collect()).max(expired);
+
         // Members hold on to their user anyway.
         users.retain(|_, user| Some(user.used_at()) > cutoff || Arc::strong_count(&user.value) > 1);
         shrink(users);
@@ -640,7 +643,9 @@ impl Cache {
                 }
             }
         }
+
         written.push_str(rest);
+
         written
     }
 
@@ -684,12 +689,16 @@ impl Cache {
                     .user(user_id)
                     .map(|user| user.display_name().to_owned()),
             };
+
             let name = name.map_or_else(|| format!("<@{id}>"), |name| format!("@{name}"));
+
             return Some((format!("{name} ({id})"), ended(rest)?));
         }
+
         let (id, rest) = read_id(inner.strip_prefix('#')?)?;
         let channel = self.channel(guild_id, id.parse().ok()?)?;
         let name = channel.name.as_ref().filter(|_| !channel.is_hidden())?;
+
         Some((format!("#{name}"), ended(rest)?))
     }
 }
@@ -767,14 +776,17 @@ impl Cache {
         let Some(everyone) = self.role(guild_id, guild_id.cast()) else {
             return false;
         };
+
         let mut permissions = everyone.permissions;
         if permissions.contains(Permissions::ADMINISTRATOR) {
             return true;
         }
+
         let mut overwrites = channel.permission_overwrites.iter();
         if let Some(own) = overwrites.find(|overwrite| overwrite.id == guild_id.cast()) {
             permissions = (permissions - own.deny) | own.allow;
         }
+
         permissions.contains(Permissions::VIEW_CHANNEL)
     }
 }
@@ -825,7 +837,8 @@ impl GuildState {
             permissions = (permissions - everyone.deny) | everyone.allow;
         }
 
-        let (mut allow, mut deny) = (Permissions::empty(), Permissions::empty());
+        let mut allow = Permissions::empty();
+        let mut deny = Permissions::empty();
         for overwrite in overwrites {
             if overwrite.kind == PermissionOverwriteType::Role
                 && member.roles.contains(&overwrite.id.cast())
@@ -834,6 +847,7 @@ impl GuildState {
                 deny |= overwrite.deny;
             }
         }
+
         permissions = (permissions - deny) | allow;
 
         if let Some(own) = overwrites.iter().find(|overwrite| {
@@ -961,14 +975,17 @@ mod tests {
             "channels": [{ "id": id, "type": 0, "name": "general" }],
             "members": [{ "user": { "id": id, "username": "ada" }, "nick": "Ada", "roles": [] }],
         });
+
         cache.apply("GUILD_CREATE", &guild.to_string()).unwrap();
         let text = |text: &str| cache.with_names(id.parse().unwrap(), &text.replace("ID", id));
         assert_eq!(text("a <@ID> <@!ID>"), format!("a @Ada ({id}) @Ada ({id})"));
         assert_eq!(text("<@&ID> in <#ID>!"), "@Staff in #general!");
         assert_eq!(text("</lock now:ID>"), "/lock now");
         assert_eq!(text("<a:hi:ID>"), format!("<a\\:hi\\:{id}>"));
+
         let unknown = "<@200000000000000002>";
         assert_eq!(text(unknown), format!("{unknown} (200000000000000002)"));
+
         for same in ["<#200000000000000002>", "1 < 2 <", "<:a>", "<@12>", "<<b>"] {
             assert_eq!(text(same), same);
         }

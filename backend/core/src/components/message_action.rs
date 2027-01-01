@@ -51,6 +51,7 @@ async fn run(
             .answer_ban_request(interaction, settings, id, review)
             .await;
     }
+
     let action = match action.id {
         "report.resolve" => ReviewerAction::Review(Review::Resolve),
         "report.disregard" => ReviewerAction::Review(Review::Disregard),
@@ -79,6 +80,8 @@ async fn run(
         }
         _ => return Err(unknown()),
     };
+
     let id = parse_record_id(target).ok_or_else(unknown)?;
+
     app.act_on_report(interaction, settings, id, action).await
 }

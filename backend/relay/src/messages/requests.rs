@@ -169,7 +169,9 @@ where
     }
 
     drop(responses);
+
     writer_task.await.map_err(io::Error::other)??;
+
     Ok(())
 }
 
@@ -219,6 +221,7 @@ fn handle(call: &Call<'_>, payload: &[u8]) {
                 Option<String>,
                 u32
             ));
+
             spawn_reply(call, search_by_author(context, request));
         }
         OP_UPDATE_CONTENT => {
@@ -282,6 +285,7 @@ fn insert(
                 content,
                 deleted,
             ) = message;
+
             let guild_id = snowflake(&guild_id)?;
 
             Ok((
@@ -306,6 +310,7 @@ fn insert(
             ))
         })
         .collect::<Result<Vec<_>, Failure>>()?;
+
     let replies: Vec<_> = context
         .by_shard(messages)
         .map(|(shard, messages)| shard.run(move |store| store.insert(&messages)))
@@ -386,6 +391,7 @@ fn search_by_author(
         after_id: after_id.as_deref().map(snowflake).transpose()?,
         limit: limit.min(MAXIMUM_LIMIT),
     };
+
     let reply = context
         .shard(search.guild_id)
         .run(move |store| store.search_by_author(&search));
@@ -413,6 +419,7 @@ fn search_channel(
         before_id: snowflake(&before_id)?,
         limit: limit.min(MAXIMUM_LIMIT),
     };
+
     let reply = context
         .shard(search.guild_id)
         .run(move |store| store.search_channel(&search));
@@ -478,7 +485,9 @@ fn delete_expired(
             })
         })
         .collect::<Result<Vec<_>, Failure>>()?;
-    let (shards, directory) = (Arc::clone(&context.shards), context.directory.clone());
+
+    let shards = Arc::clone(&context.shards);
+    let directory = context.directory.clone();
     let started = Instant::now();
 
     Ok(async move {
@@ -630,7 +639,9 @@ where
     };
     let responses = call.responses.clone();
     let stats = Arc::clone(&call.context.stats);
-    let (opcode, request_id, received) = (call.opcode, call.request_id, call.received);
+    let opcode = call.opcode;
+    let request_id = call.request_id;
+    let received = call.received;
 
     tokio::spawn(async move {
         let result = work.await;

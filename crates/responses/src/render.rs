@@ -143,11 +143,13 @@ impl Compiled {
         if trim(&text).is_empty() {
             return Ok(RenderedText::Skipped(Skipped::Empty));
         }
+
         if is_longer(&text, MAX_TEXT_LENGTH) {
             let units: Vec<u16> = text.encode_utf16().take(MAX_TEXT_LENGTH).collect();
             text = String::from_utf16_lossy(&units)
                 + "\n\n[Cut off: the file reached its 1,000,000-character limit.]";
         }
+
         Ok(RenderedText::Ready(text))
     }
 
@@ -165,6 +167,7 @@ impl Compiled {
             roots,
             items: vec![&Value::Null; self.item_slots],
         };
+
         Ok(self
             .fields
             .iter()
@@ -190,6 +193,7 @@ fn check(
                         "an object".to_owned(),
                     ));
                 };
+
                 for (property, definition) in &definition.items {
                     let property_name = || format!("{}.{property}", item_name());
                     let value = item
@@ -198,6 +202,7 @@ fn check(
                     check(definition, value, &property_name)?;
                 }
             }
+
             true
         }
         (VariableType::Collection, _) => false,
@@ -212,6 +217,7 @@ fn check(
     if is_right {
         return Ok(());
     }
+
     Err(VariableError::WrongType(
         name(),
         format!("a {}", definition.kind.name()),
@@ -240,6 +246,7 @@ impl Node {
                         None => {}
                     }
                 }
+
                 Value::Array(rendered)
             }
             Self::Object(fields) => Value::Object(
@@ -370,6 +377,7 @@ pub fn truncate(text: &str, limit: usize) -> String {
     if !is_longer(text, limit) {
         return text.to_owned();
     }
+
     let units: Vec<u16> = text.encode_utf16().collect();
 
     // The note grows by a digit as more is cut, so the cut settles in a few passes.
@@ -391,11 +399,13 @@ pub fn truncate(text: &str, limit: usize) -> String {
         if cut <= room {
             return String::from_utf16_lossy(&units[..cut]) + &notice;
         }
+
         cut = find_cut(&units, room, true);
     }
 
     // The limit is too small to fit the note, so the text ends with an ellipsis alone.
     let cut = find_cut(&units, limit.saturating_sub(1), false);
+
     String::from_utf16_lossy(&units[..cut]) + "…"
 }
 
@@ -432,6 +442,7 @@ fn find_cut(units: &[u16], max: usize, words: bool) -> usize {
             cut = space;
         }
     }
+
     while cut > 0 && is_space(units[cut - 1]) {
         cut -= 1;
     }
@@ -513,6 +524,7 @@ mod tests {
         let RenderedText::Ready(text) = compiled.render_text(&Object::new()).unwrap() else {
             panic!("the file has text");
         };
+
         assert!(text.ends_with("a\n\n[Cut off: the file reached its 1,000,000-character limit.]"));
     }
 }

@@ -142,6 +142,7 @@ impl<'a> Request<'a> {
                 }
             })
             .collect();
+
         format!("{} {}", self.method.name(), parts.join("/"))
     }
 
@@ -161,6 +162,7 @@ impl<'a> Request<'a> {
                 *part = "id";
             }
         }
+
         // Every emoji counts toward the same limit.
         if let Some(index) = parts.iter().position(|part| *part == "reactions") {
             parts.truncate(index + 1);
@@ -231,6 +233,7 @@ impl Discord {
                     return Err(DiscordError::Unreachable(label, error));
                 }
             };
+
             if let Some(permit) = permit {
                 permit.complete(read_limits(response.headers()));
             }
@@ -245,6 +248,7 @@ impl Discord {
                             is_global,
                         });
                     }
+
                     time::sleep(wait).await;
                 }
                 status if status.is_server_error() && retries < RETRIES => retries += 1,
@@ -262,15 +266,18 @@ impl Discord {
             Method::Put => reqwest::Method::PUT,
             _ => reqwest::Method::GET,
         };
+
         let address = format!("{}/api/v10/{}", self.origin, request.path);
         let mut builder = self.http.request(method, address);
 
         if !request.has_own_token() {
             builder = builder.header(AUTHORIZATION, &*self.authorization);
         }
+
         if let Some(reason) = request.reason {
             builder = builder.header("x-audit-log-reason", &*encode(reason));
         }
+
         match &request.body {
             Some(body) if request.files.is_empty() => builder
                 .header(CONTENT_TYPE, "application/json")
@@ -279,6 +286,7 @@ impl Discord {
                 if request.files.is_empty() {
                     return builder;
                 }
+
                 let mut form = Form::new();
                 for (index, file) in request.files.iter().enumerate() {
                     let mut part = Part::bytes(file.data.clone());
@@ -289,9 +297,11 @@ impl Discord {
                     let part = part.file_name(file.name.clone());
                     form = form.part(format!("files[{index}]"), part);
                 }
+
                 if let Some(body) = body {
                     form = form.part("payload_json", Part::bytes(body.clone()));
                 }
+
                 builder.multipart(form)
             }
         }
@@ -313,7 +323,9 @@ impl Discord {
             if let Some(wait) = self.pause() {
                 return Err(refuse(wait, true));
             }
+
             let bucket = self.limits.bucket(endpoint.clone()).await;
+
             if let Some(bucket) = bucket.filter(|bucket| bucket.remaining == 0) {
                 let wait = bucket.reset_at.saturating_duration_since(Instant::now());
                 if !wait.is_zero() {
@@ -330,10 +342,12 @@ impl Discord {
         if let Ok(permit) = time::timeout(LOGGED_WAIT, &mut permit).await {
             return Ok(permit);
         }
+
         warning!(
             "{label} has waited {} for Discord's rate limit, and still does.",
             log::duration(LOGGED_WAIT)
         );
+
         Ok(permit.await)
     }
 
@@ -353,6 +367,7 @@ impl Discord {
             .and_then(|seconds| seconds.parse::<f64>().ok())
             .and_then(|seconds| Duration::try_from_secs_f64(seconds).ok());
         let wait = seconds.unwrap_or(Duration::from_secs(1));
+
         // Without a bucket, it's not Discord's API that answered but what protects it.
         let is_global = headers.contains_key("x-ratelimit-global")
             || header(headers, RateLimitHeaders::SCOPE) == Some("global")
@@ -366,6 +381,7 @@ impl Discord {
                 .unwrap_or_else(PoisonError::into_inner);
             *paused = Some(paused.map_or(until, |known| known.max(until)));
         }
+
         if is_global || wait >= LOGGED_WAIT {
             let who = if is_global { "every request" } else { label };
             warning!(
@@ -373,6 +389,7 @@ impl Discord {
                 log::duration(wait)
             );
         }
+
         (wait, is_global)
     }
 }
@@ -388,6 +405,7 @@ async fn read<Reply: DeserializeOwned>(
             return Err(DiscordError::Unreachable(label, error));
         }
     };
+
     let body: &[u8] = if body.is_empty() { b"null" } else { &body };
     serde_json::from_slice(body).map_err(|error| DiscordError::Unexpected(label, error.to_string()))
 }
@@ -417,10 +435,14 @@ fn encode(text: &str) -> Cow<'_, str> {
     if text.bytes().all(is_plain) {
         return text.into();
     }
+
     text.bytes()
-        .map(|byte| match is_plain(byte) {
-            true => char::from(byte).to_string(),
-            false => format!("%{byte:02X}"),
+        .map(|byte| {
+            if is_plain(byte) {
+                char::from(byte).to_string()
+            } else {
+                format!("%{byte:02X}")
+            }
         })
         .collect()
 }
@@ -745,7 +767,9 @@ impl Discord {
         if place.guild_id != Some(guild_id) {
             return Ok(None);
         }
+
         let channel = serde_json::from_str(found.get()).map_err(unexpected)?;
+
         Ok(Some(self.cache.remember_channel(guild_id, channel)))
     }
 }
@@ -949,6 +973,7 @@ impl Discord {
             format!("guilds/{guild_id}/audit-logs?action_type={MESSAGE_DELETE}&limit={LIMIT}");
         let log: Log = self.send(Request::new(Method::Get, path)).await?;
         let entries = log.audit_log_entries.into_iter();
+
         Ok(entries.filter_map(RawDeletionEntry::read).collect())
     }
 }
@@ -1001,6 +1026,7 @@ impl Discord {
         let path = format!("applications/{application_id}/guilds/{guild_id}/commands");
         let request = Request::new(Method::Put, path).json(&commands)?;
         let registered: Vec<Registered> = self.send(request.impatient()).await?;
+
         Ok(registered
             .into_iter()
             .map(|command| (command.name, command.id))
@@ -1034,6 +1060,7 @@ impl Discord {
 
         let path = format!("applications/{application_id}/guilds/{guild_id}/commands/permissions");
         let entries: Vec<Entry> = self.send(Request::new(Method::Get, path)).await?;
+
         Ok(entries
             .into_iter()
             .map(|entry| (entry.id, entry.permissions))
@@ -1102,6 +1129,7 @@ mod tests {
             .unwrap();
         assert_eq!(&*found.unwrap().username, "ada");
         assert_eq!(fake.asked().len(), 2);
+
         // It's known now.
         discord
             .user(crate::lib::utils::UserId::new(5))
@@ -1113,6 +1141,7 @@ mod tests {
         fake.answer_with("GET users/6", (429, limited, serde_json::json!({})));
         fake.answer("GET users/6", 200, user());
         let started = Instant::now();
+
         // Without a bucket, everything has to wait.
         let (one, other) = tokio::join!(discord.user(crate::lib::utils::UserId::new(6)), async {
             time::sleep(Duration::from_millis(100)).await;
@@ -1140,6 +1169,7 @@ mod tests {
             .create_message(channel, &body, &[file])
             .await
             .unwrap();
+
         let raw = &fake.asked()[0].raw;
         assert!(raw.contains("name=\"files[0]\"; filename=\"a.txt\"") && raw.contains("hello"));
         assert!(raw.contains("name=\"payload_json\""));

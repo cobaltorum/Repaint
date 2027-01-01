@@ -95,6 +95,7 @@ pub fn encode_frame(opcode: u8, request_id: u32, payload: &impl Serialize) -> io
     frame.push(opcode);
     frame.extend_from_slice(&request_id.to_be_bytes());
     frame.extend_from_slice(&payload);
+
     Ok(frame)
 }
 
@@ -448,6 +449,7 @@ mod tests {
 
         client.write_u32(sent.len() as u32).await.unwrap();
         client.write_all(sent).await.unwrap();
+
         has_token(&mut server, token).await.unwrap()
     }
 

@@ -17,9 +17,11 @@ fn matches_the_typescript_version() {
     for (text, expected) in &recorded.parsed {
         assert_eq!(parse_duration(text), *expected, "parsing {text:?}");
     }
+
     for (milliseconds, expected) in &recorded.formatted {
         assert_eq!(format_duration(*milliseconds), *expected, "{milliseconds}");
     }
+
     for (text, expected) in &recorded.permanent {
         assert_eq!(is_permanent(text), *expected, "{text:?}");
     }

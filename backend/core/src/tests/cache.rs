@@ -124,6 +124,7 @@ fn says_what_changed() {
     ) else {
         panic!("a channel is gone");
     };
+
     assert_eq!(changed.before.unwrap().name.as_deref(), Some("general"));
     assert_eq!(changed.after, None);
     assert_eq!(cache.channel(id(GUILD), id(20)), None);
@@ -171,6 +172,7 @@ fn remembers_who_writes_messages() {
             "mentions": [user(12, "mentioned")]
         })
     };
+
     apply(&cache, "MESSAGE_CREATE", message(11));
     apply(&cache, "MESSAGE_CREATE", message(7));
 
@@ -212,6 +214,7 @@ fn works_out_permissions_like_discord() {
             .channel_permissions(id(GUILD), id(channel), member)
             .unwrap()
     };
+
     // A permission that Twilight doesn't know.
     let unknown = Permissions::from_bits_retain(1 << 53);
 
@@ -266,12 +269,15 @@ fn comes_back_the_same_from_a_save() {
     assert_eq!(restored.counts(), cache.counts());
     assert_eq!(restored.me(), cache.me());
     assert_eq!(restored.guild(id(GUILD)), cache.guild(id(GUILD)));
+
     for channel in cache.channels(id(GUILD)) {
         assert_eq!(restored.channel(id(GUILD), channel.id), Some(channel));
     }
+
     for role in cache.roles(id(GUILD)) {
         assert_eq!(restored.role(id(GUILD), role.id), Some(role));
     }
+
     assert_eq!(
         restored.member(id(GUILD), id(7)),
         cache.member(id(GUILD), id(7))

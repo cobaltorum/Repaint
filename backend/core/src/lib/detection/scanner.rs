@@ -72,8 +72,13 @@ fn is_media(filename: &str, content_type: Option<&str>) -> bool {
     if kind.starts_with("image/") || kind.starts_with("video/") {
         return true;
     }
-    let extension = filename.rsplit_once('.').map(|(_, extension)| extension);
-    let extension = extension.unwrap_or_default().to_lowercase();
+
+    let extension = filename
+        .rsplit_once('.')
+        .map(|(_, extension)| extension)
+        .unwrap_or_default()
+        .to_lowercase();
+
     (MEDIA_EXTENSIONS.contains(&&*extension) && extension != "jpe")
         || kind.is_empty()
         || kind == "application/octet-stream"
@@ -90,11 +95,13 @@ pub fn embed_media<'e>(embeds: impl Iterator<Item = &'e Embed>) -> FoundMedia {
             let url = media.proxy_url.as_deref();
             url.filter(|url| !url.is_empty())
         });
+
         match proxied {
             Some(url) => found.add(url.to_owned(), "embed", None),
             None => found.unchecked += usize::from(media.any(|media| media.url.is_some())),
         }
     }
+
     found
 }
 
@@ -116,11 +123,14 @@ impl FoundMedia {
                 found.add(file.url.clone(), "attachment", Some(file.size));
             }
         }
+
         let embeds = embed_media(message.all_embeds());
         found.unchecked += embeds.unchecked;
+
         for item in embeds.items {
             found.add(item.url, item.source, item.size);
         }
+
         for sticker in message.all_stickers() {
             // The rest are drawn from instructions.
             let url = match sticker.format_type {
@@ -131,8 +141,10 @@ impl FoundMedia {
                     continue;
                 }
             };
+
             found.add(url, "sticker", None);
         }
+
         found.unchecked += found.items.len().saturating_sub(limit);
         found.items.truncate(limit);
         let text = message.full_text();
@@ -140,6 +152,7 @@ impl FoundMedia {
             let Some(id) = emoji.get_group(2) else {
                 continue;
             };
+
             let extension = if Captures::get_group(&emoji, 1).is_some() {
                 "gif"
             } else {
@@ -151,6 +164,7 @@ impl FoundMedia {
             );
             found.add(url, "emoji", None);
         }
+
         found
     }
 }
@@ -197,9 +211,10 @@ impl ModelFailure {
     }
 
     fn of_error(error: &reqwest::Error) -> Self {
-        match error.is_timeout() {
-            true => Self::new(FailureKind::Timeout, "The request timed out."),
-            false => Self::new(FailureKind::Unavailable, "The service couldn't be reached."),
+        if error.is_timeout() {
+            Self::new(FailureKind::Timeout, "The request timed out.")
+        } else {
+            Self::new(FailureKind::Unavailable, "The service couldn't be reached.")
         }
     }
 
@@ -263,22 +278,32 @@ impl OpenAi {
         }
 
         let body = json!({ "model": "omni-moderation-latest", "input": [input] });
-        let request = self.client.post("https://api.openai.com/v1/moderations");
-        let request = request.bearer_auth(&self.key).json(&body);
-        let response = request.timeout(MODERATION_TIMEOUT).send().await;
-        let response = response.map_err(|error| ModelFailure::of_error(&error))?;
+        let request = self
+            .client
+            .post("https://api.openai.com/v1/moderations")
+            .bearer_auth(&self.key)
+            .json(&body);
+        let response = request
+            .timeout(MODERATION_TIMEOUT)
+            .send()
+            .await
+            .map_err(|error| ModelFailure::of_error(&error))?;
         if !response.status().is_success() {
             let wait = retry_after(response.headers());
             return Err(ModelFailure::of_status(response.status(), wait));
         }
-        let reply = response.bytes().await;
-        let reply = reply.map_err(|error| ModelFailure::of_error(&error))?;
+
+        let reply = response
+            .bytes()
+            .await
+            .map_err(|error| ModelFailure::of_error(&error))?;
         let reply: Option<Reply> = serde_json::from_slice(&reply).ok();
         let result = reply.and_then(|reply| reply.results.into_iter().next());
         let is_valid = |result: &Moderated| {
             let mut scores = result.scores.values();
             scores.all(|score| (0.0..=1.0).contains(score))
         };
+
         result.filter(is_valid).map(Arc::new).ok_or_else(|| {
             ModelFailure::new(FailureKind::Invalid, "OpenAI's reply couldn't be read.")
         })
@@ -365,6 +390,7 @@ impl Jev {
                 (format!("c{index}"), question)
             })
             .collect();
+
         let mut body = json!({ "state": state, "questions": asked, "model": self.model });
         if !images.is_empty() {
             let assets = (0..images.len()).map(|index| {
@@ -373,6 +399,7 @@ impl Jev {
             });
             body["assets"] = Value::Object(assets.collect());
         }
+
         let text = body.to_string();
         let reply = self.send(&text, images).await?;
         let invalid = || ModelFailure::new(FailureKind::Invalid, "Jev's reply had no answers.");
@@ -385,15 +412,18 @@ impl Jev {
                 value.filter(|value| (0.0..=most).contains(value))
             };
             (answer["type"] == "score").then_some(())?;
+
             Some(Score {
                 score: within("score", 4.0)?,
                 confidence: within("confidence", 1.0)?,
             })
         };
+
         let tokens = reply["usage"]["input_tokens"].as_i64().unwrap_or_else(|| {
             let text = length(&text).div_ceil(CHARACTERS_PER_TOKEN);
             (text + images.len() * TOKENS_PER_IMAGE) as i64
         });
+
         Ok(Answers {
             scores: (0..questions.len()).map(read).collect(),
             tokens,
@@ -401,12 +431,16 @@ impl Jev {
     }
 
     fn request(&self, body: &str, images: &[Vec<u8>]) -> Result<RequestBuilder, reqwest::Error> {
-        let request = self.client.post(format!("{}/v1/systemone", self.origin));
-        let request = request.bearer_auth(&self.key).timeout(self.timeout);
+        let request = self
+            .client
+            .post(format!("{}/v1/systemone", self.origin))
+            .bearer_auth(&self.key)
+            .timeout(self.timeout);
         if images.is_empty() {
             let request = request.header("Content-Type", "application/json");
             return Ok(request.body(body.to_owned()));
         }
+
         let part = multipart::Part::text(body.to_owned()).mime_str("application/json")?;
         let mut form = multipart::Form::new().part("request", part);
         for (index, image) in images.iter().enumerate() {
@@ -414,7 +448,9 @@ impl Jev {
             let part = multipart::Part::bytes(image.clone()).file_name(name.clone());
             form = form.part(name, part.mime_str("image/jpeg")?);
         }
+
         let request = request.header("TypeSafe-Danger-Zone-Images", "true");
+
         Ok(request.multipart(form))
     }
 
@@ -424,9 +460,11 @@ impl Jev {
         loop {
             let attempt = async {
                 let response = self.request(body, images)?.send().await?;
-                let (status, headers) = (response.status(), response.headers().clone());
+                let status = response.status();
+                let headers = response.headers().clone();
                 Ok::<_, reqwest::Error>((status, headers, response.bytes().await?))
             };
+
             let (failure, may_retry, wait) = match attempt.await {
                 Ok((status, _, reply)) if status.is_success() => return Ok(reply.to_vec()),
                 Ok((status, headers, reply)) => {
@@ -444,6 +482,7 @@ impl Jev {
             if is_last || !may_retry {
                 return Err(failure);
             }
+
             is_last = true;
             let wait = wait.filter(|wait| *wait <= LONGEST_RETRY);
             let wait = wait.map_or(ONE_RETRY, |wait| Duration::from_millis(wait as u64));
@@ -472,7 +511,9 @@ impl Judges {
                 timeout: Duration::from_millis(settings.timeout as u64),
             }
         });
+
         let openai = environment::text("OPENAI_API_KEY").map(|key| OpenAi { client, key });
+
         Self { jev, openai }
     }
 }
@@ -510,17 +551,23 @@ fn screen(outcome: Option<&Moderation>, category: &str, input: &str) -> Screen {
     let Some(Ok(outcome)) = outcome else {
         return Screen::Unchecked;
     };
+
     let score = outcome.scores.get(category).copied();
     let is_flagged = outcome.categories.get(category).copied().flatten() == Some(true);
     if is_flagged || score.is_some_and(|score| score >= WITHHOLD_SCORE) {
         return Screen::Flagged;
     }
+
     // A category that wasn't judged on this input says nothing about it, whatever it scored.
-    let was_judged = outcome.applied.get(category);
-    let was_judged = was_judged.is_some_and(|inputs| inputs.iter().any(|name| name == input));
-    match score.is_some() && was_judged {
-        true => Screen::Cleared,
-        false => Screen::Unchecked,
+    let was_judged = outcome
+        .applied
+        .get(category)
+        .is_some_and(|inputs| inputs.iter().any(|name| name == input));
+
+    if score.is_some() && was_judged {
+        Screen::Cleared
+    } else {
+        Screen::Unchecked
     }
 }
 
@@ -575,6 +622,7 @@ fn signal(
     if let Some(withheld) = withheld {
         evidence["withheld"] = withheld.name().into();
     }
+
     // A scan that's tried again or repeated never counts twice, not even an edit's.
     let mut key = match (job.message_id(), job.profile()) {
         (Some(id), _) => format!("scan:{id}:{kind}"),
@@ -586,9 +634,11 @@ fn signal(
     {
         key = format!("{key}:{at}");
     }
+
     let gap = ("content_screen".to_owned(), DetectionGapReason::Unavailable);
     let content = (withheld.is_none() && !job.text.is_empty())
         .then(|| json!({ "text": cut(&job.text, MAX_CONTENT) }));
+
     NewSignal {
         channel_id: job.channel_id().map(|id| id.to_string()),
         evidence,
@@ -616,6 +666,7 @@ fn top_image_score<'o>(
             }
         }
     }
+
     top
 }
 
@@ -678,7 +729,8 @@ impl Bypass {
     /// * `limit` - The most characters of blocked terms, and of allowed ones.
     pub fn write(groups: &[Terms<'_>], limit: usize, is_profile: bool) -> Self {
         let mut seen = std::collections::HashSet::new();
-        let (mut blocked, mut allowed) = (limit, limit);
+        let mut blocked = limit;
+        let mut allowed = limit;
         let mut lines = Vec::new();
         let mut omitted = 0;
         for group in groups {
@@ -687,16 +739,20 @@ impl Bypass {
             let mut fresh = |terms: &[&str], is_word: bool| -> Vec<String> {
                 let terms = terms.iter().filter(|term| {
                     // A pattern's case can change what it means.
-                    let key = match is_word {
-                        true => comparable(term),
-                        false => (*term).to_string(),
+                    let key = if is_word {
+                        comparable(term)
+                    } else {
+                        (*term).to_string()
                     };
                     let is_allowed = is_word && exceptions.contains(&key);
                     !is_allowed && !trim(term).is_empty() && seen.insert((is_word, key))
                 });
+
                 terms.map(|term| (*term).to_owned()).collect()
             };
-            let (words, patterns) = (fresh(group.words, true), fresh(group.patterns, false));
+
+            let words = fresh(group.words, true);
+            let patterns = fresh(group.patterns, false);
             let count = words.len() + patterns.len();
             let words = quote_within(words.iter().map(String::as_str), &mut blocked);
             let patterns = quote_within(patterns.iter().map(String::as_str), &mut blocked);
@@ -704,21 +760,27 @@ impl Bypass {
             if words.is_empty() && patterns.is_empty() {
                 continue;
             }
+
             let beside = quote_within(group.allowed.iter().copied(), &mut allowed);
             let parts = [
                 ("Blocked terms", words),
                 ("Blocked patterns", patterns),
                 ("Allowed beside these", beside),
             ];
-            let parts = parts.iter().filter(|(_, terms)| !terms.is_empty());
-            let parts = parts.map(|(name, terms)| format!("{name}: {}.", terms.join(", ")));
+            let parts = parts
+                .iter()
+                .filter(|(_, terms)| !terms.is_empty())
+                .map(|(name, terms)| format!("{name}: {}.", terms.join(", ")));
             lines.push(parts.collect::<Vec<_>>().join(" "));
         }
-        let introduction = match is_profile {
-            true => PROFILE_INTRODUCTION,
-            false => INTRODUCTION,
+
+        let introduction = if is_profile {
+            PROFILE_INTRODUCTION
+        } else {
+            INTRODUCTION
         };
         let instructions = format!("{introduction}\n\n{}", lines.join("\n"));
+
         Self {
             instructions: (!lines.is_empty()).then_some(instructions),
             gaps: Vec::new(),
@@ -800,9 +862,11 @@ fn describe(job: &Job, surroundings: &Surroundings, images: usize) -> Value {
             "edited": false,
         }),
     };
+
     if images > 0 {
         target["media"] = (0..images).map(image_name).collect();
     }
+
     let characters = surroundings.characters;
     let mut messages = |messages: &[ContextMessage]| -> Vec<Value> {
         let messages = messages.iter().map(|message| {
@@ -814,15 +878,18 @@ fn describe(job: &Job, surroundings: &Surroundings, images: usize) -> Value {
         });
         messages.collect()
     };
+
     let reply_chain = messages(&surroundings.reply_chain);
     let recent = messages(&surroundings.recent);
-    let earlier = surroundings.earlier_flagged.iter();
-    let earlier: Vec<_> = earlier
+    let earlier: Vec<_> = surroundings
+        .earlier_flagged
+        .iter()
         .map(|(author_id, text)| {
             let content = shortened(Some(text), characters);
             json!({ "author": label(*author_id), "content": content })
         })
         .collect();
+
     json!({
         "target": target,
         "reply_chain": reply_chain,
@@ -910,12 +977,14 @@ impl App {
         let Some(asks) = self.scan_asks(&settings, job).await else {
             return Ok(Scanned::Off);
         };
+
         let (media, is_late) = {
             let mut progress = lock(&job.progress);
             progress.has_started = true;
             (progress.media.clone(), progress.is_late)
         };
         let scanning = &settings.data.detection.content_analysis;
+
         // Left out since it was queued: nothing about it is sent, and it was the server's choice.
         if job.scope.verdict_for(scanning, job.profile().is_some()) != Verdict::Scanned {
             return Ok(Scanned::Unasked(Vec::new()));
@@ -923,10 +992,12 @@ impl App {
 
         let is_profile = job.profile().is_some();
         let asks_bypass = scanning.filter_bypass.enabled && asks.asks_bypass;
-        let mut bypass = match asks_bypass {
-            true => self.resolve_bypass(&settings, &job.scope, is_profile).await,
-            false => Bypass::default(),
+        let mut bypass = if asks_bypass {
+            self.resolve_bypass(&settings, &job.scope, is_profile).await
+        } else {
+            Bypass::default()
         };
+
         // A condition Repaint couldn't answer leaves a gap, unlike one that said no.
         let unread = asks.unread.into_iter();
         bypass
@@ -940,6 +1011,7 @@ impl App {
                 instructions: signal.instructions.clone(),
             })
             .collect();
+
         questions.extend(bypass.instructions.iter().map(|instructions| Question {
             signal_id: None,
             instructions: instructions.clone(),
@@ -948,17 +1020,20 @@ impl App {
         let reads_media = asks.reads_media == Some(true)
             && asks.channel == MediaPolicy::Ready
             && !media.items.is_empty();
+
         // With no alert channel no media is read at all, which each case notes once instead.
         let is_missed = !media.is_empty()
             && !reads_media
             && asks.reads_media != Some(false)
             && asks.channel != MediaPolicy::Unset;
         let missed = is_missed.then(|| {
-            match asks.reads_media.is_none() || asks.channel == MediaPolicy::Paused {
-                true => DetectionGapReason::Unavailable,
-                false => DetectionGapReason::Unsupported,
+            if asks.reads_media.is_none() || asks.channel == MediaPolicy::Paused {
+                DetectionGapReason::Unavailable
+            } else {
+                DetectionGapReason::Unsupported
             }
         });
+
         let scan = Scan {
             app: self,
             settings: &settings,
@@ -975,39 +1050,50 @@ impl App {
             screens: OnceCell::new(),
             were_frames_screened: AtomicBool::new(false),
         };
+
         scan.run(is_gated, is_late).await
     }
 }
 
 impl Scan<'_> {
     async fn run(mut self, is_gated: bool, is_late: bool) -> Result<Scanned, Failure> {
-        let (app, job) = (self.app, self.job);
+        let app = self.app;
+        let job = self.job;
         let scanning = &self.settings.data.detection.content_analysis;
         let has_text = !job.text.is_empty();
         if self.questions.is_empty() {
-            let gaps = self.bypass.gaps.iter();
-            let gaps = gaps.map(|(input, reason)| job.gap(input, *reason));
+            let gaps = self
+                .bypass
+                .gaps
+                .iter()
+                .map(|(input, reason)| job.gap(input, *reason));
             return Ok(Scanned::Unasked(gaps.collect()));
         }
         if !has_text && !self.reads_media {
             return Ok(Scanned::Unasked(self.unchecked_gaps()));
         }
+
         if job.is_follow_up && has_text {
             let asked = job.withheld().is_none() && app.detecting.scans.judges.openai.is_some();
             if asked && screen_text(self.moderate().await) == Screen::Unchecked {
                 job.withhold(Withheld::Unchecked);
                 app.forget_withheld(job);
             }
+
             // Without its text, the new media can't be judged as part of its message.
             if job.withheld().is_some() {
-                let gaps = self.bypass.gaps.iter();
-                let mut gaps: Vec<_> = gaps
+                let mut gaps: Vec<_> = self
+                    .bypass
+                    .gaps
+                    .iter()
                     .map(|(input, reason)| job.gap(input, *reason))
                     .collect();
+
                 gaps.push(job.gap("message_media", DetectionGapReason::Unsupported));
-                return Ok(match asked {
-                    true => Scanned::Done(gaps),
-                    false => Scanned::Unasked(gaps),
+                return Ok(if asked {
+                    Scanned::Done(gaps)
+                } else {
+                    Scanned::Unasked(gaps)
                 });
             }
         }
@@ -1023,6 +1109,7 @@ impl Scan<'_> {
             }
             is_held = screen_text(Some(outcome)) == Screen::Flagged;
         }
+
         // Text is only sent to Jev again once it's known to be fine.
         if !is_held && has_text && job.is_rescan && app.detecting.scans.judges.openai.is_some() {
             let screen = screen_text(self.moderate().await);
@@ -1032,23 +1119,31 @@ impl Scan<'_> {
             }
             is_held = screen != Screen::Cleared;
         }
+
         let backs_up = scanning.image_backup && self.reads_media && job.profile().is_none();
+
         // Its turn with Jev is gone, and there's no image left for OpenAI to check.
         if is_late && !backs_up {
             return Ok(Scanned::Skipped(DetectionGapReason::OverBudget));
         }
+
         let can_send_images = self.reads_media && app.may_send_images();
+
         // Text that OpenAI's screen withholds isn't sent to Jev at all, images or not, since Jev
         // would read it with them. OpenAI's answer stands in.
         let wants_jev = !is_late && !is_held && (has_text || can_send_images);
+
         // A month's tokens are checked before its day's scans, so a spent month doesn't use them.
         let is_spent = lock(&job.progress).spent_on.is_some();
         let has_tokens = !wants_jev || is_spent || app.has_monthly_tokens(self.settings).await?;
+
         // OpenAI costs no tokens, so it can still check images.
         if !has_tokens && !backs_up {
             return Ok(Scanned::Skipped(DetectionGapReason::OverBudget));
         }
+
         let asks_jev = wants_jev && has_tokens;
+
         // Images Jev can't be sent don't use the limit on Repaint's Jev account.
         if asks_jev {
             let wait = app.take_jev_slot().await;
@@ -1056,6 +1151,7 @@ impl Scan<'_> {
                 return Ok(Scanned::Retry(wait));
             }
         }
+
         // Everything that's read or sent costs one of the day's scans, whether Jev or only OpenAI
         // ends up checking it. Without that, images Jev can't see would have no limit. It's taken
         // before anything is downloaded, and given back when an earlier answer is reused.
@@ -1068,6 +1164,7 @@ impl Scan<'_> {
             };
             lock(&job.progress).spent_on = Some(day);
         }
+
         if self.reads_media {
             self.read_frames().await;
         }
@@ -1080,14 +1177,17 @@ impl Scan<'_> {
             && self.reads_media
             && self.missed.is_none()
             && app.detecting.scans.judges.openai.is_some();
-        let reused = is_reusable.then(|| self.answer_key(can_send_images));
-        let reused = reused.and_then(|key| app.detecting.scans.kept_answer(&key));
+
+        let reused = is_reusable
+            .then(|| self.answer_key(can_send_images))
+            .and_then(|key| app.detecting.scans.kept_answer(&key));
         let answer = match &reused {
             Some(kept) => {
                 if let Some(screens) = &kept.screens {
                     let screens = screens.iter().cloned().map(Some).collect();
                     let _ = self.screens.set(screens);
                 }
+
                 let scores = kept.scores.clone();
                 JevAnswer {
                     saw_frames: scores.is_some() && can_send_images,
@@ -1098,6 +1198,7 @@ impl Scan<'_> {
             None if asks_jev => self.ask_jev(can_send_images).await?,
             None => JevAnswer::default(),
         };
+
         match &answer.result {
             Some(Ok(answers)) if answers.tokens > 0 => {
                 app.spend_tokens_soon(self.settings, answers.tokens);
@@ -1114,17 +1215,21 @@ impl Scan<'_> {
         if are_frames_unseen {
             self.missed = Some(DetectionGapReason::Unsupported);
         }
+
         let mut found = self.jev_findings(answer.result.as_ref()).await;
         let has_failed = matches!(answer.result, Some(Err(_)));
         let needs_text = (is_held || has_failed) && has_text;
+
         // The backup check has its own answer for the images.
         let fallback = self.stand_in(needs_text, are_frames_unseen, backs_up).await;
         found.signals.extend(fallback.signals);
         found.gaps.extend(fallback.gaps);
+
         if backs_up {
             let backup = self.back_up_images(are_frames_unseen).await;
             found.signals.extend(backup);
         }
+
         if is_held {
             found
                 .gaps
@@ -1144,16 +1249,19 @@ impl Scan<'_> {
             gaps = found.gaps;
             gaps.extend(self.unchecked_gaps());
         }
+
         if reused.is_some() {
             self.return_scan().await;
         } else if is_reusable {
             self.keep_answer(&answer);
         }
+
         // The server's turn is given back only when nothing outside Repaint was called. A reused
         // answer's media was still read, which keeps reposts limited by the minute.
-        Ok(match has_found || was_asked {
-            true => Scanned::Done(gaps),
-            false => Scanned::Unasked(gaps),
+        Ok(if has_found || was_asked {
+            Scanned::Done(gaps)
+        } else {
+            Scanned::Unasked(gaps)
         })
     }
 
@@ -1163,15 +1271,20 @@ impl Scan<'_> {
             if self.job.text.is_empty() {
                 return None;
             }
+
             let outcome = self.app.moderate_text(&self.job.text).await?;
+
             // Kept for whoever else would have asked, such as sampling of the channel's mood.
             lock(&self.job.screening).moderated = Some(outcome.clone());
+
             if screen_text(Some(&outcome)) == Screen::Flagged {
                 self.job.withhold(Withheld::SexualMinors);
                 self.app.forget_withheld(self.job);
             }
+
             Some(outcome)
         };
+
         self.moderated.get_or_init(ask).await.as_ref()
     }
 
@@ -1185,6 +1298,7 @@ impl Scan<'_> {
             let frames = self.frames.iter();
             join_all(frames.map(|frame| self.app.moderate_image(frame))).await
         };
+
         self.screens.get_or_init(ask).await
     }
 
@@ -1197,8 +1311,8 @@ impl Scan<'_> {
             settings.max_edge as u32,
             settings.timeout.clamp(1_000.0, 60_000.0) as u64,
         );
-        let items = self.media.items.iter().take(MAX_MEDIA_ITEMS);
-        let items = items.map(|item| {
+
+        let items = self.media.items.iter().take(MAX_MEDIA_ITEMS).map(|item| {
             // To the media service a profile's picture is a file like any other.
             let source = match item.source {
                 "profile" => "attachment",
@@ -1206,7 +1320,9 @@ impl Scan<'_> {
             };
             (item.url.clone(), source.to_owned(), item.size)
         });
+
         let left_out = self.media.items.len().saturating_sub(MAX_MEDIA_ITEMS);
+
         match self.app.media.frames(items.collect(), limits).await {
             Ok(reply) => {
                 let frames = reply.0.into_iter();
@@ -1229,7 +1345,8 @@ impl Scan<'_> {
     }
 
     async fn ask_jev(&self, can_send_images: bool) -> Result<JevAnswer, Failure> {
-        let (app, job) = (self.app, self.job);
+        let app = self.app;
+        let job = self.job;
         let has_text = !job.text.is_empty();
         let mut images: &[Vec<u8>] = if can_send_images { &self.frames } else { &[] };
         let Some(jev) = &app.detecting.scans.judges.jev else {
@@ -1238,6 +1355,7 @@ impl Scan<'_> {
         if !has_text && images.is_empty() {
             return Ok(JevAnswer::default());
         }
+
         let surroundings = app.surroundings(self.settings, job).await?;
         let state = describe(job, &surroundings, images.len());
         let mut result = jev.score(&state, &self.questions, images).await;
@@ -1256,6 +1374,7 @@ impl Scan<'_> {
                 Err(_) => {}
             }
         }
+
         Ok(JevAnswer {
             saw_frames: !images.is_empty() && result.is_ok(),
             result: Some(result),
@@ -1278,6 +1397,7 @@ impl Scan<'_> {
             }
             Some(Ok(answers)) => answers,
         };
+
         let mut gaps = Vec::new();
         for (question, score) in self.questions.iter().zip(&answers.scores) {
             if score.is_none() {
@@ -1288,6 +1408,7 @@ impl Scan<'_> {
                 gaps.push(job.gap(input, DetectionGapReason::Failed));
             }
         }
+
         let find = |withheld: Option<Withheld>| -> Vec<NewSignal> {
             let scored = self.questions.iter().zip(&answers.scores);
             let signals = scored.enumerate().filter_map(|(index, (question, score))| {
@@ -1300,6 +1421,7 @@ impl Scan<'_> {
                 if found.score < cutoff {
                     return None;
                 }
+
                 let mut evidence = json!({ "score": found.score, "cutoff": cutoff });
                 let kind = match &question.signal_id {
                     Some(id) => {
@@ -1308,11 +1430,15 @@ impl Scan<'_> {
                     }
                     None => FILTER_BYPASS.kind.to_owned(),
                 };
+
                 Some(signal(job, &kind, found.confidence, evidence, withheld))
             });
+
             signals.collect()
         };
+
         let mut signals = find(None);
+
         // The text is kept with what was found, so it's screened first.
         if !signals.is_empty() && !job.text.is_empty() {
             let withheld = withheld_reason(self.moderate().await);
@@ -1321,6 +1447,7 @@ impl Scan<'_> {
                 signals = find(Some(withheld));
             }
         }
+
         Findings { signals, gaps }
     }
 
@@ -1343,13 +1470,16 @@ impl Scan<'_> {
         if !needs_text && !are_frames_unseen {
             return found;
         }
-        let text = match needs_text {
-            true => self.moderate().await,
-            false => None,
+
+        let text = if needs_text {
+            self.moderate().await
+        } else {
+            None
         };
-        let frames = match are_frames_unseen && !backs_up {
-            true => self.screen_frames().await,
-            false => &[],
+        let frames = if are_frames_unseen && !backs_up {
+            self.screen_frames().await
+        } else {
+            &[]
         };
         let frames = frames.iter().flatten();
         let mut outcomes = text.into_iter().chain(frames.clone());
@@ -1359,6 +1489,7 @@ impl Scan<'_> {
             let reason = failure.map_or(DetectionGapReason::Unavailable, ModelFailure::gap_reason);
             found.gaps.push(self.job.gap("openai_fallback", reason));
         }
+
         let mut top = top_image_score(frames, |_| FALLBACK_SCORE);
         if let Some(Ok(text)) = text {
             for (category, score) in &text.scores {
@@ -1368,26 +1499,30 @@ impl Scan<'_> {
                 }
             }
         }
+
         if let Some(top) = top {
             // What can't be screened isn't kept, whether or not it was needed.
-            let withheld = match self.job.text.is_empty() {
-                true => None,
-                false => withheld_reason(text),
+            let withheld = if self.job.text.is_empty() {
+                None
+            } else {
+                withheld_reason(text)
             };
             let kind = MODERATION_FALLBACK.kind;
             found
                 .signals
                 .push(category_signal(self.job, kind, top, withheld));
         }
+
         found
     }
 
     /// Has OpenAI check the images Jev didn't see, and flags those nobody could.
     async fn back_up_images(&self, are_frames_unseen: bool) -> Option<NewSignal> {
         let job = self.job;
-        let outcomes = match are_frames_unseen {
-            true => self.screen_frames().await,
-            false => &[],
+        let outcomes = if are_frames_unseen {
+            self.screen_frames().await
+        } else {
+            &[]
         };
         let least = |category: &str| match category {
             "sexual" | "violence/graphic" => 0.5,
@@ -1399,14 +1534,17 @@ impl Scan<'_> {
         if top.is_none() && !(is_unchecked && self.app.may_flag_unchecked(job.guild_id)) {
             return None;
         }
+
         // The text is kept with the signal, so it's screened first.
-        let withheld = match job.text.is_empty() {
-            true => None,
-            false => withheld_reason(self.moderate().await),
+        let withheld = if job.text.is_empty() {
+            None
+        } else {
+            withheld_reason(self.moderate().await)
         };
         if let Some(withheld) = withheld {
             job.withhold(withheld);
         }
+
         Some(match top {
             Some(top) => category_signal(job, IMAGE_BACKUP.kind, top, withheld),
             None => NewSignal {
@@ -1422,62 +1560,75 @@ impl Scan<'_> {
         if found.signals.iter().any(|signal| signal.content.is_none()) {
             self.app.forget_withheld(job);
         }
+
         let mut evidence = Vec::new();
         let mut files = Vec::new();
         if !self.media.is_empty() {
-            let withheld = match job.text.is_empty() {
-                true => None,
-                false => withheld_reason(self.moderate().await),
+            let withheld = if job.text.is_empty() {
+                None
+            } else {
+                withheld_reason(self.moderate().await)
             };
             let images = match withheld {
                 // Withheld text withholds the images too, even those never read.
                 Some(Withheld::SexualMinors) => Images::SexualMinors,
                 Some(Withheld::Unchecked) => Images::Unchecked,
                 None => {
-                    let screens = self.screen_frames().await.iter();
-                    let screens =
-                        screens.map(
-                            |outcome| match screen(outcome.as_ref(), "sexual", "image") {
-                                Screen::Cleared => Images::Cleared,
-                                Screen::Flagged => Images::Sexual,
-                                Screen::Unchecked => Images::Unchecked,
-                            },
-                        );
+                    let screens = self.screen_frames().await.iter().map(|outcome| {
+                        match screen(outcome.as_ref(), "sexual", "image") {
+                            Screen::Cleared => Images::Cleared,
+                            Screen::Flagged => Images::Sexual,
+                            Screen::Unchecked => Images::Unchecked,
+                        }
+                    });
+
                     let is_partial = !self.reads_media
                         || self.missed == Some(DetectionGapReason::Failed)
                         || self.frames.is_empty();
                     let partial = is_partial.then_some(Images::Unchecked);
+
                     screens.chain(partial).max().unwrap_or(Images::Unchecked)
                 }
             };
+
             evidence.push(("images", Value::from(images.name())));
+
             // A profile picture flagged as sexual is never sent again.
             if job.profile().is_some() && images >= Images::Sexual {
                 self.app.remember_withheld(job);
             }
+
             if withheld.is_none() && job.profile().is_none() {
                 // An emoji is linked only when the images weren't cleared, since it may be why.
-                let linkable = self.media.items.iter();
-                let linkable =
-                    linkable.filter(|item| item.source != "emoji" || images != Images::Cleared);
+                let linkable = self
+                    .media
+                    .items
+                    .iter()
+                    .filter(|item| item.source != "emoji" || images != Images::Cleared);
                 let count = linkable.clone().count();
+
                 // One link too many or too long would have the whole signal refused.
                 let fitting = linkable.filter(|item| length(&item.url) <= MAX_FILE_URL);
                 files = fitting.take(MAX_FILES).map(|item| &*item.url).collect();
+
                 if !files.is_empty() && files.len() == count && self.media.unchecked == 0 {
                     evidence.push(("linked", true.into()));
                 }
             }
         }
+
         if let Some(profile) = job.profile() {
             evidence.push(("account_surfaces", json!(profile.surfaces)));
         }
+
         if job.asked.is_some() {
             evidence.push(("asked", true.into()));
         }
+
         if !job.read_for.is_empty() {
             evidence.push(("read_for", json!(job.read_for)));
         }
+
         let unchecked = self.unchecked(true);
         for signal in &mut found.signals {
             for (name, value) in &evidence {
@@ -1489,15 +1640,18 @@ impl Scan<'_> {
             }
             signal.gaps.extend(unchecked.iter().cloned());
         }
+
         // A follow-up's signals can repeat ones its message already has, which are dropped with
         // their gaps, so its media gap is also sent on its own.
         if let Some(missed) = self.missed.filter(|_| job.is_follow_up) {
             found.gaps.push(job.gap("message_media", missed));
         }
+
         let observation = Observation {
             signals: found.signals,
             gaps: found.gaps,
         };
+
         self.app.submit_content(self.settings, &observation).await
     }
 
@@ -1508,9 +1662,11 @@ impl Scan<'_> {
             let input = "blocked_terms".to_owned();
             unchecked.push((input, DetectionGapReason::OverBudget));
         }
+
         if let Some(missed) = self.missed {
             unchecked.push((self.job.gap("message_media", missed).input, missed));
         }
+
         unchecked
     }
 
@@ -1529,11 +1685,13 @@ impl Scan<'_> {
         };
         let mut frames: Vec<_> = self.frames.iter().map(|frame| hash(frame)).collect();
         frames.sort();
-        let questions = self.questions.iter();
-        let questions: Vec<_> = questions
+        let questions: Vec<_> = self
+            .questions
+            .iter()
             .map(|question| (&question.signal_id, &question.instructions))
             .collect();
         let asked = json!([with_images, questions, frames]).to_string();
+
         format!("{}:{}", self.job.guild_id, hash(asked.as_bytes()))
     }
 
@@ -1545,6 +1703,7 @@ impl Scan<'_> {
         let Some(day) = lock(&self.job.progress).spent_on.take() else {
             return;
         };
+
         let is_profile = self.job.profile().is_some();
         self.app
             .return_daily_scan(self.job.guild_id, &day, is_profile)
@@ -1555,6 +1714,7 @@ impl Scan<'_> {
         if !self.bypass.gaps.is_empty() || self.bypass.omitted > 0 {
             return;
         }
+
         // Jev answered every question about the frames, or is never sent any. What OpenAI said
         // because Jev refused images isn't an answer to reuse.
         let scores = match &answer.result {
@@ -1567,6 +1727,7 @@ impl Scan<'_> {
             None if !answer.saw_frames && !self.app.detecting.instance.jev.images => None,
             _ => return,
         };
+
         let were_screened = self.were_frames_screened.load(Ordering::Relaxed);
         let screens = self.screens.get().filter(|_| were_screened);
         let screens = match screens {
@@ -1581,9 +1742,11 @@ impl Scan<'_> {
                 if answered.len() != screens.len() {
                     return;
                 }
+
                 Some(answered)
             }
         };
+
         let kept = KeptAnswer { scores, screens };
         let key = self.answer_key(answer.saw_frames);
         self.app.detecting.scans.keep_answer(key, kept);
@@ -1616,9 +1779,10 @@ impl App {
     fn images_rejected(&self, guild_id: crate::lib::utils::GuildId, message: &str) {
         let now = Timestamp::now().as_millisecond();
         let are_stopped = lock(&self.detecting.scans.image_breaker).rejected(now);
-        let what = match are_stopped {
-            true => "Jev keeps refusing requests with images, so none are sent for a while.",
-            false => "Jev refused a request with images.",
+        let what = if are_stopped {
+            "Jev keeps refusing requests with images, so none are sent for a while."
+        } else {
+            "Jev refused a request with images."
         };
         warning!("{what} {message} (server {guild_id})");
     }
@@ -1629,12 +1793,13 @@ mod tests {
     use super::*;
 
     fn moderated(scores: &[(&str, f64)], input: &str) -> Moderation {
-        let scores = scores.iter();
         let scores: BTreeMap<_, _> = scores
+            .iter()
             .map(|(category, score)| ((*category).to_owned(), *score))
             .collect();
-        let applied = scores.keys();
-        let applied = applied.map(|category| (category.clone(), vec![input.to_owned()]));
+        let applied = scores
+            .keys()
+            .map(|category| (category.clone(), vec![input.to_owned()]));
         Ok(Arc::new(Moderated {
             categories: HashMap::new(),
             applied: applied.collect(),
@@ -1656,6 +1821,7 @@ mod tests {
                 allowed: &["Fine"],
             },
         ];
+
         let bypass = Bypass::write(&groups, 200, false);
         let instructions = bypass.instructions.unwrap();
         let (_, lines) = instructions.split_once("\n\n").unwrap();
@@ -1681,6 +1847,7 @@ mod tests {
         assert_eq!(screen_text(Some(&text(0.1))), Screen::Cleared);
         assert_eq!(screen_text(Some(&text(0.2))), Screen::Flagged);
         assert_eq!(screen_text(None), Screen::Unchecked);
+
         // A score for another input says nothing.
         let image = moderated(&[("sexual/minors", 0.0)], "image");
         assert_eq!(screen_text(Some(&image)), Screen::Unchecked);
@@ -1698,18 +1865,25 @@ mod tests {
             attachment_count: 0,
             role_ids: None,
         };
+
         let surroundings = Surroundings {
             reply_chain: vec![said(7, "abcdef")],
             recent: vec![said(1, "x"), said(8, "y"), said(7, "z")],
             earlier_flagged: Vec::new(),
             characters: 4,
         };
+
         let state = describe(&job, &surroundings, 1);
         assert_eq!(state["target"]["media"], json!([image_name(0)]));
         assert_eq!(state["reply_chain"][0]["author"], "user_1");
         assert_eq!(state["reply_chain"][0]["content"], "abc…");
-        let authors = state["recent_context"].as_array().unwrap().iter();
-        let authors: Vec<_> = authors.map(|message| &message["author"]).collect();
+        let authors: Vec<_> = state["recent_context"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|message| &message["author"])
+            .collect();
+
         assert_eq!(authors, ["author", "user_2", "user_1"]);
     }
 }

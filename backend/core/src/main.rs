@@ -73,6 +73,7 @@ fn main() -> ExitCode {
             .build()?;
         Ok((monitoring, runtime))
     });
+
     let (monitoring, runtime) = match started {
         Ok(started) => started,
         Err(failure) => {
@@ -89,9 +90,12 @@ fn main() -> ExitCode {
     if let Err(failure) = &result {
         error!("The core stopped: {failure}");
     }
+
     runtime.block_on(monitoring.flush());
+
     // The task above may still hold on to it, and Sentry sends what's left once it's dropped.
     drop(runtime);
+
     ExitCode::from(u8::from(result.is_err()))
 }
 
@@ -109,6 +113,7 @@ async fn run() -> Result<(), String> {
     let instance = settings::load()?;
     let accounts = Accounts::from_environment()?;
     let database_url = environment::text("DATABASE_URL").ok_or("DATABASE_URL is missing.")?;
+
     let token = environment::text("BOT_TOKEN").ok_or("BOT_TOKEN is missing.")?;
     let developers = developers()?;
     let logs_problems = environment::text("BOT_ERRORS_LOG_TO_CONSOLE").as_deref() == Some("true");
@@ -126,6 +131,7 @@ async fn run() -> Result<(), String> {
     if applied == 0 {
         info!("The database is up to date.");
     }
+
     let database = Database::new(&database_url)?;
     let redis = client
         .get_connection_manager()
@@ -153,6 +159,7 @@ async fn run() -> Result<(), String> {
         media,
         loaded,
     ));
+
     let listening = tokio::spawn({
         let everyones = Arc::clone(&everyones);
         async move {
@@ -182,10 +189,12 @@ async fn run() -> Result<(), String> {
         Arc::clone(&discord),
         Arc::clone(&everyones),
     ));
+
     let audit = Arc::new(AuditLog::new(database.clone(), Arc::clone(&everyones)));
     let tasks = TaskTracker::new();
     let transcripts = Transcripts::from_environment()?;
     let plugins = Plugins::from_environment()?;
+
     let dashboard = dashboard::Api::from_environment()?;
     let downloads = discord::downloader()?;
     let automod = Automod::start()
@@ -226,6 +235,7 @@ async fn run() -> Result<(), String> {
         templates: Prompts::default(),
         transcripts,
     });
+
     let auditing = tokio::spawn({
         let audit = Arc::clone(&audit);
         async move { audit.run().await }
@@ -235,7 +245,8 @@ async fn run() -> Result<(), String> {
         tokio::join!(registration.run(), registration.follow(loaded_settings));
     });
     let watching = tokio::spawn({
-        let (app, client) = (Arc::clone(&app), client.clone());
+        let app = Arc::clone(&app);
+        let client = client.clone();
         let namespace = settings.namespace.clone();
         async move {
             let shards = settings.shard_count;
@@ -249,8 +260,10 @@ async fn run() -> Result<(), String> {
     apis.spawn(dashboard::serve(Arc::clone(&app), stopping.clone()));
     let (events, arriving) = mpsc::channel(EVENT_CAPACITY);
     let mut shards = gateway::start(&client, &settings, &cache, &events, &stopping);
+
     // Only the shards hold on to it from here, so handling ends once they do.
     drop(events);
+
     let mut handling = tokio::spawn(events::handle_all(Arc::clone(&app), arriving));
 
     let result = tokio::select! {
@@ -277,6 +290,7 @@ async fn run() -> Result<(), String> {
         let _ = (&mut handling).await;
         app.stop_scans();
         app.stop_statuses().await;
+
         tasks.close();
         tasks.wait().await;
         app.write_live_numbers(true).await;
@@ -284,9 +298,11 @@ async fn run() -> Result<(), String> {
         errors.flush().await;
     })
     .await;
+
     for task in [forgetting, handling, registering, saving_errors, publishing] {
         task.abort();
     }
+
     auditing.abort();
     listening.abort();
     watching.abort();
@@ -294,7 +310,9 @@ async fn run() -> Result<(), String> {
     if stopped.is_err() {
         warning!("Stopped before everything was saved. The rest is rebuilt on the next start.");
     }
+
     info!("The core stopped.");
+
     result
 }
 

@@ -192,6 +192,7 @@ impl App {
         if self.discord.ban(settings.id, target.id).await?.is_some() {
             return refuse("already_banned", variables);
         }
+
         let member = self.discord.member(settings.id, target.id).await?;
         if let Some(member) = &member {
             let mut roles = member.roles.iter();
@@ -202,6 +203,7 @@ impl App {
                 return refuse("hierarchy", variables);
             }
         }
+
         let reason = reason.map(trim).filter(|reason| !reason.is_empty());
         if reason.is_some_and(|reason| length(reason) > MAX_REASON_LENGTH) {
             return refuse("reason_too_long", variables);
@@ -209,6 +211,7 @@ impl App {
         if own.enforce_submission_reason && reason.is_none() {
             return refuse("reason_required", variables);
         }
+
         let expires_at = match duration.filter(|text| !is_permanent(trim(text))) {
             None => None,
             Some(text) => {
@@ -225,6 +228,7 @@ impl App {
         let guild_id = settings.id.to_string();
         let id = next_id(&mut connection, &guild_id, CountedTable::BanRequest).await?;
         drop(connection);
+
         let new = NewRequest {
             id,
             guild_id: settings.id,
@@ -233,6 +237,7 @@ impl App {
             expires_at,
             reason,
         };
+
         let limit = settings.limit(Limit::PendingBanRequests);
         let request = match queries::store(&self.database, new, limit).await? {
             Stored::New(request) => request,
@@ -245,8 +250,10 @@ impl App {
                 return refuse("limit_reached", variables);
             }
         };
+
         let member = member.as_deref();
         let published = self.publish_ban_request(settings, request, target, member, requester);
+
         match published.await? {
             Some(request) => {
                 variables.extend(request.variables(None));
@@ -279,6 +286,7 @@ impl App {
         if settings.data.ban_requests.automatically_timeout && can_time_out {
             is_timed_out = self.time_out_requested(settings, &request, requester).await;
         }
+
         if is_timed_out {
             let mut connection = self.database.get().await?;
             match queries::mark_timed_out(&mut connection, &request).await? {
@@ -296,6 +304,7 @@ impl App {
         let posted = self
             .post_ban_request(settings, &webhook, target.id, variables)
             .await?;
+
         let mut connection = self.database.get().await?;
         let Some(message_id) = posted else {
             queries::delete_pending(&mut connection, &request).await?;
@@ -305,12 +314,15 @@ impl App {
             }
             return Ok(None);
         };
+
         let published = queries::set_review_message(&mut connection, &request, message_id).await?;
         drop(connection);
+
         if published.is_none() {
             self.delete_ban_request_message(settings, &webhook, message_id)
                 .await;
         }
+
         Ok(published)
     }
 
@@ -340,6 +352,7 @@ impl App {
             }
             Rendered::Skipped(_) => return Ok(None),
         };
+
         match self.discord.post(webhook, &body, &[]).await {
             Ok(message) => Ok(Some(message.id)),
             Err(error) => {
@@ -363,12 +376,15 @@ impl App {
         let mut variables = request.variables(None);
         variables.extend(user_variables("requester", &requester.user));
         let reason = self.audit_reason(settings, "audit_log.ban_request_timeout", variables);
+
         // It's cut to the longest there can be.
         let changes = json!({ "communication_disabled_until": timeout_until(Timestamp::MAX) });
-        let (guild_id, id) = (settings.id, request.target_id);
+        let guild_id = settings.id;
+        let id = request.target_id;
         let edited = self
             .discord
             .edit_member(guild_id, id, &changes, reason.as_deref());
+
         match edited.await {
             Ok(_) => true,
             Err(error) => {
@@ -380,7 +396,8 @@ impl App {
     }
 
     async fn lift_requested_timeout(&self, request: &BanRequest) {
-        let (guild_id, id) = (request.guild_id, request.target_id);
+        let guild_id = request.guild_id;
+        let id = request.target_id;
         let changes = json!({ "communication_disabled_until": null });
         if let Err(error) = self.discord.edit_member(guild_id, id, &changes, None).await {
             let place = Place::member(guild_id, id);
@@ -479,6 +496,7 @@ impl App {
         if let Some(refusal) = refuse_when_off(settings, interaction.user())? {
             return Ok(refusal);
         }
+
         // Checked before the form too, so nobody writes a reason for nothing.
         let reviewer = &interaction.member;
         if !can_review(reviewer, settings) {
@@ -500,10 +518,13 @@ impl App {
                     },
                 }],
             });
+
             self.discord.show_modal(interaction, &form).await?;
             return Ok(Reply::none());
         }
+
         self.discord.defer_reply(interaction, true).await?;
+
         self.review_ban_request(settings, id, review, reviewer, None)
             .await
     }
@@ -544,7 +565,8 @@ impl App {
         reviewer: &Arc<Member>,
         reason: Option<&str>,
     ) -> Result<Reply, Failure> {
-        let (guild_id, own) = (settings.id, &settings.data.ban_requests);
+        let guild_id = settings.id;
+        let own = &settings.data.ban_requests;
         let mut variables = member_variables("reviewer", &self.cache, guild_id, reviewer);
         let refuse = |key: &str, mut variables: Object, more| {
             variables.extend(more);
@@ -558,6 +580,7 @@ impl App {
                 return refuse("missing_discord_permission", variables, more);
             }
         }
+
         let typed = reason;
         let reason = reason.map(trim).filter(|reason| !reason.is_empty());
         let named = object!({ "ban_request_id": id });
@@ -568,6 +591,7 @@ impl App {
         let Some(request) = self.ban_request(guild_id, id).await? else {
             return refuse("not_found", variables, named);
         };
+
         let (target, requester) = tokio::try_join!(
             self.known_user(request.target_id),
             self.known_user(request.requested_by)
@@ -600,6 +624,7 @@ impl App {
                     && self.cache.outranks(guild_id, &myself, member)
             };
             let permissions = self.cache.permissions(guild_id, &myself);
+
             if !member.as_deref().is_none_or(is_above)
                 || !permissions.contains(Permissions::BAN_MEMBERS)
             {
@@ -612,12 +637,15 @@ impl App {
         let closed =
             queries::close(&mut connection, &request, status, reviewer.id(), reason).await?;
         drop(connection);
+
         let Some(mut closed) = closed else {
             let latest = self.ban_request(guild_id, id).await?.unwrap_or(request);
             return refuse("already_resolved", variables, resolved(&latest));
         };
+
         let request_variables = user_variables("requester", &requester);
         let mut infraction = None;
+
         if review == Review::Accept {
             let person = member.map_or_else(|| Person::User(Arc::clone(&target)), Person::Member);
             let mut own = variables.clone();
@@ -626,12 +654,15 @@ impl App {
             let Some(ban) = banned.await? else {
                 return refuse("accept_failed", variables, request.variables(None));
             };
+
             let mut connection = self.database.get().await?;
             closed = queries::set_infraction(&mut connection, &closed, ban.id).await?;
             drop(connection);
+
             if let Some(at) = ban.expires_at {
                 self.schedule_end(&ban, at).await?;
             }
+
             let executor = Person::Member(Arc::clone(reviewer));
             self.run_actions(settings, &ban, &person, &executor);
             let thresholds = self.run_thresholds(Arc::clone(settings), person, ban.clone(), false);
@@ -668,6 +699,7 @@ impl App {
             variables.clone(),
             &[],
         );
+
         let is_told = review != Review::Disregard && own.notify_requester;
         let told = async {
             if is_told {
@@ -675,9 +707,11 @@ impl App {
             }
         };
         tokio::join!(shown, logged, told);
+
         if let Some(infraction) = infraction {
             variables.extend(infraction_variables(&infraction));
         }
+
         settings.reply(&format!("ban_request.{}", review.key()), variables)
     }
 
@@ -699,7 +733,8 @@ impl App {
         reviewer: &Member,
         mut variables: Object,
     ) -> Result<Option<Infraction>, Failure> {
-        let (guild_id, id) = (settings.id, request.target_id);
+        let guild_id = settings.id;
+        let id = request.target_id;
         let own = &settings.data.ban_requests;
         let infraction = self
             .store_infraction(NewInfraction {
@@ -716,6 +751,7 @@ impl App {
                 audit_log_id: None,
             })
             .await?;
+
         variables.extend(request.variables(Some(request.status.name())));
         variables.extend(infraction_variables(&infraction));
 
@@ -741,6 +777,7 @@ impl App {
         let banned = self
             .discord
             .create_ban(guild_id, id, seconds, reason.as_deref());
+
         if let Err(error) = banned.await {
             let operation = "Ban a user after accepting a ban request.";
             self.report(&error.into(), operation, Place::member(guild_id, id));
@@ -749,8 +786,10 @@ impl App {
             queries::reopen(&mut connection, request).await?;
             return Ok(None);
         }
+
         let actor = Actor::moderator(reviewer.id());
         self.audit.record(Event::punished(&infraction, actor));
+
         Ok(Some(infraction))
     }
 
@@ -770,9 +809,11 @@ impl App {
                 .delete_ban_request_message(settings, &webhook, id.0)
                 .await;
         }
+
         let key = format!("ban_request.reviewed_{}", review.key());
         let operation = "Update a ban request's review message.";
         let edited = self.edit_review(settings, &webhook, id.0, &key, variables, operation);
+
         if let Err(failure) = edited.await {
             let operation = "Deliver a ban-request review response.";
             self.report(&failure, operation, review_place(settings));
@@ -790,12 +831,14 @@ impl App {
         let Some(webhook) = webhook(settings) else {
             return;
         };
+
         let sent = async {
             if let Rendered::Ready { body, .. } = settings.render(KEY, variables)? {
                 self.discord.post(&webhook, &body, &[]).await?;
             }
             Ok::<_, Failure>(())
         };
+
         if let Err(failure) = sent.await {
             let operation = "Deliver a ban-request review response.";
             self.report(&failure, operation, review_place(settings));
@@ -812,10 +855,12 @@ impl App {
         let Some(me) = self.cache.me() else {
             return Ok(());
         };
+
         let mut connection = self.database.get().await?;
-        let closed = queries::resolve_about(&mut connection, settings.id, target.id, me.user.id);
-        let closed = closed.await?;
+        let closed =
+            queries::resolve_about(&mut connection, settings.id, target.id, me.user.id).await?;
         drop(connection);
+
         for request in &closed {
             self.audit.record(Event {
                 target_id: Some(request.target_id),
@@ -829,6 +874,7 @@ impl App {
             let Ok(Some(requester)) = self.discord.user(request.requested_by).await else {
                 continue;
             };
+
             let mut variables = user_variables("requester", &requester);
             variables.extend(user_variables("target", target));
             variables.extend(request.variables(Some("Resolved")));
@@ -852,12 +898,15 @@ impl App {
                     .await;
                 continue;
             }
+
             let operation = "Resolve a ban request's review message after a ban.";
+
             // The message may be gone, which leaves nothing to change.
             let _ = self
                 .edit_review(settings, &webhook, id.0, KEY, variables, operation)
                 .await;
         }
+
         Ok(())
     }
 }
@@ -899,7 +948,8 @@ mod queries {
         limit: i64,
     ) -> Result<Stored, Error> {
         let mut connection = database.get().await?;
-        let (guild_id, target_id) = (new.guild_id.to_string(), new.target_id.to_string());
+        let guild_id = new.guild_id.to_string();
+        let target_id = new.target_id.to_string();
         let stored = connection
             .transaction(async |connection| {
                 utils::lock_key(connection, &format!("{guild_id}:{target_id}")).await?;
@@ -923,6 +973,7 @@ mod queries {
                 if count >= limit {
                     return Ok(Stored::Full);
                 }
+
                 let row = (
                     ban_request::id.eq(new.id),
                     ban_request::guild_id.eq(&guild_id),
@@ -931,6 +982,7 @@ mod queries {
                     ban_request::expires_at.eq(new.expires_at),
                     ban_request::reason.eq(new.reason),
                 );
+
                 diesel::insert_into(ban_request::table)
                     .values(row)
                     .get_result(connection)
@@ -938,6 +990,7 @@ mod queries {
                     .map(Stored::New)
             })
             .await?;
+
         Ok(stored)
     }
 

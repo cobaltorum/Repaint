@@ -79,6 +79,7 @@ pub mod queries {
                     .or(tier_grant::expires_at.gt(now)),
             )
             .select(tier_grant::guild_id);
+
         let raised = limit_override::table
             .filter(limit_override::key.eq(limit.key()))
             .filter(limit_override::value.gt(limit.on(tier) as f64))
@@ -89,6 +90,7 @@ pub mod queries {
                     .or(limit_override::expires_at.gt(now)),
             )
             .select(limit_override::guild_id);
+
         granted.union(raised).load(connection).await
     }
 

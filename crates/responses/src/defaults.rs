@@ -152,6 +152,7 @@ static SHARED: LazyLock<Shared> = LazyLock::new(|| {
             .collect();
         shared.variables.insert(name.to_owned(), Arc::new(group));
     }
+
     shared
 });
 
@@ -198,6 +199,7 @@ impl FileResponse {
                 },
             }
         }
+
         if !own.is_empty() {
             groups.push(Arc::new(own));
         }
@@ -580,6 +582,7 @@ impl Variables {
                     .map(|(name, definition)| (name.clone(), definition.clone())),
             );
         }
+
         merged
     }
 

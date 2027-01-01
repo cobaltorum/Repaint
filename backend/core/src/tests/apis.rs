@@ -56,15 +56,18 @@ impl Site {
         } else {
             tokio::spawn(plugins::serve_on(app, listener, stopping));
         }
+
         let site = Self {
             scene,
             client: Client::new(),
             address,
             _stop: stop,
         };
+
         site.set(json!([])).await;
         site.join(OWNER, &[]);
         site.join(MODERATOR, &[MODERATORS]);
+
         site
     }
 
@@ -125,8 +128,10 @@ impl Site {
         for (name, value) in headers {
             request = request.header(*name, *value);
         }
+
         let answer = request.send().await.unwrap();
         let status = answer.status().as_u16();
+
         (status, answer.json().await.unwrap())
     }
 
@@ -137,10 +142,12 @@ impl Site {
         if call.0 != "GET" {
             return self.send(call, &headers, input.to_string()).await;
         }
+
         let mut url = Url::parse("http://core").unwrap().join(call.1).unwrap();
         url.query_pairs_mut()
             .append_pair("input", &input.to_string());
         let path = format!("{}?{}", url.path(), url.query().unwrap());
+
         self.send(("GET", &path), &headers, String::new()).await
     }
 
@@ -203,14 +210,17 @@ impl Site {
             evidence,
             ..NewSignal::new(KIND, subject, 0.9)
         };
+
         let observation = Observation {
             signals: vec![signal],
             ..Observation::default()
         };
-        let (settings, producer) = (self.settings().await, Producer::Own(Source::Content));
+        let settings = self.settings().await;
+        let producer = Producer::Own(Source::Content);
         let done = self
             .app()
             .store_observation(&settings, &producer, &observation, &[]);
+
         done.await.unwrap().cases[0].case_id
     }
 
@@ -220,8 +230,10 @@ impl Site {
             kinds: kinds.iter().map(ToString::to_string).collect(),
             requests_per_minute,
         };
-        let (guild_id, owner) = (GUILD.parse().unwrap(), MODERATOR.parse().unwrap());
+        let guild_id = GUILD.parse().unwrap();
+        let owner = MODERATOR.parse().unwrap();
         let issued = self.app().create_plugin_key(guild_id, APP, &scope, owner);
+
         issued.await.unwrap()
     }
 
@@ -248,6 +260,7 @@ async fn the_dashboard_lets_in_whom_it_should() {
         let (status, _) = site.send(guilds, headers, "{}".to_owned()).await;
         assert_eq!(status, 401);
     }
+
     let known = json!({ "guildIds": [GUILD, "100000000000000999"] });
     let (_, body) = site.ask(OWNER, guilds, known).await;
     assert_eq!(body, json!([{ "id": GUILD, "available": true }]));
@@ -257,6 +270,7 @@ async fn the_dashboard_lets_in_whom_it_should() {
     let (status, body) = site.ask(OWNER, guilds, odd).await;
     assert_eq!((status, &body["code"]), (400, &json!("BAD_REQUEST")));
     assert_eq!(site.ask(OWNER, guilds, json!([])).await.0, 400);
+
     let token = format!("Bearer {}", "7".repeat(32));
     let token = ("authorization", &*token);
     let (status, _) = site.send(guilds, &[token], "{".to_owned()).await;
@@ -267,6 +281,7 @@ async fn the_dashboard_lets_in_whom_it_should() {
     for path in nowhere {
         assert_eq!(site.ask(OWNER, ("GET", path), json!({})).await.0, 404);
     }
+
     let unknown = ("GET", "/guilds/100000000000000999/config");
     let (_, body) = site.ask(OWNER, unknown, json!({})).await;
     assert_eq!(body["message"], "The bot isn't in this server.");
@@ -279,6 +294,7 @@ async fn the_dashboard_lets_in_whom_it_should() {
     let body = json!({ "actor": DEVELOPER });
     let expected = json!({ "isDeveloper": false, "isOn": false });
     assert_eq!(site.ask(TARGET, mode, body).await, (200, expected));
+
     let (status, body) = site.ask(TARGET, mode, json!({ "isOn": true })).await;
     let message = "Only Repaint's developers can use developer mode.";
     assert_eq!((status, &body["message"]), (422, &json!(message)));
@@ -290,11 +306,13 @@ async fn the_dashboard_lets_in_whom_it_should() {
         |body: &Value| ["allowed", "canModerate", "canManageAccess"].map(|it| body[it] == true);
     let found = site.get(MODERATOR, ("GET", "access"), json!({})).await;
     assert_eq!(access(&found), [false, true, false]);
+
     let found = site.get(OWNER, ("GET", "access"), json!({})).await;
     assert_eq!(access(&found), [true, true, true]);
     let found = site.get(TARGET, ("GET", "access"), json!({})).await;
     assert_eq!(access(&found), [false, false, false]);
     site.get(MODERATOR, ("GET", "cases"), search("queue")).await;
+
     for call in [
         ("GET", "config"),
         ("PUT", "config"),
@@ -307,6 +325,7 @@ async fn the_dashboard_lets_in_whom_it_should() {
         let refusal = site.refusal(MODERATOR, call, json!({})).await;
         assert_eq!(refusal, "You do not have access to this server's settings.");
     }
+
     for call in [
         ("GET", "cases"),
         ("GET", "cases/1/content"),
@@ -333,6 +352,7 @@ async fn the_dashboard_lets_in_whom_it_should() {
     site.join(DEVELOPER, &[]);
     site.refusal(DEVELOPER, ("GET", "state"), json!({})).await;
     site.ask(DEVELOPER, mode, json!({ "isOn": true })).await;
+
     let state = site.get(DEVELOPER, ("GET", "state"), json!({})).await;
     assert_eq!(state["guild"]["name"], "Paints");
     let (_, body) = site.ask(DEVELOPER, mode, json!({ "isOn": false })).await;
@@ -375,6 +395,7 @@ async fn the_dashboard_reviews_cases() {
     let plan = ("GET", &*case("/review-plan"));
     let planned = site.get(MODERATOR, plan, json!({})).await;
     assert_eq!(planned["confirm"]["kind"], "deletions_only");
+
     let confirm_age = ("POST", "age-confirmation");
     let old = json!({ "version": 0 });
     site.refusal(MODERATOR, confirm_age, old).await;
@@ -393,6 +414,7 @@ async fn the_dashboard_reviews_cases() {
     let expecting = |kind: &str| json!({ "verdict": "confirm", "expected": kind });
     let refused = site.get(MODERATOR, review, expecting("deletions_only"));
     assert_eq!(refused.await["done"], false);
+
     let done = site.get(MODERATOR, review, expecting("full")).await;
     assert_eq!(done["done"], true, "{done}");
     site.finish().await;
@@ -407,10 +429,12 @@ async fn the_dashboard_reviews_cases() {
     let filter = json!({ "filter": { "moderatorId": MODERATOR }, "page": 1 });
     let log = site.get(MODERATOR, ("GET", "audit-log"), filter.clone());
     assert!(log.await["total"].as_i64().unwrap() >= 1);
+
     let export = site.get(MODERATOR, ("GET", "audit-log/export"), filter);
     assert!(export.await.to_string().contains(MODERATOR));
-    let figures = site.get(MODERATOR, ("GET", "statistics"), json!({ "days": 7 }));
-    let figures = figures.await;
+    let figures = site
+        .get(MODERATOR, ("GET", "statistics"), json!({ "days": 7 }))
+        .await;
     assert_eq!(figures["kinds"][0]["confirmed"], 1, "{figures}");
 
     // What's withheld is shown to nobody, and what was in a hidden channel not to them.
@@ -423,6 +447,7 @@ async fn the_dashboard_reviews_cases() {
     });
     let cache = &site.app().cache;
     cache.apply("CHANNEL_CREATE", &channel.to_string()).unwrap();
+
     for (id, why) in [(withheld, "withheld"), (0, "no_access")] {
         let id = match id {
             0 => {
@@ -434,6 +459,7 @@ async fn the_dashboard_reviews_cases() {
             }
             id => id,
         };
+
         let path = format!("cases/{id}/content");
         let shown = site.get(MODERATOR, ("GET", &path), json!({})).await;
         assert!(!shown.to_string().contains("secret insult"), "{shown}");
@@ -451,10 +477,12 @@ async fn the_dashboard_reviews_cases() {
         assert_eq!(page["counts"]["cases"], 3, "{page}");
         assert_eq!(page["person"]["id"], TARGET);
     }
+
     let after = json!({ "second": 0, "minute": 0 });
     let query = json!({ "query": { "page": 1, "after": after } });
     let live = site.get(MODERATOR, ("GET", "live"), query).await;
     assert_eq!(live["feed"]["total"], 3, "{live}");
+
     let names = json!({ "userIds": [TARGET] });
     let names = site.get(MODERATOR, ("GET", "names"), names).await;
     assert_eq!(names[0]["username"], "grace");
@@ -470,6 +498,7 @@ async fn the_dashboard_reviews_cases() {
         (&json!("ran"), &json!(3))
     );
     assert_eq!(tested["totals"]["cases"], 1);
+
     let test = json!({ "detection": "{" });
     let tested = site.get(OWNER, ("POST", "flows/test"), test).await;
     assert_eq!(tested["status"], "invalid");
@@ -494,6 +523,7 @@ async fn the_dashboard_saves_settings() {
     let input = json!({ "config": wrong, "revision": revision });
     let refusal = site.refusal(OWNER, save, input).await;
     assert_eq!(refusal, "The supplied configuration is invalid.");
+
     let input = json!({ "config": config, "revision": revision });
     let saved = site.get(OWNER, save, input.clone()).await;
     assert_ne!(&saved["revision"], revision);
@@ -527,14 +557,17 @@ async fn the_dashboard_manages_plugin_keys() {
     assert_eq!(refused["status"], "refused");
 
     site.set(json!([{ "id": APP, "name": "Watcher" }])).await;
+
     for odd in [
         wanted(json!(["own.watcher.undeclared"]), json!(null)),
         wanted(json!([]), json!(61)),
     ] {
         assert_eq!(site.get(OWNER, make, odd).await["status"], "refused");
     }
+
     let issued = site.get(OWNER, make, wanted(json!([]), json!(null))).await;
-    let (id, key) = (&issued["keyId"], &issued["key"]);
+    let id = &issued["keyId"];
+    let key = &issued["key"];
     let listed = site.get(OWNER, ("GET", "plugins"), json!({})).await;
     assert!(listed.to_string().contains(id.as_str().unwrap()));
     let secret = key.as_str().unwrap().rsplit('.').next().unwrap();
@@ -547,6 +580,7 @@ async fn the_dashboard_manages_plugin_keys() {
     assert_eq!(rotated["status"], "issued");
     let again = site.get(OWNER, ("POST", &rotate), overlap).await;
     assert_eq!(again["status"], "refused");
+
     for is_done in [true, false] {
         let revoked = site.get(OWNER, ("DELETE", &path), json!({})).await;
         assert_eq!(revoked["done"], is_done);
@@ -584,17 +618,20 @@ async fn plugin_keys_work_until_they_should_not() {
             (401, &json!("unauthorized"))
         );
     }
+
     let secret = key.rsplit('.').next().unwrap();
     let saved = format!(r#""PluginKey" it WHERE it::text LIKE '%{secret}%'"#);
     assert_eq!(site.count(&saved).await, 0);
 
     // A replaced key works until the overlap ends.
-    let (guild_id, owner) = (GUILD.parse().unwrap(), MODERATOR.parse().unwrap());
+    let guild_id = GUILD.parse().unwrap();
+    let owner = MODERATOR.parse().unwrap();
     let hour = SignedDuration::from_hours(1);
     let rotated = site.app().rotate_plugin_key(guild_id, &id, hour, owner);
     let Issued::Key { id: next, key: new } = rotated.await.unwrap() else {
         panic!("it wasn't rotated");
     };
+
     assert_eq!((status(&key).await, status(&new).await), (200, 200));
     site.run(r#"UPDATE "PluginKey" SET expires_at = expires_at - interval '2 hours'"#)
         .await;
@@ -613,6 +650,7 @@ async fn plugin_keys_work_until_they_should_not() {
         made += 1;
         assert!(made < 20, "there's no limit");
     }
+
     assert!(made > 0);
 
     // An app the server disconnected has no use for its keys.
@@ -632,21 +670,26 @@ async fn plugins_are_limited_each_minute() {
     site.set(app_with(json!([]))).await;
     let (_, slow) = site.key(&[], Some(2)).await;
     let (_, fast) = site.key(&[], Some(1_000)).await;
+
     // Everything here has to fall into one minute.
     let second = Timestamp::now().as_second().rem_euclid(60);
     if second > 45 {
         sleep(Duration::from_secs(60 - second as u64)).await;
     }
+
     let call = async |key: &str| site.plug(key, ("GET", "/v1/me"), json!({})).await.0;
     let mut answers = Vec::new();
     for _ in 0..4 {
         answers.push(call(&slow).await);
     }
+
     assert_eq!(answers, [200, 200, 429, 429]);
+
     // Calls past a key's limit took nothing from the 60 that the whole server has.
     for _ in 0..58 {
         assert_eq!(call(&fast).await, 200);
     }
+
     assert_eq!(call(&fast).await, 429);
     site.app().errors.flush().await;
     let told = r#""BotError" WHERE operation LIKE 'Take calls from the plugin app%'"#;
@@ -666,6 +709,7 @@ async fn plugins_send_signals_and_follow_cases() {
             "evidence": { "score": 5, "note": "a private note" },
         })
     };
+
     let batch = |signal: Value| json!({ "signals": [signal] });
     let result = async |key: &str, sent: Value| {
         let (code, body) = site.plug(key, signals, batch(sent)).await;
@@ -684,6 +728,7 @@ async fn plugins_send_signals_and_follow_cases() {
             ],
         }] })
     };
+
     let manifest = ("PUT", "/v1/manifest");
     for (sent, expected) in [
         (declare(2, CHEATING), 200),
@@ -713,11 +758,13 @@ async fn plugins_send_signals_and_follow_cases() {
     let path = format!("/v1/cases?after={}", body["next"].as_str().unwrap());
     let (_, body) = site.plug(&key, ("GET", &path), json!({})).await;
     assert_eq!(body["cases"], json!([]));
+
     let (code, _) = site.plug(&key, ("GET", "/v1/cases/1"), json!({})).await;
     assert_eq!(code, 200);
     let hidden = site.open("310000000000000001", CHANNEL, json!({})).await;
     site.run(r#"DELETE FROM "DetectionCaseSignal" WHERE signal_id = 1"#)
         .await;
+
     for id in [hidden, 99] {
         let path = format!("/v1/cases/{id}");
         assert_eq!(site.plug(&key, ("GET", &path), json!({})).await.0, 404);
@@ -736,6 +783,7 @@ async fn plugins_send_signals_and_follow_cases() {
     assert_eq!(site.plug(&key, ("GET", "/v2"), json!({})).await.0, 404);
     let large = json!({ "text": "x".repeat(70_000) });
     assert_eq!(site.plug(&key, signals, large).await.0, 413);
+
     let bearer = format!("Bearer {key}");
     let headers = [("authorization", &*bearer), ("content-type", "text/plain")];
     let sent = batch(signal(CHEATING, "three")).to_string();

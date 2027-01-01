@@ -90,6 +90,7 @@ fn batches(ids: &[MessageId]) -> Vec<&[MessageId]> {
         batches.push(batch);
         left = rest;
     }
+
     batches
 }
 
@@ -113,8 +114,10 @@ impl App {
             .messages
             .recent_by_author(guild_id, channel_id, author_id, limit)
             .await?;
-        let others = messages.iter().map(|message| message.id);
-        let others = others.filter(|id| Some(*id) != first);
+        let others = messages
+            .iter()
+            .map(|message| message.id)
+            .filter(|id| Some(*id) != first);
         let ids: Vec<_> = first.into_iter().chain(others).take(count).collect();
 
         if let Some(id) = first
@@ -123,6 +126,7 @@ impl App {
             let stored = self.messages.get(guild_id, id).await?;
             messages.extend(stored.filter(|message| message.channel_id == channel_id));
         }
+
         Ok((ids, messages))
     }
 
@@ -136,9 +140,11 @@ impl App {
         settings: &GuildSettings,
         purge: Purge<'_>,
     ) -> Result<Purged, Failure> {
-        let (channel_id, reason) = (purge.channel_id, Some(purge.reason));
+        let channel_id = purge.channel_id;
+        let reason = Some(purge.reason);
         let recent = purge.ids.into_iter().filter(|id| is_recent(*id));
         let reservation = self.deletions.reserve(recent);
+
         // Reports about these name the moderator, not the author.
         self.deletions
             .announce(&reservation.ids, Some(purge.actor_id));
@@ -172,9 +178,11 @@ impl App {
         let left = reservation.ids.iter().copied();
         self.deletions
             .retract(left.filter(|id| !deleted.contains(id)));
+
         if failed == 0 && result.is_ok() {
             reservation.finish();
         }
+
         if !deleted.is_empty() {
             self.audit.record(Event {
                 channel_id: Some(channel_id),
@@ -196,6 +204,7 @@ impl App {
                 self.report(&error.into(), operation, place);
             }
         }
+
         result?;
 
         let mut known: HashMap<_, _> = purge
@@ -204,6 +213,7 @@ impl App {
             .map(|message| (message.id, message))
             .collect();
         let messages = deleted.iter().filter_map(|id| known.remove(id)).collect();
+
         Ok(Purged {
             ids: deleted,
             failed,
@@ -229,6 +239,7 @@ impl App {
             messages: &purged.messages,
             has_replied: true,
         };
+
         let (making, logging) = match cause {
             PurgeCause::Command => ("Create a purge transcript.", "Log a completed purge."),
             PurgeCause::Punishment => (
@@ -244,10 +255,12 @@ impl App {
                 "Log a completed quick purge.",
             ),
         };
+
         let url = self.transcript(settings, new, making).await;
         let link = url.as_ref().ok().and_then(Option::as_deref);
         self.log_purged(settings, channel_id, purged, link, logging)
             .await;
+
         url
     }
 
@@ -378,6 +391,7 @@ impl App {
             "purge_requested": order.count,
             "purge_scanned": 0,
         }));
+
         variables
     }
 
@@ -390,6 +404,7 @@ impl App {
         if order.count <= UNCONFIRMED {
             return self.run_purge(&order).await;
         }
+
         let settings = Arc::clone(&order.settings);
         let mut variables = self.purge_variables(&order);
         let (selected, kind) = if let Some(channel_id) = order.channel_id {
@@ -401,6 +416,7 @@ impl App {
         } else {
             (self.select_in_server(&order).await, "server_")
         };
+
         let selected = match selected {
             None => return settings.reply(&format!("purge.{kind}history_failed"), variables),
             Some(selected) if selected.is_empty() => {
@@ -419,6 +435,7 @@ impl App {
         let Some(Rendered::Ready { body, .. }) = reply.message else {
             return Ok(reply);
         };
+
         let button = |answer: &str| format!("{PURGE_BUTTONS}{answer}:{}", asker.id());
         let row = confirm_row("Delete", &button("confirm"), &button("cancel"));
         let body = with_control_rows(body, vec![row]);
@@ -432,6 +449,7 @@ impl App {
             }
         })
         .await?;
+
         Ok(Reply::none())
     }
 
@@ -451,6 +469,7 @@ impl App {
         if let Some(refusal) = self.refuse_purge(order, channel_id).await? {
             return Ok(refusal);
         }
+
         let mut variables = self.purge_variables(order);
         if !is_recent(from_id) {
             return settings.reply("purge.no_matches", variables);
@@ -458,10 +477,12 @@ impl App {
         let Some(selection) = self.select_messages(order, channel_id).await else {
             return settings.reply("purge.history_failed", variables);
         };
+
         let count = selection.messages.len();
         if count == 0 {
             return settings.reply("purge.no_matches", variables);
         }
+
         variables.extend(object!({
             "purge_scanned": count,
             "purge_selected": count,
@@ -472,9 +493,11 @@ impl App {
         if let Some(id) = order.user_id {
             state = format!("{state}:{id}");
         }
+
         let button = |answer: &str| format!("{PURGE_FROM_BUTTONS}{answer}:{state}");
         let row = confirm_row("Delete", &button("confirm"), &button("cancel"));
         let reply = settings.reply("purge.from_confirm", variables)?;
+
         Ok(reply.with_rows(vec![row]))
     }
 
@@ -485,13 +508,18 @@ impl App {
         channel_id: ChannelId,
     ) -> Result<Option<Reply>, Failure> {
         let settings = &order.settings;
-        let channel = self.discord.channel(settings.id, channel_id).await;
-        let channel = channel.ok().flatten();
+        let channel = self
+            .discord
+            .channel(settings.id, channel_id)
+            .await
+            .ok()
+            .flatten();
         if !channel.is_some_and(|channel| channel.has_messages()) {
             return settings
                 .reply("purge.invalid_channel", object!({}))
                 .map(Some);
         }
+
         let myself = self.myself(settings.id).await.ok();
         let key = if !self.can_purge(settings.id, channel_id, &order.executor) {
             "purge.permission_denied"
@@ -500,6 +528,7 @@ impl App {
         } else {
             return Ok(None);
         };
+
         settings.reply(key, self.purge_variables(order)).map(Some)
     }
 
@@ -517,6 +546,7 @@ impl App {
         if let Some(refusal) = self.refuse_purge(order, channel_id).await? {
             return Ok(refusal);
         }
+
         let mut variables = self.purge_variables(order);
         let Some(_working) = self.purging.channels.start(channel_id) else {
             return settings.reply("purge.busy", variables);
@@ -524,10 +554,12 @@ impl App {
         let Some(Selection { messages, .. }) = self.select_messages(order, channel_id).await else {
             return settings.reply("purge.history_failed", variables);
         };
+
         variables.extend(object!({ "purge_scanned": messages.len() }));
         if messages.is_empty() {
             return settings.reply("purge.no_matches", variables);
         }
+
         let operation = "Bulk-delete messages during a purge.";
         let Some(purged) = self
             .delete_selected(order, channel_id, messages, operation)
@@ -535,6 +567,7 @@ impl App {
         else {
             return settings.reply("purge.failed", variables);
         };
+
         let url = self
             .record_purge(settings, channel_id, &purged, PurgeCause::Command)
             .await;
@@ -544,6 +577,7 @@ impl App {
             "transcript_failed": url.is_err(),
             "transcript_url": url.unwrap_or_default(),
         }));
+
         settings.reply("purge.done", variables)
     }
 
@@ -562,6 +596,7 @@ impl App {
             reason: &order.reason(),
             actor_id: order.executor.id(),
         };
+
         match self.purge(&order.settings, purge).await {
             Ok(purged) => Some(purged),
             Err(failure) => {
@@ -586,10 +621,12 @@ impl App {
         let Some(selected) = self.select_in_server(order).await else {
             return settings.reply("purge.server_history_failed", variables);
         };
+
         variables.extend(object!({ "purge_scanned": selected.len() }));
         if selected.is_empty() {
             return settings.reply("purge.server_no_matches", variables);
         }
+
         let mut channels: Vec<(ChannelId, Vec<Message>)> = Vec::new();
         for message in selected {
             let id = message.channel_id;
@@ -600,12 +637,19 @@ impl App {
         }
 
         let myself = self.myself(guild_id).await.ok();
-        let (mut purges, mut working) = (Vec::new(), Vec::new());
-        let (mut skipped_channels, mut failed) = (0, 0);
+        let mut purges = Vec::new();
+        let mut working = Vec::new();
+        let mut skipped_channels = 0;
+        let mut failed = 0;
         for (channel_id, messages) in channels {
             let count = messages.len();
-            let channel = self.discord.channel(guild_id, channel_id).await;
-            let channel = channel.ok().flatten();
+            let channel = self
+                .discord
+                .channel(guild_id, channel_id)
+                .await
+                .ok()
+                .flatten();
+
             let is_allowed = channel.is_some_and(|channel| channel.has_messages())
                 && self.can_purge(guild_id, channel_id, &order.executor)
                 && myself
@@ -617,8 +661,10 @@ impl App {
                 failed += count;
                 continue;
             };
+
             working.push(started);
             let operation = "Bulk-delete messages during a server-wide purge.";
+
             match self
                 .delete_selected(order, channel_id, messages, operation)
                 .await
@@ -629,8 +675,11 @@ impl App {
         }
 
         // There's one transcript for all channels, which it groups the messages by.
-        let deleted = purges.iter().flat_map(|(_, purged)| &purged.messages);
-        let mut deleted: Vec<_> = deleted.cloned().collect();
+        let mut deleted: Vec<_> = purges
+            .iter()
+            .flat_map(|(_, purged)| &purged.messages)
+            .cloned()
+            .collect();
         deleted.sort_unstable_by_key(|message| message.id);
         let new = NewTranscript {
             channel_id: None,
@@ -638,6 +687,7 @@ impl App {
             messages: &deleted,
             has_replied: true,
         };
+
         let operation = "Create a server-wide purge transcript.";
         let url = self.transcript(settings, new, operation).await;
         let link = url.as_ref().ok().and_then(Option::as_deref);
@@ -646,6 +696,7 @@ impl App {
             self.log_purged(settings, *channel_id, purged, link, operation)
                 .await;
         }
+
         let total = |count: fn(&Purged) -> usize| -> usize {
             purges.iter().map(|(_, purged)| count(purged)).sum()
         };
@@ -657,6 +708,7 @@ impl App {
             "transcript_url": link,
             "transcript_failed": url.is_err(),
         }));
+
         settings.reply("purge.server_done", variables)
     }
 
@@ -666,7 +718,8 @@ impl App {
         order: &PurgeOrder,
         channel_id: ChannelId,
     ) -> Option<Selection> {
-        let (guild_id, count) = (order.settings.id, order.count);
+        let guild_id = order.settings.id;
+        let count = order.count;
         let search = ChannelSearch {
             channel_id,
             author_id: order.user_id,
@@ -675,6 +728,7 @@ impl App {
             // One more than it deletes, to tell whether any are left.
             limit: u32::try_from(count + 1).unwrap_or(u32::MAX),
         };
+
         let mut messages = match self.messages.search_channel(guild_id, &search).await {
             Ok(messages) => messages,
             Err(error) => {
@@ -683,6 +737,7 @@ impl App {
                 return None;
             }
         };
+
         // A server whose storage is full may not have the chosen message itself.
         if let Some(id) = order.from_id
             && messages.first().is_none_or(|message| message.id != id)
@@ -692,9 +747,11 @@ impl App {
                 messages.insert(0, message.stored(guild_id));
             }
         }
+
         let has_more = messages.len() > count;
         messages.truncate(count);
         messages.retain(|message| is_recent(message.id));
+
         Some(Selection { messages, has_more })
     }
 
@@ -713,6 +770,7 @@ impl App {
                 after_id: Some(after_id),
                 limit: PAGE_SIZE,
             };
+
             let guild_id = order.settings.id;
             let page = match self.messages.search_by_author(guild_id, &search).await {
                 Ok(page) => page,
@@ -722,31 +780,38 @@ impl App {
                     return None;
                 }
             };
+
             // shortcut: a page that's cut short because its messages are too old for the plan
             // ends the search, fine while they're kept longer than this looks back.
             let is_last = page.len() < PAGE_SIZE as usize;
             let oldest = page.last().map(|message| message.id);
+
             for message in page {
                 if message.is_deleted || !is_recent(message.id) {
                     continue;
                 }
+
                 let id = message.channel_id;
                 let count = taken.get(&id).copied().unwrap_or_default();
                 let is_new = count == 0;
                 if count >= MAX_PER_CHANNEL || is_new && taken.len() >= MAX_CHANNELS {
                     continue;
                 }
+
                 taken.insert(id, count + 1);
                 selected.push(message);
+
                 if selected.len() >= order.count {
                     return Some(selected);
                 }
             }
+
             match oldest {
                 Some(oldest) if !is_last => before_id = oldest,
                 _ => break,
             }
         }
+
         Some(selected)
     }
 }

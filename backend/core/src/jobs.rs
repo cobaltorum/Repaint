@@ -141,5 +141,6 @@ pub async fn run_all(app: Arc<App>, database: Database) {
             }
         });
     }
+
     running.join_all().await;
 }

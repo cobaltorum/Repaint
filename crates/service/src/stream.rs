@@ -164,6 +164,7 @@ async fn read_end(
         .arg(1)
         .query_async::<Value>(redis)
         .await;
+
     let entries = parse_entries(reply.map_err(|error| error.to_string())?)?;
 
     Ok(entries.into_iter().next())
@@ -222,6 +223,7 @@ fn parse_entries(reply: Value) -> Result<Vec<Entry>, String> {
             let Value::Array(entry) = entry else {
                 return Err("unexpected stream entry".to_owned());
             };
+
             let [id, fields] =
                 <[Value; 2]>::try_from(entry).map_err(|_| "unexpected stream entry".to_owned())?;
             let id = text(id)

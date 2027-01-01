@@ -144,6 +144,7 @@ impl Created {
             | Permissions::SEND_MESSAGES_IN_THREADS
             | Permissions::CREATE_PUBLIC_THREADS
             | Permissions::CREATE_PRIVATE_THREADS;
+
         // Everyone's role has the server's ID.
         let everyone = guild_id.cast();
         let none = Permissions::empty();
@@ -158,6 +159,7 @@ impl Created {
                 roles.push((self.role(name)?, view, none));
             }
         }
+
         if !writers.is_empty() {
             everyone_denied |= write;
             for name in writers {
@@ -168,6 +170,7 @@ impl Created {
                 }
             }
         }
+
         roles.push((everyone, none, everyone_denied));
 
         let overwrites = roles.into_iter().map(|(id, allowed, denied)| {
@@ -176,6 +179,7 @@ impl Created {
                 "allow": allowed.bits().to_string(), "deny": denied.bits().to_string(),
             })
         });
+
         Ok(overwrites.collect())
     }
 
@@ -192,7 +196,9 @@ impl Created {
                         webhook.ok_or_else(|| Failure::Other(format!("#{name} has no webhook")))?;
                     return Ok(());
                 }
+
                 *text = self.fill_text(text)?;
+
                 Ok(())
             }
             _ => Ok(()),
@@ -213,21 +219,28 @@ impl Created {
                 rest = &rest[start + 2..];
                 continue;
             }
+
             let (before, name) = rest.split_at(start);
             let (name, after) = name[2..]
                 .split_once('}')
                 .ok_or_else(|| Failure::Other(format!("a name isn't closed in \"{text}\"")))?;
             filled.push_str(before);
+
             if rest[start..].starts_with("{@") {
                 filled.push_str(&self.role(name)?.to_string());
             } else {
-                let id = self.channels.get(name);
-                let id = id.ok_or_else(|| Failure::Other(format!("it has no #{name}")))?;
+                let id = self
+                    .channels
+                    .get(name)
+                    .ok_or_else(|| Failure::Other(format!("it has no #{name}")))?;
                 filled.push_str(&id.to_string());
             }
+
             rest = after;
         }
+
         filled.push_str(rest);
+
         Ok(filled)
     }
 }
@@ -255,6 +268,7 @@ async fn ask(app: &Arc<App>, message: &IncomingMessage) -> Result<Reply, Failure
     if app.discord.guild_owner(guild_id).await? != message.author.id {
         return Ok(reply(OWNER_ONLY));
     }
+
     // With it, Repaint can delete everything and see every channel it creates.
     let myself = app.myself(guild_id).await?;
     let permissions = app.cache.permissions(guild_id, &myself);
@@ -267,12 +281,11 @@ async fn ask(app: &Arc<App>, message: &IncomingMessage) -> Result<Reply, Failure
     let mut body = text(
         "**This deletes every channel and every role Repaint can delete in this server, and resets its Repaint settings.** It then rebuilds the server as a test server. Only use it in a throwaway server.",
     );
-    let (confirm, cancel) = (
-        format!("template:confirm:{}", message.id),
-        format!("template:cancel:{}", message.id),
-    );
+    let confirm = format!("template:confirm:{}", message.id);
+    let cancel = format!("template:cancel:{}", message.id);
     let buttons = confirm_row("Wipe and rebuild", &confirm, &cancel);
     body.insert("components".to_owned(), json!([buttons]));
+
     let pending = PendingTemplate {
         developer_id: message.author.id,
     };
@@ -289,6 +302,7 @@ async fn ask(app: &Arc<App>, message: &IncomingMessage) -> Result<Reply, Failure
         },
     )
     .await?;
+
     Ok(Reply::none())
 }
 
@@ -301,7 +315,8 @@ async fn answer(app: &Arc<App>, interaction: &Arc<Interaction>) -> Result<Reply,
         .ok_or_else(unreadable)?;
     let (answer, id) = rest.split_once(':').ok_or_else(unreadable)?;
     let id: u64 = id.parse().map_err(|_| unreadable())?;
-    let (guild_id, user_id) = (interaction.guild_id, interaction.member.id());
+    let guild_id = interaction.guild_id;
+    let user_id = interaction.member.id();
 
     let pending = app.templates.get(id);
     if pending.is_some_and(|pending| pending.developer_id != user_id) {
@@ -309,6 +324,7 @@ async fn answer(app: &Arc<App>, interaction: &Arc<Interaction>) -> Result<Reply,
             "Only the developer who ran the command can answer it.",
         ));
     }
+
     // Taken before anything else, so pressing twice can't wipe the server twice.
     let pending = app.templates.take(id);
     app.discord.defer_update(interaction).await?;
@@ -339,6 +355,7 @@ async fn answer(app: &Arc<App>, interaction: &Arc<Interaction>) -> Result<Reply,
         );
         let _ = app.discord.message_user(user_id, &text(&content)).await;
     }
+
     Ok(Reply::none())
 }
 
@@ -362,6 +379,7 @@ async fn rebuild(app: &Arc<App>, guild_id: GuildId, developer_id: UserId) -> Res
         .map(|myself| myself.roles.clone())
         .unwrap_or_default();
     let roles = discord.guild_roles(guild_id).await?;
+
     // Of two in the same position, the older one is higher.
     let rank = |position: i64, id: RoleId| (position, Reverse(id));
     let highest = roles
@@ -374,6 +392,7 @@ async fn rebuild(app: &Arc<App>, guild_id: GuildId, developer_id: UserId) -> Res
         if role.id.get() == guild_id.get() || role.managed {
             continue;
         }
+
         if highest.is_none_or(|highest| highest <= rank(role.position, role.id)) {
             problems.push(format!(
                 "Kept @{}: it's above or at Repaint's highest role.",
@@ -385,6 +404,7 @@ async fn rebuild(app: &Arc<App>, guild_id: GuildId, developer_id: UserId) -> Res
     }
 
     let mut created = Created::default();
+
     // A new role goes just above @everyone, so the lowest is created first.
     for role in plan.roles.iter().rev() {
         let body = json!({
@@ -394,6 +414,7 @@ async fn rebuild(app: &Arc<App>, guild_id: GuildId, developer_id: UserId) -> Res
         let id = discord.create_role(guild_id, &body, REASON).await?.id;
         created.roles.insert(role.name.clone(), id);
     }
+
     create_channels(app, guild_id, &plan.categories, &mut created).await?;
 
     let settings = build_settings(plan.settings, &created)?;
@@ -406,6 +427,7 @@ async fn rebuild(app: &Arc<App>, guild_id: GuildId, developer_id: UserId) -> Res
     discord
         .create_message(created.channels[START_HERE], &body, &[])
         .await?;
+
     Ok(())
 }
 
@@ -436,6 +458,7 @@ async fn create_channels(
                 body["topic"] = json!(channel.topic);
                 body["rate_limit_per_user"] = channel.slowmode.into();
             }
+
             let id = discord.create_channel(guild_id, &body, REASON).await?.id;
             created.channels.insert(channel.name.clone(), id);
 
@@ -450,24 +473,28 @@ async fn create_channels(
             }
         }
     }
+
     Ok(())
 }
 
 /// Makes the settings, pointed at what was created. Whatever they leave out keeps its default.
 fn build_settings(mut data: Value, created: &Created) -> Result<Guild, Failure> {
     created.fill(&mut data)?;
+
     for command in BUILT_IN_COMMANDS
         .iter()
         .filter(|command| command.is_off_by_default)
     {
         data["commands"]["overrides"][command.name] = json!({ "enabled": true });
     }
+
     let wrong = |issues: Vec<Issue>| {
         let messages: Vec<_> = issues.into_iter().map(|issue| issue.message).collect();
         Failure::Other(format!("its settings are wrong: {}", messages.join(" ")))
     };
     let settings = Guild::read(data).map_err(wrong)?;
     let problems = settings.dictionary_problems();
+
     if problems.is_empty() {
         Ok(settings)
     } else {
@@ -494,6 +521,7 @@ fn describe(
 
 **Staff roles:** <@&{@Community Manager}> and <@&{@Senior Moderator}> review ban requests and appeals, <@&{@Moderator}> reviews reports and AI cases, and <@&{@Trial Moderator}> requests bans instead of giving them. Urgent things are posted in <#{#mod-alerts}>.",
     )?;
+
     let mut text = format!("<@{developer_id}> {text}");
 
     if !problems.is_empty() {
@@ -505,6 +533,7 @@ fn describe(
             text += &format!("\n- …and {} more.", problems.len() - 10);
         }
     }
+
     Ok(text.chars().take(2_000).collect())
 }
 
@@ -531,6 +560,7 @@ mod tests {
         for role in &plan.roles {
             created.roles.insert(role.name.clone(), Id::new(id()));
         }
+
         for category in &plan.categories {
             created
                 .channels
@@ -545,6 +575,7 @@ mod tests {
                 }
             }
         }
+
         created
     }
 
@@ -553,12 +584,14 @@ mod tests {
         let plan = read_plan().unwrap();
         let created = created(&plan);
         let settings = build_settings(plan.settings, &created).unwrap();
+
         // What's saved is checked again, and has to stay the same.
         let saved = serde_json::to_value(&settings).unwrap();
         assert_eq!(Guild::read(saved).unwrap(), settings);
         Messages::compile(&settings, &ServerLimits::new(Tier::Swatch, [])).unwrap();
 
-        let (automod, detection) = (&settings.automod, &settings.detection);
+        let automod = &settings.automod;
+        let detection = &settings.detection;
         let signals = &detection.content_analysis.custom_signals;
         for (limit, count) in [
             (Limit::AutomodRules, automod.rules.len()),
@@ -589,9 +622,11 @@ mod tests {
     fn plans_channels_discord_accepts() {
         let plan = read_plan().unwrap();
         let created = created(&plan);
+
         for role in &plan.roles {
             role.permissions().unwrap();
         }
+
         let channels = plan.categories.iter().flat_map(|category| {
             let channels = category.channels.iter();
             channels.map(move |channel| (category, channel))
@@ -608,6 +643,7 @@ mod tests {
                 .overwrites(Id::new(1), viewers, &channel.writers)
                 .unwrap();
         }
+
         assert!(created.channels.contains_key(START_HERE));
 
         // Everyone can read announcements, and only some can write there.
@@ -643,6 +679,7 @@ mod tests {
                 assert!(fill(trigger, &settings.dictionaries), "{trigger}");
             }
         }
+
         let config = json!({ "enabled": true, "rules": rules }).to_string();
         let mut engine = AutomodEngine::new(config).unwrap();
 
@@ -668,8 +705,10 @@ mod tests {
                 timestamp: author as f64,
                 is_edit: false,
             });
+
             assert!(found.limited_rule_indexes.is_empty());
             let found = found.matches.first();
+
             found.map(|found| settings.automod.rules[found.rule_index as usize].id.clone())
         };
 
@@ -705,6 +744,7 @@ mod tests {
             let found = check("general", "Community", content);
             assert_eq!(found.as_deref(), Some(rule), "{content}");
         }
+
         for content in [
             "gg well played, that class was so fun",
             "https://www.youtube.com/watch?v=abc",

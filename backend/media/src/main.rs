@@ -149,13 +149,16 @@ async fn run() -> io::Result<()> {
             settings.trim_concurrency,
             worker,
         ));
+
         let (found, intake) = mpsc::channel(INTAKE_CAPACITY);
 
         tasks.push(tokio::spawn(ingest.clone().intake(intake)));
         tasks.push(tokio::spawn(ingest.clone().report_skips(stopping.clone())));
+
         for _ in 0..settings.media_concurrency {
             tasks.push(tokio::spawn(ingest.clone().work(stopping.clone())));
         }
+
         for shard_id in 0..settings.shard_count {
             tasks.push(tokio::spawn(gateway::read_shard(
                 client.clone(),
@@ -185,5 +188,6 @@ async fn run() -> io::Result<()> {
     }
 
     info!("The media service stopped.");
+
     Ok(())
 }

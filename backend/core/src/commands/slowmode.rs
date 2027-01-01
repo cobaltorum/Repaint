@@ -61,6 +61,7 @@ async fn on_message(
     let Some(executor) = &message.member else {
         return Ok(Reply::none());
     };
+
     let time = arguments.duration(true);
     let has_more = !arguments.is_finished();
     let channel = arguments.channel(&app.discord).await?;
@@ -71,8 +72,10 @@ async fn on_message(
     }
 
     let channel = channel.map_or(message.channel_id, |channel| channel.id);
+
     // What's neither a time nor a channel was probably meant as a time.
     let time = time.or(is_unknown.then(String::new));
+
     slowmode(app, settings, Some(channel), time.as_deref(), executor).await
 }
 
@@ -83,7 +86,8 @@ async fn slowmode(
     time: Option<&str>,
     executor: &Member,
 ) -> Result<Reply, Failure> {
-    let (cache, discord) = (&app.cache, &app.discord);
+    let cache = &app.cache;
+    let discord = &app.discord;
     let channel = match channel_id {
         Some(id) => discord.channel(settings.id, id).await.unwrap_or_default(),
         None => None,
@@ -103,8 +107,10 @@ async fn slowmode(
                 format_duration(seconds * 1_000.0)
             },
         });
+
         settings.reply(key, variables)
     };
+
     let may_manage = |member: &Member| {
         let permissions = cache.channel_permissions(settings.id, channel.id, member);
         permissions.is_some_and(|permissions| permissions.contains(Permissions::MANAGE_CHANNELS))
@@ -121,6 +127,7 @@ async fn slowmode(
     let Some(length) = parse_duration(if change.is_some() { &time[1..] } else { time }) else {
         return answer("slowmode.invalid_duration", current);
     };
+
     let seconds = (length / 1_000.0).floor();
     let wanted = match change {
         Some('+') => current + seconds,
@@ -139,6 +146,7 @@ async fn slowmode(
             .unwrap_or_default(),
         None => None,
     };
+
     // Repaint can't edit a channel it can't view, whatever its made-up permissions say.
     if channel.is_hidden() || !myself.is_some_and(|myself| may_manage(&myself)) {
         return answer("slowmode.bot_permission_denied", wanted);
@@ -154,10 +162,12 @@ async fn slowmode(
     if changed.await.is_err() {
         return answer("slowmode.update_failed", wanted);
     }
+
     let key = if wanted == 0.0 {
         "slowmode.disabled"
     } else {
         "slowmode.done"
     };
+
     answer(key, wanted)
 }

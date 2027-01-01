@@ -325,6 +325,7 @@ pub async fn newest_signals(
         .select(Candidate::as_select())
         .load(connection)
         .await?;
+
     let found = found.iter();
     Ok(found
         .map(|signal| (signal.weighted(0), signal.subject()))
@@ -385,12 +386,14 @@ impl<'w> Work<'w> {
         if self.context.detection().statistics_days > 0 {
             self.write_totals().await?;
         }
+
         // Every case has the signals now that it's going to have.
         let changes = std::mem::take(&mut self.changes);
         let dropped = write_notices(self.connection, self.context, &changes).await?;
         let change = self.used_bytes - self.started_with;
         let guild_id = &self.context.guild_id;
         add_usage(self.connection, guild_id, UsageKind::Detection, change).await?;
+
         Ok(dropped)
     }
 
@@ -419,6 +422,7 @@ impl<'w> Work<'w> {
         if let Some(change) = HeardChange::of(case.id, id, kind, &data) {
             self.changes.push(change);
         }
+
         diesel::insert_into(event::table)
             .values((
                 event::guild_id.eq(guild_id),
@@ -437,6 +441,7 @@ impl<'w> Work<'w> {
             .execute(self.connection)
             .await?;
         self.used_bytes += i64::from(size);
+
         Ok(())
     }
 
@@ -454,6 +459,7 @@ impl<'w> Work<'w> {
             "producer": producer,
             "observed_at": iso(observed_at),
         });
+
         self.write_event(
             case,
             DetectionCaseEventType::CoverageGap,
@@ -480,11 +486,13 @@ impl<'w> Work<'w> {
             .select((Candidate::as_select(), link::weight))
             .load(self.connection)
             .await?;
+
         let signals = rows.iter().map(|(signal, weight)| WeightedSignal {
             // Only a signal that just arrived can ask for an answer.
             is_answer: false,
             ..signal.weighted((*weight).into())
         });
+
         Ok(signals.collect())
     }
 
@@ -499,8 +507,10 @@ impl<'w> Work<'w> {
         };
         let score: i64 = counting().map(|signal| signal.weight).sum();
         let next = counting().map(|signal| signal.expires_at).min();
-        let since = case.next_expiry_at.unwrap_or(case.updated_at);
-        let since = since.as_millisecond();
+        let since = case
+            .next_expiry_at
+            .unwrap_or(case.updated_at)
+            .as_millisecond();
         let expired: Vec<_> = signals
             .iter()
             .filter(|signal| signal.weight > 0 && (since..=now).contains(&signal.expires_at))
@@ -522,12 +532,14 @@ impl<'w> Work<'w> {
             .returning(Case::as_returning())
             .get_result(self.connection)
             .await?;
+
         if !expired.is_empty() {
             let data = json!({ "signal_ids": expired, "previous_score": case.score });
             let kind = DetectionCaseEventType::SignalsExpired;
             self.write_event(&updated, kind, &Actor::SYSTEM, data)
                 .await?;
         }
+
         Ok(updated)
     }
 
@@ -572,6 +584,7 @@ impl<'w> Work<'w> {
             .returning(Case::as_returning())
             .get_result(self.connection)
             .await?;
+
         data["from"] = case.status.name().into();
         data["reason"] = reason.name().into();
         self.write_event(&closed, DetectionCaseEventType::StatusChanged, actor, data)
@@ -583,6 +596,7 @@ impl<'w> Work<'w> {
             Vec::new()
         };
         self.totals.closed(case, &closed, kinds);
+
         Ok(closed)
     }
 
@@ -594,6 +608,7 @@ impl<'w> Work<'w> {
             .filter(link::guild_id.eq(guild_id))
             .filter(link::case_id.eq(case_id))
             .select(link::signal_id);
+
         detection_signal::table
             .filter(detection_signal::guild_id.eq(guild_id))
             .filter(detection_signal::id.eq_any(attached))
@@ -631,10 +646,12 @@ impl<'w> Work<'w> {
             .select(Case::as_select())
             .load(self.connection)
             .await?;
+
         for case in &overdue {
             self.expire(case, DetectionCloseReason::AgeLimit, &Actor::SYSTEM)
                 .await?;
         }
+
         Ok(overdue.len())
     }
 
@@ -670,11 +687,13 @@ impl<'w> Work<'w> {
             .first(self.connection)
             .await
             .optional()?;
+
         if let Some(case) = &open_case
             && case.next_expiry_at.is_some_and(|expiry| expiry <= now)
         {
             open_case = Some(self.refresh(case).await?);
         }
+
         let known = match &open_case {
             None => None,
             Some(case) => Some(OpenCase {
@@ -690,6 +709,7 @@ impl<'w> Work<'w> {
         };
 
         let arrived = self.unused(flow, &subject, &arriving.signal_ids).await?;
+
         // A moderator's flag skips the steps for arriving signals, so none can drop it.
         let (flags, arrived): (Vec<_>, Vec<_>) = arrived
             .into_iter()
@@ -705,6 +725,7 @@ impl<'w> Work<'w> {
             .map(|index| arrived[*index].clone())
             .collect();
         counted.extend(flags);
+
         let mut routed = Vec::new();
         let mut is_target_missing = false;
         for (index, flow_id) in &sorted.routed {
@@ -717,6 +738,7 @@ impl<'w> Work<'w> {
                 None => counted.push(signal.clone()),
             }
         }
+
         let (counted, weighted): (Vec<_>, Vec<_>) = counted.into_iter().unzip();
 
         let mut queue = self.queue(&flow.id).await?;
@@ -731,6 +753,7 @@ impl<'w> Work<'w> {
             must_wait: arriving.must_wait,
             must_open: arriving.must_open,
         };
+
         Ok(Plan {
             evaluation: with_outside(now, |outside| evaluate(&input, outside)),
             flow,
@@ -758,6 +781,7 @@ impl<'w> Work<'w> {
             .select(detection_action::params)
             .load(self.connection)
             .await?;
+
         let asked = asked.iter().filter_map(|params| params["signal"].as_str());
         Ok(asked.map(str::to_owned).collect())
     }
@@ -770,6 +794,7 @@ impl<'w> Work<'w> {
             .select((detection_case::flow_id, count_star()))
             .load(self.connection)
             .await?;
+
         Ok(Queue {
             open_count: open.iter().map(|(_, count)| count).sum(),
             limit: self.context.limit(Limit::OpenCases),
@@ -794,8 +819,14 @@ impl<'w> Work<'w> {
         let is_unused = sql::<Bool>("NOT (")
             .bind::<Text, _>(flow.id.clone())
             .sql(r#" = ANY("used_by_flows"))"#);
-        let sources = flow.listens.sources.iter().copied().map(signal_source);
-        let sources: Vec<_> = sources.collect();
+        let sources: Vec<_> = flow
+            .listens
+            .sources
+            .iter()
+            .copied()
+            .map(signal_source)
+            .collect();
+
         let mut found = signal::table
             .filter(signal::guild_id.eq(&self.context.guild_id))
             .filter(signal::expires_at.gt(self.context.now))
@@ -818,6 +849,7 @@ impl<'w> Work<'w> {
             .limit(MAX_CANDIDATES)
             .select(Candidate::as_select())
             .into_boxed();
+
         let gathers_messages =
             subject.kind == SubjectKind::Member && flow.case_subject == rules::CaseSubject::Member;
         found = if gathers_messages {
@@ -838,6 +870,7 @@ impl<'w> Work<'w> {
             let weighted = signal.weighted(kind.weigh(signal.confidence));
             kind.enabled.then_some((signal, weighted))
         });
+
         Ok(counted.collect())
     }
 
@@ -848,15 +881,18 @@ impl<'w> Work<'w> {
         if plan.is_target_missing {
             pass.unrouted.push(flow);
         }
+
         // Signals that were ignored or passed on are used up here, so they aren't read again.
         let mut used = plan.ignored.clone();
         used.extend(plan.routed.iter().map(|(signal, _)| signal.id));
         self.mark_used(flow, &used).await?;
+
         for (signal, target) in &plan.routed {
             self.mark_routed(&target.id, &[signal.id]).await?;
             let subject = target.case_subject.of(&signal.subject());
             pass.follow_ups.push((target, subject));
         }
+
         let change = match &plan.evaluation {
             Evaluation::Change(change) => change,
             Evaluation::None { .. } => return Ok(pass),
@@ -868,11 +904,14 @@ impl<'w> Work<'w> {
 
         let notes = self.notes(&plan, change).await?;
         let (case, result) = self.apply(&plan, change, notes).await?;
+
         if change.is_queue_full {
             pass.full.push(flow);
         }
+
         let is_open = result.status == DetectionCaseStatus::Open;
         pass.cases.push(result);
+
         match &change.route {
             Some(target) if is_open => self.route(pass, flow, case, target).await,
             _ => Ok(pass),
@@ -892,6 +931,7 @@ impl<'w> Work<'w> {
             let note = ("flow_conditions", DetectionGapReason::Unavailable);
             notes.push((note.0.to_owned(), note.1));
         }
+
         let is_scanned = |signal: &Candidate| signal.source == SignalSource::Content;
         if plan.counted.iter().any(is_scanned) {
             let scanning = &detection.content_analysis;
@@ -901,11 +941,13 @@ impl<'w> Work<'w> {
                     DetectionGapReason::Conditional,
                 ));
             }
+
             // Media is only read while there's a channel to see it in.
             if scanning.enabled && detection.alerts.webhook.is_none() {
                 notes.push(("server_media".to_owned(), DetectionGapReason::Unsupported));
             }
         }
+
         Ok(notes)
     }
 
@@ -927,6 +969,7 @@ impl<'w> Work<'w> {
         if apps.is_empty() {
             return Ok(Vec::new());
         }
+
         let since = context.now - plugins.quiet_after_minutes.minutes();
         let heard: Vec<String> = plugin_app_state::table
             .filter(plugin_app_state::guild_id.eq(&context.guild_id))
@@ -935,8 +978,10 @@ impl<'w> Work<'w> {
             .select(plugin_app_state::app_id)
             .load(self.connection)
             .await?;
+
         let quiet = apps.into_iter().filter(|app| !heard.contains(app));
         let notes = quiet.map(|app| (format!("plugin.{app}"), DetectionGapReason::Unavailable));
+
         Ok(notes.collect())
     }
 
@@ -959,18 +1004,22 @@ impl<'w> Work<'w> {
         };
         self.attach(&case, plan).await?;
         self.note_once(&case, flow, notes).await?;
+
         if let Some(band) = change.alerts_band {
             let kind = DetectionCaseEventType::BandRaised;
             self.write_event(&case, kind, &actor, json!({ "band": band }))
                 .await?;
         }
+
         if change.escalates {
             let kind = DetectionCaseEventType::Escalated;
             self.write_event(&case, kind, &actor, json!({})).await?;
         }
+
         if let Some(decision) = &change.decision {
             self.decide(&case, decision).await?;
         }
+
         if let Some(closing) = change.closes {
             let reason = match closing {
                 Closing::FlowPolicy => DetectionCloseReason::FlowPolicy,
@@ -980,6 +1029,7 @@ impl<'w> Work<'w> {
             let status = DetectionCaseStatus::AutoResolved;
             case = self.close(&case, status, reason, &actor, json!({})).await?;
         }
+
         let result = CaseResult {
             case_id: case.id,
             is_new: change.opens,
@@ -988,6 +1038,7 @@ impl<'w> Work<'w> {
             expired_case_id,
             escalates: change.escalates,
         };
+
         Ok((case, result))
     }
 
@@ -1025,14 +1076,17 @@ impl<'w> Work<'w> {
             .select(Case::as_select())
             .first(self.connection)
             .await?;
+
         let reason = DetectionCloseReason::OverflowExpired;
         self.expire(&oldest, reason, &Actor::flow(&flow.id)).await?;
+
         Ok(oldest.id)
     }
 
     /// Opens a case, with what's already known not to have been checked about its subject.
     async fn open(&mut self, plan: &Plan<'_>, change: &rules::CaseChange) -> QueryResult<Case> {
-        let (flow, subject) = (plan.flow, &plan.subject);
+        let flow = plan.flow;
+        let subject = &plan.subject;
         let guild_id = &self.context.guild_id;
         let now = self.context.now;
         let id = next_id(self.connection, guild_id, CountedTable::DetectionCase).await?;
@@ -1056,6 +1110,7 @@ impl<'w> Work<'w> {
             ))
             .execute(self.connection)
             .await?;
+
         let case = self.update(id, change).await?;
         self.used_bytes += i64::from(CASE_BYTES);
         self.totals.opened(&case);
@@ -1077,9 +1132,11 @@ impl<'w> Work<'w> {
                     .await?;
             }
         }
+
         let arrived: Vec<_> = plan.counted.iter().map(|signal| signal.id).collect();
         let is_member_flow = flow.case_subject == rules::CaseSubject::Member;
         skips::note_on_new_case(self, &case, &arrived, is_member_flow).await?;
+
         Ok(case)
     }
 
@@ -1097,12 +1154,14 @@ impl<'w> Work<'w> {
             .limit(MAX_OPENING_GAPS)
             .select(Gap::as_select())
             .into_boxed();
+
         found = match member {
             Some(member) => {
                 found.filter(is_about.or(detection_gap::member_id.is_not_distinct_from(member)))
             }
             None => found.filter(is_about),
         };
+
         found.load(self.connection).await
     }
 
@@ -1123,6 +1182,7 @@ impl<'w> Work<'w> {
                 )
             })
             .collect();
+
         diesel::insert_into(link::table)
             .values(links)
             .execute(self.connection)
@@ -1142,9 +1202,11 @@ impl<'w> Work<'w> {
                 "weight": weighted.weight,
                 "expires_at": iso(signal.expires_at),
             });
+
             let kind = DetectionCaseEventType::SignalAttached;
             self.write_event(case, kind, &actor, data).await?;
         }
+
         Ok(())
     }
 
@@ -1163,6 +1225,7 @@ impl<'w> Work<'w> {
         };
         let mode = json!(decision.mode);
         let added = (decision.level_score, mode, &decision.actions[..]);
+
         self.add_actions(case, added, approved, cancelled).await
     }
 
@@ -1201,12 +1264,15 @@ impl<'w> Work<'w> {
         let ids = next_ids(self.connection, guild_id, table, actions.len() as i32).await?;
         let mut added = Vec::new();
         for (id, action) in ids.zip(actions) {
-            let kinds = DetectionActionType::ALL.iter();
-            let mut kinds = kinds.filter(|kind| kind.name() == action.step.kind());
+            let mut kinds = DetectionActionType::ALL
+                .iter()
+                .filter(|kind| kind.name() == action.step.kind());
+
             // Steps that only decide never get here.
             let Some(kind) = kinds.next() else {
                 continue;
             };
+
             let params = action_params(&action.step);
             let status = if action.is_proposed {
                 DetectionActionStatus::Proposed
@@ -1236,6 +1302,7 @@ impl<'w> Work<'w> {
             self.used_bytes += i64::from(size);
             added.push(json!({ "id": id, "type": kind.name(), "status": status.name() }));
         }
+
         let data = json!({
             "level_score": level_score,
             "mode": mode,
@@ -1243,6 +1310,7 @@ impl<'w> Work<'w> {
             "approved": approved,
             "cancelled": cancelled,
         });
+
         self.write_event(case, DetectionCaseEventType::ActionsDecided, &actor, data)
             .await
     }
@@ -1252,6 +1320,7 @@ impl<'w> Work<'w> {
         let Some(flow) = self.context.flow(&case.flow_id) else {
             return Ok(());
         };
+
         let signals = self.attached(case.id).await?;
         let now = self.context.now;
         let analysis = flow.analyze();
@@ -1267,7 +1336,9 @@ impl<'w> Work<'w> {
         if actions.is_empty() {
             return Ok(());
         }
+
         let added = (0, json!("automatic"), &actions[..]);
+
         self.add_actions(case, added, Vec::new(), Vec::new()).await
     }
 
@@ -1278,6 +1349,7 @@ impl<'w> Work<'w> {
         if notes.is_empty() {
             return Ok(());
         }
+
         let known: Vec<Option<String>> = event::table
             .filter(event::guild_id.eq(&self.context.guild_id))
             .filter(event::case_id.eq(case.id))
@@ -1285,6 +1357,7 @@ impl<'w> Work<'w> {
             .select(sql::<Nullable<Text>>(r#""data"->>'input'"#))
             .load(self.connection)
             .await?;
+
         let known: HashSet<_> = known.into_iter().flatten().collect();
         let producer = format!("flow:{}", flow.id);
         for (input, reason) in notes {
@@ -1294,6 +1367,7 @@ impl<'w> Work<'w> {
                     .await?;
             }
         }
+
         Ok(())
     }
 
@@ -1302,6 +1376,7 @@ impl<'w> Work<'w> {
         if ids.is_empty() {
             return Ok(());
         }
+
         sql_query(
             r#"UPDATE "DetectionSignal" SET used_by_flows = array_append(used_by_flows, $1)
                 WHERE guild_id = $2 AND id = ANY($3)"#,
@@ -1347,6 +1422,7 @@ impl<'w> Work<'w> {
                 None => found.filter(is_about),
             };
             let cases: Vec<Case> = found.load(self.connection).await?;
+
             for case in cases {
                 if case.is_about(&self.context.case_subject(&case).of(subject)) {
                     let about = (gap.input.as_str(), gap.reason);
@@ -1355,6 +1431,7 @@ impl<'w> Work<'w> {
                 }
             }
         }
+
         Ok(())
     }
 
@@ -1381,10 +1458,12 @@ impl<'w> Work<'w> {
                     result.status = closed.status;
                     result.alerts_band = None;
                 }
+
                 pass.cases.extend(moved.cases);
                 pass.follow_ups.extend(moved.follow_ups);
                 pass.unrouted.extend(moved.unrouted);
                 pass.full.extend(moved.full);
+
                 return Ok(pass);
             }
             Err(refusal) => refusal,
@@ -1403,11 +1482,13 @@ impl<'w> Work<'w> {
         });
         self.write_event(&case, DetectionCaseEventType::MoveRefused, &actor, data)
             .await?;
+
         match (refusal, target) {
             (MoveRefusal::Off, _) => pass.unrouted.push(flow),
             (MoveRefusal::QueueFull, Some(target)) => pass.full.push(target),
             _ => {}
         }
+
         Ok(pass)
     }
 
@@ -1426,6 +1507,7 @@ impl<'w> Work<'w> {
         if from.is_some_and(|from| from.case_subject != target.case_subject) {
             return Ok(Err(MoveRefusal::Differs));
         }
+
         let moving: Vec<SignalId> = sql_query(
             r#"SELECT signal.id FROM "DetectionCaseSignal" link
                 JOIN "DetectionSignal" signal
@@ -1439,6 +1521,7 @@ impl<'w> Work<'w> {
         .bind::<Text, _>(&target.id)
         .load(self.connection)
         .await?;
+
         let moving: Vec<_> = moving.into_iter().map(|signal| signal.id).collect();
         if moving.is_empty() {
             return Ok(Err(MoveRefusal::AlreadyUsed));
@@ -1450,6 +1533,7 @@ impl<'w> Work<'w> {
             frees_place: true,
             must_open: false,
         };
+
         let plan = self.plan(target, case.subject(), arriving).await?;
         match &plan.evaluation {
             Evaluation::Refused { .. } => return Ok(Err(MoveRefusal::QueueFull)),
@@ -1470,6 +1554,7 @@ impl<'w> Work<'w> {
         let reason = DetectionCloseReason::Routed;
         let closed = self.close(case, status, reason, actor, data).await?;
         let pass = Box::pin(self.commit(plan)).await?;
+
         // A change always has a case.
         let Some(arrived) = pass.cases.first().map(|arrived| arrived.case_id) else {
             return Ok(Err(MoveRefusal::NotTaken));
@@ -1480,12 +1565,14 @@ impl<'w> Work<'w> {
             "to_case": arrived, "to_flow": target.id, "to_flow_name": target.name,
         });
         self.write_event(&closed, kind, actor, data).await?;
+
         if let Some(opened) = self.case(arrived).await? {
             let data = json!({
                 "from_case": case.id, "from_flow": case.flow_id, "from_flow_name": case.flow_name,
             });
             self.write_event(&opened, kind, actor, data).await?;
         }
+
         Ok(Ok((closed, pass)))
     }
 
@@ -1516,6 +1603,7 @@ impl<'w> Work<'w> {
                     r#"{column} = "DetectionFlowDay".{column} + excluded.{column}"#
                 )),
             );
+
             let mut insert = sql_query(statement)
                 .into_boxed::<Pg>()
                 .bind::<Text, _>(guild_id)
@@ -1523,17 +1611,20 @@ impl<'w> Work<'w> {
                 .bind::<Text, _>(day)
                 .bind::<Text, _>(name)
                 .bind::<Integer, _>(FLOW_DAY_BYTES);
+
             for column in FLOW_COLUMNS {
                 let count = counts.get(column).copied().unwrap_or_default();
                 insert = insert.bind::<Integer, _>(count);
             }
+
             let row: Written = insert.get_result(self.connection).await?;
             self.used_bytes += i64::from(row.is_new) * i64::from(FLOW_DAY_BYTES);
         }
 
         for (case, day, from, to, case_kinds) in moves {
             // A day that isn't kept any more has nothing to change.
-            let (from, column) = (from.column(), to.column());
+            let from = from.column();
+            let column = to.column();
             let changed = sql_query(format!(
                 r#"UPDATE "DetectionFlowDay" SET {from} = {from} - 1, {column} = {column} + 1
                     WHERE guild_id = $1 AND flow_id = $2 AND day = $3 AND {from} > 0"#
@@ -1543,6 +1634,7 @@ impl<'w> Work<'w> {
             .bind::<Text, _>(&day)
             .execute(self.connection)
             .await?;
+
             if changed > 0 && to.is_verdict() {
                 kinds.push((day, to, case_kinds));
             }
@@ -1555,6 +1647,7 @@ impl<'w> Work<'w> {
                 counts[usize::from(outcome == Outcome::FalsePositive)] += 1;
             }
         }
+
         for ((kind, day), [confirmed, false_positive]) in verdicts {
             let row: Written = sql_query(
                 r#"INSERT INTO "DetectionKindDay"
@@ -1574,8 +1667,10 @@ impl<'w> Work<'w> {
             .bind::<Integer, _>(KIND_DAY_BYTES)
             .get_result(self.connection)
             .await?;
+
             self.used_bytes += i64::from(row.is_new) * i64::from(KIND_DAY_BYTES);
         }
+
         Ok(())
     }
 }
@@ -1629,6 +1724,7 @@ fn has_conditions(scanning: &ContentAnalysis) -> bool {
                 .enabled
                 .then_some(&scanning.filter_bypass.ask_when),
         );
+
     conditions.any(|condition| !condition.is_empty())
 }
 
@@ -1737,6 +1833,7 @@ impl Totals {
         let to = outcome(after);
         if !before.is_open() {
             let from = outcome(before);
+
             // One that moved counts in the flow it moved to.
             if let Some(closed_at) = before.closed_at
                 && from != to
@@ -1746,11 +1843,14 @@ impl Totals {
                 self.moves
                     .push((after.flow_id.clone(), day, from, to, kinds));
             }
+
             return;
         }
+
         let closed_at = after.closed_at.unwrap_or(after.updated_at);
         let day = utc_day(closed_at);
         self.add(after, day.clone(), to.column());
+
         if to.is_verdict() {
             let waited = closed_at.as_millisecond() - after.opened_at.as_millisecond();
             self.add(after, day.clone(), review_column(waited));

@@ -272,6 +272,7 @@ fn changes(cases: &[CaseResult]) -> Changes {
     };
     let expired = cases.iter().filter_map(|case| case.expired_case_id);
     changes.changed.extend(expired);
+
     changes
 }
 
@@ -284,19 +285,23 @@ impl App {
         observation: &Observation,
     ) -> Result<Submission, Failure> {
         let is_plugin = matches!(producer, Producer::Plugin(_));
-        let facts = self.gather_facts(settings, &observation.signals, is_plugin);
-        let facts = facts.await;
+        let facts = self
+            .gather_facts(settings, &observation.signals, is_plugin)
+            .await;
         let done = self
             .store_observation(settings, producer, observation, &facts)
             .await?;
         self.report_submission(settings, is_plugin, observation, &done);
+
         if !done.cases.is_empty() {
             // Nothing waits for that here.
             drop(self.settle_cases(settings.id, changes(&done.cases)));
         }
+
         if done.is_storage_full {
             self.check_detection_storage_soon(settings);
         }
+
         Ok(done)
     }
 
@@ -322,10 +327,12 @@ impl App {
             let operation = format!("Open a case for the flow \"{flow}\".");
             record(Problem::DetectionQueueFull, &operation);
         }
+
         for flow in &done.unrouted_flows {
             let operation = format!("Route from the flow \"{flow}\".");
             record(Problem::DetectionRouteTarget, &operation);
         }
+
         for (signal, result) in observation.signals.iter().zip(&done.signals) {
             // A plugin hears about its own from the API. A custom signal may just be gone.
             if let SignalResult::Rejected(reason) = result
@@ -337,8 +344,10 @@ impl App {
                 self.report(&failure, operation, Place::server(settings.id));
             }
         }
+
         let is_stripped =
             |result: &SignalResult| matches!(result, SignalResult::StoredWithoutContent(_));
+
         if done.signals.iter().any(is_stripped) && lock(&self.detecting.low).insert(settings.id) {
             let operation = "Keep flagged content with a new signal.";
             record(Problem::DetectionStorageLow, operation);
@@ -353,12 +362,18 @@ impl App {
         signals: &[NewSignal],
         is_plugin: bool,
     ) -> Vec<Option<SignalFacts>> {
-        let flows = settings.data.detection.flows.iter();
-        let flows = flows.filter(|flow| flow.enabled);
+        let flows = settings
+            .data
+            .detection
+            .flows
+            .iter()
+            .filter(|flow| flow.enabled);
+
         let reads: HashSet<String> = flows.flat_map(|flow| flow.analyze().reads).collect();
         if signals.is_empty() || reads.is_empty() {
             return Vec::new();
         }
+
         let guild_id = settings.id;
         let member_of = |signal: &NewSignal| -> Option<UserId> {
             let subject = &signal.subject;
@@ -368,6 +383,7 @@ impl App {
             };
             id.and_then(|id| id.parse().ok())
         };
+
         let ids: HashSet<UserId> = signals.iter().filter_map(member_of).collect();
 
         let reads_member = ["member.is_member", "member.joined_hours", "member.roles"]
@@ -382,6 +398,7 @@ impl App {
                 if is_plugin && !is_known && !self.detecting.take_lookup(guild_id) {
                     return None;
                 }
+
                 match self.discord.member(guild_id, *id).await {
                     Ok(member) => Some((*id, member)),
                     Err(error) => {
@@ -391,8 +408,10 @@ impl App {
                     }
                 }
             });
+
             members.extend(join_all(looked_up).await.into_iter().flatten());
         }
+
         let mut counts = None;
         if reads.contains("member.active_infractions") {
             match self.count_active_infractions(guild_id, &ids).await {
@@ -424,20 +443,27 @@ impl App {
                     active_infractions: count,
                 }
             });
-            let channel_id = signal.channel_id.as_ref().and_then(|id| id.parse().ok());
-            let channel_id = channel_id.filter(|_| reads.contains("signal.category_id"));
+
+            let channel_id = signal
+                .channel_id
+                .as_ref()
+                .and_then(|id| id.parse().ok())
+                .filter(|_| reads.contains("signal.category_id"));
             let category_id = channel_id.and_then(|id| self.category_of(guild_id, id));
+
             (member.is_some() || category_id.is_some()).then_some(SignalFacts {
                 member,
                 category_id,
             })
         };
+
         signals.iter().map(describe).collect()
     }
 
     /// Gets a channel's category: `Some(None)` when it's in none, and none when that isn't known.
     fn category_of(&self, guild_id: GuildId, id: ChannelId) -> Option<Option<String>> {
         let mut channel = self.cache.channel(guild_id, id)?;
+
         // A thread's channel is between it and the category.
         for _ in 0..3 {
             let Some(parent_id) = channel.parent_id else {
@@ -448,6 +474,7 @@ impl App {
                 return Some(Some(parent_id.to_string()));
             }
         }
+
         None
     }
 
@@ -459,6 +486,7 @@ impl App {
         let goes_on = infraction::expires_at.is_null().or(infraction::expires_at
             .assume_not_null()
             .gt(Timestamp::now()));
+
         let mut connection = self.database.get().await?;
         let counts: Vec<(String, i64)> = infraction::table
             .filter(infraction::guild_id.eq(guild_id.to_string()))
@@ -468,7 +496,9 @@ impl App {
             .select((infraction::target_id, count_star()))
             .load(&mut connection)
             .await?;
+
         let counts = counts.into_iter();
+
         Ok(counts
             .filter_map(|(id, count)| Some((id.parse().ok()?, count)))
             .collect())
@@ -490,6 +520,7 @@ impl App {
         if !is_on || !detection.flows.iter().any(hears) {
             return Ok(());
         }
+
         let subject = Subject {
             kind: SubjectKind::Message,
             id: message_id.to_string(),
@@ -502,6 +533,7 @@ impl App {
             idempotency_key: Some(format!("report:{report_id}")),
             ..NewSignal::new(MESSAGE_REPORT.kind, subject, 1.0)
         };
+
         let observation = Observation {
             signals: vec![signal],
             ..Observation::default()
@@ -509,6 +541,7 @@ impl App {
         let producer = Producer::Own(Source::Report);
         self.submit_signals(&settings, &producer, &observation)
             .await?;
+
         Ok(())
     }
 
@@ -530,6 +563,7 @@ impl App {
             };
             self.settle_cases(guild_id, changes).await;
         }
+
         Ok(())
     }
 
@@ -556,17 +590,22 @@ impl App {
         if let Some(reason) = reason.filter(|reason| !reason.is_empty()) {
             evidence["reason"] = reason.into();
         }
+
         let signal = NewSignal {
             channel_id: message.map(|(channel_id, _)| channel_id.to_string()),
             evidence,
             ..NewSignal::new(MODERATOR_FLAG.kind, subject, 1.0)
         };
-        let facts = self.gather_facts(settings, std::slice::from_ref(&signal), false);
-        let facts = facts.await.pop().flatten();
+        let facts = self
+            .gather_facts(settings, std::slice::from_ref(&signal), false)
+            .await
+            .pop()
+            .flatten();
         let result = self.store_flag(settings, flow_id, signal, facts).await?;
         if let FlagResult::Flagged { cases, .. } = &result {
             drop(self.settle_cases(settings.id, changes(cases)));
         }
+
         Ok(result)
     }
 
@@ -578,8 +617,9 @@ impl App {
         flow_id: &str,
         moderator_id: UserId,
     ) -> Result<MoveResult, Failure> {
-        let moved = self.store_move(settings, case_id, flow_id, moderator_id);
-        let moved = moved.await?;
+        let moved = self
+            .store_move(settings, case_id, flow_id, moderator_id)
+            .await?;
         if let MoveResult::Moved { cases, .. } = &moved {
             let changes = Changes {
                 escalated: Default::default(),
@@ -587,6 +627,7 @@ impl App {
             };
             drop(self.settle_cases(settings.id, changes));
         }
+
         Ok(moved)
     }
 
@@ -603,7 +644,8 @@ impl App {
     }
 
     fn check_detection_storage_soon(self: &Arc<Self>, settings: &Arc<GuildSettings>) {
-        let (app, settings) = (Arc::clone(self), Arc::clone(settings));
+        let app = Arc::clone(self);
+        let settings = Arc::clone(settings);
         self.tasks.spawn(async move {
             if let Err(failure) = app.check_detection_storage(&settings).await {
                 let operation = "Could not check detection storage.";
@@ -614,20 +656,24 @@ impl App {
 
     /// Runs a server's cleanup rule if it's due, and notes whether its storage is full.
     async fn check_detection_storage(&self, settings: &Arc<GuildSettings>) -> Result<(), Failure> {
-        let (id, kind) = (settings.id, StorageKind::Detection);
+        let id = settings.id;
+        let kind = StorageKind::Detection;
         let mut used = self.detection_usage(settings).await?;
         if let Some(plan) = self.cleanup_rules.plan(settings, kind, used) {
             used = self.clean_detection(settings, plan).await?;
             self.cleanup_rules.finish(id, kind, used, plan.target);
         }
+
         if (used as f64) < settings.storage_quota(kind) as f64 * CONTENT_ROOM {
             lock(&self.detecting.low).remove(&id);
         }
+
         if !settings.is_storage_full(kind, used) {
             lock(&self.detecting.full).remove(&id);
         } else if lock(&self.detecting.full).insert(id) {
             self.report_full_storage(id, kind);
         }
+
         Ok(())
     }
 
@@ -635,10 +681,12 @@ impl App {
     pub async fn maintain_detection(self: &Arc<Self>) -> Result<(), Failure> {
         let interrupted = SignedDuration::try_from(actions::INTERRUPTED_AFTER).unwrap_or_default();
         let interrupted = Timestamp::now() - interrupted;
+
         let mut connection = self.database.get().await?;
         let due = upkeep::find_due(&mut connection, interrupted).await?;
         let large = upkeep::find_large(&mut connection).await?;
         drop(connection);
+
         let full = lock(&self.detecting.full)
             .iter()
             .map(GuildId::to_string)
@@ -653,11 +701,13 @@ impl App {
                     .await?;
                 self.check_detection_storage(&settings).await
             };
+
             if let Err(failure) = maintained.await {
                 let operation = "Could not maintain a guild's detection data.";
                 self.report(&failure, operation, Place::server(id));
             }
         }
+
         if let Err(failure) = self.sweep_detection_days().await {
             let operation = "Could not sweep what's kept by the day.";
             self.report(&failure, operation, Place::default());
@@ -671,6 +721,7 @@ impl App {
                 app.report(&failure, operation, Place::default());
             }
         });
+
         Ok(())
     }
 
@@ -688,9 +739,11 @@ impl App {
         if *lock(&self.detecting.swept_day) == day {
             return Ok(());
         }
+
         let mut connection = self.database.get().await?;
         let servers = upkeep::find_daily(&mut connection).await?;
         drop(connection);
+
         for id in self.servers_here([servers]) {
             let swept = async {
                 let settings = self.settings.guild(id).await?;
@@ -701,8 +754,10 @@ impl App {
                 self.report(&failure, operation, Place::server(id));
             }
         }
+
         self.sweep_scan_budgets().await?;
         *lock(&self.detecting.swept_day) = day;
+
         Ok(())
     }
 }

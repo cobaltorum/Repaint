@@ -84,15 +84,19 @@ impl App {
                 return Ok(Arc::clone(presets));
             }
         }
+
         let presets = Arc::new(self.read_presets(guild_id, user_id).await?);
         let mut known = lock(known);
         if known.len() >= MAX_REMEMBERED {
             known.retain(|_, (_, ends)| *ends > now);
         }
+
         if known.len() >= MAX_REMEMBERED {
             known.clear();
         }
+
         known.insert(key, (Arc::clone(&presets), now + REMEMBERED));
+
         Ok(presets)
     }
 
@@ -140,10 +144,12 @@ fn works_in(
     if found.any(|scope| scope.r#type == ScopeKind::Exclude) {
         return false;
     }
+
     let mut included = scopes
         .iter()
         .filter(|scope| scope.r#type == ScopeKind::Include)
         .peekable();
+
     included.peek().is_none() || included.any(|scope| is_about(&scope.channel_id))
 }
 
@@ -204,6 +210,7 @@ impl Reaction {
                 shown: find(cache, guild_id, id)?,
             });
         }
+
         EMOJI.is_match(text).then(|| Self {
             id: text.to_owned(),
             shown: text.to_owned(),
@@ -268,10 +275,12 @@ impl App {
         if me == Some(reacted.user_id) {
             return Ok(());
         }
+
         let channel = self.cache.channel(guild_id, reacted.channel_id);
         let Some(channel) = channel.filter(|channel| channel.has_messages()) else {
             return Ok(());
         };
+
         let settings = self.settings.guild(guild_id).await?;
         let own = &settings.data.quick_actions;
         let works = |access| works_in(&self.cache, guild_id, &channel, access);
@@ -280,6 +289,7 @@ impl App {
         if !may_mute && !may_purge {
             return Ok(());
         }
+
         // Most reactions do nothing, so this comes before finding the message's author.
         let presets = self.presets(guild_id, reacted.user_id).await?;
         let id = &reacted.reaction.id;
@@ -302,6 +312,7 @@ impl App {
         else {
             return Ok(());
         };
+
         let executor = match reacted.member {
             Some(member) => Some(member),
             None => {
@@ -309,6 +320,7 @@ impl App {
                 member.unwrap_or_default()
             }
         };
+
         // Whoever left can still have messages deleted.
         let member = self.discord.member(guild_id, author_id).await;
         let target = match member.unwrap_or_default() {
@@ -340,6 +352,7 @@ impl App {
             target,
             variables,
         });
+
         let muted = async {
             let key = (QuickAction::Mute, guild_id, author_id);
             if let Some(mute) = mute
@@ -349,6 +362,7 @@ impl App {
             }
             Ok::<_, Failure>(())
         };
+
         let purged = async {
             let key = (QuickAction::Purge, guild_id, author_id);
             if let Some(purge) = purge
@@ -358,11 +372,13 @@ impl App {
             }
             Ok::<_, Failure>(())
         };
+
         let (muted, purged) = tokio::join!(muted, purged);
         for failure in [muted, purged].into_iter().filter_map(Result::err) {
             let operation = "A quick action failed unexpectedly.";
             self.report(&failure, operation, Place::member(guild_id, author_id));
         }
+
         Ok(())
     }
 
@@ -371,11 +387,14 @@ impl App {
         context: &Arc<Context>,
         mute: &QuickMute,
     ) -> Result<(), Failure> {
-        let (settings, executor) = (&context.settings, &context.executor);
+        let settings = &context.settings;
+        let executor = &context.executor;
         let guild_id = settings.id;
         let own = &settings.data.quick_actions.mutes;
+
         let refuse = async |key: &str, more: Object| {
-            let (key, variables) = (format!("quick_mute.{key}"), context.with(more));
+            let key = format!("quick_mute.{key}");
+            let variables = context.with(more);
             let category = Category::QuickMuteResults;
             self.send_log(settings, category, &key, variables, &[])
                 .await;
@@ -390,6 +409,7 @@ impl App {
         if target.is_timed_out() {
             return refuse("already_muted", Object::new()).await;
         }
+
         let permissions = self.cache.permissions(guild_id, target);
         if permissions.contains(Permissions::ADMINISTRATOR) {
             return refuse("invalid_target", Object::new()).await;
@@ -400,6 +420,7 @@ impl App {
         if !self.cache.outranks(guild_id, executor, target) {
             return refuse("hierarchy", Object::new()).await;
         }
+
         if own.access.require_discord_permissions {
             let action = Delegated::Mute;
             let missing = self.missing_permission(settings, executor, action, None, false);
@@ -408,9 +429,11 @@ impl App {
                 return refuse("missing_discord_permission", more).await;
             }
         }
+
         let Ok(myself) = self.myself(guild_id).await else {
             return refuse("bot_permission", Object::new()).await;
         };
+
         let record = |operation: &str| {
             self.errors.record(Report {
                 target_id: Some(target.id().cast()),
@@ -421,6 +444,7 @@ impl App {
             record("Apply a quick mute: role hierarchy.");
             return refuse("bot_hierarchy", Object::new()).await;
         }
+
         let permissions = self.cache.permissions(guild_id, &myself);
         if !permissions.intersects(Permissions::MODERATE_MEMBERS | Permissions::ADMINISTRATOR) {
             record("Apply a quick mute: missing permissions.");
@@ -442,6 +466,7 @@ impl App {
                 audit_log_id: None,
             })
             .await?;
+
         let reason = self.punishment_reason(settings, executor, &infraction);
         let applied = self.apply(&infraction, 0, reason.as_deref());
         if let Err(failure) = applied.await {
@@ -453,14 +478,17 @@ impl App {
             let reference = self.report(&failure, "Could not apply a quick mute.", place);
             return refuse("failed", object!({ "sentry_id": reference.to_string() })).await;
         }
+
         let actor = Actor::moderator(executor.id());
         self.audit.record(Event::punished(&infraction, actor));
 
         // The mute stands without its purge for someone who couldn't delete these messages.
         let mut requested = usize::try_from(mute.purge_amount).unwrap_or_default();
         if requested > 0 && own.access.require_discord_permissions {
-            let (action, channel_id) = (Delegated::Delete, Some(context.channel.id));
+            let action = Delegated::Delete;
+            let channel_id = Some(context.channel.id);
             let missing = self.missing_permission(settings, executor, action, channel_id, false);
+
             if let Some(reason) = missing.await? {
                 let variables = context.with(object!({ "permission_reason": reason }));
                 let category = Category::QuickMuteResults;
@@ -469,6 +497,7 @@ impl App {
                 requested = 0;
             }
         }
+
         requested = requested.min(usize::try_from(own.purge_limit).unwrap_or_default());
         let (purged, url) = self
             .purge_author(context, requested, PurgeCause::QuickMute)
@@ -498,7 +527,8 @@ impl App {
         self.log_quick_action(context, purged, "quick_mute.done", done);
 
         // Logged like any other mute, so it shows with the server's infractions.
-        let (app, own) = (Arc::clone(self), Arc::clone(context));
+        let app = Arc::clone(self);
+        let own = Arc::clone(context);
         let punished = infraction.clone();
         self.follow_up(guild_id, target.id(), async move {
             let executor = Person::Member(Arc::clone(&own.executor));
@@ -506,17 +536,21 @@ impl App {
             variables.extend(app.describe("target", own.settings.id, &own.target));
             variables.extend(infraction_variables(&punished));
             variables.extend(evidence_variables("infraction_evidence", &evidence, 1));
+
             let key = "mute.user_notify";
             app.notify_punished(&own.settings, &punished, key, variables.clone(), None)
                 .await;
             app.log_punishment(&own.settings, &punished, variables)
                 .await;
         });
+
         let by = Person::Member(Arc::clone(executor));
         self.run_actions(settings, &infraction, &context.target, &by);
-        let (own, target) = (Arc::clone(settings), context.target.clone());
+        let own = Arc::clone(settings);
+        let target = context.target.clone();
         let thresholds = self.run_thresholds(own, target, infraction, false);
         self.tasks.spawn(thresholds);
+
         Ok(())
     }
 
@@ -525,11 +559,14 @@ impl App {
         context: &Arc<Context>,
         purge: &QuickPurge,
     ) -> Result<(), Failure> {
-        let (settings, executor) = (&context.settings, &context.executor);
-        let (guild_id, channel_id) = (settings.id, context.channel.id);
+        let settings = &context.settings;
+        let executor = &context.executor;
+        let guild_id = settings.id;
+        let channel_id = context.channel.id;
         let own = &settings.data.quick_actions.purges;
         let answer = async |key: &str, more: Object| {
-            let (key, variables) = (format!("quick_purge.{key}"), context.with(more));
+            let key = format!("quick_purge.{key}");
+            let variables = context.with(more);
             let category = Category::QuickPurgeResults;
             self.send_log(settings, category, &key, variables, &[])
                 .await;
@@ -538,14 +575,17 @@ impl App {
         if !may_use(&self.cache, guild_id, executor, &own.access) {
             return answer("permission", Object::new()).await;
         }
+
         if own.access.require_discord_permissions {
-            let (action, place) = (Delegated::Delete, Some(channel_id));
+            let action = Delegated::Delete;
+            let place = Some(channel_id);
             let missing = self.missing_permission(settings, executor, action, place, false);
             if let Some(reason) = missing.await? {
                 let more = object!({ "permission_reason": reason });
                 return answer("missing_discord_permission", more).await;
             }
         }
+
         let myself = self.myself(guild_id).await;
         let can_delete = myself.is_ok_and(|myself| {
             let permissions = self
@@ -567,12 +607,14 @@ impl App {
         if purged.ids.is_empty() {
             return answer("empty", done).await;
         }
+
         let key = if purged.failed > 0 {
             "quick_purge.failed"
         } else {
             "quick_purge.done"
         };
         self.log_quick_action(context, purged, key, done);
+
         Ok(())
     }
 
@@ -590,17 +632,22 @@ impl App {
         if count == 0 {
             return Ok((Purged::default(), None));
         }
-        let (settings, channel_id) = (&context.settings, context.channel.id);
-        let (author_id, first) = (context.target.id(), Some(context.message_id));
+
+        let settings = &context.settings;
+        let channel_id = context.channel.id;
+        let author_id = context.target.id();
+        let first = Some(context.message_id);
         let (ids, messages) = self
             .latest_messages(settings, channel_id, author_id, first, count)
             .await?;
+
         let action = match cause {
             PurgeCause::QuickMute => "mute",
             _ => "purge",
         };
         let executor = &context.executor;
-        let (name, id) = (&executor.user.username, executor.id());
+        let name = &executor.user.username;
+        let id = executor.id();
         let purge = Purge {
             channel_id,
             ids,
@@ -608,10 +655,12 @@ impl App {
             reason: &format!("Quick {action} issued by {name} ({id})"),
             actor_id: id,
         };
+
         let purged = self.purge(settings, purge).await?;
         let url = self
             .record_purge(settings, channel_id, &purged, cause)
             .await;
+
         Ok((purged, url.unwrap_or_default()))
     }
 
@@ -635,9 +684,12 @@ impl App {
                 "logging.quick_purge_done",
             ),
         };
-        let (app, context) = (Arc::clone(self), Arc::clone(context));
+
+        let app = Arc::clone(self);
+        let context = Arc::clone(context);
         self.tasks.spawn(async move {
-            let (settings, variables) = (&context.settings, context.with(done));
+            let settings = &context.settings;
+            let variables = context.with(done);
             let result = async {
                 let files = app.purged_file(&context, purged, variables.clone()).await;
                 app.send_log(settings, results, key, variables.clone(), &files)
@@ -655,10 +707,12 @@ impl App {
         mut purged: Purged,
         mut variables: Object,
     ) -> Vec<File> {
-        let (settings, target) = (&context.settings, context.target.user());
+        let settings = &context.settings;
+        let target = context.target.user();
         if purged.messages.is_empty() {
             return Vec::new();
         }
+
         purged
             .messages
             .sort_by_key(|message| Reverse(message.created_at.as_millisecond()));
@@ -667,13 +721,17 @@ impl App {
             .iter()
             .filter_map(|message| message.reference_id)
             .collect();
+
         // Without them, the file only leaves out what was replied to.
-        let replied = self.messages.get_many(settings.id, &replied).await;
-        let replied: HashMap<_, _> = replied
+        let replied: HashMap<_, _> = self
+            .messages
+            .get_many(settings.id, &replied)
+            .await
             .unwrap_or_default()
             .into_iter()
             .map(|message| (message.id, message))
             .collect();
+
         let name = |id: UserId| {
             if id == target.id {
                 return target.username.to_string();
@@ -681,6 +739,7 @@ impl App {
             let user = self.cache.user(id);
             user.map_or_else(|| id.to_string(), |user| user.username.to_string())
         };
+
         let messages: Vec<_> = purged
             .messages
             .iter()
@@ -698,9 +757,11 @@ impl App {
                 })
             })
             .collect();
+
         variables.extend(object!({ "purged_messages": messages }));
         let file_name = format!("purged-messages-{}.txt", target.id);
         let operation = "Render the file of purged messages.";
+
         self.text_file(
             settings,
             "quick_purge.messages_file",
@@ -777,12 +838,14 @@ impl App {
         subcommand: Subcommand,
         input: Input,
     ) -> Result<Reply, Failure> {
-        let (guild_id, user_id) = (settings.id, member.id());
+        let guild_id = settings.id;
+        let user_id = member.id();
         let own = &settings.data.quick_actions;
         let (is_on, access) = match action {
             QuickAction::Mute => (own.mutes.enabled, &own.mutes.access),
             QuickAction::Purge => (own.purges.enabled, &own.purges.access),
         };
+
         let (one, several) = action.keys();
         let answer = |start: &str, end: &str, variables: Object| {
             settings.reply(&format!("quick.{start}_{end}"), variables)
@@ -794,6 +857,7 @@ impl App {
             let variables = member_variables("executor", &self.cache, guild_id, member);
             return answer(several, "permission", variables);
         }
+
         match subcommand {
             Subcommand::List => return self.list_quick_actions(settings, member, action).await,
             Subcommand::Clear => {
@@ -806,11 +870,14 @@ impl App {
             Subcommand::Add | Subcommand::Remove => {}
         }
 
-        let reaction = input.reaction.as_deref();
-        let reaction = reaction.and_then(|text| Reaction::read(&self.cache, guild_id, text));
+        let reaction = input
+            .reaction
+            .as_deref()
+            .and_then(|text| Reaction::read(&self.cache, guild_id, text));
         let Some(reaction) = reaction else {
             return settings.reply("quick.invalid_emoji", Object::new());
         };
+
         let mut variables = object!({
             "reaction": reaction.id,
             "reaction_display": reaction.shown,
@@ -840,6 +907,7 @@ impl App {
         if exists {
             return answer(one, "exists", variables);
         }
+
         let most = settings.clamp(Limit::QuickActionsPerMember, own.max_actions_per_user);
         if count as i64 >= most {
             let name = match action {
@@ -857,25 +925,30 @@ impl App {
                 let Some(duration) = duration.filter(|length| allowed.contains(length)) else {
                     return answer(one, "invalid_duration", Object::new());
                 };
+
                 let amount = whole(input.purge_amount.unwrap_or_default(), 0.0);
                 let Some(purge_amount) = amount else {
                     return settings.reply("quick.purge_amount_invalid", Object::new());
                 };
+
                 let most = own.mutes.purge_limit;
                 if i64::from(purge_amount) > most {
                     return answer(one, "purge_limit", object!({ "maximum_purge": most }));
                 }
+
                 let reason = input.reason.filter(|reason| !reason.is_empty());
                 let Some(reason) = reason.filter(|reason| length(reason) <= MAX_REASON_LENGTH)
                 else {
                     return answer(one, "reason_length", Object::new());
                 };
+
                 let new = QuickMute {
                     reaction: reaction.id,
                     duration_ms: duration as i64,
                     reason,
                     purge_amount,
                 };
+
                 let mut connection = self.database.get().await?;
                 queries::add_mute(&mut connection, guild_id, user_id, &new).await?;
                 variables.extend(object!({
@@ -890,20 +963,25 @@ impl App {
                 let Some(purge_amount) = amount else {
                     return settings.reply("quick.purge_amount_invalid", Object::new());
                 };
+
                 let most = own.purges.maximum;
                 if i64::from(purge_amount) > most {
                     return answer(one, "limit", object!({ "maximum_purge": most }));
                 }
+
                 let new = QuickPurge {
                     reaction: reaction.id,
                     purge_amount,
                 };
+
                 let mut connection = self.database.get().await?;
                 queries::add_purge(&mut connection, guild_id, user_id, &new).await?;
                 variables.extend(object!({ "purge_amount": purge_amount }));
             }
         }
+
         self.forget_presets(guild_id, user_id);
+
         answer(one, "added", variables)
     }
 
@@ -915,7 +993,9 @@ impl App {
         action: QuickAction,
         reaction: Option<&str>,
     ) -> Result<usize, Failure> {
-        let (guild_id, user_id) = (settings.id, member.id());
+        let guild_id = settings.id;
+        let user_id = member.id();
+
         let mut connection = self.database.get().await?;
         let connection = &mut connection;
         let removed = match action {
@@ -926,7 +1006,9 @@ impl App {
                 queries::remove_purges(connection, guild_id, user_id, reaction).await?
             }
         };
+
         self.forget_presets(guild_id, user_id);
+
         Ok(removed)
     }
 
@@ -950,6 +1032,7 @@ impl App {
                     let reaction = show(&mute.reaction);
                     format!("{reaction} → **{duration}**{purge}\n└ {reason}")
                 });
+
                 (lines.collect(), "\n\n")
             }
             QuickAction::Purge => {
@@ -960,14 +1043,17 @@ impl App {
                 (lines.collect(), "\n")
             }
         };
+
         let (_, several) = action.keys();
         if lines.is_empty() {
             return settings.reply(&format!("quick.{several}_empty"), Object::new());
         }
+
         let variables = object!({
             "action_count": lines.len(),
             "actions": shorten(&lines.join(space), MAX_LIST),
         });
+
         settings.reply(&format!("quick.{several}_list"), variables)
     }
 }
@@ -1125,6 +1211,7 @@ mod tests {
             ],
             "threads": [{ "id": "13", "type": 11, "name": "thread", "parent_id": "11" }],
         });
+
         cache.apply("GUILD_CREATE", &guild.to_string()).unwrap();
         let works = |channel: &str, scopes: &[(&str, &str)]| {
             let scopes: Vec<_> = scopes
@@ -1138,8 +1225,10 @@ mod tests {
             let access = serde_json::from_value(access).unwrap();
             let guild_id = "1".parse().unwrap();
             let channel = cache.channel(guild_id, channel.parse().unwrap()).unwrap();
+
             works_in(&cache, guild_id, &channel, &access)
         };
+
         assert!(works("13", &[]));
         assert!(works("13", &[("10", "Include")]));
         assert!(!works("12", &[("10", "Include")]));
@@ -1150,7 +1239,8 @@ mod tests {
     #[test]
     fn reads_one_emoji() {
         let cache = Cache::new();
-        let (guild_id, id) = ("1".parse().unwrap(), "123456789012345678");
+        let guild_id = "1".parse().unwrap();
+        let id = "123456789012345678";
         let guild = json!({
             "id": "1", "name": "Paints", "owner_id": "5", "roles": [], "channels": [],
             "members": [], "emojis": [{ "id": id, "name": "paint", "animated": true }],
@@ -1160,9 +1250,11 @@ mod tests {
         for text in ["🔇", "🧹", "👍🏽", "👩‍🚀", "❤️", "🇩🇪", "1️⃣"] {
             assert_eq!(read(text).as_deref(), Some(text));
         }
+
         for text in ["", "a", "1", "🔇🔇", "🔇 a", "<:paint:223456789012345678>"] {
             assert_eq!(read(text), None, "{text}");
         }
+
         let shown = format!("<a:paint:{id}>");
         assert_eq!(read(&format!(" <:old_name:{id}> ")), Some(shown.clone()));
         assert_eq!(Reaction::show(&cache, guild_id, id), shown);

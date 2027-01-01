@@ -167,15 +167,19 @@ impl Start<'_> {
                     command: Some(start.command.name()),
                     ..Place::default()
                 };
+
                 let operation = "A custom command failed unexpectedly.";
                 start.app.report(&failure, operation, place);
                 let reason = "Something went wrong while running a step.".to_owned();
+
                 (Status::Errored, Some(reason))
             }
         };
+
         if let Some(reason) = reason.as_ref().filter(|_| status == Status::Errored) {
             run.tell_failure(reason).await;
         }
+
         run.start.finish().await;
 
         let path = (status != Status::Completed).then_some(run.path.as_str());
@@ -196,6 +200,7 @@ impl Start<'_> {
                 .message(self.settings, MessageKind::Done, variables, None);
             done.ok().and_then(|reply| reply.message)
         };
+
         self.replier.finish(done).await;
     }
 
@@ -224,14 +229,19 @@ impl Start<'_> {
             steps,
             milliseconds,
         };
+
         let app = Arc::clone(self.app);
+
         self.app.tasks.spawn(async move {
-            let (guild_id, command) = (run.guild_id, run.command.clone());
+            let guild_id = run.guild_id;
+            let command = run.command.clone();
+
             let saved = async {
                 let mut connection = app.database.get().await?;
                 queries::save_run(&mut connection, run).await?;
                 Ok::<_, Failure>(())
             };
+
             if let Err(failure) = saved.await {
                 let place = Place {
                     command: Some(&command),
@@ -245,9 +255,11 @@ impl Start<'_> {
 
 impl<'a> Run<'a> {
     fn new(mut start: Start<'a>) -> Self {
-        let (app, settings) = (start.app, start.settings);
+        let app = start.app;
+        let settings = start.settings;
         let name = start.command.name();
         let id = start.channel.id;
+
         // Expressions read about the server and Repaint directly, not only through messages.
         let key = format!("custom_commands.{name}");
         let mut values = settings::describe_id(&app.cache, settings.id, &key);
@@ -264,6 +276,7 @@ impl<'a> Run<'a> {
             "channel_mention": format!("<#{id}>"),
         }));
         values.append(&mut start.values);
+
         Self {
             start,
             values,
@@ -306,25 +319,29 @@ impl<'a> Run<'a> {
                     choices: choices.clone(),
                     root: root.clone(),
                 };
+
                 for choice in choices {
                     let list = format!("{prompt}.choices.{choice}.steps");
                     if self.list(list, 0).await? == Flow::Stop {
                         return Ok(());
                     }
                 }
+
                 if let Some(root) = root {
                     self.go_on_after(prompt, &root).await?;
                 }
             }
         }
+
         Ok(())
     }
 
     /// Runs the list of steps at a path.
     async fn list(&mut self, path: String, from: usize) -> Result<Flow, End> {
         let command: &'a CustomCommand = self.start.command;
-        let steps = command.list(&path);
-        let steps = steps.ok_or_else(|| End::missing("steps there"))?;
+        let steps = command
+            .list(&path)
+            .ok_or_else(|| End::missing("steps there"))?;
         self.run_steps(steps, path, from).await
     }
 
@@ -347,6 +364,7 @@ impl<'a> Run<'a> {
                     return Ok(Flow::Stop);
                 }
             }
+
             Ok(Flow::Continue)
         })
     }
@@ -356,8 +374,9 @@ impl<'a> Run<'a> {
     async fn go_on_after(&mut self, step: String, root: &str) -> Result<(), End> {
         let mut path = step;
         loop {
-            let place = path.rsplit_once('.');
-            let place = place.and_then(|(list, index)| Some((list, index.parse::<usize>().ok()?)));
+            let place = path
+                .rsplit_once('.')
+                .and_then(|(list, index)| Some((list, index.parse::<usize>().ok()?)));
             let (list, index) = place.ok_or_else(|| End::missing("step there"))?;
             if self.list(list.to_owned(), index + 1).await? == Flow::Stop || list == root {
                 return Ok(());
@@ -365,21 +384,25 @@ impl<'a> Run<'a> {
             let Some((owner, is_branch)) = owner(list) else {
                 return Ok(());
             };
+
             // A loop has turns left before the command goes on after it.
             let is_loop = !is_branch && list.ends_with(".steps");
             let owner = owner.to_owned();
             if is_loop && self.go_on_looping(&owner).await? == Flow::Stop {
                 return Ok(());
             }
+
             path = owner;
         }
     }
 
     async fn go_on_looping(&mut self, path: &str) -> Result<Flow, End> {
         let command: &'a CustomCommand = self.start.command;
-        let plan = command.step(path);
-        let plan = plan.ok_or_else(|| End::missing("step there"))?;
+        let plan = command
+            .step(path)
+            .ok_or_else(|| End::missing("step there"))?;
         let next = self.start.loops.get(path).copied().unwrap_or_default() + 1;
+
         match &plan.step.action {
             Action::ForEach(step) => self.for_each(plan, step, path, next).await,
             Action::Repeat(step) => self.repeat(plan, step, path, next).await,
@@ -397,6 +420,7 @@ impl<'a> Run<'a> {
         let Some(Value::Array(items)) = self.values.get(&step.list) else {
             return Ok(Flow::Continue);
         };
+
         let count = usize::try_from(step.limit).unwrap_or_default();
         let from = usize::try_from(from).unwrap_or_default();
         let items: Vec<_> = items.iter().take(count).cloned().collect();
@@ -411,10 +435,12 @@ impl<'a> Run<'a> {
             let fields = fields.into_iter();
             self.values
                 .extend(fields.map(|(field, value)| (format!("{name}.{field}"), value)));
+
             if self.branch(plan, 0, format!("{path}.steps")).await? == Flow::Stop {
                 return Ok(Flow::Stop);
             }
         }
+
         Ok(Flow::Continue)
     }
 
@@ -435,6 +461,7 @@ impl<'a> Run<'a> {
                 return Ok(Flow::Stop);
             }
         }
+
         Ok(Flow::Continue)
     }
 
@@ -445,8 +472,10 @@ impl<'a> Run<'a> {
         index: usize,
         path: String,
     ) -> Result<Flow, End> {
-        let steps = plan.branches.get(index);
-        let steps = steps.ok_or_else(|| End::missing("steps there"))?;
+        let steps = plan
+            .branches
+            .get(index)
+            .ok_or_else(|| End::missing("steps there"))?;
         self.run_steps(steps, path, 0).await
     }
 
@@ -460,6 +489,7 @@ impl<'a> Run<'a> {
         let reply = start
             .command
             .message(start.settings, MessageKind::Failed, variables, None);
+
         if let Ok(Some(message)) = reply.map(|reply| reply.message) {
             // It's noted either way, and there's nowhere else to say it.
             let _ = start.replier.answer(message, Some(true), Kind::Error).await;
@@ -475,6 +505,7 @@ impl<'a> Run<'a> {
         if Instant::now() > self.deadline {
             return Err(End::errored("The command took too long."));
         }
+
         Ok(())
     }
 
@@ -515,8 +546,10 @@ impl<'a> Run<'a> {
     }
 
     pub(super) fn evaluate(&self, plan: &Plan, field: &str) -> Result<Value, End> {
-        let expression = plan.expressions.get(field);
-        let expression = expression.ok_or_else(|| End::missing(field))?;
+        let expression = plan
+            .expressions
+            .get(field)
+            .ok_or_else(|| End::missing(field))?;
         let mut outside = Outside {
             now: Timestamp::now().as_second(),
             random: &mut random,
@@ -588,8 +621,10 @@ impl<'a> Run<'a> {
             let value = self.values.get(name).cloned();
             variables.insert(name.clone(), value.unwrap_or(missing));
         }
+
         let key = format!("custom_commands.{}", self.start.command.name());
         let settings = self.start.settings;
+
         match settings.render_custom(message, &key, variables)? {
             Rendered::Ready { body, .. } => Ok(Some(body)),
             Rendered::Skipped(_) => Ok(None),
@@ -618,7 +653,9 @@ fn owner(list: &str) -> Option<(&str, bool)> {
             return Some((step, true));
         }
     }
+
     let is_list = ["then", "else", "default", "steps", "expired"].contains(&last);
+
     is_list.then_some((rest, false))
 }
 
@@ -640,8 +677,10 @@ impl CustomCommand {
                 "default" | "expired" => branches.len().checked_sub(1)?,
                 _ => return None,
             };
+
             list = branches.get(branch)?;
         }
+
         Some(list)
     }
 
@@ -734,6 +773,7 @@ impl<'a> Run<'a> {
             Action::UpdateInfraction(step) => self.act(plan, step.on_error).await?,
             Action::DeleteInfraction(step) => self.act(plan, step.on_error).await?,
         }
+
         Ok(Flow::Continue)
     }
 
@@ -745,7 +785,9 @@ impl<'a> Run<'a> {
             let sent = replier.answer_with(body, step.ephemeral, Kind::Normal);
             id = Some(sent.await?);
         }
+
         self.set(plan, [("message.id", json!(id))]);
+
         Ok(())
     }
 
@@ -755,22 +797,29 @@ impl<'a> Run<'a> {
         if let Some(body) = self.message(plan)? {
             self.count_message()?;
             self.count_action()?;
-            let (discord, guild_id) = (&self.start.app.discord, self.start.settings.id);
+            let discord = &self.start.app.discord;
+            let guild_id = self.start.settings.id;
             if discord.channel(guild_id, channel_id).await?.is_none() {
                 return Err(End::errored(format!(
                     "The channel {channel_id} isn't in this server."
                 )));
             }
-            let sent = discord.create_message(channel_id, &body, &[]).await;
-            let sent = sent.map_err(|_| {
-                End::errored(format!(
-                    "Repaint couldn't send a message in <#{channel_id}>. \
+
+            let sent = discord
+                .create_message(channel_id, &body, &[])
+                .await
+                .map_err(|_| {
+                    End::errored(format!(
+                        "Repaint couldn't send a message in <#{channel_id}>. \
                      Check its permissions there."
-                ))
-            })?;
+                    ))
+                })?;
+
             id = Some(sent.id);
         }
+
         self.set(plan, [("message.id", json!(id))]);
+
         Ok(())
     }
 
@@ -782,6 +831,7 @@ impl<'a> Run<'a> {
             _ => value == *other,
         };
         let mut cases = step.cases.iter();
+
         match cases.position(|case| case.values.iter().any(is_same)) {
             Some(index) => {
                 let path = format!("{path}.cases.{index}.steps");
@@ -796,39 +846,48 @@ impl<'a> Run<'a> {
 
     async fn get_member(&mut self, plan: &Plan) -> Result<(), End> {
         let (id, _) = self.optional_id(plan, "user")?;
-        let (app, guild_id) = (self.start.app, self.start.settings.id);
+        let app = self.start.app;
+        let guild_id = self.start.settings.id;
         let member = match id {
             Some(id) => app.discord.member(guild_id, id).await?,
             None => None,
         };
         self.set(plan, [("found", json!(member.is_some()))]);
+
         if let (Some(id), Some(member)) = (&plan.step.id, member) {
             let own = member_variables("member", &app.cache, guild_id, &member);
             let own = with_prefix(own, "member_", &format!("steps.{id}.member."));
             self.values.extend(own);
         }
+
         Ok(())
     }
 
     async fn get_infractions(&mut self, plan: &Plan, step: &GetInfractions) -> Result<(), End> {
         let user_id: UserId = self.id(plan, "user", "user")?;
-        let (app, guild_id) = (self.start.app, self.start.settings.id);
+        let app = self.start.app;
+        let guild_id = self.start.settings.id;
         let actions: Vec<_> = step.actions.iter().copied().map(action).collect();
-        let found = app.latest_infractions_of(
-            guild_id,
-            user_id,
-            &actions,
-            step.include_inactive,
-            step.limit,
-        );
-        let found = found.await?;
+        let found = app
+            .latest_infractions_of(
+                guild_id,
+                user_id,
+                &actions,
+                step.include_inactive,
+                step.limit,
+            )
+            .await?;
+
         let ids = found.iter().map(|infraction| infraction.executor_id);
         let people = app.people(guild_id, ids).await?;
-        let entries = found.iter().filter_map(|infraction| {
-            let executor = people.get(&infraction.executor_id)?;
-            Some(Value::Object(app.list_entry(infraction, executor)))
-        });
-        let entries: Vec<_> = entries.collect();
+        let entries: Vec<_> = found
+            .iter()
+            .filter_map(|infraction| {
+                let executor = people.get(&infraction.executor_id)?;
+                Some(Value::Object(app.list_entry(infraction, executor)))
+            })
+            .collect();
+
         self.set(
             plan,
             [
@@ -836,6 +895,7 @@ impl<'a> Run<'a> {
                 ("infractions", entries.into()),
             ],
         );
+
         Ok(())
     }
 
@@ -848,6 +908,7 @@ impl<'a> Run<'a> {
             let key = self.text(plan, "key")?.to_lowercase();
             entries.iter().find(|entry| entry.key.to_lowercase() == key)
         };
+
         self.set(
             plan,
             [
@@ -856,6 +917,7 @@ impl<'a> Run<'a> {
                 ("value", json!(entry.map(|entry| &entry.value))),
             ],
         );
+
         Ok(())
     }
 
@@ -872,7 +934,8 @@ impl<'a> Run<'a> {
         let expiration = given(self.text(plan, "duration")?);
         self.count_action()?;
 
-        let (app, settings) = (self.start.app, self.start.settings);
+        let app = self.start.app;
+        let settings = self.start.settings;
         let is_unban = step.action == PunishmentKind::Unban;
         let works_on_anyone = is_unban || step.action == PunishmentKind::Ban;
         let mut target = None;
@@ -880,6 +943,7 @@ impl<'a> Run<'a> {
             let member = app.discord.member(settings.id, user_id).await?;
             target = member.map(Person::Member);
         }
+
         if target.is_none() && works_on_anyone {
             let user = app.discord.user(user_id).await.ok().flatten();
             target = user.map(Person::User);
@@ -888,6 +952,7 @@ impl<'a> Run<'a> {
         let mut outcome = None;
         if let Some(target) = target {
             let executor = Arc::clone(&self.start.executor);
+
             // The reason can quote a message, so the audit log names the command and keeps none.
             let actor = Actor {
                 is_reason_hidden: true,
@@ -899,6 +964,7 @@ impl<'a> Run<'a> {
                 actor: Some(actor),
                 ..Punishment::new(action(step.action), target, executor)
             };
+
             outcome = Some(app.punish(settings, punishment).await?);
         }
 
@@ -908,6 +974,7 @@ impl<'a> Run<'a> {
             None if works_on_anyone => Some("That user doesn't exist.".to_owned()),
             None => Some(NOT_HERE.to_owned()),
         };
+
         self.set(
             plan,
             [("ok", json!(error.is_none())), ("error", json!(error))],
@@ -928,10 +995,12 @@ impl<'a> Run<'a> {
         if step.on_error == OnError::Continue {
             return Ok(());
         }
+
         match message {
             Some(message) => self.send(message, Kind::Error).await?,
             None => self.tell_failure(&error).await,
         }
+
         Err(End::Ended(Status::Failed, error))
     }
 
@@ -951,7 +1020,8 @@ impl<'a> Run<'a> {
         change: RoleChange,
     ) -> Result<(), End> {
         let user_id: UserId = self.id(plan, "user", "user")?;
-        let (app, guild_id) = (self.start.app, self.start.settings.id);
+        let app = self.start.app;
+        let guild_id = self.start.settings.id;
         let member = app.discord.member(guild_id, user_id).await?;
         self.count_action()?;
         let error = match member {
@@ -966,6 +1036,7 @@ impl<'a> Run<'a> {
                 }
             }
         };
+
         self.conclude(plan, step.on_error, error).await
     }
 
@@ -990,17 +1061,21 @@ impl<'a> Run<'a> {
             }),
             done => done?,
         };
+
         if matches!(action, Action::DirectMessage(_)) {
             self.set(plan, [("message.id", json!(done.message_id))]);
         }
+
         if let Some(infraction) = &done.infraction {
             self.set_infraction(plan, infraction);
         }
+
         self.conclude(plan, on_error, done.error).await
     }
 
     async fn try_to_act(&mut self, plan: &Plan) -> Result<Done, End> {
-        let (app, guild_id) = (self.start.app, self.start.settings.id);
+        let app = self.start.app;
+        let guild_id = self.start.settings.id;
         let discord = &app.discord;
         let reason = self.audit_reason();
         let reason = Some(reason.as_str());
@@ -1009,8 +1084,10 @@ impl<'a> Run<'a> {
                 let Some(body) = self.message(plan)? else {
                     return Ok(Done::default());
                 };
+
                 self.count_message()?;
                 let sent = discord.message_user(self.id(plan, "user", "user")?, &body);
+
                 return Ok(Done {
                     message_id: Some(sent.await?.id),
                     ..Done::default()
@@ -1043,6 +1120,7 @@ impl<'a> Run<'a> {
                     };
                     ends = timeout_until(at);
                 }
+
                 let id = self.id(plan, "user", "user")?;
                 let changes = json!({ "communication_disabled_until": ends });
                 discord.edit_member(guild_id, id, &changes, reason).await?;
@@ -1051,6 +1129,7 @@ impl<'a> Run<'a> {
             Action::DeleteInfraction(step) => return self.delete_infraction(plan, step).await,
             _ => {}
         }
+
         Ok(Done::default())
     }
 
@@ -1067,6 +1146,7 @@ impl<'a> Run<'a> {
                     app.deletions.retract([id]);
                     return Err(error.into());
                 }
+
                 let guild_id = self.start.settings.id;
                 app.audit.record(Event {
                     channel_id: Some(channel_id),
@@ -1077,17 +1157,20 @@ impl<'a> Run<'a> {
             MessageChange::Pin => app.discord.pin_message(channel_id, id, &reason).await?,
             MessageChange::Unpin => app.discord.unpin_message(channel_id, id, &reason).await?,
         }
+
         Ok(())
     }
 
     async fn update_infraction(&self, plan: &Plan) -> Result<Done, End> {
-        let (app, settings) = (self.start.app, self.start.settings);
+        let app = self.start.app;
+        let settings = self.start.settings;
         let id = self.record_id(plan)?;
         let reason = self.text(plan, "reason")?;
         let duration = self.text(plan, "duration")?;
         let Some(mut infraction) = app.infraction(settings.id, id).await? else {
             return Ok(Done::error(NO_INFRACTION));
         };
+
         if !duration.is_empty() {
             let is_mute = infraction.action == InfractionAction::Mute;
             let mut expires_at = None;
@@ -1101,18 +1184,22 @@ impl<'a> Run<'a> {
                 }
                 is_too_long = time.is_some_and(|time| time > MAX_MUTE_DURATION as f64);
             }
+
             if is_mute && is_too_long {
                 return Ok(Done::error("Mutes can last up to 28 days."));
             }
+
             let executor = &self.start.executor;
             infraction = app
                 .set_infraction_expiration(settings, &infraction, expires_at, executor, None)
                 .await?;
         }
+
         if !reason.is_empty() {
             let changed = app.set_infraction_reason(settings.id, id, &reason).await?;
             infraction = changed.unwrap_or(infraction);
         }
+
         Ok(Done {
             infraction: Some(infraction),
             ..Done::default()
@@ -1120,22 +1207,27 @@ impl<'a> Run<'a> {
     }
 
     async fn delete_infraction(&self, plan: &Plan, step: &DeleteInfraction) -> Result<Done, End> {
-        let (app, settings) = (self.start.app, self.start.settings);
+        let app = self.start.app;
+        let settings = self.start.settings;
         let id = self.record_id(plan)?;
         let Some(infraction) = app.infraction(settings.id, id).await? else {
             return Ok(Done::error(NO_INFRACTION));
         };
+
         let mut was_lifted = false;
         if step.undo {
-            let (executor, reason) = (&self.start.executor, self.audit_reason());
+            let executor = &self.start.executor;
+            let reason = self.audit_reason();
             let undone = app.undo_punishment(settings, &infraction, executor, Some(&reason));
             was_lifted = matches!(undone.await?, Undone::Lifted);
         }
+
         let deleted = app.delete_infractions(settings.id, &[id]).await?;
         for infraction in &deleted {
             let event = Event::deleted(infraction, self.actor(), was_lifted, None);
             app.audit.record(event);
         }
+
         Ok(Done::default())
     }
 
@@ -1178,7 +1270,8 @@ impl<'a> Run<'a> {
 
     /// What Discord's audit log says about a change.
     fn audit_reason(&self) -> String {
-        let (command, executor) = (self.start.command.name(), &self.start.executor);
+        let command = self.start.command.name();
+        let executor = &self.start.executor;
         format!(
             "Custom command \"{command}\" run by {}.",
             executor.user.username

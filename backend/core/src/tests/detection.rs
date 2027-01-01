@@ -154,6 +154,7 @@ impl Bench {
                 "weight": weight, "min_confidence": 0.3,
             })
         };
+
         let signals = json!([own("strong", 100), own("weak", 40), own("other", 40)]);
         change_settings(&self.scene.app, |data| {
             let mut detection = json!({
@@ -292,8 +293,10 @@ impl Bench {
             "FlowDay",
             "KindDay",
         ];
-        let sizes = tables.map(|name| format!(r#"SELECT size FROM "Detection{name}""#));
-        let sizes = sizes.join(" UNION ALL ");
+
+        let sizes = tables
+            .map(|name| format!(r#"SELECT size FROM "Detection{name}""#))
+            .join(" UNION ALL ");
         let sql = format!("SELECT coalesce(sum(size), 0) FROM ({sizes}) sizes");
         assert_eq!(self.usage().await, self.number(&sql).await);
     }
@@ -309,6 +312,7 @@ impl Bench {
             "FlowDay",
             "KindDay",
         ];
+
         let tables = tables
             .map(|name| format!(r#""Detection{name}""#))
             .join(", ");
@@ -330,6 +334,7 @@ impl Bench {
         for (key, value) in more.as_object().unwrap() {
             member[key] = value.clone();
         }
+
         let cache = &self.scene.app.cache;
         cache
             .apply("GUILD_MEMBER_ADD", &member.to_string())
@@ -363,6 +368,7 @@ async fn cases_open_and_grow() {
     let quiet = bench.open(vec![signal(WEAK)]).await;
     assert_eq!(quiet.case_id, opened.case_id);
     assert!(!quiet.is_new && quiet.alerts_band.is_none());
+
     let louder = bench.open(vec![signal(STRONG)]).await;
     assert_eq!(louder.alerts_band, Some(3));
     assert_eq!(bench.detail(opened.case_id).await.case.score, 240);
@@ -412,10 +418,13 @@ async fn cases_open_and_grow() {
 
     // Unknown kinds aren't stored, and kinds that are off only are.
     bench.empty().await;
-    let unknown = bench.submit(vec![signal("repaint.content.custom.no")]);
-    let unknown = unknown.await.signals;
+    let unknown = bench
+        .submit(vec![signal("repaint.content.custom.no")])
+        .await
+        .signals;
     assert!(matches!(unknown[..], [SignalResult::Rejected(_)]));
     assert_eq!(bench.count("DetectionSignal").await, 0);
+
     let off =
         json!([{ "id": "strong", "name": "strong", "instructions": "It.", "enabled": false }]);
     let off = json!({ "content_analysis": { "custom_signals": off } });
@@ -434,6 +443,7 @@ async fn cases_open_and_grow() {
         subject: about(TARGET),
         observed_at: None,
     };
+
     let observation = Observation {
         signals: vec![signal(STRONG)],
         gaps: vec![gap],
@@ -450,9 +460,11 @@ async fn flows_choose_what_they_hear_and_gather() {
     let flows = json!([reviewed(), per_message]);
     let mut bench = bench("detection_flows", flows).await;
 
-    let (one, two) = ("310000000000000001", "310000000000000002");
+    let one = "310000000000000001";
+    let two = "310000000000000002";
     bench.submit(vec![message(STRONG, one)]).await;
     bench.submit(vec![message(STRONG, two)]).await;
+
     let mut connection = bench.scene.app.database.get().await.unwrap();
     let rows: Vec<Row> = sql_query(
         r#"SELECT score AS id, concat(flow_id, ' ', subject_id) AS about
@@ -462,6 +474,7 @@ async fn flows_choose_what_they_hear_and_gather() {
     .await
     .unwrap();
     drop(connection);
+
     let rows: Vec<_> = rows
         .iter()
         .map(|row| (row.id, row.about.as_str()))
@@ -482,6 +495,7 @@ async fn flows_choose_what_they_hear_and_gather() {
     let spike = "repaint.risk.channel_spike";
     let weights = json!({ "signals": { spike: { "enabled": true, "weight": 100 } } });
     bench.set(json!([reviewed()]), weights).await;
+
     let subject = Subject {
         kind: SubjectKind::Channel,
         ..about(CHANNEL)
@@ -493,6 +507,7 @@ async fn flows_choose_what_they_hear_and_gather() {
     let done = bench.observe(Source::Risk, observation.clone()).await;
     let case = bench.detail(done.cases[0].case_id).await.case;
     assert_eq!((&*case.subject_id, case.member_id), (CHANNEL, None));
+
     // Scans can't send what only risk checks may.
     let refused = bench.observe(Source::Content, observation).await;
     assert!(matches!(refused.signals[..], [SignalResult::Rejected(_)]));
@@ -511,6 +526,7 @@ async fn flows_choose_what_they_hear_and_gather() {
     );
     let more = json!({ "content_analysis": { "custom_signals": signals.collect::<Value>() } });
     bench.set(flows.collect(), more).await;
+
     let kind = |index: usize| format!("repaint.content.custom.own{index}");
     let done = bench
         .submit(vec![signal(&kind(9)), signal(&kind(10))])
@@ -542,6 +558,7 @@ async fn levels_act_or_wait() {
     let case = bench.detail(done.case_id).await.case;
     assert_eq!(case.close_reason, Some(Reason::FlowPolicy));
     assert_eq!(case.closed_by_id.as_deref(), Some("main"));
+
     // A moderator can still give a verdict, but only once.
     let first = bench.judge(done.case_id, false).await;
     assert!(matches!(first, ReviewResult::Reviewed(_)));
@@ -561,10 +578,13 @@ async fn levels_act_or_wait() {
     let held = bench.open(vec![unsure]).await;
     assert_eq!(held.status, CaseStatus::Open);
     assert_eq!(bench.actions(held.case_id).await, all(Proposed, Pending));
-    let sure = bench.submit(vec![message(STRONG, "310000000000000002")]);
-    let sure = sure.await;
+
+    let sure = bench
+        .submit(vec![message(STRONG, "310000000000000002")])
+        .await;
     assert_eq!(sure.cases[0].status, CaseStatus::AutoResolved);
     assert_eq!(bench.actions(held.case_id).await, all(Pending, Pending));
+
     // What's approved then names only the signals that may justify it.
     let action = bench.action(held.case_id, DeleteContent).await;
     assert_eq!(action.signal_ids, Some(ids(&sure)));
@@ -579,13 +599,16 @@ async fn levels_act_or_wait() {
         fallback: true,
         ..message(OTHER, "310000000000000003")
     };
+
     let sure = message(STRONG, "310000000000000001");
     let done = bench.submit(vec![sure, unsure, fallback]).await;
-    let (id, all_ids) = (done.cases[0].case_id, ids(&done));
+    let id = done.cases[0].case_id;
+    let all_ids = ids(&done);
     for kind in [DeleteContent, Infraction] {
         let action = bench.action(id, kind).await;
         assert_eq!(action.signal_ids, Some(vec![all_ids[0]]));
     }
+
     let mut told = bench.action(id, Notify).await.signal_ids.unwrap();
     told.sort_unstable();
     assert_eq!(told, all_ids);
@@ -598,11 +621,13 @@ async fn levels_act_or_wait() {
     let ReviewResult::Reviewed(case) = bench.judge(id, true).await else {
         panic!("it wasn't reviewed");
     };
+
     assert_eq!(case.status, CaseStatus::Confirmed);
     assert_eq!(case.closed_by_id.as_deref(), Some(REVIEWER));
     assert_eq!(bench.actions(id).await, all(Pending, Pending));
     let action = bench.action(id, Infraction).await;
     assert_eq!(action.decided_by_id.as_deref(), Some(REVIEWER));
+
     bench.empty().await;
     let id = bench.open(vec![signal(STRONG)]).await.case_id;
     bench.judge(id, false).await;
@@ -610,14 +635,17 @@ async fn levels_act_or_wait() {
 
     // Confirming covers every signal that counted, even those that expired since.
     bench.empty().await;
-    let first = bench.submit(vec![message(STRONG, "310000000000000001")]);
-    let first = first.await;
+    let first = bench
+        .submit(vec![message(STRONG, "310000000000000001")])
+        .await;
     let unsure = NewSignal {
         confidence: 0.1,
         ..message(OTHER, "310000000000000003")
     };
-    let later = bench.submit(vec![message(WEAK, "310000000000000002"), unsure]);
-    let later = later.await;
+    let later = bench
+        .submit(vec![message(WEAK, "310000000000000002"), unsure])
+        .await;
+
     bench.pass(HOURS_A_DAY + 1).await;
     let id = first.cases[0].case_id;
     bench.judge(id, true).await;
@@ -633,6 +661,7 @@ async fn levels_act_or_wait() {
     ]);
     let mixed = flow("main", json!({ "levels": levels }));
     bench.set(json!([mixed]), json!({})).await;
+
     let low = bench.open(vec![signal(STRONG)]).await;
     let high = bench.open(vec![signal(STRONG)]).await;
     assert_eq!(low.status, CaseStatus::Open);
@@ -655,11 +684,13 @@ async fn full_queues_overflow_as_flows_say() {
     let refused = bench.submit(vec![signal_about(&late)]).await;
     assert!(refused.signals[0].is_stored() && refused.cases.is_empty());
     assert_eq!(refused.full_flows, ["main"]);
+
     // Open cases still take signals.
     let first = members(0, 1).next().unwrap();
     let grown = bench.open(vec![signal_about(&first)]).await;
     assert!(!grown.is_new);
     bench.judge(grown.case_id, true).await;
+
     let weak = NewSignal {
         kind: WEAK.to_owned(),
         ..signal_about(&late)
@@ -675,6 +706,7 @@ async fn full_queues_overflow_as_flows_say() {
     let oldest = bench.open(fill(1)).await.case_id;
     bench.pass(1).await;
     bench.submit(fill(limit)).await;
+
     let done = bench.open(vec![signal_about(&late)]).await;
     assert_eq!((done.is_new, done.expired_case_id), (true, Some(oldest)));
     let case = bench.detail(oldest).await.case;
@@ -688,6 +720,7 @@ async fn full_queues_overflow_as_flows_say() {
     bench.submit(fill(limit)).await;
     let done = bench.open(vec![signal_about(&late)]).await;
     assert_eq!(done.status, CaseStatus::AutoResolved);
+
     let case = bench.detail(done.case_id).await.case;
     assert_eq!(case.close_reason, Some(Reason::OverflowClosed));
     let punishment = bench.action(done.case_id, Type::Infraction).await;
@@ -721,6 +754,7 @@ async fn cases_open_one_at_a_time() {
     bench.empty().await;
     let first = members(0, 47).map(|id| signal_about(&id)).collect();
     bench.submit(first).await;
+
     let rush: Vec<_> = members(100, 10).collect();
     let rush = rush.iter().map(|id| bench.submit(vec![signal_about(id)]));
     let done = join_all(rush).await;
@@ -739,6 +773,7 @@ async fn cases_say_what_was_not_checked() {
         subject: about(TARGET),
         observed_at: None,
     };
+
     let missed = |count| Observation {
         gaps: (0..count).map(|_| gap()).collect(),
         ..Observation::default()
@@ -750,6 +785,7 @@ async fn cases_say_what_was_not_checked() {
     assert_eq!(bench.count("DetectionCase").await, 0);
     let id = bench.open(vec![signal(STRONG)]).await.case_id;
     assert_eq!(bench.detail(id).await.gaps(), noted);
+
     bench.judge(id, true).await;
     bench.pass(15 * HOURS_A_DAY).await;
     bench.expire().await;
@@ -786,6 +822,7 @@ async fn servers_stay_apart() {
         Arc::clone(&bench.scene.app.cache),
         Arc::clone(&bench.scene.app.errors),
     );
+
     let other = Bench {
         settings: Arc::new(other.unwrap()),
         scene: bench.scene,
@@ -807,6 +844,7 @@ async fn servers_stay_apart() {
         ..signal(STRONG)
     };
     let id = bench.open(vec![keyed(), keyed()]).await.case_id;
+
     let there = other.open(vec![keyed()]).await.case_id;
     assert_eq!((id, there), (1, 1));
     other.judge(there, false).await;
@@ -828,6 +866,7 @@ async fn servers_stay_apart() {
         ReviewResult::NotFound
     ));
     assert_eq!((bench.open_cases().await, other.open_cases().await), (2, 0));
+
     let before = bench.usage().await;
     let plan = CleanupPlan {
         target: 0,
@@ -856,6 +895,7 @@ async fn storage_is_counted_and_runs_out() {
             observed_at: None,
         }],
     };
+
     let done = bench.observe(Source::Content, observation).await;
     bench.check_usage().await;
     let open = done
@@ -886,6 +926,7 @@ async fn storage_is_counted_and_runs_out() {
         [SignalResult::StoredWithoutContent(_)]
     ));
     assert!(done.is_storage_full);
+
     let case = done
         .cases
         .iter()
@@ -920,6 +961,7 @@ async fn old_things_expire() {
     let id = bench.open(vec![short, signal(WEAK)]).await.case_id;
     bench.pass(2).await;
     bench.expire().await;
+
     let detail = bench.detail(id).await;
     let case = &detail.case;
     assert!(case.is_open());
@@ -935,8 +977,10 @@ async fn old_things_expire() {
     let case = bench.detail(id).await.case;
     assert_eq!(case.status, CaseStatus::Expired);
     assert_eq!(case.close_reason, Some(Reason::AgeLimit));
+
     let statuses: Vec<_> = bench.actions(id).await.iter().map(|(_, it)| *it).collect();
-    let (gone, kept) = (Status::Cancelled, Status::Pending);
+    let gone = Status::Cancelled;
+    let kept = Status::Pending;
     assert_eq!(statuses, [gone, gone, kept, kept]);
 
     // Signals in no case go after two weeks.
@@ -945,6 +989,7 @@ async fn old_things_expire() {
     bench.submit(vec![signal(WEAK)]).await;
     bench.pass(13 * HOURS_A_DAY).await;
     bench.expire().await;
+
     assert_eq!(bench.count("DetectionSignal").await, 1);
     bench.pass(2 * HOURS_A_DAY).await;
     bench.expire().await;
@@ -960,6 +1005,7 @@ async fn old_things_expire() {
     let id = bench.open(vec![text.clone()]).await.case_id;
     bench.pass(15 * HOURS_A_DAY).await;
     bench.expire().await;
+
     let detail = bench.detail(id).await;
     let (signal, _) = &detail.signals[0];
     assert!(signal.content.is_none() && signal.content_removed_at.is_some());
@@ -978,6 +1024,7 @@ async fn old_things_expire() {
 #[tokio::test]
 async fn cleanups_take_the_least_needed_first() {
     let mut bench = bench("detection_cleanup", json!([reviewed()])).await;
+
     // An open case, a closed one, both with texts, and an expired signal in neither.
     let prepare = async |bench: &Bench| {
         bench.empty().await;
@@ -988,6 +1035,7 @@ async fn cleanups_take_the_least_needed_first() {
         let open = bench.open(vec![text(TARGET)]).await.case_id;
         let closed = bench.open(vec![text(SOMEONE)]).await.case_id;
         bench.judge(closed, false).await;
+
         let unused = NewSignal {
             kind: WEAK.to_owned(),
             expires_at: Some(Timestamp::now() + 1.second()),
@@ -995,8 +1043,10 @@ async fn cleanups_take_the_least_needed_first() {
         };
         bench.submit(vec![unused]).await;
         bench.pass(1).await;
+
         open
     };
+
     let clean = async |bench: &Bench, target: i64, created_before, takes_newer| {
         let plan = CleanupPlan {
             target,
@@ -1008,6 +1058,7 @@ async fn cleanups_take_the_least_needed_first() {
         bench.check_usage().await;
         assert_eq!(left, bench.usage().await);
         let texts = r#"SELECT count(content) FROM "DetectionSignal""#;
+
         (
             bench.count("DetectionSignal").await,
             bench.number(texts).await,
@@ -1054,6 +1105,7 @@ async fn actions_run_once_and_are_undone() {
     let discord = &bench.scene.discord;
     let dm = json!({ "id": "600000000000000001", "type": 1 });
     discord.answer("POST users/@me/channels", 200, dm);
+
     let edit = format!("PATCH guilds/{GUILD}/members/{TARGET}");
     let delete = format!("DELETE channels/{CHANNEL}/messages/310000000000000001");
     let asked = || -> Vec<(String, Value)> {
@@ -1065,8 +1117,10 @@ async fn actions_run_once_and_are_undone() {
         found.count()
     };
 
-    let id = bench.open(vec![message(STRONG, "310000000000000001")]);
-    let id = id.await.case_id;
+    let id = bench
+        .open(vec![message(STRONG, "310000000000000001")])
+        .await
+        .case_id;
     asked();
     bench.settle().await;
     let done = asked();
@@ -1074,10 +1128,12 @@ async fn actions_run_once_and_are_undone() {
     assert!(place(&delete).unwrap() < place(&edit).unwrap(), "{done:?}");
     let until = &done[place(&edit).unwrap()].1["communication_disabled_until"];
     assert!(until.is_string());
+
     let punishment = bench.action(id, Type::Infraction).await;
     assert_eq!(punishment.status, Status::Succeeded);
     assert_eq!(punishment.infraction_id, Some(1));
-    let (app, target) = (&bench.scene.app, TARGET.parse().unwrap());
+    let app = &bench.scene.app;
+    let target = TARGET.parse().unwrap();
     let infractions = async || {
         let found = app.infractions_of(bench.settings.id, target, Order::Oldest, None);
         found.await.unwrap()
@@ -1088,6 +1144,7 @@ async fn actions_run_once_and_are_undone() {
         given[0].reason.as_deref(),
         Some("AI Auto Moderation: strong.")
     );
+
     // There's nowhere to alert or log, which isn't a failure.
     let told = bench.action(id, Type::Notify).await;
     assert_eq!(told.error_code.as_deref(), Some("no_alert_channel"));
@@ -1106,6 +1163,7 @@ async fn actions_run_once_and_are_undone() {
     bench.settle().await;
     let done = asked();
     assert_eq!(times(&done, &edit), 1);
+
     let lifted = done.iter().find(|(what, _)| *what == edit).unwrap();
     assert!(lifted.1["communication_disabled_until"].is_null());
     assert!(infractions().await.is_empty());
@@ -1124,9 +1182,12 @@ async fn actions_run_once_and_are_undone() {
         403,
         json!({ "code": 50_013, "message": "token abc" }),
     );
-    let id = bench.open(vec![message(STRONG, "310000000000000001")]);
-    let id = id.await.case_id;
+    let id = bench
+        .open(vec![message(STRONG, "310000000000000001")])
+        .await
+        .case_id;
     bench.settle().await;
+
     let detail = bench.detail(id).await;
     let codes: HashMap<_, _> = detail
         .actions
@@ -1142,8 +1203,10 @@ async fn actions_run_once_and_are_undone() {
 #[tokio::test]
 async fn interrupted_actions_are_not_tried_again() {
     let bench = bench("detection_interrupted", json!([automatic()])).await;
-    let id = bench.open(vec![message(STRONG, "310000000000000001")]);
-    let id = id.await.case_id;
+    let id = bench
+        .open(vec![message(STRONG, "310000000000000001")])
+        .await
+        .case_id;
     bench
         .run(
             r#"UPDATE "DetectionAction" SET status = 'Running',
@@ -1154,11 +1217,13 @@ async fn interrupted_actions_are_not_tried_again() {
     bench.scene.app.maintain_detection().await.unwrap();
     bench.finish().await;
     bench.settle().await;
+
     for (kind, status) in bench.actions(id).await {
         assert_eq!(status, Status::Failed, "{kind:?}");
         let action = bench.action(id, kind).await;
         assert_eq!(action.error_code.as_deref(), Some("interrupted"));
     }
+
     let asked = bench.scene.discord.asked();
     let changes = asked.iter().filter(|asked| !asked.what.starts_with("GET"));
     assert_eq!(changes.count(), 0, "{asked:?}");
@@ -1167,14 +1232,18 @@ async fn interrupted_actions_are_not_tried_again() {
 #[tokio::test]
 async fn turning_it_off_cancels_what_waits() {
     let mut bench = bench("detection_off", json!([automatic()])).await;
-    let id = bench.open(vec![message(STRONG, "310000000000000001")]);
-    let id = id.await.case_id;
+    let id = bench
+        .open(vec![message(STRONG, "310000000000000001")])
+        .await
+        .case_id;
     let off = json!({ "enabled": false });
     bench.set(json!([automatic()]), off).await;
     bench.settle().await;
+
     for (_, status) in bench.actions(id).await {
         assert_eq!(status, Status::Cancelled);
     }
+
     let verdict = bench.judge(id, false).await;
     assert!(matches!(verdict, ReviewResult::Reviewed(_)));
 }
@@ -1194,6 +1263,7 @@ async fn moderators_work_on_cases_from_alerts() {
     };
     let cache = &bench.scene.app.cache;
     cache.apply("CHANNEL_CREATE", &channel(true)).unwrap();
+
     let discord = &bench.scene.discord;
     let place = json!({
         "id": "500000000000000001", "type": 1, "guild_id": GUILD, "channel_id": ALERTS,
@@ -1203,11 +1273,15 @@ async fn moderators_work_on_cases_from_alerts() {
     bench.join(REVIEWER, json!({ "roles": [MODERATORS] }));
 
     // The alert shows the case, and mentions whoever should look.
-    let (one, two) = ("310000000000000001", "310000000000000002");
-    let id = bench.open(vec![message(STRONG, one), message(STRONG, two)]);
-    let id = id.await.case_id;
+    let one = "310000000000000001";
+    let two = "310000000000000002";
+    let id = bench
+        .open(vec![message(STRONG, one), message(STRONG, two)])
+        .await
+        .case_id;
     discord.asked();
     bench.settle().await;
+
     let asked = discord.asked();
     let sent = |asked: &[super::fakes::Asked], what: &str| -> Vec<String> {
         let sent = asked.iter().filter(|asked| asked.what.starts_with(what));
@@ -1220,14 +1294,17 @@ async fn moderators_work_on_cases_from_alerts() {
 
     // Someone who isn't a reviewer can't do anything.
     let app = &bench.scene.app;
-    let (settings, reviewer) = (&bench.settings, bench.member(REVIEWER));
+    let settings = &bench.settings;
+    let reviewer = bench.member(REVIEWER);
     let outsider = bench.member(TARGET);
     let refused = app.delete_case_messages(settings, &outsider, id, Surface::Alert);
     assert!(!refused.await.unwrap().is_done);
 
     // Once a moderator deleted the messages, the flow doesn't propose to any more.
-    let deleted = app.delete_case_messages(settings, &reviewer, id, Surface::Alert);
-    let deleted = deleted.await.unwrap();
+    let deleted = app
+        .delete_case_messages(settings, &reviewer, id, Surface::Alert)
+        .await
+        .unwrap();
     assert_eq!(
         (deleted.is_done, &*deleted.text),
         (true, "Deleted 2 messages.")
@@ -1240,6 +1317,7 @@ async fn moderators_work_on_cases_from_alerts() {
         let delete = format!("DELETE channels/{CHANNEL}/messages/{id}");
         assert_eq!(sent(&asked, &delete).len(), 1);
     }
+
     let edit = format!("PATCH {HOOK}");
     assert_eq!(sent(&asked, &edit).len(), 1, "{asked:?}");
 
@@ -1252,17 +1330,22 @@ async fn moderators_work_on_cases_from_alerts() {
 
     // When someone else deletes them, the proposal waits until the last one is gone.
     bench.empty().await;
-    let id = bench.open(vec![message(STRONG, one), message(STRONG, two)]);
-    let id = id.await.case_id;
+    let id = bench
+        .open(vec![message(STRONG, one), message(STRONG, two)])
+        .await
+        .case_id;
     let now = Timestamp::now().as_millisecond();
     let outside = async |channel: &str, message: &str| {
-        let (channel, message) = (channel.parse().unwrap(), message.parse().unwrap());
+        let channel = channel.parse().unwrap();
+        let message = message.parse().unwrap();
         app.note_outside_deletions(settings.id, channel, &[message], false, now)
             .await
             .unwrap();
         bench.action(id, Type::DeleteContent).await.status
     };
+
     assert_eq!(outside(CHANNEL, one).await, Status::Proposed);
+
     // Another channel's message with the same ID isn't the flagged one.
     assert_eq!(outside(ALERTS, two).await, Status::Proposed);
     assert_eq!(outside(CHANNEL, two).await, Status::Cancelled);
@@ -1272,6 +1355,7 @@ async fn moderators_work_on_cases_from_alerts() {
     cache.apply("CHANNEL_UPDATE", &channel(false)).unwrap();
     bench.open(vec![message(STRONG, one)]).await;
     discord.asked();
+
     bench.settle().await;
     let asked = discord.asked();
     let posts = sent(&asked, &format!("POST {HOOK}"));
@@ -1285,8 +1369,11 @@ async fn moderators_flag_and_move() {
     let second = flow("second", silent);
     let apart = flow("apart", json!({ "case_subject": "signal" }));
     let bench = bench("detection_flags", json!([reviewed(), second, apart])).await;
-    let (app, settings) = (&bench.scene.app, &bench.settings);
-    let (moderator, member) = (REVIEWER.parse().unwrap(), TARGET.parse().unwrap());
+    let app = &bench.scene.app;
+
+    let settings = &bench.settings;
+    let moderator = REVIEWER.parse().unwrap();
+    let member = TARGET.parse().unwrap();
     let flag = |flow| {
         app.flag(
             settings,
@@ -1302,6 +1389,7 @@ async fn moderators_flag_and_move() {
     let FlagResult::Flagged { case_id, cases } = flag("second").await.unwrap() else {
         panic!("it wasn't flagged");
     };
+
     assert_eq!(cases.len(), 1);
     let case = bench.detail(case_id).await.case;
     assert_eq!((case.is_open(), &*case.flow_id), (true, "second"));
@@ -1316,6 +1404,7 @@ async fn moderators_flag_and_move() {
     let MoveResult::Moved { case_id: moved, .. } = move_to(case_id, "main").await.unwrap() else {
         panic!("it wasn't moved");
     };
+
     let left = bench.detail(case_id).await.case;
     assert_eq!(left.close_reason, Some(Reason::Routed));
     let arrived = bench.detail(moved).await.case;
@@ -1331,6 +1420,7 @@ async fn one_busy_server_leaves_connections_to_others() {
     let spikes = json!({ "risk_analysis": { "channel_spike": { "enabled": true } } });
     bench.set(json!([reviewed()]), spikes).await;
     let app = &bench.scene.app;
+
     let mut holding = app.database.get().await.unwrap();
     let key = format!("detection:{GUILD}");
     holding
@@ -1340,6 +1430,7 @@ async fn one_busy_server_leaves_connections_to_others() {
         .await
         .unwrap();
     let submitting = join_all((0..20).map(|_| bench.submit(vec![signal(WEAK)])));
+
     let other = async {
         // Long enough for all of them to wait.
         tokio::time::sleep(Duration::from_millis(200)).await;
@@ -1347,6 +1438,7 @@ async fn one_busy_server_leaves_connections_to_others() {
         holding.batch_execute("COMMIT").await.unwrap();
         assert!(free.is_ok(), "every connection was taken");
     };
+
     let (done, ()) = tokio::join!(submitting, other);
     assert!(done.iter().all(|done| done.signals[0].is_stored()));
 
@@ -1363,6 +1455,7 @@ async fn one_busy_server_leaves_connections_to_others() {
             ..NewSignal::new(spike, subject, 1.0)
         }]
     };
+
     app.send_risks(&bench.settings, found()).await.unwrap();
     assert_eq!(bench.count("DetectionSignal").await, 1);
     bench.empty().await;

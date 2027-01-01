@@ -119,17 +119,21 @@ impl ChannelPulse {
             reply_to,
             at: now,
         });
+
         if heard.len() > MAX_RECENT {
             heard.pop_front();
         }
+
         let within = |from: i64, to: i64| {
             let heard = heard.iter();
             heard
                 .filter(|other| other.at > now - from && other.at <= now - to)
                 .count()
         };
+
         let latest = heard.iter().rev().take(SHOUT_WINDOW);
         let replies = heard.iter().filter(|other| other.reply_to == reply_to);
+
         Signs {
             is_shouting: latest.filter(|other| other.is_shout).count() >= SHOUTS_TO_COUNT,
             is_copied,
@@ -182,6 +186,7 @@ pub fn rate_message(inputs: &RiskInputs) -> Rating {
         ("quick_edit", signs.is_edited, 0.1),
         ("peak", inputs.is_peaking, 0.25),
     ];
+
     let in_channel = in_channel.iter().filter(|(_, applies, _)| *applies);
     let channel: f64 = in_channel.clone().map(|(_, _, weight)| weight).sum();
     let weigh = |applies: bool, weight: f64| if applies { weight } else { 0.0 };
@@ -190,11 +195,13 @@ pub fn rate_message(inputs: &RiskInputs) -> Rating {
         + weigh(inputs.has_media, 0.15)
         + weigh(inputs.joined_ago.is_some_and(|ago| ago < DAY), 0.15)
         + weigh(inputs.is_priority, 0.4);
-    let risk = match inputs.is_priority {
-        true => risk.max(PRIORITY_RISK),
-        false => risk,
+    let risk = if inputs.is_priority {
+        risk.max(PRIORITY_RISK)
+    } else {
+        risk
     };
     let priority = inputs.is_priority.then_some("priority_member");
+
     Rating {
         risk: risk.min(1.0),
         is_routed: channel >= ROUTED_AT,
@@ -317,6 +324,7 @@ impl Sampler {
             false_share: rating.false_share,
             used_in: server.minute,
         };
+
         let channel = server.channels.entry(channel_id, || new);
         let usual_risk = channel.risk;
         channel.count += 1.0;
@@ -328,10 +336,12 @@ impl Sampler {
             channel.picks += 1.0;
             return true;
         }
+
         // With the day's scans gone, the budget refuses them, and says so itself.
         if server.spent >= budget.per_day {
             return true;
         }
+
         let traffic = channel.rate.max(channel.count);
         let relative = if usual_risk > 0.0 {
             rating.risk / usual_risk
@@ -342,6 +352,7 @@ impl Sampler {
         if is_picked {
             channel.picks += 1.0;
         }
+
         is_picked
     }
 
@@ -375,7 +386,9 @@ impl Sampler {
                 true
             });
         }
+
         shares.sort_by(|first, second| second.messages.total_cmp(&first.messages));
+
         shares
     }
 
@@ -404,10 +417,12 @@ impl Sampling {
             self.day = day;
             self.spent = 0.0;
         }
+
         let minute = now.div_euclid(MINUTE);
         if minute == self.minute {
             return;
         }
+
         let passed = match self.minute {
             ..0 => 0,
             last => minute - last,
@@ -419,6 +434,7 @@ impl Sampling {
         if passed == 0 {
             return;
         }
+
         let blend = |rate: f64, count: f64| rate * (1.0 - RATE_WEIGHT) + count * RATE_WEIGHT;
         let empty = (1.0 - RATE_WEIGHT).powf((passed - 1) as f64);
         self.priority_rate = blend(self.priority_rate, self.priority_count) * empty;
@@ -428,15 +444,18 @@ impl Sampling {
             if minute - channel.used_in > IDLE_MINUTES {
                 return false;
             }
-            let rate = match channel.is_measured {
-                true => blend(channel.rate, channel.count),
-                false => channel.count,
+
+            let rate = if channel.is_measured {
+                blend(channel.rate, channel.count)
+            } else {
+                channel.count
             };
             channel.rate = rate * empty;
             channel.is_measured = true;
             channel.count = 0.0;
             channel.picks *= forgetting;
             channel.flags *= forgetting;
+
             true
         });
         self.share_scans();
@@ -457,6 +476,7 @@ impl Sampling {
         weighed.sort_by(|(_, first, wants), (_, second, others)| {
             (wants / first).total_cmp(&(others / second))
         });
+
         let step = (available * STEP_SHARE).max(1.0);
         let mut left = available;
         let mut weights: f64 = weighed.iter().map(|(_, weight, _)| weight).sum();
@@ -471,6 +491,7 @@ impl Sampling {
             weights -= weight;
             targets.insert(id, target);
         }
+
         let mut total = 0.0;
         self.channels.retain(|id, channel| {
             let target = targets.get(id).copied().unwrap_or_default();
@@ -478,6 +499,7 @@ impl Sampling {
             total += channel.share;
             true
         });
+
         // Steps downward can lag a budget that shrank.
         if total > available && total > 0.0 {
             self.channels.retain(|_, channel| {
@@ -579,6 +601,7 @@ impl LateEmbeds {
             unreadable,
             since: now,
         };
+
         self.0.insert(id, watched);
     }
 
@@ -610,16 +633,19 @@ impl LateEmbeds {
             self.0.remove(&id);
             return None;
         }
+
         let mut fresh = found.items;
         fresh.retain(|item| !watched.urls.contains(&item.url));
         let urls: Vec<_> = fresh.iter().map(|item| item.url.clone()).collect();
         let count = fresh.len();
+
         fresh.truncate(limit.saturating_sub(watched.items));
         let unreadable = found.unchecked.saturating_sub(watched.unreadable);
         let unchecked = unreadable + count - fresh.len();
         if fresh.is_empty() && unchecked == 0 {
             return None;
         }
+
         watched.urls.extend(urls);
         watched.items += fresh.len();
         watched.unreadable += unreadable;
@@ -628,6 +654,7 @@ impl LateEmbeds {
             unchecked,
         };
         let added = watched.job.add_media(added)?;
+
         Some(Job {
             is_follow_up: true,
             enqueued_at: now,
@@ -682,10 +709,12 @@ impl EditThrottle {
             self.0.insert(message.id, edited);
             return true;
         }
+
         let has_room = holds || self.pending() < MAX_PENDING;
         if has_room && let Some(known) = self.0.get(&message.id) {
             known.pending = Some(Arc::clone(message));
         }
+
         false
     }
 
@@ -757,6 +786,7 @@ impl PassedOver {
         let Some(held) = self.0.get(&channel_id) else {
             return Vec::new();
         };
+
         let ripe = held.iter().filter(|(at, _)| is_ripe(*at, now)).count();
         let mut skipped = ripe.saturating_sub(HOT_BATCH);
         let mut taken = Vec::new();
@@ -768,9 +798,12 @@ impl PassedOver {
                 skipped -= 1;
                 return true;
             }
+
             taken.push(Arc::clone(job));
+
             false
         });
+
         taken
     }
 
@@ -805,6 +838,7 @@ mod tests {
         };
         assert_eq!(say(1, "STOP that", Some(9), 0), Signs::default());
         assert_eq!(say(2, "WHAT is this", Some(9), 20_000), Signs::default());
+
         let signs = say(3, "no, YOU stop", Some(9), 40_000);
         assert!(signs.is_shouting && signs.is_pile_on && !signs.is_burst);
         assert!(!say(3, "buy my things here", None, 41_000).is_copied);
@@ -823,6 +857,7 @@ mod tests {
             },
             ..RiskInputs::default()
         };
+
         let rating = rate_message(&inputs);
         assert!((rating.risk - 0.65).abs() < 1e-9 && rating.is_routed);
         assert_eq!(rating.reasons, ["moderator_mention", "quick_edit"]);
@@ -836,7 +871,8 @@ mod tests {
             per_day: 1_000_000.0,
         };
         let rating = rate_message(&RiskInputs::default());
-        let (mut busy, mut quiet) = (0, 0);
+        let mut busy = 0;
+        let mut quiet = 0;
         for minute in 0..30 {
             for message in 0..200 {
                 let now = minute * MINUTE + message;
@@ -849,6 +885,7 @@ mod tests {
                 }
             }
         }
+
         // 20 minutes of 200 and 2 messages, with 20 scans each.
         assert_eq!(quiet, 40);
         assert!((200..=400).contains(&busy), "{busy}");

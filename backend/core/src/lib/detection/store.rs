@@ -323,9 +323,11 @@ impl CaseDetail {
             if event.type_ != DetectionCaseEventType::CoverageGap {
                 continue;
             }
+
             let reason = event.data["reason"].as_str();
             let mut reasons = DetectionGapReason::ALL.iter();
             let reason = reasons.find(|known| Some(known.name()) == reason);
+
             if let (Some(input), Some(reason)) = (event.data["input"].as_str(), reason) {
                 let gap = (input.to_owned(), *reason);
                 if !gaps.contains(&gap) {
@@ -333,6 +335,7 @@ impl CaseDetail {
                 }
             }
         }
+
         gaps
     }
 }
@@ -413,6 +416,7 @@ pub async fn load_case(
     let Some(case) = case else {
         return Ok(None);
     };
+
     Ok(Some(CaseDetail {
         case,
         signals: load_signals(connection, guild_id, case_id).await?,
@@ -455,6 +459,7 @@ impl App {
                 ..Submission::default()
             });
         }
+
         change_cases!(self, settings, |work| {
             // A case past its age takes no place any more, and no new signals.
             work.expire_overdue().await?;
@@ -491,6 +496,7 @@ impl App {
         if !settings.data.detection.enabled {
             return Ok(FlagResult::Off);
         }
+
         // Set before rolling back, so that nothing of a refused flag stays.
         let mut refusal = None;
         let flagged = change_cases!(self, settings, |work| {
@@ -545,6 +551,7 @@ impl App {
                 cases: done.cases,
             })
         });
+
         match refusal {
             Some(refusal) => Ok(refusal),
             None => flagged,
@@ -753,10 +760,12 @@ async fn evaluate_all<'w>(
             }
             merge_pass(done, flow, pass);
         }
+
         if next.is_empty() {
             break;
         }
     }
+
     Ok(())
 }
 
@@ -777,12 +786,15 @@ fn merge_pass(done: &mut Submission, flow: &Flow, pass: Pass<'_>) {
     if pass.is_refused {
         add(&mut done.full_flows, flow);
     }
+
     for flow in pass.full {
         add(&mut done.full_flows, flow);
     }
+
     for flow in pass.unrouted {
         add(&mut done.unrouted_flows, flow);
     }
+
     for case in pass.cases {
         let known = done
             .cases
@@ -824,6 +836,7 @@ fn check(
     if kind.source != producer.source() || kind.app_id.as_deref() != producer.app_id() {
         return Err("This producer can't send this signal kind.");
     }
+
     let subject = &signal.subject;
     if !is_id(&subject.id) {
         return Err("Invalid subject.id.");
@@ -840,6 +853,7 @@ fn check(
     if !kind.subjects.contains(&subject.kind) {
         return Err("This signal kind can't be about that subject.");
     }
+
     match subject.kind {
         SubjectKind::Server if subject.id != context.guild_id => {
             return Err("A server signal must be about this server.");
@@ -863,12 +877,16 @@ fn check(
     if observed > now + MAX_CLOCK_SKEW {
         return Err("The observation time is in the future.");
     }
-    let expires = signal.expires_at.map(Timestamp::as_millisecond);
-    let expires = expires.unwrap_or(observed + kind.expires_after);
-    let expires = expires.min(observed + MAX_SIGNAL_LIFETIME);
+
+    let expires = signal
+        .expires_at
+        .map(Timestamp::as_millisecond)
+        .unwrap_or(observed + kind.expires_after)
+        .min(observed + MAX_SIGNAL_LIFETIME);
     if expires <= observed {
         return Err("The signal expires before it was observed.");
     }
+
     // It would take storage and never count. Repaint's own checks are never late.
     if producer.source() == Source::Plugin && expires <= now {
         return Err("The signal has already expired.");
@@ -881,6 +899,7 @@ fn check(
     {
         return Err("The content is too large.");
     }
+
     Ok(Valid {
         observed_at: millisecond(observed),
         expires_at: millisecond(expires),
@@ -900,6 +919,7 @@ async fn store_signals(
     let context = work.context;
     let guild_id = &context.guild_id;
     let quota = context.limit(Limit::DetectionStorageBytes);
+
     let name = producer.name();
     let mut stored = Vec::new();
     let mut gaps = Vec::new();
@@ -911,6 +931,7 @@ async fn store_signals(
                 continue;
             }
         };
+
         if let Some(key) = &signal.idempotency_key {
             let known: Option<i32> = row::table
                 .filter(row::guild_id.eq(guild_id))
@@ -930,12 +951,16 @@ async fn store_signals(
         if signal.subject.kind == SubjectKind::Member {
             signal.subject.member_id = Some(signal.subject.id.clone());
         }
-        let related = signal.related.iter();
-        let related = related.map(|(kind, id)| json!({ "type": kind, "id": id }));
+
+        let related = signal
+            .related
+            .iter()
+            .map(|(kind, id)| json!({ "type": kind, "id": id }));
         let related = Value::Array(related.collect());
         let facts = facts.get(index).and_then(Option::as_ref);
         let facts = facts.map(|facts| json!(facts));
         let content_size = signal.content.as_ref().map_or(0, json_bytes);
+
         let base = SIGNAL_BYTES
             + json_bytes(&signal.evidence)
             + json_bytes(&related)
@@ -951,6 +976,7 @@ async fn store_signals(
                 continue;
             }
         }
+
         let content_size = if keeps_content { content_size } else { 0 };
         let size = base + content_size;
         let id = next_id(work.connection, guild_id, CountedTable::DetectionSignal).await?;
@@ -994,6 +1020,7 @@ async fn store_signals(
             ));
             done.signals.push(SignalResult::StoredWithoutContent(id));
         }
+
         for (input, reason) in missing {
             let gap = ReportedGap {
                 input,
@@ -1002,11 +1029,14 @@ async fn store_signals(
                 observed_at: valid.observed_at,
                 producer: name.clone(),
             };
+
             insert_gap(work, &gap, Some(id)).await?;
             gaps.push(gap);
         }
+
         stored.push((signal, producer.source()));
     }
+
     Ok((stored, gaps))
 }
 
@@ -1034,9 +1064,11 @@ async fn store_gaps(
             done.is_storage_full = true;
             continue;
         }
+
         if subject.kind == SubjectKind::Member {
             subject.member_id = Some(subject.id.clone());
         }
+
         let gap = ReportedGap {
             input: gap.input.clone(),
             reason: gap.reason,
@@ -1044,9 +1076,11 @@ async fn store_gaps(
             observed_at: gap.observed_at.unwrap_or(context.now),
             producer: producer.name(),
         };
+
         insert_gap(work, &gap, None).await?;
         stored.push(gap);
     }
+
     Ok(stored)
 }
 
@@ -1077,6 +1111,7 @@ async fn insert_gap(
         .execute(work.connection)
         .await?;
     work.used_bytes += i64::from(GAP_BYTES);
+
     Ok(())
 }
 
@@ -1112,17 +1147,23 @@ async fn confirm_actions(
             .execute(work.connection)
             .await?;
     }
-    let counted = signals.iter().filter(|(_, weight)| *weight > 0);
-    let mut counted: Vec<_> = counted.map(|(signal, _)| signal.id).collect();
+
+    let mut counted: Vec<_> = signals
+        .iter()
+        .filter(|(_, weight)| *weight > 0)
+        .map(|(signal, _)| signal.id)
+        .collect();
     counted.sort_unstable();
     let approved = work.approve(case_id, moderator, &counted).await?;
     let mut data = json!({ "verdict": "confirm", "approved": approved });
     if is_withheld {
         data["withheld_content"] = true.into();
     }
+
     if only_deletes {
         data["not_all_shown"] = true.into();
     }
+
     Ok(data)
 }
 
@@ -1149,6 +1190,7 @@ async fn dismiss_actions(
         .select((action::id, action::params))
         .load(work.connection)
         .await?;
+
     let undoing: Vec<_> = done
         .into_iter()
         .filter(|(_, params)| can_undo(params))
@@ -1163,6 +1205,7 @@ async fn dismiss_actions(
         ))
         .execute(work.connection)
         .await?;
+
     Ok(json!({ "verdict": "dismiss", "cancelled": cancelled, "undoing": undoing }))
 }
 
@@ -1196,6 +1239,7 @@ impl HeardChange {
             Opened | StatusChanged => &Value::Null,
             _ => return None,
         };
+
         Some(Self {
             case_id,
             event_id,
@@ -1234,6 +1278,7 @@ pub async fn write_notices(
     if changes.is_empty() {
         return Ok(0);
     }
+
     let guild_id = &context.guild_id;
     let apps: Vec<String> = plugin_webhook::table
         .filter(plugin_webhook::guild_id.eq(guild_id))
@@ -1243,12 +1288,14 @@ pub async fn write_notices(
     if apps.is_empty() {
         return Ok(0);
     }
+
     let mut case_ids: Vec<i32> = Vec::new();
     for change in changes {
         if !case_ids.contains(&change.case_id) {
             case_ids.push(change.case_id);
         }
     }
+
     let links: Vec<(i32, i32, Option<String>, Option<String>)> = link::table
         .inner_join(
             signal::table.on(signal::guild_id
@@ -1270,12 +1317,14 @@ pub async fn write_notices(
     if links.is_empty() {
         return Ok(0);
     }
+
     let cases: Vec<Case> = detection_case::table
         .filter(detection_case::guild_id.eq(guild_id))
         .filter(detection_case::id.eq_any(&case_ids))
         .select(Case::as_select())
         .load(connection)
         .await?;
+
     let cases: HashMap<_, _> = cases.iter().map(|case| (case.id, case)).collect();
     let moves = || {
         let moves = changes
@@ -1283,6 +1332,7 @@ pub async fn write_notices(
             .filter(|change| change.kind == DetectionCaseEventType::Moved);
         moves.filter_map(|change| Some((change, change.other?)))
     };
+
     let has = |case_id: i32, app: &String| {
         links
             .iter()
@@ -1296,6 +1346,7 @@ pub async fn write_notices(
         let moved = moves().find(|(change, _)| change.case_id == case.id);
         let from = moves().rfind(|(_, to)| *to == case.id);
         let status = plugin_status(case.status, case.close_reason);
+
         for app in &apps {
             let theirs: Vec<_> = links
                 .iter()
@@ -1304,12 +1355,14 @@ pub async fn write_notices(
             if theirs.is_empty() {
                 continue;
             }
+
             let has_just_joined = theirs.iter().all(|(_, id, ..)| {
                 mine().any(|change| {
                     change.kind == DetectionCaseEventType::SignalAttached
                         && change.other == Some(*id)
                 })
             });
+
             // The case it came from tells of a move.
             let arrived = from.is_some_and(|(change, _)| has(change.case_id, app));
             let (change, event) = if let Some((change, _)) = moved {
@@ -1325,6 +1378,7 @@ pub async fn write_notices(
             } else {
                 continue;
             };
+
             let keys: Vec<_> = theirs.iter().filter_map(|(.., key)| key.as_ref()).collect();
             let mut payload = json!({
                 "id": change.event_id,
@@ -1335,12 +1389,15 @@ pub async fn write_notices(
                 "at": iso(context.now),
                 "keys": keys[..keys.len().min(MAX_NOTICE_KEYS)],
             });
+
             if keys.len() > MAX_NOTICE_KEYS {
                 payload["more"] = true.into();
             }
+
             if let Some((_, to)) = moved {
                 payload["to"] = to.into();
             }
+
             notices.push((
                 plugin_notice::guild_id.eq(guild_id),
                 plugin_notice::id.eq(change.event_id),
@@ -1352,9 +1409,11 @@ pub async fn write_notices(
             ));
         }
     }
+
     if notices.is_empty() {
         return Ok(0);
     }
+
     diesel::insert_into(plugin_notice::table)
         .values(notices)
         .on_conflict_do_nothing()
@@ -1368,10 +1427,12 @@ pub async fn write_notices(
         .select((plugin_notice::app_id, plugin_notice::id))
         .load(connection)
         .await?;
+
     for (app_id, id) in &over {
         diesel::delete(plugin_notice::table.find((guild_id, app_id, id)))
             .execute(connection)
             .await?;
     }
+
     Ok(over.len())
 }

@@ -133,6 +133,7 @@ pub fn decode_main(args: &[String]) -> ExitCode {
                 "usage: --decode <input> <max_frames> <max_edge> <background> <out_dir>".to_owned(),
             );
         };
+
         let max_frames = max_frames.parse().map_err(|_| "invalid frame count")?;
         let max_edge = max_edge.parse().map_err(|_| "invalid edge")?;
         let background = parse_hex(background).ok_or("invalid background")?;
@@ -192,6 +193,7 @@ fn open(bytes: &[u8]) -> Result<ImageReader<Cursor<&[u8]>>, String> {
         reader.limits(decode_limits());
         Ok::<_, String>(reader)
     };
+
     let (width, height) = open()?
         .into_dimensions()
         .map_err(|error| format!("{REFUSED}: {error}"))?;
@@ -216,6 +218,7 @@ fn webp_frame_count(bytes: &[u8]) -> usize {
         if &header[..4] == b"ANMF" {
             frames += 1;
         }
+
         // Chunks are padded to an even length.
         offset = offset
             .saturating_add(8)
@@ -273,6 +276,7 @@ fn pad_small(frame: Vec<u8>) -> Vec<u8> {
     let Ok(picture) = image::load_from_memory_with_format(&frame, image::ImageFormat::Jpeg) else {
         return frame;
     };
+
     let mut canvas =
         RgbImage::from_pixel(width.max(MIN_EDGE), height.max(MIN_EDGE), image::Rgb(GREY));
     let left = (canvas.width() - width) / 2;
@@ -361,6 +365,7 @@ pub fn decode_frames(
     }
 
     drop(reader);
+
     Ok(vec![to_jpeg(decode_still(bytes)?, max_edge, background)?])
 }
 
@@ -424,6 +429,7 @@ async fn extract_with_worker(
         },
     )
     .await?;
+
     read_frames(output.path(), options.max_frames).await
 }
 
@@ -444,6 +450,7 @@ async fn extract_with_ffmpeg(
     let edge = options.max_edge;
     let scale =
         format!("scale=w=min({edge}\\,iw):h=min({edge}\\,ih):force_original_aspect_ratio=decrease");
+
     // One filter and encoder thread each: by default ffmpeg starts one per core, and on a large
     // machine their stacks alone outgrow the sandbox's address space.
     let mut args: Vec<OsString> = vec!["-nostdin".into(), "-filter_threads".into(), "1".into()];
@@ -452,6 +459,7 @@ async fn extract_with_ffmpeg(
         args.extend(["-ss".into(), format!("{timestamp:.3}").into()]);
         args.extend(sandbox::ffmpeg_input(format.demuxer(), input));
     }
+
     for index in 0..timestamps.len() {
         args.extend(
             [
@@ -483,6 +491,7 @@ async fn extract_with_ffmpeg(
         },
     )
     .await?;
+
     read_frames(output.path(), timestamps.len()).await
 }
 
@@ -552,6 +561,7 @@ pub fn emoji_sheets(tiles: &[Vec<u8>], max_edge: u32, max_sheets: usize) -> (Vec
             else {
                 continue;
             };
+
             let tile = tile.to_rgb8();
             let center = |size: u32| (EMOJI_TILE - size.min(EMOJI_TILE)) / 2;
             let left = (index % columns) as u32 * EMOJI_TILE + center(tile.width());
@@ -561,6 +571,7 @@ pub fn emoji_sheets(tiles: &[Vec<u8>], max_edge: u32, max_sheets: usize) -> (Vec
         }
 
         let mut bytes = Vec::new();
+
         if JpegEncoder::new_with_quality(&mut bytes, FRAME_QUALITY)
             .encode_image(&sheet)
             .is_ok()
@@ -593,6 +604,7 @@ pub async fn prepare(items: Vec<Item>, limits: Limits, deps: &FrameDeps) -> Prep
                 if frames.len() > room {
                     prepared.unchecked += 1;
                 }
+
                 prepared.frames.extend(frames.into_iter().take(room));
             }
         }
@@ -609,6 +621,7 @@ pub async fn prepare(items: Vec<Item>, limits: Limits, deps: &FrameDeps) -> Prep
     }
 
     prepared.frames = prepared.frames.into_iter().map(pad_small).collect();
+
     prepared
 }
 
@@ -702,6 +715,7 @@ pub async fn print(
         background: GREY,
         timeout,
     };
+
     let frames = read_url(url, max_bytes, options, deps).await?;
     let frame = frames.first().ok_or("the picture could not be read")?;
     let picture = image::load_from_memory_with_format(frame, image::ImageFormat::Jpeg)
@@ -713,6 +727,7 @@ pub async fn print(
         PRINT_HEIGHT as u32,
         FilterType::Triangle,
     );
+
     let pixels: [u8; PRINT_WIDTH * PRINT_HEIGHT] = small
         .into_raw()
         .try_into()
@@ -779,6 +794,7 @@ pub mod tests {
                 };
             }
         }
+
         !crc
     }
 
@@ -799,12 +815,14 @@ pub mod tests {
 
         let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
         bytes.extend(chunk(b"IHDR", &header));
+
         // A tiny zlib stream of zeros; decoding all of it would take gigabytes.
         bytes.extend(chunk(
             b"IDAT",
             &[0x78, 0x9c, 0x63, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01],
         ));
         bytes.extend(chunk(b"IEND", &[]));
+
         bytes
     }
 
@@ -904,6 +922,7 @@ pub mod tests {
                     Delay::from_numer_denom_ms(10, 1),
                 )
             });
+
             encoder.encode_frames(frames).unwrap();
         }
 
@@ -911,6 +930,7 @@ pub mod tests {
         let result = frames_of(&bytes, Format::Gif, options(4, 512)).await;
 
         assert!(started.elapsed() < Duration::from_secs(21));
+
         if let Ok(frames) = result {
             assert!(frames.len() <= 4);
         }
@@ -950,6 +970,7 @@ pub mod tests {
             4,
             &["-c:v", "libvpx-vp9", "-b:v", "200k"],
         );
+
         let mut bytes = std::fs::read(&video).unwrap();
         bytes.truncate(bytes.len() / 2);
 
@@ -991,6 +1012,7 @@ pub mod tests {
             item(&format!("{address}/e2"), Source::Emoji),
             item(&format!("{address}/e3"), Source::Emoji),
         ];
+
         let limits = Limits {
             max_bytes: 10 * 1024 * 1024,
             max_frames: 4,

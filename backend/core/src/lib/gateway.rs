@@ -93,6 +93,7 @@ pub fn start(
         );
         shards.spawn(reader.run(stopping.clone()));
     }
+
     shards
 }
 
@@ -297,6 +298,7 @@ impl Reader {
             log::plural(counts.channels as u64, "channel", "channels"),
             log::plural(counts.members as u64, "member", "members"),
         );
+
         if let Some(lasted) = outage.recover() {
             info!(
                 "Shard {}'s events arrive again after {}.",
@@ -366,6 +368,7 @@ impl Reader {
             self.shard_id
         );
         let session = self.new_session(redis, &session.epoch).await?;
+
         self.rebuild(redis, &session).await
     }
 
@@ -399,6 +402,7 @@ impl Reader {
         let Some((newest, Some(data))) = newest else {
             return Err(Failure::Unavailable("the stream is empty".to_owned()));
         };
+
         let frame = parse(&data)?;
         if frame.epoch != session.epoch {
             return Err(Failure::Unavailable(
@@ -414,6 +418,7 @@ impl Reader {
             if entries.is_empty() {
                 break;
             }
+
             for (entry, data) in entries {
                 self.accept(entry, data, is_replay).await?;
                 count += 1;
@@ -428,6 +433,7 @@ impl Reader {
         {
             return Err(Failure::Gap("the stream was cut short".to_owned()));
         }
+
         Ok(count)
     }
 
@@ -491,6 +497,7 @@ impl Reader {
             // It only fails once nothing handles events anymore, when shutting down.
             let _ = self.events.send(event).await;
         }
+
         Ok(())
     }
 
@@ -525,6 +532,7 @@ impl Reader {
             entry,
         });
         self.saved.clone_from(&self.position);
+
         Ok(true)
     }
 
@@ -546,6 +554,7 @@ impl Reader {
             entry: position.entry.to_string(),
             shard: self.cache.capture(self.shard_id, self.shard_count),
         };
+
         let result = match rmp_serde::to_vec(&saved) {
             Ok(raw) => redis
                 .set_ex::<_, _, ()>(&self.keys.cache, raw, KEEP_SAVED.as_secs())
@@ -576,6 +585,7 @@ impl Reader {
                 self.shard_count, session.shard_count
             )));
         }
+
         Ok(session)
     }
 
@@ -592,6 +602,7 @@ impl Reader {
             "id": Uuid::new_v4().to_string(),
             "reply": self.keys.reply,
         });
+
         redis
             .publish::<_, _, ()>(&self.keys.control, request.to_string())
             .await?;
@@ -604,6 +615,7 @@ impl Reader {
                 return Ok(session);
             }
         }
+
         Err(Failure::Unavailable(
             "the relay didn't start a new session".to_owned(),
         ))
@@ -679,7 +691,9 @@ impl Pulse {
             if let Some(progress) = outage.fail() {
                 warning!("The relay's heartbeats can't be heard ({error}); {progress}.");
             }
+
             time::sleep(RETRY_DELAY).await;
+
             // Nothing could be heard meanwhile, which isn't the relay's fault.
             for shard in shards.values_mut() {
                 shard.heard_at = Instant::now();
@@ -696,6 +710,7 @@ impl Pulse {
     ) -> Result<Infallible, redis::RedisError> {
         let mut redis = client.get_async_pubsub().await?;
         redis.subscribe(channels).await?;
+
         if let Some(lasted) = outage.recover() {
             info!(
                 "The relay's heartbeats are heard again after {}.",
@@ -705,6 +720,7 @@ impl Pulse {
 
         let mut announcements = redis.on_message();
         let mut checks = time::interval(CHECK_EVERY);
+
         loop {
             tokio::select! {
                 announcement = announcements.next() => {
@@ -732,6 +748,7 @@ impl Pulse {
         }
 
         self.lock().insert(heartbeat.shard_id, latency);
+
         if shard.is_quiet {
             info!(
                 "The relay is heard again for shard {} after {}.",
@@ -739,6 +756,7 @@ impl Pulse {
                 log::duration(shard.heard_at.elapsed())
             );
         }
+
         *shard = Shard {
             heard_at: Instant::now(),
             is_quiet: false,

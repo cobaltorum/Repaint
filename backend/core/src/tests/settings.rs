@@ -60,6 +60,7 @@ async fn set_up(name: &str) -> Setup {
         sender,
         mpsc::unbounded_channel().0,
     );
+
     Setup {
         settings: Arc::new(settings),
         errors,
@@ -93,6 +94,7 @@ async fn loads_settings_once_and_again_after_they_change() {
     assert_eq!(first.data, initial());
     assert_eq!(first.plan.tier, Tier::Swatch);
     assert!(setup.media.recv().await.unwrap().saves_files);
+
     // The defaults were saved for a server that had none.
     let mut connection = setup.database.get().await.unwrap();
     let saved: Value = config::table
@@ -109,6 +111,7 @@ async fn loads_settings_once_and_again_after_they_change() {
         INSERT INTO \"LimitOverride\" (guild_id, key, value, source, created_by)
             VALUES ('{GUILD}', 'media_file_bytes', 500000000, 'Developer', '5')"
     );
+
     connection.batch_execute(&grant).await.unwrap();
     save(
         &setup.database,

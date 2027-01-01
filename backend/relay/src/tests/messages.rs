@@ -59,6 +59,7 @@ impl Setup {
             .unwrap();
         let (client, server) = tokio::io::duplex(1 << 20);
         tokio::spawn(requests::serve(Box::new(server), messages.context.clone()));
+
         Relay {
             messages,
             client,
@@ -90,6 +91,7 @@ impl Relay {
             .query_async(&mut self.redis)
             .await
             .unwrap();
+
         StreamId::parse(&id).unwrap()
     }
 
@@ -131,6 +133,7 @@ impl Relay {
             "{:?}",
             rmp_serde::from_slice::<(u16, String)>(&payload)
         );
+
         rmp_serde::from_slice(&payload).unwrap()
     }
 
@@ -152,6 +155,7 @@ impl Relay {
             context,
         } = self.messages;
         drop((saves, context, self.client));
+
         for shard in shards {
             shard.await.unwrap();
         }
@@ -180,6 +184,7 @@ async fn finds_a_message_right_after_it_arrives() {
     for index in 0..500 {
         let payload = message(first + index, "7", "hello");
         relay.receive("MESSAGE_CREATE", payload).await;
+
         // Every one is asked for at once, while saving the ones before may still go on.
         if index % 50 == 0 {
             let found = relay.get(&[first + index]).await;
@@ -209,6 +214,7 @@ async fn finds_a_message_right_after_it_arrives() {
 async fn edits_searches_and_inserts() {
     let mut relay = Setup::new("searches").await.start().await;
     let first = first_id_at(NOON);
+
     for index in 0..10 {
         let author = if index % 2 == 0 { "7" } else { "8" };
         // One day apart, so searches go across days.
@@ -225,6 +231,7 @@ async fn edits_searches_and_inserts() {
 
     let none: Option<String> = None;
     let day = |days: i64| first_id_at(NOON - days * DAY_MS);
+
     // Deleted ones are found by author, but not in a channel.
     let found: Vec<serde_json::Value> = relay
         .ask(5, (GUILD, ["7", "8"], [""; 0], &none, &none, 3))
@@ -243,6 +250,7 @@ async fn edits_searches_and_inserts() {
             ),
         )
         .await;
+
     assert_eq!(ids(&found), [day(4)]);
     let found: Vec<serde_json::Value> = relay
         .ask(13, (GUILD, "20", &none, &none, i64::MAX.to_string(), 2))
@@ -261,6 +269,7 @@ async fn edits_searches_and_inserts() {
             ),
         )
         .await;
+
     assert_eq!(ids(&found), [day(7), day(5), day(3)]);
     let found: Vec<serde_json::Value> = relay.ask(4, (GUILD, "20", "7", 2)).await;
     assert_eq!(ids(&found), [day(2), day(4)]);
@@ -281,6 +290,7 @@ async fn edits_searches_and_inserts() {
             false,
         )
     };
+
     let inserted: usize = relay.ask(2, ([new(first), new(first + 1)],)).await;
     assert_eq!(inserted, 1);
     assert_eq!(relay.get(&[first + 1]).await[0]["format"], 0);
@@ -306,6 +316,7 @@ async fn removes_old_messages_and_keeps_usage_right() {
         payload["guild_id"] = other.into();
         relay.receive("MESSAGE_CREATE", payload).await;
     }
+
     relay.get(&[1]).await;
 
     // Everyone keeps 14 days, and one server only 7. A message sent exactly then goes too.
@@ -315,6 +326,7 @@ async fn removes_old_messages_and_keeps_usage_right() {
     ];
     let removed: usize = relay.ask(8, ([0], passes)).await;
     assert_eq!(removed, 26 + 12);
+
     let usage = relay.usage().await;
     assert_eq!(usage["bytes"], 14 * 104);
     assert_eq!(usage["oldestCreatedAt"], NOON - 13 * DAY_MS / 2);
@@ -330,6 +342,7 @@ async fn removes_old_messages_and_keeps_usage_right() {
 
     let none: Option<i64> = None;
     let result: serde_json::Value = relay.ask(10, (GUILD, 10 * 104, none, false)).await;
+
     // Whole chunks go at once, so this small server loses everything.
     assert_eq!(result["deletedCount"], 15);
     assert_eq!(result["isTargetReached"], true);
@@ -345,6 +358,7 @@ async fn stops_storing_for_a_full_server() {
     relay
         .receive("MESSAGE_CREATE", message(first, "7", "hi"))
         .await;
+
     let _: () = relay.ask(11, (GUILD, true, NOON)).await;
     relay
         .receive("MESSAGE_CREATE", message(first + 1, "7", "hi"))
@@ -358,10 +372,12 @@ async fn stops_storing_for_a_full_server() {
         .receive("MESSAGE_CREATE", message(first + 2, "7", "hi"))
         .await;
     assert!(relay.get(&[first + 2]).await.is_empty());
+
     for _ in 0..2 {
         let active: Vec<String> = relay.ask(12, ([0],)).await;
         assert_eq!(active, [GUILD]);
     }
+
     let _: () = relay.ask(11, (GUILD, false, NOON + 5)).await;
     let usage = relay.usage().await;
     assert_eq!(
@@ -390,6 +406,7 @@ async fn catches_up_from_the_stream() {
             .publish("MESSAGE_CREATE", &message(first + index, "7", "hi"))
             .await;
     }
+
     relay.messages.saves[0].miss(id);
     relay
         .receive("MESSAGE_CREATE", message(first + 251, "7", "hi"))
@@ -398,7 +415,8 @@ async fn catches_up_from_the_stream() {
     assert_eq!(relay.get(&all).await.len(), 252);
 
     // Some that arrived while the relay was down.
-    let (mut redis, key) = (relay.redis.clone(), relay.key.clone());
+    let mut redis = relay.redis.clone();
+    let key = relay.key.clone();
     relay.stop().await;
     let entry = serde_json::json!({
         "kind": "dispatch",
@@ -414,6 +432,7 @@ async fn catches_up_from_the_stream() {
             .await
             .unwrap();
     }
+
     let mut relay = setup.start().await;
     assert_eq!(relay.get(&[first + 252]).await.len(), 1);
 }
@@ -433,11 +452,13 @@ async fn saves_everything_after_writing_fails_for_a_while() {
         "CREATE TRIGGER broken BEFORE INSERT ON messages BEGIN SELECT raise(ABORT, 'broken'); END",
     )
     .unwrap();
+
     for index in 1..=20 {
         relay
             .receive("MESSAGE_CREATE", message(first + index, "7", "hi"))
             .await;
     }
+
     // Requests are answered with what's there, after waiting a little.
     let all: Vec<i64> = (first..=first + 20).collect();
     let asked = Instant::now();
@@ -462,6 +483,7 @@ async fn measures_a_busy_server() {
     let step = (first_id_at(NOON) - start) / 1_000_000;
 
     let started = Instant::now();
+
     for chunk in 0..100 {
         let messages: Vec<_> = (0..10_000)
             .map(|index| {
@@ -470,6 +492,7 @@ async fn measures_a_busy_server() {
                 let channel = (number % 200 + 1).to_string();
                 let none: Option<String> = None;
                 let id = (start + number * step).to_string();
+
                 (
                     id,
                     GUILD,
@@ -486,13 +509,16 @@ async fn measures_a_busy_server() {
                 )
             })
             .collect();
+
         let _: usize = relay.ask(2, (messages,)).await;
     }
+
     println!("stored a million in {:?}", started.elapsed());
 
     let first = first_id_at(NOON);
     let mut slowest = [Duration::ZERO; 4];
     let started = Instant::now();
+
     for index in 0..60_000 {
         let mut payload = message(first + index, &(index % 5_000 + 1).to_string(), text);
         payload["channel_id"] = (index % 200 + 1).to_string().into();
@@ -501,15 +527,18 @@ async fn measures_a_busy_server() {
             sequence: 0,
         };
         let event = parse_event("MESSAGE_CREATE", &payload.to_string()).unwrap();
+
         while relay.messages.context.shards[0].is_busy() {
             tokio::time::sleep(Duration::from_millis(1)).await;
         }
+
         relay.messages.saves[0].push(id, event);
 
         if index % 1_000 == 0 {
             let none: Option<String> = None;
             for (kind, slowest) in slowest.iter_mut().enumerate() {
                 let asked = Instant::now();
+
                 match kind {
                     0 => assert_eq!(relay.get(&[first + index]).await.len(), 1),
                     1 => {
@@ -522,10 +551,12 @@ async fn measures_a_busy_server() {
                     }
                     _ => drop(relay.usage().await),
                 }
+
                 *slowest = asked.elapsed().max(*slowest);
             }
         }
     }
+
     relay.get(&[first]).await;
     println!("60,000 live ones in {:?}", started.elapsed());
     println!("slowest get, recent, search, usage: {slowest:?}");
@@ -541,6 +572,7 @@ async fn measures_a_busy_server() {
             let entry = serde_json::json!({
                 "kind": "dispatch", "packet": { "t": "MESSAGE_CREATE", "d": payload }
             });
+
             // Times after those above, which were made up.
             adding
                 .cmd("XADD")
@@ -549,14 +581,18 @@ async fn measures_a_busy_server() {
                 .arg("data")
                 .arg(entry.to_string());
         }
+
         let ids: Vec<String> = adding.query_async(&mut relay.redis).await.unwrap();
         id = StreamId::parse(ids.last().unwrap()).unwrap();
     }
+
     let started = Instant::now();
     relay.messages.saves[0].miss(id);
+
     while relay.get(&[first + 159_999]).await.is_empty() {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
+
     println!("caught up on 100,000 in {:?}", started.elapsed());
 
     let started = Instant::now();

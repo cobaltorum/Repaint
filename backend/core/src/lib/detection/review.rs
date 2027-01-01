@@ -102,6 +102,7 @@ impl From<Refusal> for CaseReply {
             }
             Refusal::Left => "They've left the server, so only a ban can reach them.",
         };
+
         Self {
             is_done: false,
             text: text.to_owned(),
@@ -176,6 +177,7 @@ impl App {
         if !self.can_review_cases(settings, reviewer) {
             return Ok(Err(Refusal::NotReviewer));
         }
+
         let found = self.find_case(settings.id, case_id).await?;
         Ok(match found {
             None => Err(Refusal::NotFound),
@@ -200,6 +202,7 @@ impl App {
         if !self.can_review_cases(settings, reviewer) {
             return Ok(Refusal::NotReviewer.into());
         }
+
         let result = self
             .store_verdict(settings, case_id, reviewer.id(), is_confirmed, confirmation)
             .await?;
@@ -209,6 +212,7 @@ impl App {
             ReviewResult::AlreadyClosed => None,
             ReviewResult::Reviewed(case) => Some(case),
         };
+
         if let Some(case) = &case {
             let action = if is_confirmed {
                 audit_log::Action::CaseConfirmed
@@ -222,17 +226,20 @@ impl App {
                 ..Event::new(settings.id, action, actor)
             });
         }
+
         // Even one that someone else closed first may have an alert that fell behind.
         self.settle_cases(settings.id, changed(case_id)).await;
         if case.is_none() {
             return Ok(Refusal::Closed.into());
         }
+
         let text = if is_confirmed {
             "The case is confirmed. Its alert shows what ran."
         } else {
             "Marked as a false positive. What AI Auto Moderation did is being undone where it can \
              be."
         };
+
         Ok(CaseReply {
             is_done: true,
             text: text.to_owned(),
@@ -252,6 +259,7 @@ impl App {
             Err(error) if is_forbidden(&error) => return Ok(false),
             Err(error) => return Err(error.into()),
         }
+
         let needed = Permissions::VIEW_CHANNEL | Permissions::MANAGE_MESSAGES;
         Ok(members.iter().all(|member| {
             let own = self.cache.channel_permissions(guild_id, channel_id, member);
@@ -273,9 +281,11 @@ impl App {
         if let Err(refusal) = self.reviewable_case(settings, reviewer, case_id).await? {
             return Ok(refusal.into());
         }
+
         let on_link = link::guild_id
             .eq(signal::guild_id)
             .and(link::signal_id.eq(signal::id));
+
         let mut connection = self.database.get().await?;
         let flagged: Vec<(String, Option<String>)> = signal::table
             .inner_join(link::table.on(on_link))
@@ -286,6 +296,7 @@ impl App {
             .load(&mut connection)
             .await?;
         drop(connection);
+
         let flagged = flagged.iter();
         let flagged =
             flagged_messages(flagged.map(|(id, channel)| (id.as_str(), channel.as_deref())));
@@ -295,13 +306,16 @@ impl App {
 
         let myself = self.myself(guild_id).await?;
         let mut deleted: Vec<MessageId> = Vec::new();
-        let (mut gone, mut not_allowed, mut failed) = (0, 0, 0);
+        let mut gone = 0;
+        let mut not_allowed = 0;
+        let mut failed = 0;
         for (id, channel_id) in flagged {
             let members = [reviewer, &*myself];
             if !self.can_all_delete(guild_id, channel_id, &members).await? {
                 not_allowed += 1;
                 continue;
             }
+
             match self.delete_flagged(guild_id, channel_id, id).await {
                 Ok(is_new) => {
                     deleted.push(id);
@@ -314,6 +328,7 @@ impl App {
                 }
             }
         }
+
         if !deleted.is_empty() {
             let action = audit_log::Action::MessageDeleted;
             let actor = audit_log::Actor::moderator(reviewer.id());
@@ -323,6 +338,7 @@ impl App {
                 ..Event::new(guild_id, action, actor)
             });
         }
+
         let data = json!({
             "action": "delete",
             "through": surface.name(),
@@ -330,6 +346,7 @@ impl App {
             "not_allowed": not_allowed,
             "failed": failed,
         });
+
         let actor = Actor::moderator(reviewer.id());
         self.note_on_case(settings, case_id, &actor, data).await?;
         self.settle_cases(guild_id, changed(case_id)).await;
@@ -339,19 +356,23 @@ impl App {
         if count > 0 {
             lines.push(format!("Deleted {}.", messages(count)));
         }
+
         if gone > 0 {
             lines.push(format!("{} had already been deleted.", messages(gone)));
         }
+
         if not_allowed > 0 {
             lines.push(format!(
                 "{} left where you or Repaint can't manage messages, or can't see the channel.",
                 messages(not_allowed)
             ));
         }
+
         if failed > 0 {
             let messages = messages(failed);
             lines.push(format!("{messages} couldn't be deleted. Try again."));
         }
+
         Ok(CaseReply {
             is_done: not_allowed == 0 && failed == 0,
             text: lines.join("\n"),
@@ -374,6 +395,7 @@ impl App {
         let Some(member_id) = case.member_id.and_then(|id| id.parse().ok()) else {
             return Ok(Err(Refusal::NoMember));
         };
+
         let may_punish = match surface {
             Surface::Alert => match find_command(&action.name().to_lowercase()) {
                 Some(command) => self.may_use(settings, reviewer, command).await?,
@@ -386,6 +408,7 @@ impl App {
                 own.contains(needed)
             }
         };
+
         Ok(if may_punish {
             Ok(member_id)
         } else {
@@ -415,6 +438,7 @@ impl App {
             }
             None => return Ok(Err(Refusal::Left.into())),
         };
+
         let data = Punishment {
             reason,
             expiration: expiration.filter(|_| action != InfractionAction::Kick),
@@ -428,6 +452,7 @@ impl App {
                 "punishment": action.name(),
             });
             let actor = Actor::moderator(reviewer.id());
+
             // They were punished, so the reply to that still goes out.
             if let Err(failure) = self.note_on_case(settings, case_id, &actor, data).await {
                 let operation = "Could not record a punishment on its case.";
@@ -436,6 +461,7 @@ impl App {
                 self.settle_cases(guild_id, changed(case_id)).await;
             }
         }
+
         Ok(Ok(outcome))
     }
 
@@ -519,9 +545,11 @@ impl App {
         if settings.data.detection.alerts.webhook.is_none() || ids.is_empty() {
             return Ok(());
         }
+
         let on_link = link::guild_id
             .eq(signal::guild_id)
             .and(link::signal_id.eq(signal::id));
+
         let mut connection = self.database.get().await?;
         let found: Vec<(i32, String, Option<String>)> = signal::table
             .inner_join(link::table.on(on_link))
@@ -532,6 +560,7 @@ impl App {
             .select((link::case_id, signal::subject_id, signal::member_id))
             .load(&mut connection)
             .await?;
+
         let case_ids: BTreeSet<_> = found.iter().map(|(case_id, ..)| *case_id).collect();
         let reviewable = [DetectionCaseStatus::Open, DetectionCaseStatus::AutoResolved];
         let reviewable: Vec<i32> = case::table
@@ -544,6 +573,7 @@ impl App {
         drop(connection);
 
         let mut known = HashMap::new();
+
         // Each case's deletions, by who made them.
         type Groups = Vec<((MessageDeletionSource, Option<UserId>), BTreeSet<String>)>;
         let mut cases: BTreeMap<i32, Groups> = BTreeMap::new();
@@ -554,6 +584,7 @@ impl App {
             if !reviewable.contains(&case_id) {
                 continue;
             }
+
             let by = match known.get(&id) {
                 Some(by) => *by,
                 None => {
@@ -565,12 +596,16 @@ impl App {
                         at,
                         is_bulk,
                     };
+
                     let by = self.attribute_deletion(message).await;
                     known.insert(id.clone(), (by.source, by.actor_id));
+
                     (by.source, by.actor_id)
                 }
             };
+
             let groups = cases.entry(case_id).or_default();
+
             match groups.iter_mut().find(|(known, _)| *known == by) {
                 Some((_, ids)) => {
                     ids.insert(id);
@@ -578,6 +613,7 @@ impl App {
                 None => groups.push((by, BTreeSet::from([id]))),
             }
         }
+
         for (case_id, groups) in cases {
             for ((source, actor_id), ids) in groups {
                 let moderator = actor_id.filter(|_| source != MessageDeletionSource::Bot);
@@ -588,10 +624,13 @@ impl App {
                     "source": source.name(),
                     "deleted_by": actor_id,
                 });
+
                 self.note_on_case(&settings, case_id, &actor, data).await?;
             }
+
             self.settle_cases(guild_id, changed(case_id)).await;
         }
+
         Ok(())
     }
 
@@ -612,11 +651,13 @@ impl App {
                 if let Err(refusal) = checked.await? {
                     return case_reply(settings, &refusal.into());
                 }
+
                 let name = action.name();
                 let id = format!("{CASE_PUNISH_FORM}{name}:{case_id}");
                 let title = format!("{name} Flagged Member");
                 let form = punish_form(settings, id, title, action);
                 self.discord.show_modal(interaction, &form).await?;
+
                 return Ok(Reply::none());
             }
             CaseAction::DeleteMessages => {
@@ -631,6 +672,7 @@ impl App {
                     .await?
             }
         };
+
         case_reply(settings, &reply)
     }
 
@@ -648,6 +690,7 @@ impl App {
         });
         let unreadable = || Failure::Other("the form can't be read".to_owned());
         let (action, case_id) = form.ok_or_else(unreadable)?;
+
         let field = |name| {
             let text = interaction.field(name).map(trim);
             text.filter(|text| !text.is_empty()).map(str::to_owned)
@@ -659,13 +702,16 @@ impl App {
             Ok(outcome) => outcome.reply,
             Err(refusal) => return case_reply(settings, &refusal),
         };
+
         // One that was refused or failed leaves nothing to close the case for.
         let is_ready = matches!(reply.message, Some(Rendered::Ready { .. }));
         if !is_ready || reply.kind == Kind::Error {
             return Ok(reply);
         }
+
         let variables = object!({ "detection_case_id": case_id });
         let offer = settings.render("detection.close_offer", variables)?;
+
         Ok(reply.offering(offer))
     }
 }

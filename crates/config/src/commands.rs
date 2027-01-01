@@ -332,6 +332,7 @@ fn convert_punishments(value: Value) -> Value {
         }))
     }));
     settings.insert("custom".to_owned(), custom.into());
+
     settings.into()
 }
 
@@ -365,9 +366,10 @@ fn check_custom(commands: &Commands, issues: &mut Issues) {
 
     let mut owners: HashMap<&str, &str> = HashMap::new();
     for (index, command) in commands.custom.iter().enumerate() {
-        let aliases = command.aliases.iter().enumerate();
-        let aliases = aliases
-            .map(|(position, alias)| (alias, at!["custom", index, "aliases", position].to_vec()));
+        let aliases =
+            command.aliases.iter().enumerate().map(|(position, alias)| {
+                (alias, at!["custom", index, "aliases", position].to_vec())
+            });
         let name = (&command.name, at!["custom", index, "name"].to_vec());
 
         for (name, path) in [name].into_iter().chain(aliases) {
@@ -398,6 +400,7 @@ fn check_aliases(commands: &Commands, issues: &mut Issues) {
         .chain(custom.clone().map(|command| &command.name))
         .map(String::as_str)
         .collect();
+
     let mut owners: HashMap<&str, &str> = custom
         .flat_map(|command| {
             let aliases = command.aliases.iter();
@@ -420,6 +423,7 @@ fn check_aliases(commands: &Commands, issues: &mut Issues) {
             } else {
                 continue;
             };
+
             issues.add(at!["overrides", name.as_str(), "aliases", index], message);
         }
     }
@@ -443,7 +447,9 @@ impl Guild {
         if feature.is_some_and(|feature| !self.is_feature_on(feature)) {
             return false;
         }
+
         let settings = self.commands.overrides.get(name);
+
         settings
             .and_then(|settings| settings.enabled)
             .unwrap_or(!command.is_some_and(|command| command.is_off_by_default))

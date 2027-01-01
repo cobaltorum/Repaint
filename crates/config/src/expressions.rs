@@ -69,6 +69,7 @@ impl Type {
             VariableType::Collection if is_text_list(definition) => Base::List,
             VariableType::Collection => Base::Items,
         };
+
         Self {
             base,
             nullable: definition.nullable && definition.kind != VariableType::Collection,
@@ -85,6 +86,7 @@ impl Type {
             Base::Items => "a list",
             Base::List => "a list of text",
         };
+
         if self.nullable && self.base != Base::Empty {
             format!("{name} or empty")
         } else {
@@ -139,6 +141,7 @@ impl Expression {
 
         let mut parser = Parser::new(source, &resolve);
         let (root, kind) = parser.parse()?;
+
         Ok(Self {
             root,
             kind,
@@ -249,6 +252,7 @@ impl<'r> Parser<'r> {
             let Some((symbol, operator)) = self.operator(operators) else {
                 return Ok(left);
             };
+
             let right = self.binary(level + 1, depth)?;
             let kind = check_binary(symbol, operator, left.1, right.1);
             left = self.part(
@@ -263,6 +267,7 @@ impl<'r> Parser<'r> {
         if depth > MAX_DEPTH {
             return Err(self.error("This expression is nested too deeply."));
         }
+
         self.skip_whitespace();
         let start = self.position;
         let next = self.source.get(start + 1);
@@ -306,6 +311,7 @@ impl<'r> Parser<'r> {
         let Some(name) = self.name() else {
             return Err(self.error("Expected a value, a variable, or a function call."));
         };
+
         match name.as_str() {
             "true" | "false" => {
                 return self.literal(Operand::Boolean(name == "true"), Type::BOOLEAN, start);
@@ -321,9 +327,11 @@ impl<'r> Parser<'r> {
         let Some(kind) = (self.resolve)(&name) else {
             return Err(self.error_at(format!("\"{name}\" isn't available here."), start));
         };
+
         if !self.variables.contains(&name) {
             self.variables.push(name.clone());
         }
+
         self.part(Node::Variable(name), Ok(kind), start)
     }
 
@@ -336,6 +344,7 @@ impl<'r> Parser<'r> {
         let mut kinds = Vec::new();
         self.position += 1;
         self.skip_whitespace();
+
         if self.peek() != Some(')') {
             loop {
                 let (argument, kind) = self.binary(0, depth + 1)?;
@@ -348,9 +357,11 @@ impl<'r> Parser<'r> {
                 self.position += 1;
             }
         }
+
         self.expect(')', &format!("Expected \")\" to close {name}()."))?;
 
-        let (least, most) = (function.takes.start(), function.takes.end());
+        let least = function.takes.start();
+        let most = function.takes.end();
         if !function.takes.contains(&arguments.len()) {
             let count = if least == most {
                 least.to_string()
@@ -360,6 +371,7 @@ impl<'r> Parser<'r> {
             let plural = if *most == 1 { "" } else { "s" };
             return Err(self.error_at(format!("{name}() takes {count} value{plural}."), start));
         }
+
         self.part(
             Node::Call(function, arguments),
             (function.check)(&kinds),
@@ -378,6 +390,7 @@ impl<'r> Parser<'r> {
             let message = format!("Expressions can have at most {MAX_PARTS} parts.");
             return Err(self.error_at(message, start));
         }
+
         match kind {
             Ok(kind) => Ok((node, kind)),
             Err(mut message) => {
@@ -413,12 +426,14 @@ impl<'r> Parser<'r> {
             '0' => 1,
             _ => Some(digits(end)).filter(|count| *count > 0)?,
         };
+
         if rest.get(end) == Some(&'.') && digits(end + 1) > 0 {
             end += 1 + digits(end + 1);
         }
 
         let text: String = rest[..end].iter().collect();
         self.position += end;
+
         text.parse().ok()
     }
 
@@ -438,7 +453,9 @@ impl<'r> Parser<'r> {
             }
             end += 1;
         }
+
         self.position += end;
+
         Some(rest[..end].iter().collect())
     }
 
@@ -457,6 +474,7 @@ impl<'r> Parser<'r> {
                 text.push(character);
                 continue;
             }
+
             text.push(match self.peek() {
                 Some('n') => '\n',
                 Some('t') => '\t',
@@ -465,6 +483,7 @@ impl<'r> Parser<'r> {
             });
             self.position += 1;
         }
+
         Err(self.error_at("This text is missing its closing quote.", start))
     }
 
@@ -670,6 +689,7 @@ impl Operand {
         if size > MAX_TEXT {
             return Err(EvaluationError::TooLong);
         }
+
         Ok(self)
     }
 }
@@ -687,6 +707,7 @@ fn join(items: impl IntoIterator<Item = impl AsRef<str>>, separator: &str) -> St
             break;
         }
     }
+
     text
 }
 
@@ -729,7 +750,8 @@ fn binary(operator: Operator, left: &Operand, right: &Operand) -> Result<Operand
         // Anything empty is neither less nor more.
         matches!((left, right), (Operand::Number(left), Operand::Number(right)) if test(left, right))
     };
-    let (first, second) = (left.number(), right.number());
+    let first = left.number();
+    let second = right.number();
 
     Ok(match operator {
         Operator::Equal => Operand::Boolean(left == right),
@@ -864,6 +886,7 @@ fn shared_base(kinds: &[Type], message: &str) -> Result<Base, String> {
     if bases.any(|base| base != first) {
         return Err(message.to_owned());
     }
+
     Ok(first)
 }
 
@@ -908,6 +931,7 @@ fn cut(mut text: String) -> String {
     if let Some((end, _)) = end {
         text.truncate(end);
     }
+
     text
 }
 
@@ -925,6 +949,7 @@ fn pick_number(values: &[Operand], pick: fn(f64, f64) -> f64) -> Operand {
             pick(left, right)
         }
     });
+
     Operand::Number(picked.unwrap_or_default())
 }
 
@@ -1224,8 +1249,10 @@ static FUNCTIONS: [Function; 37] = [
             Ok(Type::NUMBER)
         },
         run: |values, outside| {
-            let (first, second) = (values[0].number(), values[1].number());
-            let (low, high) = (first.min(second).ceil(), first.max(second).floor());
+            let first = values[0].number();
+            let second = values[1].number();
+            let low = first.min(second).ceil();
+            let high = first.max(second).floor();
             Operand::Number(low + ((outside.random)() * (high - low + 1.0)).floor())
         },
     },
@@ -1350,12 +1377,14 @@ static FUNCTIONS: [Function; 37] = [
                 let is_shown = lower.next().is_some_and(|first| shown.contains(&first))
                     && lower.next().is_none();
                 let character = character.to_string();
+
                 if !is_shown && LETTER.is_match(&character) {
                     hidden.clone()
                 } else {
                     character
                 }
             });
+
             Operand::Text(join(characters, ""))
         },
     },

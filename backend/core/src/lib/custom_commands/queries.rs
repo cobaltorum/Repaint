@@ -202,6 +202,7 @@ pub async fn press_once(
     let is_first = sql::<Bool>("not (")
         .bind::<Text, _>(&user)
         .sql(" = any(\"pressed_by\"))");
+
     diesel::update(custom_command_session::table.find(id))
         .filter(custom_command_session::due_at.gt(Timestamp::now()))
         .filter(is_first)
@@ -225,6 +226,7 @@ pub async fn take_due(connection: &mut AsyncPgConnection, limit: i64) -> QueryRe
     if due.is_empty() {
         return Ok(Vec::new());
     }
+
     diesel::delete(custom_command_session::table)
         .filter(custom_command_session::id.eq_any(due))
         .returning(SESSION)
@@ -356,6 +358,7 @@ pub async fn ranked(
     limit: i64,
 ) -> QueryResult<Vec<Ranked>> {
     let order = if is_highest { "DESC" } else { "ASC" };
+
     // Without the case, PostgreSQL may read text as a number before leaving it out.
     sql_query(format!(
         r#"SELECT "scope_id", "value" FROM "CustomCommandValue"
@@ -396,7 +399,9 @@ pub async fn claim_cooldown(
     let Some(duration) = parse_duration(duration) else {
         return Ok(None);
     };
+
     let failed = |error: redis::RedisError| Failure::Other(format!("Redis failed: {error}"));
+
     // The TypeScript version uses the same key, so cooldowns outlast changing between them.
     let key = format!("repaint:custom-command-cooldown:{guild_id}:{command}:{subject}");
     let mut redis = app.redis.clone();
@@ -412,10 +417,12 @@ pub async fn claim_cooldown(
     if claimed.is_some() {
         return Ok(None);
     }
+
     let left: i64 = redis::cmd("PTTL")
         .arg(&key)
         .query_async(&mut redis)
         .await
         .map_err(failed)?;
+
     Ok(Some(Timestamp::now().as_millisecond() + left.max(0)))
 }

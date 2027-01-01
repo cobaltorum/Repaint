@@ -25,6 +25,7 @@ pub async fn handle(
     let Change::Channel(changed) = change else {
         return Ok(());
     };
+
     let InServer { guild_id } = read(data)?;
     if event == ServerEvent::Update
         && let Some(channel) = &changed.after
@@ -33,6 +34,7 @@ pub async fn handle(
         let operation = "Could not check the AI Auto Moderation alert channel.";
         app.report(&failure, operation, Place::server(guild_id));
     }
+
     if event == ServerEvent::Update
         && let Some(channel) = &changed.after
         && let Err(failure) = app.slowmode_changed(channel).await
@@ -47,9 +49,11 @@ pub async fn handle(
             place,
         );
     }
+
     if let Err(failure) = app.log_channel(event, guild_id, changed).await {
         app.report(&failure, "Log a channel's change.", Place::server(guild_id));
     }
+
     if event == ServerEvent::Delete
         && let Some(channel) = &changed.before
         && let Err(failure) = app.forget_locks(channel.id).await
@@ -57,6 +61,7 @@ pub async fn handle(
         let operation = "Forget the locks of a deleted channel.";
         app.report(&failure, operation, Place::server(guild_id));
     }
+
     Ok(())
 }
 

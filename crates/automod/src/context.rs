@@ -145,6 +145,7 @@ impl<'a> MessageContext<'a> {
             } else {
                 self.message.content.clone()
             };
+
             if !case_sensitive {
                 if content.is_ascii() {
                     content.make_ascii_lowercase();
@@ -173,24 +174,25 @@ impl<'a> MessageContext<'a> {
         let position = self
             .disguise_readings
             .iter()
-            .position(|(cached, _)| *cached == key);
-        let position = position.or_else(|| {
-            if !key.disguises.any() {
-                self.disguise_readings.push((key, Vec::new()));
-            } else if budget.remaining() > 0 {
-                let content = self.content(key.case_sensitive, key.normalize);
-                let read = readings(content, key.case_sensitive, key.disguises);
-                let length = content.len() + read.iter().map(|read| read.text.len()).sum::<usize>();
+            .position(|(cached, _)| *cached == key)
+            .or_else(|| {
+                if !key.disguises.any() {
+                    self.disguise_readings.push((key, Vec::new()));
+                } else if budget.remaining() > 0 {
+                    let content = self.content(key.case_sensitive, key.normalize);
+                    let read = readings(content, key.case_sensitive, key.disguises);
+                    let length =
+                        content.len() + read.iter().map(|read| read.text.len()).sum::<usize>();
 
-                // The last set made may go past the limit, by no more than its own length.
-                let _ = budget.spend(length.min(budget.remaining()));
-                self.disguise_readings.push((key, read));
-            } else {
-                return None;
-            }
+                    // The last set made may go past the limit, by no more than its own length.
+                    let _ = budget.spend(length.min(budget.remaining()));
+                    self.disguise_readings.push((key, read));
+                } else {
+                    return None;
+                }
 
-            Some(self.disguise_readings.len() - 1)
-        });
+                Some(self.disguise_readings.len() - 1)
+            });
 
         // Makes sure the content's own variant exists before both are borrowed.
         self.content(key.case_sensitive, key.normalize);
@@ -234,11 +236,13 @@ impl<'a> MessageContext<'a> {
             }
 
             let digits_started = cursor;
+
             while cursor < bytes.len() && bytes[cursor].is_ascii_digit() {
                 cursor += 1;
             }
 
             let digits = cursor - digits_started;
+
             if (17..=20).contains(&digits) && bytes.get(cursor) == Some(&b'>') {
                 count += 1;
                 index = cursor + 1;
@@ -248,6 +252,7 @@ impl<'a> MessageContext<'a> {
         }
 
         self.repeated_mention_count = Some(count);
+
         count
     }
 
@@ -284,6 +289,7 @@ impl<'a> MessageContext<'a> {
 
         let counts = (letters, uppercase);
         self.letter_counts = Some(counts);
+
         counts
     }
 }
@@ -329,9 +335,11 @@ fn extract_links(content: &str) -> LinkData {
         let Some(host) = url.host_str() else {
             continue;
         };
+
         let href = url.to_string();
 
         ranges.push((candidate.start, candidate.end));
+
         if hrefs.insert(href.clone()) {
             values.push(Link {
                 href,

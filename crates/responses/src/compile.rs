@@ -160,6 +160,7 @@ pub fn compile(
             }
             _ => continue,
         };
+
         return Err(TemplateError {
             message,
             path: vec![key.as_str().into()],
@@ -220,6 +221,7 @@ impl<'v> Compiler<'v> {
                     slot
                 }
             };
+
             return Some((Slot::Item(slot), definition));
         }
 
@@ -228,6 +230,7 @@ impl<'v> Compiler<'v> {
             Some(index) => index,
             None => self.used.insert_full(name.to_owned(), definition.clone()).0,
         };
+
         Some((Slot::Root(index), definition))
     }
 
@@ -284,6 +287,7 @@ impl<'v> Compiler<'v> {
         if is_if(object) {
             return self.structural_if(object);
         }
+
         if object.contains_key("$action") {
             self.check_action(object)?;
         }
@@ -299,6 +303,7 @@ impl<'v> Compiler<'v> {
         // The TypeScript version renders fixed fields first, which decides which of two mistakes a
         // diagnostic names.
         fields.sort_by_key(|(_, node)| !matches!(node, Node::Literal(_)));
+
         Ok(Node::Object(fields))
     }
 
@@ -334,6 +339,7 @@ impl<'v> Compiler<'v> {
                 ),
             );
         }
+
         Ok(())
     }
 
@@ -365,6 +371,7 @@ impl<'v> Compiler<'v> {
         let Some(template) = object.get("$template") else {
             return self.fail_at("$template", "A structural loop requires a $template value.");
         };
+
         let separator = match object.get("$separator") {
             None => None,
             Some(Value::String(separator)) => Some(separator.clone()),
@@ -379,6 +386,7 @@ impl<'v> Compiler<'v> {
         let Some((list, definition)) = self.resolve(name) else {
             return self.fail_at("$each", format!("Unknown response variable \"{name}\"."));
         };
+
         // Repeating a whole list inside another would multiply the work by its length at every level.
         if !self.scopes.is_empty() && matches!(list, Slot::Root(_)) {
             return self.fail_at(
@@ -440,6 +448,7 @@ impl<'v> Compiler<'v> {
         let Some(then) = object.get("$then") else {
             return self.fail_at("$then", "A structural conditional requires a $then value.");
         };
+
         let otherwise = object.get("$else");
 
         let condition =
@@ -456,6 +465,7 @@ impl<'v> Compiler<'v> {
                     .map(Box::new)
             })
             .transpose()?;
+
         Ok(Node::If {
             condition,
             then,
@@ -502,6 +512,7 @@ impl<'v> Compiler<'v> {
                         .any(|token| rest[index..].starts_with(token))
                 })
                 .unwrap_or(rest.len());
+
             if token > 0 {
                 segments.push(Segment::Literal(rest[..token].to_owned()));
                 *rest = &rest[token..];
@@ -540,6 +551,7 @@ impl<'v> Compiler<'v> {
         let Some(end) = inline_end(rest) else {
             return self.fail("Response template contains an unclosed {{#if}} token.");
         };
+
         let condition = Parser::parse_inline(self, repaint_text::trim(&rest[..end]))?;
         *rest = &rest[end + 2..];
 
@@ -552,6 +564,7 @@ impl<'v> Compiler<'v> {
             },
             Some(_) => Vec::new(),
         };
+
         Ok(Segment::If {
             condition,
             then,
@@ -592,6 +605,7 @@ impl<'v> Compiler<'v> {
                         "A variable can only be truncated once. Keep the shorter \"truncate\".",
                     );
                 }
+
                 let digits = argument.filter(|digits| {
                     !digits.is_empty() && digits.bytes().all(|digit| digit.is_ascii_digit())
                 });
@@ -600,6 +614,7 @@ impl<'v> Compiler<'v> {
                         "\"truncate\" needs a length, such as ${message_content|truncate:512}.",
                     );
                 };
+
                 limit = match digits.parse() {
                     Ok(limit @ 1..=MAX_TRUNCATE_LIMIT) => Some(limit),
                     _ => return self.fail("\"truncate\" needs a length from 1 to 6,000."),
@@ -610,6 +625,7 @@ impl<'v> Compiler<'v> {
             if argument.is_some() {
                 return self.fail(format!("The \"{name}\" transform doesn't take a value."));
             }
+
             cases.push(match name {
                 "lower" => Case::Lower,
                 "upper" => Case::Upper,
@@ -647,6 +663,7 @@ impl Shape {
             Some(Value::Array(_)) => return Self::Array,
             Some(Value::Object(object)) => object,
         };
+
         // Deeper templates are refused when they're compiled, so this needn't look further.
         if depth > MAX_DEPTH {
             return Self::Object;
@@ -664,6 +681,7 @@ impl Shape {
         if is_each(object) && Self::of(object.get("$template"), depth + 1) == Self::Text {
             return Self::Text;
         }
+
         Self::Object
     }
 }
@@ -801,6 +819,7 @@ impl Operator {
                 let (Some(left), Some(right)) = (left.as_f64(), right.as_f64()) else {
                     return false;
                 };
+
                 match self {
                     Self::Less => left < right,
                     Self::LessOrEqual => left <= right,
@@ -852,6 +871,7 @@ pub(crate) fn inline_end(text: &str) -> Option<usize> {
         if counted > MAX_LENGTH {
             return None;
         }
+
         counted += character.len_utf16();
 
         match quote {
@@ -920,6 +940,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
             let Some(entries) = condition.get(kind) else {
                 continue;
             };
+
             let entries = match entries {
                 Value::Array(entries)
                     if condition.len() == 1 && (1..=MAX_OPERATIONS).contains(&entries.len()) =>
@@ -937,6 +958,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
                 .iter()
                 .map(|entry| self.condition(Some(entry), depth + 1))
                 .collect::<Parsed<Vec<_>>>()?;
+
             return self.count(match kind {
                 "all" => Condition::All(conditions),
                 _ => Condition::Any(conditions),
@@ -965,6 +987,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
 
         let left = self.structured_operand(left)?;
         let right = self.structured_operand(right)?;
+
         self.comparison(left, operator, right)
     }
 
@@ -981,6 +1004,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
         if !self.rest.is_empty() {
             return self.fail("Unexpected text in condition.");
         }
+
         Ok(condition)
     }
 
@@ -995,6 +1019,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
         while self.take("||") {
             conditions.push(self.both(depth)?);
         }
+
         self.count(Condition::Any(conditions))
     }
 
@@ -1008,6 +1033,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
         while self.take("&&") {
             conditions.push(self.single(depth)?);
         }
+
         self.count(Condition::All(conditions))
     }
 
@@ -1032,10 +1058,12 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
             if !self.take(",") {
                 return self.fail("Text checks require two operands separated by a comma.");
             }
+
             let right = self.operand()?;
             if !self.take(")") {
                 return self.fail("Expected a closing parenthesis after the text check.");
             }
+
             return self.comparison(left, operator, right);
         }
 
@@ -1046,6 +1074,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
                 return self.comparison(left, operator, right);
             }
         }
+
         self.count(Condition::Value(left.0))
     }
 
@@ -1091,6 +1120,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
 
         let name = &self.rest[..name_length(self.rest)];
         self.advance(name.len());
+
         match name {
             "" => self.fail("Expected a variable, quoted string, number, boolean, or null."),
             "true" => self.literal(Value::Bool(true)),
@@ -1133,7 +1163,9 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
                     else {
                         return self.fail("Invalid Unicode escape in condition string.");
                     };
+
                     self.advance(4);
+
                     unit
                 }
                 _ => return self.fail("Invalid escape in condition string."),
@@ -1165,6 +1197,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
         if definition.kind == VariableType::Collection {
             return self.fail("Conditions cannot use collection variables directly.");
         }
+
         Ok((Operand::Variable(slot), Some(definition.kind)))
     }
 
@@ -1182,6 +1215,7 @@ impl<'p, 'v, 't> Parser<'p, 'v, 't> {
                     .fail("Condition operands must be primitive values or $var references.");
             }
         };
+
         Ok((Operand::Literal(value), kind))
     }
 
@@ -1295,6 +1329,7 @@ fn number_length(text: &str) -> usize {
     if bytes.get(end) == Some(&b'.') && digits(end + 1) > 0 {
         end += 1 + digits(end + 1);
     }
+
     if matches!(bytes.get(end), Some(b'e' | b'E')) {
         let sign = usize::from(matches!(bytes.get(end + 1), Some(b'+' | b'-')));
         let exponent = digits(end + 1 + sign);
@@ -1302,6 +1337,7 @@ fn number_length(text: &str) -> usize {
             end += 1 + sign + exponent;
         }
     }
+
     end
 }
 
@@ -1318,6 +1354,7 @@ fn name_length(text: &str) -> usize {
         if !is_name_start || (end > 0 && bytes[end] != b'.') {
             return end;
         }
+
         let part = bytes[start..]
             .iter()
             .take_while(|byte| byte.is_ascii_alphanumeric() || **byte == b'_');

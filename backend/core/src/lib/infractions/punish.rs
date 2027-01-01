@@ -136,13 +136,15 @@ impl App {
         let upload = media.start(self, settings, &executor);
         let mut outcome = self.punish_without_files(settings, data).await?;
         if let Some(infraction) = outcome.infraction.clone() {
-            let (app, settings) = (Arc::clone(self), Arc::clone(settings));
+            let app = Arc::clone(self);
+            let settings = Arc::clone(settings);
             outcome.reply.follow_up = Some(Box::pin(async move {
                 Ok(app
                     .save_files(&settings, &executor, infraction, upload)
                     .await)
             }));
         }
+
         Ok(outcome)
     }
 
@@ -151,7 +153,8 @@ impl App {
         settings: &Arc<GuildSettings>,
         data: Punishment,
     ) -> Result<Outcome, Failure> {
-        let (action, guild_id) = (data.action, settings.id);
+        let action = data.action;
+        let guild_id = settings.id;
         let (target, target_id) = (&data.target, data.target.id());
         let executor = Person::Member(Arc::clone(&data.executor));
         let mut variables = self.describe("executor", guild_id, &executor);
@@ -169,6 +172,7 @@ impl App {
             variables.extend(more);
             return refuse(reason, variables);
         }
+
         let expires_at = match find_expiration(settings, &data) {
             Ok(expires_at) => expires_at,
             Err(reason) => return refuse(reason, variables),
@@ -187,6 +191,7 @@ impl App {
             threshold_basis: None,
             audit_log_id: None,
         };
+
         let infraction = self.store_infraction(new).await?;
         variables.extend(infraction_variables(&infraction));
 
@@ -214,6 +219,7 @@ impl App {
             let reason = self.punishment_reason(settings, &data.executor, &infraction);
             self.apply(&infraction, 0, reason.as_deref()).await
         };
+
         if let Err(failure) = applied.await {
             let operation = format!("Could not {} the target.", key(action));
             self.report(&failure, &operation, Place::member(guild_id, target_id));
@@ -224,11 +230,13 @@ impl App {
             }
             return refuse("failed", variables);
         }
+
         if action == InfractionAction::Unban {
             let mut connection = self.database.get().await?;
             let ended = InfractionAction::Ban;
             queries::delete_removals(&mut connection, guild_id, target_id, ended).await?;
         }
+
         if !removes {
             evidence = self
                 .store_evidence(&infraction, data.executor.id(), &data.evidence)
@@ -238,30 +246,39 @@ impl App {
 
         let is_lifted = matches!(action, InfractionAction::Unmute | InfractionAction::Unban);
         if !is_lifted {
-            let (own, target) = (Arc::clone(settings), target.clone());
+            let own = Arc::clone(settings);
+            let target = target.clone();
             let thresholds = self.run_thresholds(own, target, infraction.clone(), false);
             self.tasks.spawn(thresholds);
         }
+
         self.run_actions(settings, &infraction, target, &executor);
-        let actor = data.actor;
-        let actor = actor.unwrap_or_else(|| Actor::moderator(data.executor.id()));
+        let actor = data
+            .actor
+            .unwrap_or_else(|| Actor::moderator(data.executor.id()));
         self.audit.record(Event::punished(&infraction, actor));
 
         // It starts now that they're punished, and the answer doesn't wait for it.
-        let (message, purge) = (data.message, data.purge);
+        let message = data.message;
+        let purge = data.purge;
         let purged = (message.is_some() || purge.is_some()).then(|| {
-            let (app, own) = (Arc::clone(self), Arc::clone(settings));
+            let app = Arc::clone(self);
+            let own = Arc::clone(settings);
             self.tasks.spawn(keep_and_purge(app, own, message, purge))
         });
         let reply = settings.reply(&format!("{}.done", key(action)), variables.clone())?;
-        let (app, own) = (Arc::clone(self), Arc::clone(settings));
-        let (punished, executor_id) = (infraction.clone(), data.executor.id());
+        let app = Arc::clone(self);
+
+        let own = Arc::clone(settings);
+        let punished = infraction.clone();
+        let executor_id = data.executor.id();
         self.follow_up(guild_id, target_id, async move {
             if !removes && action != InfractionAction::Unban {
                 let key = format!("{}.user_notify", key(action));
                 app.notify_punished(&own, &punished, &key, variables.clone(), None)
                     .await;
             }
+
             let purged = match purged {
                 Some(purged) => purged.await.unwrap_or_default(),
                 None => Vec::new(),
@@ -276,6 +293,7 @@ impl App {
                 }
                 variables.extend(evidence_variables("infraction_evidence", &evidence, 1));
             }
+
             app.log_punishment(&own, &punished, variables).await;
         });
 
@@ -293,7 +311,8 @@ impl App {
         settings: &GuildSettings,
         data: &Punishment,
     ) -> Result<Option<(&'static str, Object)>, Failure> {
-        let (action, guild_id) = (data.action, settings.id);
+        let action = data.action;
+        let guild_id = settings.id;
         let target_id = data.target.id();
         let member = data.target.member();
         let refuse = |reason| Ok(Some((reason, Object::new())));
@@ -306,6 +325,7 @@ impl App {
                 return refuse("bot");
             }
         }
+
         if let Some(member) = member.filter(|_| action != InfractionAction::Unban) {
             let permissions = self.cache.permissions(guild_id, member);
             if action == InfractionAction::Mute && permissions.contains(Permissions::ADMINISTRATOR)
@@ -315,6 +335,7 @@ impl App {
             if settings.is_immune(member, action) {
                 return refuse("immune");
             }
+
             if !self.cache.outranks(guild_id, &data.executor, member) {
                 return refuse("hierarchy");
             }
@@ -329,11 +350,13 @@ impl App {
                     ..Report::new(guild_id, Problem::MissingPermissions, &operation)
                 });
             };
+
             let is_below = |member: &Arc<Member>| self.cache.outranks(guild_id, &myself, member);
             if action != InfractionAction::Unban && !member.is_none_or(is_below) {
                 record("role hierarchy");
                 return refuse("bot_hierarchy");
             }
+
             if !self
                 .cache
                 .permissions(guild_id, &myself)
@@ -365,6 +388,7 @@ impl App {
         if reason.is_empty() && settings.requires_reason(action) {
             return refuse("reason_required");
         }
+
         Ok(None)
     }
 
@@ -379,7 +403,8 @@ impl App {
         delete_seconds: i64,
         reason: Option<&str>,
     ) -> Result<(), Failure> {
-        let (guild_id, id) = (infraction.guild_id, infraction.target_id);
+        let guild_id = infraction.guild_id;
+        let id = infraction.target_id;
         let discord = &self.discord;
         match infraction.action {
             InfractionAction::Warn => {}
@@ -395,6 +420,7 @@ impl App {
             }
             InfractionAction::Unban => discord.remove_ban(guild_id, id, reason).await?,
         }
+
         Ok(())
     }
 
@@ -406,7 +432,8 @@ impl App {
         infraction: Infraction,
         upload: super::evidence_files::RunningUpload,
     ) -> Option<Rendered> {
-        let (guild_id, id) = (infraction.guild_id, infraction.id);
+        let guild_id = infraction.guild_id;
+        let id = infraction.id;
         let line = (guild_id, infraction.target_id);
         let place = Place::member(guild_id, infraction.target_id);
         let saved = upload.finish(infraction).await;
@@ -421,9 +448,11 @@ impl App {
                         .await?;
                 }
             }
+
             let failure = saved.explain(settings, self, executor, id)?;
             Ok(failure.and_then(|reply| reply.message))
         };
+
         shown.await.unwrap_or_else(|failure| {
             self.report(&failure, "Show a punishment's files in its log.", place);
             None
@@ -440,15 +469,18 @@ async fn keep_and_purge(
 ) -> Vec<NewEvidence> {
     let mut evidence = Vec::new();
     let is_kept = message.is_some();
+
     if let Some(message) = message {
         evidence.push(message.save(&app, &settings).await);
     }
+
     if let Some(purge) = purge {
         // A purge of only that message would repeat its transcript.
         let repeats = is_kept && purge.is_only_replied();
         let purged = purge.run(app, settings).await;
         evidence.extend(purged.into_iter().filter(|_| !repeats));
     }
+
     evidence
 }
 
@@ -461,6 +493,7 @@ fn find_expiration(
     let action = data.action;
     let typed = data.expiration.as_deref();
     let expiration = typed.or_else(|| settings.default_expiration(action));
+
     match action {
         InfractionAction::Warn | InfractionAction::Ban => {
             let Some(expiration) =
@@ -468,10 +501,12 @@ fn find_expiration(
             else {
                 return Ok(None);
             };
+
             let duration = parse_duration(expiration).ok_or(INVALID)?;
             if action == InfractionAction::Ban && duration <= 0.0 {
                 return Err(INVALID);
             }
+
             until(duration).map(Some).ok_or(INVALID)
         }
         InfractionAction::Mute => {
@@ -564,10 +599,12 @@ impl App {
         name: &'static str,
         variables: Object,
     ) {
-        let (app, settings) = (Arc::clone(self), Arc::clone(settings));
+        let app = Arc::clone(self);
+        let settings = Arc::clone(settings);
         let target_id = infraction.target_id;
         self.tasks.spawn(async move {
-            let (told, logged) = (format!("{name}.user_notify"), format!("logging.{name}"));
+            let told = format!("{name}.user_notify");
+            let logged = format!("logging.{name}");
             let notified =
                 app.notify_changed(&settings, target_id, change, &told, variables.clone());
             let category = Category::Infractions;
@@ -591,6 +628,7 @@ impl App {
                 return;
             }
         };
+
         match self.discord.message_user(id, &body).await {
             Ok(_) => {}
             Err(error) if error.is_unreachable_user() => {}
@@ -615,11 +653,13 @@ impl App {
         let Some(url) = urls.next() else { return };
 
         let copies: Vec<_> = urls.collect();
+
         let saved = async {
             let mut connection = self.database.get().await?;
             queries::set_log(&mut connection, settings.id, infraction.id, &url, &copies).await?;
             Ok::<_, Failure>(())
         };
+
         if let Err(failure) = saved.await {
             let id = infraction.id;
             warning!("Couldn't remember where infraction {id} was logged: {failure}.");
@@ -659,7 +699,9 @@ impl App {
         variables.extend(infraction_variables(infraction));
         let line = (settings.id, infraction.target_id);
         let mut turn = self.following.actions.join(line);
-        let (app, settings) = (Arc::clone(self), Arc::clone(settings));
+
+        let app = Arc::clone(self);
+        let settings = Arc::clone(settings);
         let infraction = infraction.clone();
         self.tasks.spawn(async move {
             turn.come().await;
@@ -701,8 +743,10 @@ impl App {
                     }
                     Some(Rendered::Skipped(_)) | None => return Ok(()),
                 };
+
                 self.post_action_message(settings.id, &message.delivery, body, variables)
                     .await?;
+
                 return Ok(());
             }
         };
@@ -714,6 +758,7 @@ impl App {
             self.change_roles(settings.id, &member, change, roles, &reason)
                 .await?;
         }
+
         Ok(())
     }
 }
@@ -728,7 +773,8 @@ fn action_name(action: &Action) -> &'static str {
 }
 
 fn link(guild_id: GuildId, message: &WebhookMessage) -> String {
-    let (channel_id, id) = (message.channel_id, message.id);
+    let channel_id = message.channel_id;
+    let id = message.id;
     format!("https://discord.com/channels/{guild_id}/{channel_id}/{id}")
 }
 
@@ -792,6 +838,7 @@ impl App {
         if count.fract() != 0.0 || !(1.0..=MOST).contains(&count) {
             return refuse("purge.punishment_invalid_count", object!({}));
         }
+
         let channel = match request.channel_id {
             Some(id) => self.discord.channel(settings.id, id).await.ok().flatten(),
             None => None,
@@ -800,7 +847,8 @@ impl App {
             return refuse("purge.invalid_channel", object!({}));
         };
 
-        let (executor, target_id) = (request.executor, request.target_id);
+        let executor = request.executor;
+        let target_id = request.target_id;
         let variables = || {
             let mut variables = member_variables("executor", &self.cache, settings.id, executor);
             variables.extend(object!({
@@ -813,6 +861,7 @@ impl App {
             }));
             variables
         };
+
         let may_purge = |member: &Member| {
             let cache = &self.cache;
             let permissions = cache.channel_permissions(settings.id, channel.id, member);
@@ -821,6 +870,7 @@ impl App {
         if !may_purge(executor) {
             return refuse("purge.permission_denied", variables());
         }
+
         let myself = self.myself(settings.id).await;
         if !myself.is_ok_and(|myself| may_purge(&myself)) {
             return refuse("purge.bot_permission_denied", variables());
@@ -870,6 +920,7 @@ impl PreparedPurge {
                 self.count,
             )
             .await?;
+
         let reason = purge_reason(&self.executor);
         let purge = Purge {
             channel_id,
@@ -878,17 +929,18 @@ impl PreparedPurge {
             reason: &reason,
             actor_id: self.executor.id(),
         };
+
         let purged = app.purge(settings, purge).await?;
         let url = app
             .record_purge(settings, channel_id, &purged, PurgeCause::Punishment)
-            .await;
-        let url = url
+            .await
             .unwrap_or_default()
             .filter(|_| settings.data.infractions.purge_evidence);
         let evidence = url.map(|url| NewEvidence {
             kind: EvidenceKind::Link,
             content: url,
         });
+
         Ok(evidence.into_iter().collect())
     }
 }
@@ -943,7 +995,9 @@ impl App {
         data: Automatic<'_>,
     ) -> Result<Option<Infraction>, Failure> {
         let Automatic { target, action, .. } = &data;
-        let (action, guild_id, target_id) = (*action, settings.id, target.id());
+        let action = *action;
+        let guild_id = settings.id;
+        let target_id = target.id();
         let member = target.member();
         if member.is_none() && action != InfractionAction::Ban {
             let name = action.name().to_lowercase();
@@ -969,6 +1023,7 @@ impl App {
             threshold_basis: data.threshold.map(|(_, basis)| basis.clone()),
             audit_log_id: None,
         };
+
         let stored = queries::store(&self.database, new).await?;
         let infraction = stored.ok_or_else(|| Failure::Other("nothing was saved".to_owned()))?;
 
@@ -976,6 +1031,7 @@ impl App {
         let mut variables = self.describe("executor", guild_id, &executor);
         variables.extend(self.describe("target", guild_id, target));
         variables.extend(infraction_variables(&infraction));
+
         // Evidence comes later, through its command.
         variables.extend(evidence_variables("infraction_evidence", &[], 1));
         let told = format!("{}.user_notify", key(action));
@@ -1000,6 +1056,7 @@ impl App {
 
         self.audit
             .record(Event::punished(&infraction, data.actor.clone()));
+
         if let (InfractionAction::Ban, Some(at)) = (action, data.expires_at) {
             let scheduled = async {
                 let mut connection = self.database.get().await?;
@@ -1013,7 +1070,9 @@ impl App {
         }
 
         // Telling and logging don't hold up whatever runs next.
-        let (app, own, infraction_) = (Arc::clone(self), Arc::clone(settings), infraction.clone());
+        let app = Arc::clone(self);
+        let own = Arc::clone(settings);
+        let infraction_ = infraction.clone();
         let is_notified = data.is_notified;
         self.follow_up(guild_id, target_id, async move {
             if !removes {
@@ -1023,9 +1082,11 @@ impl App {
             }
             app.log_punishment(&own, &infraction_, variables).await;
         });
+
         if data.runs_actions {
             self.run_actions(settings, &infraction, target, &executor);
         }
+
         if data.threshold.is_none() {
             self.run_thresholds(
                 settings.clone(),
@@ -1035,6 +1096,7 @@ impl App {
             )
             .await;
         }
+
         Ok(Some(infraction))
     }
 
@@ -1047,6 +1109,7 @@ impl App {
         is_automod: bool,
     ) -> BoxFuture<'static, ()> {
         let app = Arc::clone(self);
+
         // A threshold can punish, which looks for thresholds, so this has to be boxed.
         Box::pin(async move {
             let place = Place::member(infraction.guild_id, infraction.target_id);
@@ -1059,6 +1122,7 @@ impl App {
                     return;
                 }
             };
+
             let recorded = async {
                 let mut connection = app.database.get().await?;
                 queries::record_run(&mut connection, &infraction, &reached.threshold.id).await?;
@@ -1069,6 +1133,7 @@ impl App {
                 app.report(&failure, operation, place);
                 return;
             }
+
             app.act_on_threshold(&settings, target, &infraction, &reached, is_automod)
                 .await;
         })
@@ -1085,6 +1150,7 @@ impl App {
             Some(InfractionFlag::Automatic) => CountedSource::Automatic,
             Some(InfractionFlag::Quick) | None => CountedSource::Manual,
         };
+
         let counted = match infraction.action {
             InfractionAction::Warn => CountedKind::Warn,
             InfractionAction::Mute => CountedKind::Mute,
@@ -1092,6 +1158,7 @@ impl App {
             InfractionAction::Ban => CountedKind::Ban,
             InfractionAction::Unmute | InfractionAction::Unban => return Ok(None),
         };
+
         let thresholds: Vec<_> = settings
             .data
             .infractions
@@ -1102,6 +1169,7 @@ impl App {
         let Some(most) = thresholds.iter().map(|threshold| threshold.count).max() else {
             return Ok(None);
         };
+
         let windows: Option<Vec<i64>> = thresholds
             .iter()
             .map(|threshold| threshold.time_window)
@@ -1109,6 +1177,7 @@ impl App {
         let longest = windows.and_then(|windows| windows.into_iter().max());
 
         let newest = infraction.created_at;
+
         let mut connection = self.database.get().await?;
         let since = longest.map(|window| before(newest, window));
         let history = queries::counted_with(&mut connection, infraction, since, most).await?;
@@ -1119,6 +1188,7 @@ impl App {
                 threshold.time_window.is_none_or(|window| age <= window)
             })
         };
+
         // The one that needs the most wins, and of those the one with the shortest window.
         let strongest = thresholds
             .into_iter()
@@ -1134,7 +1204,9 @@ impl App {
                 return Ok(None);
             }
         }
+
         let count = usize::try_from(threshold.count).unwrap_or(usize::MAX);
+
         Ok(Some(Reached {
             threshold,
             counted: history.into_iter().take(count).collect(),
@@ -1152,6 +1224,7 @@ impl App {
         let threshold = reached.threshold;
         let mut target = target;
         let mut variables = None;
+
         for (index, action) in threshold.actions.iter().enumerate() {
             let done = async {
                 let member = target.member().cloned();
@@ -1174,20 +1247,26 @@ impl App {
                                     .await?,
                             );
                         }
+
                         let variables = variables.clone().unwrap_or_default();
                         self.send_for_threshold(settings, &target, threshold, index, variables)
                             .await?;
+
                         return Ok(None);
                     }
                 };
+
                 let Some(member) = member else {
                     return Ok(None);
                 };
+
                 let reason = "Infraction threshold reached.";
+
                 self.change_roles(settings.id, &member, change, roles, reason)
                     .await
                     .map(Some)
             };
+
             match done.await {
                 // Each change of roles replaces the whole list, so later ones build on this.
                 Ok(Some(changed)) => target = Person::Member(changed),
@@ -1201,6 +1280,7 @@ impl App {
                     self.report(&failure, operation, place);
                 }
             }
+
             if let ThresholdAction::CreateInfractions(punishments) = action
                 && (punishments.kick.is_some() || punishments.ban.is_some())
             {
@@ -1228,6 +1308,7 @@ impl App {
             "threshold_action": threshold.action,
             "threshold_type": threshold.r#type,
         }));
+
         Ok(variables)
     }
 
@@ -1250,6 +1331,7 @@ impl App {
             }
             Some(Rendered::Skipped(_)) | None => return Ok(()),
         };
+
         if let ThresholdAction::CreateMessage(message) = &threshold.actions[index] {
             self.post_action_message(settings.id, &message.delivery, body, &variables)
                 .await?;
@@ -1257,6 +1339,7 @@ impl App {
             // Many members don't take direct messages.
             let _ = self.discord.message_user(target.id(), &body).await;
         }
+
         Ok(())
     }
 
@@ -1272,6 +1355,7 @@ impl App {
         let ThresholdAction::CreateInfractions(chosen) = action else {
             return;
         };
+
         let basis = describe_basis(infraction.action, reached);
         let id = reached.threshold.id.as_str();
         let automatic = |action, reason, duration: Option<&str>, notify, runs_actions| Automatic {
@@ -1291,6 +1375,7 @@ impl App {
             let own = &warn.warning;
             let duration = own.duration.as_deref();
             let kind = InfractionAction::Warn;
+
             automatic(
                 kind,
                 &own.reason,
@@ -1299,10 +1384,12 @@ impl App {
                 warn.run_actions,
             )
         });
+
         let mute = chosen.mute.as_ref().map(|mute| {
             let own = &mute.mute;
             let duration = Some(own.duration.as_str());
             let kind = InfractionAction::Mute;
+
             automatic(
                 kind,
                 &own.reason,
@@ -1311,6 +1398,7 @@ impl App {
                 mute.run_actions,
             )
         });
+
         let kick = chosen.kick.as_ref().map(|kick| {
             let own = &kick.kick;
             let kind = InfractionAction::Kick;
@@ -1320,6 +1408,7 @@ impl App {
             let own = &ban.ban;
             let duration = own.duration.as_deref();
             let kind = InfractionAction::Ban;
+
             Automatic {
                 delete_message_seconds: own.delete_message_seconds,
                 ..automatic(
@@ -1337,6 +1426,7 @@ impl App {
             if target.member().is_none() && action != InfractionAction::Ban {
                 continue;
             }
+
             if let Err(failure) = self.punish_automatically(settings, punishment).await {
                 let place = Place {
                     command: Some(action.name()),

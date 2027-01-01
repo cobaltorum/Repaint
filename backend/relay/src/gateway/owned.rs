@@ -207,6 +207,7 @@ impl Owned {
                     self.shard_id
                 ));
             }
+
             if !was_told {
                 was_told = true;
                 info!(
@@ -214,6 +215,7 @@ impl Owned {
                     self.shard_id
                 );
             }
+
             time::sleep(Duration::from_secs(1)).await;
         }
     }
@@ -530,7 +532,9 @@ impl Publisher {
         let mut received = Vec::new();
 
         while items.recv_many(&mut received, BATCH).await > 0 {
-            let (mut batch, mut events, mut rooms) = (Vec::new(), Vec::new(), Vec::new());
+            let mut batch = Vec::new();
+            let mut events = Vec::new();
+            let mut rooms = Vec::new();
 
             for Item { work, _room } in received.drain(..) {
                 match work {
@@ -558,8 +562,10 @@ impl Publisher {
                     }
                 }
             }
+
             self.append(&mut batch, &mut events).await?;
         }
+
         Ok(())
     }
 
@@ -573,7 +579,8 @@ impl Publisher {
             return Ok(());
         }
 
-        let (shard_count, intents) = (self.shard_count, self.intents);
+        let shard_count = self.shard_count;
+        let intents = self.intents;
         let appended = loop {
             let written = self.owned.append(batch, shard_count, intents).await;
             if let Some(appended) = self.settle(written).await? {
@@ -609,6 +616,7 @@ impl Publisher {
                 {}
             }
         }
+
         Ok(())
     }
 
@@ -645,7 +653,9 @@ impl Publisher {
                 "Events can't be written to Redis ({problem}); {progress}. They wait here meanwhile."
             );
         }
+
         time::sleep(RETRY_DELAY).await;
+
         Ok(None)
     }
 }

@@ -159,11 +159,13 @@ impl Detection {
         if self.flows.iter().any(|flow| flow.id == id) {
             return true;
         }
+
         let limit = limit.min(crate::tiers::Limit::DetectionFlows.ceiling() as usize);
         let has_room = self.flows.len() < limit;
         if has_room {
             self.flows.push(create());
         }
+
         has_room
     }
 }
@@ -450,15 +452,17 @@ impl Detection {
 
     /// Gets the custom signals every message is checked for.
     pub fn message_signals(&self, limit: usize) -> Vec<CustomSignal> {
-        let signals = self.enabled_signals(limit);
-        let signals = signals.filter(|it| !it.only_when_asked && it.reads != Reads::Accounts);
+        let signals = self
+            .enabled_signals(limit)
+            .filter(|it| !it.only_when_asked && it.reads != Reads::Accounts);
         signals.cloned().collect()
     }
 
     /// Gets the custom signals profiles are checked for.
     pub fn account_signals(&self, limit: usize) -> Vec<CustomSignal> {
-        let signals = self.enabled_signals(limit);
-        let signals = signals.filter(|it| !it.only_when_asked && it.reads != Reads::Messages);
+        let signals = self
+            .enabled_signals(limit)
+            .filter(|it| !it.only_when_asked && it.reads != Reads::Messages);
         signals.cloned().collect()
     }
 
@@ -501,10 +505,12 @@ impl Detection {
         {
             return;
         }
+
         let receiver = self
             .running_flows(flow_limit)
             .find(|flow| flow.receives_content())
             .map(|flow| flow.id.clone());
+
         if let Some(id) = receiver {
             self.send_image_backup_to(&id);
         }
@@ -650,11 +656,13 @@ fn check_flow(flow: &Flow, issues: &mut Issues) {
     if flow.listens.sources.is_empty() && flow.listens.kinds.is_empty() {
         issues.add(at!["listens"], "Choose at least one source or signal kind.");
     }
+
     for issue in flow.analyze().issues {
         issues.add(issue.path, issue.message);
     }
 
     let mut previous = 0;
+
     for (index, level) in flow.levels.iter().enumerate() {
         let path = at!["levels", index, "min_score"];
         if level.min_score < flow.threshold {
@@ -688,6 +696,7 @@ fn check_routes(flows: &[Flow], issues: &mut Issues) {
             })
         })
         .collect();
+
     let by_id: HashMap<&str, usize> = flows
         .iter()
         .enumerate()
@@ -695,12 +704,14 @@ fn check_routes(flows: &[Flow], issues: &mut Issues) {
         .collect();
 
     let problems = issues.len();
+
     for route in &routes {
         let from = &flows[route.from];
         let Some(target) = by_id.get(route.to.as_str()).map(|index| &flows[*index]) else {
             issues.add(&route.path[..], "There's no such flow.");
             continue;
         };
+
         if target.id == from.id {
             issues.add(&route.path[..], "A flow can't route to itself.");
         } else if route.place == Place::Level && target.case_subject != from.case_subject {
@@ -713,6 +724,7 @@ fn check_routes(flows: &[Flow], issues: &mut Issues) {
             );
         }
     }
+
     if issues.len() > problems {
         return;
     }
@@ -726,7 +738,9 @@ fn check_routes(flows: &[Flow], issues: &mut Issues) {
         let targets = onwards.entry(&flows[route.from].id).or_default();
         targets.push(&route.to);
     }
+
     let mut lengths = HashMap::new();
+
     for route in &routes {
         let mut seen = HashSet::from([flows[route.from].id.as_str()]);
         match longest_route(&onwards, &mut lengths, &route.to, &mut seen) {
@@ -762,8 +776,10 @@ fn longest_route<'f>(
     for next in onwards.get(id).into_iter().flatten() {
         longest = longest.max(longest_route(onwards, lengths, next, seen)? + 1);
     }
+
     seen.remove(id);
     lengths.insert(id, longest);
+
     Some(longest)
 }
 
@@ -1273,6 +1289,7 @@ fn check_punishment(step: &PunishMember, issues: &mut Issues) {
             _ => "Use a duration such as 1h or 7d.",
         },
     };
+
     issues.add(at!["duration"], problem);
 }
 

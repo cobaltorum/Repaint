@@ -133,6 +133,7 @@ impl Socket {
         }
 
         let opened = timeout(RECONNECT_DELAY * 5, self.start()).await;
+
         match opened.unwrap_or(Err(RequestError::TimedOut(self.service))) {
             Ok(open) => {
                 if let Some(lasted) = state.outage.recover() {
@@ -142,8 +143,10 @@ impl Socket {
                         log::duration(lasted)
                     );
                 }
+
                 state.failed = None;
                 state.open = Some(Arc::clone(&open));
+
                 Ok(open)
             }
             Err(error) => {
@@ -171,6 +174,7 @@ impl Socket {
                 needed: self.version,
             });
         }
+
         Ok(open)
     }
 }
@@ -238,6 +242,7 @@ impl Open {
             }
             waiting.insert(id, sender);
         }
+
         // Whoever asks may stop waiting at any point.
         let _forget = Forget(&self.waiting, id);
 
@@ -255,6 +260,7 @@ impl Open {
         if reply.opcode != opcode.wrapping_add(RESPONSE_OFFSET) {
             return Err(unexpected(format!("opcode {}", reply.opcode)));
         }
+
         rmp_serde::from_slice(&reply.payload).map_err(read)
     }
 }
@@ -280,6 +286,7 @@ async fn receive(mut stream: ReadHalf<Box<dyn Connection>>, waiting: &Waiting) -
             let _ = asked.send(frame);
         }
     }
+
     Ok(())
 }
 
@@ -333,6 +340,7 @@ mod tests {
                 4 => continue,
                 _ => return,
             };
+
             stream.write_all(&reply).await.unwrap();
         }
     }
@@ -348,6 +356,7 @@ mod tests {
                 tokio::spawn(serve(stream, version));
             }
         });
+
         Socket::new("tester", Address::Tcp(address), 1)
     }
 

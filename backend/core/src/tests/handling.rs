@@ -40,10 +40,13 @@ fn describes_commands_like_the_typescript_version() {
     let recorded = RECORDED["commands"].as_array().unwrap();
 
     for command in commands::ALL {
-        let known = recorded.iter().find(|known| known["name"] == command.name);
-        let known = known.unwrap_or_else(|| panic!("{} is new", command.name));
-        let flags = command.flags.iter();
-        let flags = flags
+        let known = recorded
+            .iter()
+            .find(|known| known["name"] == command.name)
+            .unwrap_or_else(|| panic!("{} is new", command.name));
+        let flags = command
+            .flags
+            .iter()
             .map(|flag| json!({ "keys": flag.keys, "takesValue": flag.takes_value }))
             .collect::<Vec<_>>();
         let any = AnyCommand::BuiltIn(command);
@@ -53,6 +56,7 @@ fn describes_commands_like_the_typescript_version() {
                 "message": usage(&any, settings, "!", true),
             })
         };
+
         let settings = initial::<Guild>();
 
         let ours = json!({
@@ -71,6 +75,7 @@ fn describes_commands_like_the_typescript_version() {
             "usage": usage(&settings),
             "strictUsage": usage(&strict),
         });
+
         for (field, value) in ours.as_object().unwrap() {
             assert_eq!(value, &known[field], "{}'s {field}", command.name);
         }
@@ -88,6 +93,7 @@ fn reads_messages_like_the_typescript_version() {
         while let Some(word) = arguments.word() {
             words.push(word);
         }
+
         let mut arguments = read(text);
         let values: Vec<_> = words
             .iter()
@@ -103,6 +109,7 @@ fn reads_messages_like_the_typescript_version() {
             "rest": arguments.rest(),
             "values": values,
         });
+
         assert_eq!(&ours, known, "{text:?}");
     }
 }
@@ -116,6 +123,7 @@ fn read_every_way(word: &str, read: &dyn Fn(&str) -> Arguments) -> Value {
             json!(number)
         }
     });
+
     json!({
         "string": read(word).word(),
         "number": number,
@@ -214,6 +222,7 @@ async fn answers_the_command_menu_and_components() {
     assert_eq!(asked[0].what, callback);
     assert_eq!(asked[0].body, json!({ "type": 5, "data": {} }));
     assert_eq!(asked[1].what, original);
+
     // The token in the address is all it needs.
     assert!(!asked[1].headers.contains_key("authorization"));
 
@@ -250,6 +259,7 @@ async fn changes_the_slowmode() {
             { "id": GUILD, "type": 0, "allow": (1 << 4).to_string(), "deny": "0" },
         ],
     });
+
     app.cache
         .apply("CHANNEL_UPDATE", &channel.to_string())
         .unwrap();
@@ -324,6 +334,7 @@ async fn registers_commands_once() {
         tokio::time::sleep(Duration::from_millis(50)).await;
         asked.extend(discord.asked());
     }
+
     let globals = format!("PUT applications/{ME}/commands");
     assert!(
         asked
@@ -331,6 +342,7 @@ async fn registers_commands_once() {
             .any(|asked| asked.what == globals && asked.body == json!([]))
     );
     let registered = asked.iter().rfind(|asked| asked.what == put).unwrap();
+
     // It's off until a server turns it on.
     let registered = registered.body.as_array().unwrap();
     assert!(registered.iter().any(|command| command["name"] == "ping"));
@@ -348,6 +360,7 @@ async fn registers_commands_once() {
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
+
     assert_eq!(id, Some(Id::new(31)));
     app.registration.check(guild, false).await.unwrap();
     running.abort();
@@ -372,6 +385,7 @@ fn sends_only_messages_that_exist() {
                 folders.push(path);
                 continue;
             }
+
             for text in std::fs::read_to_string(&path).unwrap().split('"') {
                 let is_key = text.split('.').count() == 2
                     && text
@@ -384,5 +398,6 @@ fn sends_only_messages_that_exist() {
             }
         }
     }
+
     assert!(found > 10);
 }

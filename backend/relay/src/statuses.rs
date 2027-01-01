@@ -131,6 +131,7 @@ impl Statuses {
 
         self.shared
             .list(guilds.iter().filter_map(|id| id.parse().ok()).collect());
+
         redis::cmd("SET")
             .arg(format!("{}:statuses:relay", self.namespace))
             .arg("1")
@@ -150,6 +151,7 @@ impl Statuses {
         let key = format!("{}:statuses:dropped:{day}", self.namespace);
         let mut pipeline = redis::pipe();
         pipeline.atomic();
+
         for (guild_id, count) in &counts {
             pipeline
                 .cmd("HINCRBY")
@@ -158,6 +160,7 @@ impl Statuses {
                 .arg(count)
                 .ignore();
         }
+
         pipeline
             .cmd("EXPIRE")
             .arg(&key)
@@ -170,6 +173,7 @@ impl Statuses {
                 self.shared.count_left_out(guild_id, count);
             }
         }
+
         report(written);
     }
 }
@@ -368,6 +372,7 @@ impl Filter {
 
         let ready: Ready = serde_json::from_str(data.get())?;
         ready.user.id.clone_into(&mut self.bot_id);
+
         Ok(None)
     }
 
@@ -410,10 +415,12 @@ impl Filter {
         }
 
         self.seen.set(member, hash);
+
         // The rate keeps these few.
         self.passed
             .retain(|_, at| now.duration_since(*at) < CLEAR_WITHIN);
         self.passed.insert(member, now);
+
         Ok(Some(cut(&presence, Some(&status), before.is_some())))
     }
 
@@ -484,6 +491,7 @@ impl Filter {
         let nobody = RawValue::from_string("[]".to_owned())?;
         guild.insert("presences", &nobody);
         guild.insert("members", &members);
+
         serde_json::to_string(&guild).map(Some)
     }
 
@@ -499,8 +507,10 @@ impl Filter {
         if server.left < 1.0 || self.rate.left < 1.0 {
             return false;
         }
+
         server.left -= 1.0;
         self.rate.left -= 1.0;
+
         true
     }
 
@@ -539,6 +549,7 @@ fn cut(presence: &Presence, status: Option<&CustomStatus>, is_change: bool) -> S
                 "created_at": 0,
                 "state": status.text
             });
+
             if let Some((name, emoji)) = status.emoji {
                 activity["emoji"] = json!({ "name": name });
                 if let Some(id) = emoji.id {
@@ -548,6 +559,7 @@ fn cut(presence: &Presence, status: Option<&CustomStatus>, is_change: bool) -> S
                     activity["emoji"]["animated"] = true.into();
                 }
             }
+
             activity
         })
         .collect();
@@ -658,7 +670,9 @@ mod tests {
         for user in 0..25 {
             assert!(pass(&mut filter, user, "hi").is_some());
         }
+
         assert_eq!(pass(&mut filter, 25, "hi"), None);
+
         // The status it would replace was passed on, so that one is said to be gone.
         assert_eq!(pass(&mut filter, 3, "new"), Some(json!([])));
         assert_eq!(filter.shared.take_left_out(), HashMap::from([(1, 2)]));
@@ -681,10 +695,12 @@ mod tests {
         let Filtered::Changed(packet) = filter.apply("GUILD_CREATE", 2, &guild) else {
             panic!("the server wasn't trimmed");
         };
+
         assert_eq!(
             packet,
             r#"{"t":"GUILD_CREATE","s":2,"op":0,"d":{"id":"1","presences":[],"name":"A \"server\"","members":[{"user":{"id":"99"},"roles":[]},{"user":{"id":"8"},"roles":[]}],"voice_states":[{"user_id":"8"}]}}"#
         );
+
         // The status it came with isn't new.
         assert_eq!(activities(&mut filter, presence("1", 7, Some("hi"))), None);
 

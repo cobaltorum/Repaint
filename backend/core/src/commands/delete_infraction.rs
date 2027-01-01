@@ -79,6 +79,7 @@ async fn delete(
     let Some(id) = id else {
         return settings.reply("delete_infraction.id_required", variables);
     };
+
     variables.extend(object!({ "infraction_id": id }));
     if reason.is_some_and(|reason| length(reason) > MAX_AUDIT_REASON_LENGTH) {
         return settings.reply("delete_infraction.reason_too_long", variables);
@@ -108,9 +109,11 @@ async fn delete(
             Undone::Unsupported => {}
         }
     }
+
     let Some(deleted) = app.delete_infractions(settings.id, &[id]).await?.pop() else {
         return settings.reply("delete_infraction.not_found", variables);
     };
+
     let actor = Actor::moderator(executor.id());
     let event = Event::deleted(&deleted, actor, was_undone, reason);
     app.audit.record(event);
@@ -122,5 +125,6 @@ async fn delete(
         "delete_infraction",
         variables.clone(),
     );
+
     settings.reply("delete_infraction.done", variables)
 }

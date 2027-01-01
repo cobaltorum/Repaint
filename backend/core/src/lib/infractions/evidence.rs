@@ -102,8 +102,10 @@ enum Change {
 /// * `name` - What the list is called in messages.
 /// * `first` - The number of its first item.
 pub fn evidence_variables(name: &str, evidence: &[Evidence], first: usize) -> Object {
-    let items = evidence.iter().take(LISTED).enumerate();
-    let items: Vec<_> = items
+    let items: Vec<_> = evidence
+        .iter()
+        .take(LISTED)
+        .enumerate()
         .map(|(index, item)| {
             json!({
                 "id": item.id,
@@ -117,6 +119,7 @@ pub fn evidence_variables(name: &str, evidence: &[Evidence], first: usize) -> Ob
             })
         })
         .collect();
+
     Object::from_iter([
         (format!("{name}_count"), evidence.len().into()),
         (
@@ -143,6 +146,7 @@ fn split_evidence<'a>(words: impl IntoIterator<Item = &'a str>) -> Vec<NewEviden
         if word.is_empty() {
             continue;
         }
+
         if let Some(link) = read_link(word) {
             items.push(NewEvidence {
                 kind: EvidenceKind::Link,
@@ -160,6 +164,7 @@ fn split_evidence<'a>(words: impl IntoIterator<Item = &'a str>) -> Vec<NewEviden
             is_text = true;
         }
     }
+
     items
 }
 
@@ -200,6 +205,7 @@ impl GuildSettings {
             let more = object!({ "evidence_limit": MAX_ITEMS });
             return refuse("evidence.too_many", more);
         }
+
         let is_too_long = |item: &NewEvidence| {
             let limit = match item.kind {
                 EvidenceKind::Link => MAX_LINK_LENGTH,
@@ -214,6 +220,7 @@ impl GuildSettings {
             });
             return refuse("evidence.item_too_long", more);
         }
+
         Ok(Ok(GivenEvidence {
             items,
             media: MediaUpload::new(files),
@@ -243,7 +250,8 @@ impl App {
             return Ok(Vec::new());
         }
         let mut connection = self.database.get().await?;
-        let (guild_id, id) = (infraction.guild_id, infraction.id);
+        let guild_id = infraction.guild_id;
+        let id = infraction.id;
         Ok(queries::store(&mut connection, guild_id, id, author_id, items).await?)
     }
 
@@ -264,10 +272,12 @@ impl App {
         let mut added = files;
         let stored = self.store_evidence(infraction, executor.id(), items);
         added.extend(stored.await?);
+
         if !added.is_empty() {
             let change = Change::Added(added.clone());
             self.announce(settings, infraction, Some(executor), change);
         }
+
         Ok(added)
     }
 
@@ -285,6 +295,7 @@ impl App {
         if ids.is_empty() {
             return Ok(Vec::new());
         }
+
         let mut connection = self.database.get().await?;
         let deleted = queries::delete(&mut connection, settings.id, ids).await?;
         let mut by_infraction: BTreeMap<i32, Vec<Evidence>> = BTreeMap::new();
@@ -292,6 +303,7 @@ impl App {
             let own = by_infraction.entry(item.infraction_id).or_default();
             own.push(item.clone());
         }
+
         self.settle_files(settings.id, by_infraction.keys().copied().collect());
 
         for (id, items) in by_infraction {
@@ -299,6 +311,7 @@ impl App {
                 self.announce(settings, &infraction, executor, Change::Deleted(items));
             }
         }
+
         Ok(deleted)
     }
 
@@ -313,12 +326,15 @@ impl App {
         if messages.is_empty() || !media.delete_with_message {
             return Ok(());
         }
+
         // Repaint's own deletions find nothing here, since it deletes the evidence first.
         let mut connection = self.database.get().await?;
         let ids = queries::ids_on(&mut connection, guild_id, messages).await?;
         drop(connection);
+
         // Discord's audit log leaves out webhooks' messages, so nobody can be named.
         self.delete_evidence(&settings, &ids, None).await?;
+
         Ok(())
     }
 
@@ -340,12 +356,15 @@ impl App {
         executor: Option<&Arc<Member>>,
         change: Change,
     ) {
-        let (app, settings) = (Arc::clone(self), Arc::clone(settings));
-        let (infraction, executor) = (infraction.clone(), executor.cloned());
+        let app = Arc::clone(self);
+        let settings = Arc::clone(settings);
+        let infraction = infraction.clone();
+        let executor = executor.cloned();
         self.tasks.spawn(async move {
             let shown = app.show_change(&settings, &infraction, executor.as_deref(), change);
             if let Err(failure) = shown.await {
-                let (guild_id, id) = (settings.id, infraction.id);
+                let guild_id = settings.id;
+                let id = infraction.id;
                 warning!(
                     "Couldn't show new evidence for infraction {id} in the logs of server \
                      {guild_id}: {failure}."
@@ -400,12 +419,14 @@ impl App {
                 "logging.evidence_deleted"
             }
         };
+
         let category = if has_own_log {
             Category::Evidence
         } else {
             Category::Infractions
         };
         self.send_log(settings, category, key, variables, &[]).await;
+
         Ok(())
     }
 
@@ -426,7 +447,8 @@ impl App {
         let copies: Vec<(&str, MessageId)> = urls
             .filter_map(|url| {
                 let mut parts = url.rsplit('/');
-                let (message, channel) = (parts.next()?, parts.next()?);
+                let message = parts.next()?;
+                let channel = parts.next()?;
                 let webhook = webhooks
                     .iter()
                     .find(|webhook| webhook.channel_id == channel)?;
@@ -436,10 +458,12 @@ impl App {
         if copies.is_empty() {
             return Ok(false);
         }
+
         let key = log_key(infraction.action);
         let Rendered::Ready { body, .. } = settings.render(&key, variables)? else {
             return Ok(false);
         };
+
         let edits = copies.into_iter().map(async |(url, id)| {
             let Some(webhook) = Webhook::parse(url) else {
                 return false;
@@ -448,7 +472,9 @@ impl App {
             let edited = self.discord.edit_webhook_message(&webhook, id, &body, &[]);
             edited.await.is_ok()
         });
+
         let edited = futures_util::future::join_all(edits).await;
+
         Ok(edited.into_iter().all(|is_edited| is_edited))
     }
 }
@@ -478,6 +504,7 @@ impl MessageEvidence {
             after_id: None,
             limit: limit as u32,
         };
+
         let found = app.messages.search_by_author(settings.id, &search).await;
         let mut messages = found.unwrap_or_else(|error| {
             let place = Place {
@@ -488,6 +515,7 @@ impl MessageEvidence {
             app.report(&error.into(), operation, place);
             Vec::new()
         });
+
         // An old message may not be stored anymore, but Discord just sent it.
         if let Some(message) = &self.message
             && !messages.iter().any(|stored| stored.id == self.id)
@@ -502,8 +530,10 @@ impl MessageEvidence {
             messages: &messages,
             has_replied: true,
         };
+
         let operation = "Create a transcript for evidence.";
         let url = app.transcript(settings, new, operation).await;
+
         NewEvidence {
             kind: EvidenceKind::Link,
             content: url
@@ -580,6 +610,7 @@ pub(super) mod queries {
         let guild_id = guild_id.to_string();
         let count = i32::try_from(items.len()).unwrap_or(i32::MAX);
         let table = CountedTable::InfractionEvidence;
+
         // They count up in the given order, which lists fall back to.
         let ids = next_ids(connection, &guild_id, table, count).await?;
         let now = Timestamp::now();
@@ -597,6 +628,7 @@ pub(super) mod queries {
                 )
             })
             .collect();
+
         diesel::insert_into(infraction_evidence::table)
             .values(rows)
             .returning(infraction_evidence::all_columns)
@@ -703,6 +735,7 @@ pub(super) mod queries {
                 AND evidence.message_id = "EvidenceMessage".message_id
         )"#,
         );
+
         evidence_message::table
             .filter(evidence_message::guild_id.eq_any(guild_ids))
             .filter(evidence_message::retry_at.le(Timestamp::now()))
@@ -755,6 +788,7 @@ pub(super) mod queries {
         let server = guild_id.to_string();
         let content = format!("https://discord.com/channels/{server}/{channel_id}/{message_id}");
         let id = next_id(connection, &server, CountedTable::InfractionEvidence).await?;
+
         diesel::insert_into(infraction_evidence::table)
             .values((
                 infraction_evidence::id.eq(id),
@@ -794,6 +828,7 @@ pub(super) mod queries {
                 .execute(connection)
                 .await?;
         }
+
         Ok(())
     }
 

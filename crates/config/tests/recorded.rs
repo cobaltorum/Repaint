@@ -186,22 +186,27 @@ fn matches_the_typescript_version() {
             }
         }
     }
+
     assert_eq!(wrong, 0, "of {} cases differ", recorded.cases.len());
 
     let defaults = json!({ "guild": initial::<Guild>(), "user": initial::<User>() });
     assert!(is_same(&defaults, &recorded.defaults), "{defaults}");
+
     for (settings, expected) in &recorded.revisions {
         assert_eq!(revision(settings), *expected, "{settings}");
     }
+
     for (size, expected) in &recorded.bytes {
         assert_eq!(format_bytes(*size), *expected);
     }
+
     assert_eq!(
         serde_json::to_value(THRESHOLD_VARIABLES.merged()).unwrap(),
         recorded.threshold_variables
     );
 
     assert_eq!(Limit::ALL.len(), recorded.limits.len());
+
     for limit in Limit::ALL {
         let mut definition = serde_json::to_value(limit.definition()).unwrap();
         definition["ceiling"] = json!(limit.has_ceiling().then(|| limit.ceiling()));
@@ -226,6 +231,7 @@ fn runs_expressions_like_the_typescript_version() {
         values,
         cases,
     } = recorded().expressions;
+
     assert_eq!(json!(function_names().collect::<Vec<_>>()), names);
 
     let mut wrong = 0;
@@ -241,6 +247,7 @@ fn runs_expressions_like_the_typescript_version() {
                 json!({ "type": expression.kind, "variables": expression.variables, "value": value })
             }
         };
+
         if !is_same(&answer, expected) {
             wrong += 1;
             if wrong <= 10 {
@@ -248,6 +255,7 @@ fn runs_expressions_like_the_typescript_version() {
             }
         }
     }
+
     assert_eq!(wrong, 0, "of {} expressions differ", cases.len());
 }
 
@@ -275,6 +283,7 @@ fn runs_custom_commands_like_the_typescript_version() {
             case.test.as_ref().unwrap_or(&Value::Null),
         ];
         let mut pairs = answer.iter().zip(expected);
+
         if let Some((is, not)) = pairs.find(|(is, not)| !is_same(is, not)) {
             wrong += 1;
             if wrong <= 10 {
@@ -283,6 +292,7 @@ fn runs_custom_commands_like_the_typescript_version() {
             }
         }
     }
+
     assert_eq!(wrong, 0, "of {} commands differ", recorded.cases.len());
 
     for preset in Preset::ALL {
@@ -290,6 +300,7 @@ fn runs_custom_commands_like_the_typescript_version() {
         let expected = &recorded.presets[name.as_str().expect("it's text")];
         assert_eq!(preset.command("preset"), *expected);
     }
+
     for kind in MessageKind::ALL {
         let name = json!(kind);
         let responses = kind
@@ -300,9 +311,11 @@ fn runs_custom_commands_like_the_typescript_version() {
             recorded.responses[name.as_str().expect("it's text")]
         );
     }
+
     assert_eq!(*DONE_TEMPLATE, recorded.done);
 
     assert_eq!(BUILT_IN_COMMANDS.len(), recorded.built_in.len());
+
     for (command, expected) in BUILT_IN_COMMANDS.iter().zip(recorded.built_in) {
         let mut command = json!(command);
         let fields = command.as_object_mut().expect("it's an object");
@@ -313,6 +326,7 @@ fn runs_custom_commands_like_the_typescript_version() {
     for (command, mut expected) in recorded.variables {
         let command = CustomCommand::read(command).expect("the example passes");
         let last = format!("steps.{}", command.steps.len());
+
         for definition in expected
             .as_object_mut()
             .expect("it's an object")
@@ -321,6 +335,7 @@ fn runs_custom_commands_like_the_typescript_version() {
             let definition = definition.as_object_mut().expect("it's an object");
             definition.retain(|key, value| key != "nullable" || *value == json!(true));
         }
+
         assert_eq!(json!(command.scopes()[&last]), expected);
     }
 }
@@ -357,6 +372,7 @@ fn answer_command(case: &CommandCase) -> [Value; 3] {
             .expect("it's an object")
             .shift_remove("entries");
     }
+
     [issues, scopes.into(), test]
 }
 
@@ -377,10 +393,12 @@ fn runs_flows_like_the_typescript_version() {
     for case in &recorded.cases {
         compare(&case.flow, &answer_flow(case), &case.answer);
     }
+
     for case in &recorded.routed {
         let settings = Detection::read(json!({ "flows": case.flows }));
         compare(&case.flows, &json!(settings.err()), &case.issues);
     }
+
     for case in &recorded.switches {
         let settings = || Detection::read(case.settings.clone()).expect("the settings pass");
         let check = RiskCheck::ALL
@@ -411,6 +429,7 @@ fn runs_flows_like_the_typescript_version() {
         images.set_image_backup(case.enabled, case.limit);
         compare(&case.settings, &json!(images), &case.images);
     }
+
     assert_eq!(wrong, 0, "answers differ");
 
     let risk = RISK_KINDS.iter().map(|(check, kind)| {
@@ -429,6 +448,7 @@ fn runs_flows_like_the_typescript_version() {
         &CASE_VARIABLES,
         &SCAN_VARIABLES,
     ];
+
     assert_eq!(json!(variables.map(|group| &**group)), recorded.variables);
 }
 
@@ -452,19 +472,23 @@ fn decides_on_cases_like_the_typescript_version() {
             must_wait: case.must_wait,
             must_open: case.must_open,
         };
+
         let result = match with_outside(|outside| evaluate(&input, outside)) {
             Evaluation::Change(change) => json!(change),
             Evaluation::None { score } => json!({ "type": "none", "score": score }),
             Evaluation::Refused { score } => json!({ "type": "refused", "score": score }),
         };
-        let about = case
+        let about: Vec<_> = case
             .arrived
             .iter()
-            .filter(|signal| signal.context.is_some());
-        let about: Vec<_> = about.cloned().collect();
+            .filter(|signal| signal.context.is_some())
+            .cloned()
+            .collect();
+
         let verdicts = [&analysis.confirmed, &analysis.false_positive].map(|steps| {
             with_outside(|outside| json!(plan_verdict(&flow, steps, 120, &about, NOW, outside)))
         });
+
         for (is, not) in [
             (&json!(sorted), &case.sorted),
             (&result, &case.result),
@@ -478,6 +502,7 @@ fn decides_on_cases_like_the_typescript_version() {
             }
         }
     }
+
     assert_eq!(wrong, 0, "answers differ");
 
     for case in &recorded.known {
@@ -510,6 +535,7 @@ fn answer_flow(case: &FlowCase) -> Value {
             (path.clone(), json!(names.collect::<Vec<_>>()))
         })
         .collect();
+
     let mut reads: Vec<&String> = found.reads.iter().collect();
     reads.sort();
     let routes = found.routes.iter().map(|route| {
@@ -534,10 +560,12 @@ fn answer_flow(case: &FlowCase) -> Value {
             })
         })
     };
+
     let lists = [&found.arrival].into_iter().chain(&found.levels);
     let runs = lists
         .chain([&found.confirmed, &found.false_positive])
         .map(run);
+
     json!({
         "scopes": scopes,
         "reads": reads,
@@ -552,7 +580,8 @@ fn checks_whole_settings_like_the_typescript_version() {
     let mut wrong = 0;
     for case in &cases {
         let read = |settings: &Value| Guild::read(settings.clone()).expect("the settings pass");
-        let (saved, next) = (read(&case.saved), read(&case.next));
+        let saved = read(&case.saved);
+        let next = read(&case.next);
         let tier = Tier::from_id(case.tier).expect("the plan exists");
         let overrides = case.overrides.iter();
         let limits = ServerLimits::new(tier, overrides.map(|(key, value)| (key.as_str(), *value)));
@@ -569,10 +598,12 @@ fn checks_whole_settings_like_the_typescript_version() {
                 json!({ "path": found.path, "user": found.user, "type": holds, "ids": found.ids })
             })
             .collect();
+
         let mut over = json!([
             next.over_limits(&limits, None),
             next.over_limits(&limits, Some(&saved))
         ]);
+
         // TypeScript writes these positions as text.
         for issue in over
             .as_array_mut()
@@ -616,6 +647,7 @@ fn checks_whole_settings_like_the_typescript_version() {
                 &case.alt,
             ),
         ];
+
         for (about, is, not) in answers {
             if !is_same(&is, not) {
                 wrong += 1;
@@ -626,6 +658,7 @@ fn checks_whole_settings_like_the_typescript_version() {
             }
         }
     }
+
     assert_eq!(wrong, 0, "of {} settings differ", cases.len());
 }
 
@@ -639,6 +672,7 @@ fn first_difference(left: &Value, right: &Value) -> (String, String) {
             .collect(),
         _ => Vec::new(),
     };
+
     match parts.iter().find(|(left, right)| !is_same(left, right)) {
         Some((left, right)) => first_difference(left, right),
         None => (left.to_string(), right.to_string()),

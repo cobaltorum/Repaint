@@ -173,10 +173,13 @@ fn check_manifest(app_id: &str, manifest: &Manifest, issues: &mut Issues) {
                 format!("Name the kind {app_id}. followed by one word."),
             );
         }
+
         if !seen.insert(&kind.kind) {
             issues.add(at!["kinds", index, "kind"], "Declare each kind once.");
         }
+
         let is_declared = |name| kind.fields.iter().any(|field| field.name == name);
+
         if !placeholders(&kind.display).all(is_declared) {
             issues.add(
                 at!["kinds", index, "display"],
@@ -184,7 +187,9 @@ fn check_manifest(app_id: &str, manifest: &Manifest, issues: &mut Issues) {
             );
         }
     }
+
     let size = serde_json::to_value(manifest).map_or(0, |manifest| json_text(&manifest).len());
+
     if size > MAX_MANIFEST_BYTES {
         issues.add(at!["kinds"], "The manifest is too large.");
     }
@@ -193,12 +198,14 @@ fn check_manifest(app_id: &str, manifest: &Manifest, issues: &mut Issues) {
 /// Writes problems for the app's developer, one line each.
 fn describe(issues: &[Issue], whole: &str) -> Vec<String> {
     let lines = issues.iter().take(20).map(|issue| {
-        let path = match issue.path.is_empty() {
-            true => whole.to_owned(),
-            false => join(&issue.path),
+        let path = if issue.path.is_empty() {
+            whole.to_owned()
+        } else {
+            join(&issue.path)
         };
         cut(&format!("{path}: {}", issue.message), 300)
     });
+
     lines.collect()
 }
 
@@ -267,27 +274,32 @@ impl Kind {
     ///
     /// Returns the first field that's wrong or missing.
     pub fn read_evidence(&self, sent: &Map<String, Value>) -> Result<Evidence, &str> {
-        let (mut screened, mut free) = (Map::new(), Map::new());
+        let mut screened = Map::new();
+        let mut free = Map::new();
         for field in &self.fields {
             let Some(value) = sent.get(&field.name) else {
-                match field.optional {
-                    true => continue,
-                    false => return Err(&field.name),
+                if field.optional {
+                    continue;
+                } else {
+                    return Err(&field.name);
                 }
             };
             if !field.accepts(value) {
                 return Err(&field.name);
             }
+
             let value = match value.as_f64() {
                 Some(number) => json_number(number),
                 None => value.clone(),
             };
-            let fields = match field.is_unscreened() {
-                true => &mut free,
-                false => &mut screened,
+            let fields = if field.is_unscreened() {
+                &mut free
+            } else {
+                &mut screened
             };
             fields.insert(field.name.clone(), value);
         }
+
         Ok(Evidence {
             evidence: serde_json::json!({ "fields": screened }),
             content: (!free.is_empty()).then(|| serde_json::json!({ "fields": free })),
@@ -304,10 +316,12 @@ impl Kind {
         if self.display.is_empty() {
             return self.label.clone();
         }
+
         let mut line = String::new();
         let mut rest = self.display.as_str();
         while let Some((before, after)) = rest.split_once('{') {
             line.push_str(before);
+
             // Another brace before the end starts over.
             let name = after
                 .split_once('}')
@@ -317,9 +331,11 @@ impl Kind {
                 rest = after;
                 continue;
             };
+
             line.push_str(&self.written(name, evidence, content));
             rest = after;
         }
+
         line + rest
     }
 
@@ -327,6 +343,7 @@ impl Kind {
         let Some(field) = self.fields.iter().find(|field| field.name == name) else {
             return "?".to_owned();
         };
+
         let value = match (field.is_unscreened(), content) {
             (true, None) => return "[hidden]".to_owned(),
             (true, Some(content)) => &content["fields"][name],
@@ -338,6 +355,7 @@ impl Kind {
             Value::Number(number) => format_number(number.as_f64().unwrap_or_default()),
             value => value.to_string(),
         };
+
         let mut plain = String::with_capacity(text.len());
         let mut end = 0;
         for found in UNPRINTED.find_iter(&text) {
@@ -345,6 +363,7 @@ impl Kind {
             plain.push(' ');
             end = found.end();
         }
+
         plain + &text[end..]
     }
 }
@@ -370,6 +389,7 @@ mod tests {
                 { "name": "note", "type": "text", "optional": true },
             ],
         }));
+
         let kind = declared.unwrap().kinds.remove(0);
         assert_eq!(kind.label, "Cheating");
         assert_eq!(kind.expires_after, "14d");
@@ -380,6 +400,7 @@ mod tests {
             evidence.evidence,
             json!({ "fields": { "score": 5, "mode": "ranked" } })
         );
+
         let content = evidence.content.as_ref();
         assert_eq!(content, Some(&json!({ "fields": { "note": "a\nb" } })));
         assert_eq!(kind.line(&evidence.evidence, None), "5 in ranked: [hidden]");

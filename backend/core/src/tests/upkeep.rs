@@ -40,8 +40,10 @@ const PLANS: &str = r#"
 #[tokio::test]
 async fn deletes_what_each_plan_no_longer_keeps() {
     let (app, _, relay) = app_with_messages("old_entries").await;
+
     let mut connection = app.database.get().await.unwrap();
     connection.batch_execute(PLANS).await.unwrap();
+
     // The plans keep the audit log for 30 and 60 days, and the error log for 14 and 30.
     for (number, guild_id) in [GUILD, PAID, RAISED].iter().enumerate() {
         for days in [1, 20, 40, 70] {
@@ -54,6 +56,7 @@ async fn deletes_what_each_plan_no_longer_keeps() {
                     VALUES ('{number}-{days}', '{guild_id}', '', '', '', '', '', 1, now(),
                         now() - interval '{days} days');"#
             );
+
             connection.batch_execute(&insert).await.unwrap();
         }
     }
@@ -68,6 +71,7 @@ async fn deletes_what_each_plan_no_longer_keeps() {
         .load(&mut connection)
         .await
         .unwrap();
+
     let kept = |counts: [i64; 3]| {
         let ids = [GUILD, PAID, RAISED].map(str::to_owned);
         ids.into_iter().zip(counts).collect::<Vec<_>>()
@@ -80,6 +84,7 @@ async fn deletes_what_each_plan_no_longer_keeps() {
         .load(&mut connection)
         .await
         .unwrap();
+
     assert_eq!(left, kept([1, 2, 4]));
 
     // Messages are kept for 7 and 14 days, but the tests' Repaint keeps none for longer than 7.
@@ -91,6 +96,7 @@ async fn deletes_what_each_plan_no_longer_keeps() {
     messages::delete_expired(&app).await.unwrap();
     let (_, asked) = relay.asked.lock().unwrap().remove(0);
     assert_eq!(asked[0], json!([0]));
+
     let mut others: Vec<_> = asked[1][0][1].as_array().unwrap().clone();
     others.sort_by_key(Value::to_string);
     assert_eq!(others, [json!(PAID), json!(RAISED)]);
@@ -115,6 +121,7 @@ async fn cleans_up_messages_and_tells_when_storage_is_full() {
             "fullSince": null, "fullUntil": null,
         } })
     };
+
     let cleaned = json!({
         "deletedCount": 2, "freedBytes": 1, "remainingBytes": quota, "isTargetReached": false,
     });
@@ -143,6 +150,7 @@ async fn cleans_up_messages_and_tells_when_storage_is_full() {
     assert_eq!(asked[4].1[1], json!(true));
 
     assert!(app.errors.flush().await);
+
     let mut connection = app.database.get().await.unwrap();
     let mut codes: Vec<String> = bot_error::table
         .select(bot_error::code)
@@ -165,12 +173,14 @@ async fn registers_commands_after_a_save() {
         mpsc::unbounded_channel().0,
         loaded,
     ));
+
     let registration = crate::lib::handling::Registration::new(
         Arc::clone(&app.cache),
         app.database.clone(),
         Arc::clone(&app.discord),
         Arc::clone(&settings),
     );
+
     let put = format!("PUT applications/{ME}/guilds/{GUILD}/commands");
     scene.discord.answer(&put, 200, json!([]));
     let running = tokio::spawn(async move {
@@ -190,6 +200,7 @@ async fn registers_commands_after_a_save() {
             break;
         }
     }
+
     running.abort();
     let names = registered.unwrap().body;
     let mut names = names.as_array().unwrap().iter();
@@ -216,6 +227,7 @@ async fn describes_the_process_only_to_developers() {
     let sent = asked.last().unwrap();
     assert_eq!(sent.what, format!("POST channels/{CHANNEL}/messages"));
     assert_eq!(sent.body["flags"], json!(1 << 15));
+
     let parts = &sent.body["components"][0]["components"];
     assert_eq!(parts[0]["content"], "### Statistics");
     let cache = parts[4]["content"].as_str().unwrap();
@@ -251,17 +263,16 @@ async fn rebuilds_a_server_only_for_its_owner() {
         })
     };
 
-    let (top, managed, low) = (
-        "200000000000000009",
-        "200000000000000008",
-        "200000000000000007",
-    );
+    let top = "200000000000000009";
+    let managed = "200000000000000008";
+    let low = "200000000000000007";
     let role = |id: &str, position: u8, managed: bool| {
         json!({
             "id": id, "name": format!("Role {position}"), "position": position,
             "permissions": "8", "managed": managed,
         })
     };
+
     let roles = json!([
         role(GUILD, 0, false),
         role(low, 1, false),
@@ -269,16 +280,19 @@ async fn rebuilds_a_server_only_for_its_owner() {
         role(top, 5, false),
         role("200000000000000006", 6, false),
     ]);
+
     let discord = &scene.discord;
     discord.answer(&format!("GET guilds/{GUILD}/roles"), 200, roles);
     let channels = json!([{ "id": CHANNEL, "type": 0, "name": "general" }]);
     discord.answer(&format!("GET guilds/{GUILD}/channels"), 200, channels);
+
     let myself = json!({ "user": { "id": ME, "username": "Repaint" }, "roles": [top] });
     discord.answer(&format!("GET guilds/{GUILD}/members/{ME}"), 200, myself);
     let made = json!({
         "id": "210000000000000001", "name": "New", "position": 1, "permissions": "0",
     });
     discord.answer(&format!("POST guilds/{GUILD}/roles"), 200, made);
+
     // Each has an ID of its own, since settings can't name one channel twice.
     for index in 1..=99 {
         let id = format!("3100000000000000{index:02}");
@@ -307,13 +321,19 @@ async fn rebuilds_a_server_only_for_its_owner() {
     let count = |what: String| asked.iter().filter(|asked| asked.what == what).count();
     assert_eq!(count(format!("POST guilds/{GUILD}/roles")), 12);
     assert_eq!(count(format!("POST guilds/{GUILD}/channels")), 58);
+
     let done = asked.last().unwrap();
     let is_told = done.what.starts_with("POST channels/3100") && done.what.ends_with("/messages");
     assert!(is_told, "{}", done.what);
     assert!(done.raw.contains("Kept @Role 6") && done.raw.contains("Kept @Role 5"));
 
-    let settings = scene.app.settings.guild(GUILD.parse().unwrap()).await;
-    let settings = settings.unwrap();
+    let settings = scene
+        .app
+        .settings
+        .guild(GUILD.parse().unwrap())
+        .await
+        .unwrap();
+
     let webhook = settings.data.ban_requests.webhook.as_ref().unwrap();
     let hook = webhook.channel_id.replacen('3', "5", 1);
     let url = format!("https://discord.com/api/webhooks/{hook}/secret");

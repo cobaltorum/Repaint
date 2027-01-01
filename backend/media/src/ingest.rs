@@ -115,12 +115,15 @@ impl GuildSettings {
                 return parse_settings(None);
             }
         };
+
         let mut cache = self.cache.lock().expect("cache mutex poisoned");
 
         if cache.len() >= MAX_CACHED_GUILDS {
             cache.clear();
         }
+
         cache.insert(guild_id.to_owned(), (settings, std::time::Instant::now()));
+
         settings
     }
 
@@ -189,6 +192,7 @@ impl Queue {
         {
             return Err(Refused::GuildQueueFull);
         }
+
         if job.is_oversized() {
             let recent = state.trims.entry(job.guild_id.clone()).or_default();
 
@@ -198,9 +202,11 @@ impl Queue {
             {
                 recent.pop_front();
             }
+
             if recent.len() >= MAX_TRIMS_PER_WINDOW {
                 return Err(Refused::TrimLimit);
             }
+
             recent.push_back(now);
         }
 
@@ -208,13 +214,16 @@ impl Queue {
         let waiting = state.guilds.entry(guild_id.clone()).or_default();
 
         waiting.push_back(job);
+
         if waiting.len() == 1 {
             state.turns.push_back(guild_id);
         }
+
         state.total += 1;
         drop(state);
 
         self.ready.notify_one();
+
         Ok(())
     }
 
@@ -249,6 +258,7 @@ impl Queue {
         } else {
             state.turns.push_back(guild_id);
         }
+
         state.total -= 1;
 
         Some(job)
@@ -365,12 +375,14 @@ impl Ingest {
                     size: attachment.size,
                     max_bytes,
                 };
+
                 let counter = match self.queue.push(job, Instant::now()) {
                     Ok(()) => continue,
                     Err(Refused::QueueFull) => &self.skips.queue_full,
                     Err(Refused::GuildQueueFull) => &self.skips.guild_full,
                     Err(Refused::TrimLimit) => &self.skips.trim_limit,
                 };
+
                 counter.fetch_add(1, Ordering::Relaxed);
             }
         }
@@ -396,6 +408,7 @@ impl Ingest {
                 .fetch_add(1, Ordering::Relaxed);
             return;
         };
+
         let _trim = if job.is_oversized() {
             self.trims.clone().acquire_owned().await.ok()
         } else {
@@ -409,6 +422,7 @@ impl Ingest {
                 return;
             }
         };
+
         let deadline = Instant::now() + JOB_TIMEOUT;
         let prepared = match trim::prepare_upload(
             &job,
@@ -432,9 +446,11 @@ impl Ingest {
                 } else {
                     self.skips.failed.fetch_add(1, Ordering::Relaxed);
                 }
+
                 return;
             }
         };
+
         let key = repaint_service::storage::buffer_key(&job.guild_id, &job.attachment_id);
 
         if let Err(error) = self
@@ -573,8 +589,10 @@ mod tests {
         }
 
         assert_eq!(queue.push(job("a", 5_000), now), Err(Refused::TrimLimit));
+
         // Small attachments aren't trims, so they still go through.
         assert_eq!(queue.push(job("a", 10), now), Ok(()));
+
         // Once the window passes, trims are allowed again.
         assert_eq!(queue.push(job("a", 5_000), now + TRIM_WINDOW), Ok(()));
     }
@@ -587,6 +605,7 @@ mod tests {
         for _ in 0..MAX_QUEUED_PER_GUILD {
             queue.push(job("flood", 5), now).unwrap();
         }
+
         queue.push(job("quiet", 5), now).unwrap();
 
         let first_two: Vec<String> = (0..2).map(|_| queue.try_pop().unwrap().guild_id).collect();
@@ -617,6 +636,7 @@ mod tests {
         assert!(blocked.is_err());
 
         drop(first);
+
         assert!(disk.reserve(4 * 1024).await.is_some());
         assert!(disk.reserve(11 * 1024).await.is_none());
     }

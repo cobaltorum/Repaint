@@ -41,6 +41,7 @@ impl Scene {
                 "permissions": "0",
             },
         });
+
         self.happens("INTERACTION_CREATE", interaction).await
     }
 
@@ -107,6 +108,7 @@ async fn reads_what_was_typed_and_picked() {
             say("${args.who.username} x${vars.coats} ${args.gloss} ${args.why}"),
         ],
     }]);
+
     let scene = with_commands("custom_arguments", commands).await;
 
     let asked = scene
@@ -121,6 +123,7 @@ async fn reads_what_was_typed_and_picked() {
     assert!(asked.last().unwrap().raw.contains(why), "{asked:?}");
     let asked = scene.says("!paint").await;
     assert!(asked.last().unwrap().raw.contains("who"));
+
     let runs = scene.runs().await;
     assert_eq!(runs[0], (Status::Completed, None, 2));
     let why = Some(format!("coats: {why}"));
@@ -166,6 +169,7 @@ async fn goes_on_once_a_prompt_is_answered() {
             say("${steps.color.choice}: ${steps.color.form.why} by ${steps.color.user.username}"),
         ],
     }]);
+
     let scene = with_commands("custom_prompts", commands).await;
 
     let asked = scene.uses(PICK, ADA, json!({ "name": "ask" })).await;
@@ -176,6 +180,7 @@ async fn goes_on_once_a_prompt_is_answered() {
 
     let asked = scene.uses(PRESS, TARGET, red.clone()).await;
     assert_eq!(asked[0].body["type"], 4, "someone else can't answer");
+
     // A form asks first, and what was typed is there for later steps.
     let asked = scene.uses(PRESS, ADA, blue).await;
     let form = &asked[0].body;
@@ -189,6 +194,7 @@ async fn goes_on_once_a_prompt_is_answered() {
     let form = json!({ "custom_id": form["data"]["custom_id"], "components": typed });
     let asked = scene.uses(SEND, ADA, form).await;
     assert_eq!(asked[0].body["type"], 7);
+
     let buttons = &asked[0].body["data"]["components"][0]["components"];
     assert_eq!(buttons[0]["style"], 2);
     assert!(buttons[0]["disabled"] == true && buttons[1]["disabled"] == true);
@@ -242,6 +248,7 @@ async fn counts_presses_and_goes_on_in_loops() {
             ],
         },
     ]);
+
     let scene = with_commands("custom_loops", commands).await;
 
     let asked = scene.says("!vote").await;
@@ -251,6 +258,7 @@ async fn counts_presses_and_goes_on_in_loops() {
         let asked = scene.uses(PRESS, user, yes.clone()).await;
         assert_eq!(asked[0].body["type"], 6);
     }
+
     let asked = scene.uses(PRESS, ADA, yes).await;
     assert_eq!(asked[0].body["type"], 4, "nobody votes twice");
     let asked = scene.time_passes().await;
@@ -260,6 +268,7 @@ async fn counts_presses_and_goes_on_in_loops() {
 
     // Each turn takes over the message of the one before.
     let mut asked = scene.uses(PICK, ADA, json!({ "name": "turns" })).await;
+
     for turn in 1..=2 {
         let go = &shown(&asked).body["components"][0]["components"][0]["custom_id"];
         asked = scene.uses(PRESS, ADA, json!({ "custom_id": go })).await;
@@ -307,6 +316,7 @@ async fn punishes_waits_and_reports() {
         },
         { "name": "quiet", "steps": [{ "type": "Stop" }] },
     ]);
+
     let scene = with_commands("custom_actions", commands).await;
     let member = json!({ "user": { "id": ADA, "username": "ada" }, "roles": [MODERATORS] });
     let path = format!("guilds/{GUILD}/members/{ADA}");
@@ -323,6 +333,7 @@ async fn punishes_waits_and_reports() {
     scene.app.tasks.close();
     scene.app.tasks.wait().await;
     scene.app.tasks.reopen();
+
     let asked = scene.says(&format!("!splash {TARGET}")).await;
     assert!(asked.last().unwrap().raw.contains("<t:"));
     assert_eq!(scene.runs().await[2].0, Status::CooledDown);
@@ -366,6 +377,7 @@ async fn suggests_keys_of_a_table() {
         asked[0].body,
         json!({ "type": 8, "data": { "choices": choices } })
     );
+
     let asked = scene.says("!paint dark").await;
     assert_eq!(said(&asked), "");
     let asked = scene.says("!paint blue").await;

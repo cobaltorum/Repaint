@@ -72,6 +72,7 @@ impl R2 {
             "R2_SECRET_ACCESS_KEY",
             "R2_BUCKET",
         ];
+
         match names.map(environment::text) {
             [Some(account), Some(key), Some(secret), Some(bucket)] => {
                 Self::new(&account, &key, &secret, &bucket).map(Some)
@@ -104,6 +105,7 @@ impl R2 {
             "auto".to_owned(),
         )
         .map_err(|error| format!("the R2 bucket name is invalid: {error}"))?;
+
         let client = reqwest::Client::builder()
             .no_proxy()
             .timeout(UPLOAD_TIMEOUT)
@@ -167,6 +169,7 @@ impl R2 {
         }
 
         let request = request.body(reqwest::Body::from(file));
+
         accept(send(request).await?).map(drop)
     }
 
@@ -181,12 +184,14 @@ impl R2 {
         if response.status() == StatusCode::NOT_FOUND {
             return Ok(None);
         }
+
         let response = accept(response)?;
         let header = |name: &str| response.headers().get(name)?.to_str().ok();
         let number = |name| {
             let number = header(name)?.parse::<f64>().ok();
             number.filter(|number| number.is_finite() && *number >= 0.0)
         };
+
         Ok(Some(StoredFile {
             size: number("content-length").unwrap_or_default() as i64,
             content_type: header("content-type").map(str::to_owned),
@@ -209,12 +214,16 @@ impl R2 {
         action.headers_mut().insert(SOURCE, source.as_str());
         let url = action.sign(SIGNATURE_LIFETIME);
         let response = send(self.client.put(url).header(SOURCE, &source)).await?;
+
         // A copy can still fail once it was accepted, which the answer then says.
-        let answer = accept(response)?.text().await;
-        let answer = answer.map_err(|error| error.without_url().to_string())?;
+        let answer = accept(response)?
+            .text()
+            .await
+            .map_err(|error| error.without_url().to_string())?;
         if answer.contains("<Error>") {
             return Err("R2 couldn't finish the copy".to_owned());
         }
+
         Ok(())
     }
 
@@ -234,6 +243,7 @@ impl R2 {
             let request = self.client.post(url).header("content-md5", md5).body(body);
             accept(send(request).await?)?;
         }
+
         Ok(())
     }
 
@@ -263,6 +273,7 @@ impl R2 {
         action.headers_mut().insert(CHECKSUM, checksum.as_str());
         let url = action.sign(SIGNATURE_LIFETIME);
         let request = self.client.put(url).header(CHECKSUM, &checksum).body(rules);
+
         accept(send(request).await?).map(drop)
     }
 }
@@ -273,6 +284,7 @@ fn with_buffer_rule(current: &str) -> Option<String> {
     if current.contains(BUFFER_RULE) {
         return None;
     }
+
     let rule = format!(
         "<Rule><ID>{BUFFER_RULE}</ID><Status>Enabled</Status>\
          <Filter><Prefix>buffer/</Prefix></Filter>\
@@ -284,6 +296,7 @@ fn with_buffer_rule(current: &str) -> Option<String> {
             "<LifecycleConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">{rule}{END}"
         ),
     };
+
     Some(rules)
 }
 

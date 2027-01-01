@@ -62,6 +62,7 @@ fn options() -> Value {
             ],
         })
     };
+
     let mute = json!([
         reaction("The Unicode or server emoji that triggers the mute."),
         {
@@ -86,6 +87,7 @@ fn options() -> Value {
             "max_value": MAX_PURGE,
         },
     ]);
+
     let purge = json!([
         reaction("The Unicode or server emoji that triggers the purge."),
         {
@@ -97,6 +99,7 @@ fn options() -> Value {
             "max_value": MAX_PURGE,
         },
     ]);
+
     json!([
         group("mutes", "quick mute", mute),
         group("purges", "quick purge", purge),
@@ -121,6 +124,7 @@ async fn on_interaction(
     let [group, subcommand] = interaction.subcommands.as_slice() else {
         return Err(unreadable());
     };
+
     let (action, subcommand) = read(group, subcommand).ok_or_else(unreadable)?;
     let text = |name| interaction.text(name).map(str::to_owned);
     let amount = match action {
@@ -133,6 +137,7 @@ async fn on_interaction(
         reason: text("reason"),
         purge_amount: interaction.integer(amount).map(|amount| amount as f64),
     };
+
     app.manage_quick_actions(settings, &interaction.member, action, subcommand, input)
         .await
 }
@@ -146,15 +151,19 @@ async fn on_message(
     let Some(member) = &message.member else {
         return Ok(Reply::none());
     };
+
     let mut word = || arguments.word().unwrap_or_default().to_lowercase();
-    let (group, subcommand) = (word(), word());
+    let group = word();
+    let subcommand = word();
     let Some((action, subcommand)) = read(&group, &subcommand) else {
         return Ok(Reply::none());
     };
+
     let mut input = Input::default();
     if matches!(subcommand, Subcommand::Add | Subcommand::Remove) {
         input.reaction = arguments.word();
     }
+
     if subcommand == Subcommand::Add {
         let amount = match action {
             QuickAction::Mute => {
@@ -164,9 +173,11 @@ async fn on_message(
             }
             QuickAction::Purge => arguments.word(),
         };
+
         // What isn't a number is refused later, like a number that's too high.
         input.purge_amount = amount.map(|amount| parse_number(&amount).unwrap_or(f64::NAN));
     }
+
     app.manage_quick_actions(settings, member, action, subcommand, input)
         .await
 }

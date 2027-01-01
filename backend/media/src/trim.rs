@@ -156,6 +156,7 @@ fn locate_moov_in(file: &mut (impl Read + Seek), length: u64) -> MoovLocation {
         let Some((kind, size)) = atom_header(&header[..available]) else {
             return MoovLocation::Unknown;
         };
+
         let end = offset.saturating_add(size);
 
         if &kind == b"moov" {
@@ -165,6 +166,7 @@ fn locate_moov_in(file: &mut (impl Read + Seek), length: u64) -> MoovLocation {
                 MoovLocation::After(offset)
             };
         }
+
         offset = end;
     }
 }
@@ -262,6 +264,7 @@ async fn sniff(path: &Path) -> Option<Format> {
         .read_to_end(&mut start)
         .await
         .ok()?;
+
     formats::detect(&start)
 }
 
@@ -295,6 +298,7 @@ async fn fetch_index(
     .ok()
     .flatten()
     .unwrap_or(MoovLocation::Unknown);
+
     let mut offset = match location {
         MoovLocation::InHead => return Ok(()),
         MoovLocation::After(offset) => offset,
@@ -375,6 +379,7 @@ async fn cut(
         if size <= job.max_bytes {
             break;
         }
+
         budget = (budget as f64 * job.max_bytes as f64 / size as f64 * 0.95) as u64;
     }
 
@@ -392,12 +397,14 @@ async fn cut(
         (Format::Mp4 | Format::Mov, _) => "video/mp4",
         (format, _) => format.content_type(),
     };
+
     let output_format = sniff(&output).await.unwrap_or(format);
     let mut meta = vec![("original-size", job.size.to_string())];
 
     if let Some(kept) = frames::probe_duration(&output, output_format, deadline).await {
         meta.push(("kept-seconds", format!("{kept:.3}")));
     }
+
     if let Some(duration) = frames::probe_duration(input, format, deadline).await {
         meta.push(("duration-seconds", format!("{duration:.3}")));
     }
@@ -430,6 +437,7 @@ async fn run_cut(
         .map(OsString::from),
     );
     args.push(budget.to_string().into());
+
     if matches!(extension, "webm" | "mkv") {
         // Matroska writes a whole cluster at once, by default about five seconds of media, so
         // small clusters let the budget stop the copy close to it. Flushing every packet lets
@@ -438,10 +446,12 @@ async fn run_cut(
         args.extend(["-cluster_size_limit".into(), cluster.to_string().into()]);
         args.extend(["-cluster_time_limit", "1000", "-flush_packets", "1"].map(OsString::from));
     }
+
     if matches!(extension, "mp4" | "m4a") {
         // The index goes first, so the copy starts playing before it has fully loaded.
         args.extend(["-movflags", "+faststart"].map(OsString::from));
     }
+
     args.push(output.clone().into());
 
     sandbox::run(
@@ -454,6 +464,7 @@ async fn run_cut(
         },
     )
     .await?;
+
     Ok(output)
 }
 
@@ -511,6 +522,7 @@ pub fn shrink_main(args: &[String]) -> ExitCode {
         let [input, target, output] = args else {
             return Err("usage: --shrink <input> <target_bytes> <output>".to_owned());
         };
+
         let target: usize = target.parse().map_err(|_| "invalid target")?;
         let bytes = std::fs::read(input).map_err(|error| error.to_string())?;
         let picture = frames::decode_still(&bytes)?;
@@ -524,6 +536,7 @@ pub fn shrink_main(args: &[String]) -> ExitCode {
             } else {
                 picture.clone()
             };
+
             let jpeg = frames::encode_jpeg(&frames::flatten(&resized, frames::WHITE), quality)?;
 
             if jpeg.len() <= target {
@@ -567,8 +580,7 @@ mod tests {
         let counter = sent.clone();
         let (address, _) = serve(move |head| {
             let range = head.lines().find_map(|line| {
-                let value = line.to_lowercase();
-                let value = value.strip_prefix("range: bytes=")?.to_owned();
+                let value = line.to_lowercase().strip_prefix("range: bytes=")?.to_owned();
                 let (start, end) = value.split_once('-')?;
                 Some((start.parse::<usize>().ok()?, end.trim().parse::<usize>().ok()?))
             });
@@ -578,6 +590,7 @@ mod tests {
                     let end = end.min(bytes.len() - 1);
                     let body = bytes[start..=end].to_vec();
                     counter.fetch_add(body.len() as u64, Ordering::Relaxed);
+
                     Reply {
                         head: format!(
                             "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{end}/{}\r\nContent-Length: {}\r\n\r\n",
@@ -633,6 +646,7 @@ mod tests {
             .arg(path)
             .output()
             .unwrap();
+
         assert!(
             output.status.success(),
             "{}",
@@ -830,6 +844,7 @@ mod tests {
             ],
         ))
         .unwrap();
+
         let (url, _) = serve_file(video.clone()).await;
         let max_bytes = video.len() as u64 / 3;
 
@@ -858,6 +873,7 @@ mod tests {
             &["-vf", "noise=alls=60:allf=t+u"],
         ))
         .unwrap();
+
         let (url, _) = serve_file(gif.clone()).await;
         let max_bytes = gif.len() as u64 / 3;
 
@@ -884,6 +900,7 @@ mod tests {
         bytes.extend_from_slice(b"moov");
         bytes.resize(bytes.len() + 64, 0);
         bytes[8..12].copy_from_slice(b"isom");
+
         let (url, _) = serve_file(bytes.clone()).await;
         let directory = tempfile::tempdir().unwrap();
 

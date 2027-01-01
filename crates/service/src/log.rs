@@ -58,6 +58,7 @@ fn write_line(level: Level, message: fmt::Arguments<'_>, id: Option<&str>) {
 
     let shown_id = id.map(|id| format!(" (ID {id})")).unwrap_or_default();
     eprintln!("{} {name} {message}{shown_id}", timestamp(time));
+
     if let Some(listener) = LISTENER.get() {
         listener(&Line {
             time,
@@ -87,6 +88,7 @@ pub fn hide_webhook_tokens(text: &str) -> Cow<'_, str> {
             hidden += part;
             continue;
         };
+
         let is_token =
             |character: char| character.is_ascii_alphanumeric() || "_.-".contains(character);
         let after = rest.trim_start_matches(is_token);
@@ -98,6 +100,7 @@ pub fn hide_webhook_tokens(text: &str) -> Cow<'_, str> {
         };
         hidden += after;
     }
+
     hidden.into()
 }
 
@@ -145,6 +148,7 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     let month_index = (5 * day_of_year + 2) / 153;
     let day = (day_of_year - (153 * month_index + 2) / 5 + 1) as u32;
+
     let month = if month_index < 10 {
         month_index + 3
     } else {

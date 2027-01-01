@@ -37,6 +37,7 @@ fn reference_is_up_to_date() {
         ("variables", variables()),
         ("responses", responses()),
     ];
+
     for (name, value) in parts {
         let path = Path::new(folder).join(format!("{name}.json"));
         if env::var_os("UPDATE_REFERENCE").is_some() {
@@ -57,8 +58,11 @@ fn commands() -> Value {
             .unwrap();
         let any = AnyCommand::BuiltIn(command);
         let registration = guild_registration(&any, &settings);
-        let flags = command.flags.iter();
-        let flags = flags.map(|flag| json!({ "keys": flag.keys, "takesValue": flag.takes_value }));
+        let flags = command
+            .flags
+            .iter()
+            .map(|flag| json!({ "keys": flag.keys, "takesValue": flag.takes_value }));
+
         json!({
             "name": command.name,
             "description": command.description,
@@ -75,6 +79,7 @@ fn commands() -> Value {
             "examples": command.examples,
         })
     });
+
     commands.collect()
 }
 
@@ -87,6 +92,7 @@ fn permissions(bits: &Value) -> Vec<String> {
             .map(|word| format!("{}{}", &word[..1], word[1..].to_lowercase()))
             .collect()
     };
+
     permissions
         .iter_names()
         .map(|(name, _)| words(name))
@@ -102,17 +108,21 @@ fn options(list: &Value) -> Value {
             "type": option["type"],
             "required": option["required"] == true,
         });
+
         if let Some(choices) = option["choices"].as_array() {
             shown["choices"] = choices
                 .iter()
                 .map(|choice| choice["name"].clone())
                 .collect();
         }
+
         if option.get("options").is_some() {
             shown["options"] = options(&option["options"]);
         }
+
         shown
     });
+
     list.collect()
 }
 
@@ -124,6 +134,7 @@ fn limits() -> Value {
             bytes if is_bytes => format_bytes(bytes),
             value => group_digits(value),
         });
+
         json!({
             "key": limit.key(),
             "label": definition.label,
@@ -131,30 +142,38 @@ fn limits() -> Value {
             "values": values,
         })
     });
+
     limits.collect()
 }
 
 /// Writes a number with commas between its thousands.
 fn group_digits(value: i64) -> String {
     let digits = value.to_string();
-    let groups = digits.as_bytes().rchunks(3).rev();
-    let groups = groups.map(|group| String::from_utf8_lossy(group));
+    let groups = digits
+        .as_bytes()
+        .rchunks(3)
+        .rev()
+        .map(|group| String::from_utf8_lossy(group));
     groups.collect::<Vec<_>>().join(",")
 }
 
 fn signals() -> Value {
     let risks = RISK_KINDS.iter().map(|(_, kind)| kind);
-    let kinds = CONTENT_KINDS.iter().chain(&REPORT_KINDS).chain(risks);
-    let kinds = kinds.map(|kind| {
-        json!({
-            "kind": kind.kind,
-            "label": kind.label,
-            "source": kind.source,
-            "weight": kind.weight,
-            "minConfidence": 0,
-            "hours": kind.expires_after / 3_600_000,
-        })
-    });
+    let kinds = CONTENT_KINDS
+        .iter()
+        .chain(&REPORT_KINDS)
+        .chain(risks)
+        .map(|kind| {
+            json!({
+                "kind": kind.kind,
+                "label": kind.label,
+                "source": kind.source,
+                "weight": kind.weight,
+                "minConfidence": 0,
+                "hours": kind.expires_after / 3_600_000,
+            })
+        });
+
     kinds.collect()
 }
 
@@ -179,6 +198,7 @@ fn list(group: &VariableGroup) -> Vec<Value> {
             "isNullable": definition.nullable,
         })
     });
+
     variables.collect()
 }
 
@@ -193,8 +213,9 @@ fn responses() -> Value {
     {
         let mut variables = definition.variables.merged();
         variables.retain(|name, _| !common.contains_key(name));
-        let places = list(&variables).into_iter();
-        let places = places.map(|variable| shared.insert_full(variable.to_string()).0);
+        let places = list(&variables)
+            .into_iter()
+            .map(|variable| shared.insert_full(variable.to_string()).0);
         responses.push(json!({
             "key": key,
             "label": definition.label,
@@ -202,7 +223,10 @@ fn responses() -> Value {
             "variables": places.collect::<Vec<_>>(),
         }));
     }
-    let shared = shared.iter();
-    let shared = shared.map(|variable| serde_json::from_str::<Value>(variable).unwrap());
+
+    let shared = shared
+        .iter()
+        .map(|variable| serde_json::from_str::<Value>(variable).unwrap());
+
     json!({ "variables": shared.collect::<Vec<_>>(), "responses": responses })
 }

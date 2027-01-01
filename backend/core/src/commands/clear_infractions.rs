@@ -92,6 +92,7 @@ async fn on_interaction(
     let Some(target) = interaction.picked_person("target") else {
         return Ok(Reply::none());
     };
+
     let request = ClearRequest {
         target,
         count: interaction.integer("count"),
@@ -103,7 +104,9 @@ async fn on_interaction(
         reason: interaction.text("reason").map(str::to_owned),
         executor: Arc::clone(&interaction.member),
     };
+
     let asker = Asker::Interaction(interaction);
+
     app.ask_to_clear(asker, settings, request).await
 }
 
@@ -116,6 +119,7 @@ async fn on_message(
     let Some(executor) = &message.member else {
         return Ok(Reply::none());
     };
+
     let refuse = |key: &str| {
         let variables = member_variables("executor", &app.cache, settings.id, executor);
         settings.reply(key, variables)
@@ -123,10 +127,12 @@ async fn on_message(
     if arguments.is_finished() {
         return refuse("clear_infractions.target_required");
     }
+
     let target: Option<Person> = arguments.person(&app.discord, None).await?;
     let Some(target) = target else {
         return refuse("clear_infractions.target_not_found");
     };
+
     let count = arguments.value(COUNT.keys);
     let count = count.map(|count| parse_number(count).unwrap_or_default());
     let is_allowed =
@@ -134,10 +140,12 @@ async fn on_message(
     if count.is_some_and(|count| !is_allowed(count)) {
         return refuse("clear_infractions.count_invalid");
     }
+
     let is_oldest = arguments.has(OLDEST.keys);
     if is_oldest && arguments.has(LATEST.keys) {
         return refuse("clear_infractions.order_conflict");
     }
+
     let request = ClearRequest {
         target,
         count: count.map(|count| count as i64),
@@ -150,6 +158,7 @@ async fn on_message(
         reason: arguments.rest(),
         executor: Arc::clone(executor),
     };
+
     app.ask_to_clear(Asker::Message(message), settings, request)
         .await
 }

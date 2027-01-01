@@ -40,6 +40,7 @@ async fn create(name: &str) -> String {
         .batch_execute(&format!("CREATE DATABASE {name}"))
         .await
         .unwrap();
+
     format!("{server}/{name}")
 }
 
@@ -105,6 +106,7 @@ async fn describe(address: &str) -> String {
     .load(&mut connection)
     .await
     .unwrap();
+
     let values: Vec<EnumValue> = diesel::sql_query(
         "SELECT typname::text AS type_name, enumlabel::text AS value
         FROM pg_enum JOIN pg_type ON pg_type.oid = enumtypid
@@ -113,6 +115,7 @@ async fn describe(address: &str) -> String {
     .load(&mut connection)
     .await
     .unwrap();
+
     let references: Vec<Reference> = diesel::sql_query(
         "SELECT DISTINCT child.relname::text COLLATE \"C\" AS child,
             parent.relname::text COLLATE \"C\" AS parent
@@ -157,13 +160,16 @@ async fn describe(address: &str) -> String {
             .collect();
 
         text.push_str("\ndiesel::table! {\n");
+
         if !enums.is_empty() {
             let enums: Vec<_> = enums.into_iter().collect();
             text.push_str("    use diesel::sql_types::*;\n");
             writeln!(text, "    use super::{{{}}};\n", enums.join(", ")).unwrap();
         }
+
         writeln!(text, "    #[sql_name = \"{name}\"]").unwrap();
         writeln!(text, "    {} ({}) {{", snake_case(name), key.join(", ")).unwrap();
+
         for column in columns {
             let (element, is_list) = match column.type_name.strip_suffix("[]") {
                 Some(element) => (element, true),
@@ -184,9 +190,11 @@ async fn describe(address: &str) -> String {
                 }
                 other => panic!("{name}.{} is a {other}", column.column_name),
             };
+
             if is_list {
                 kind = format!("Array<{kind}>");
             }
+
             if column.is_nullable {
                 kind = format!("Nullable<{kind}>");
             }
@@ -199,10 +207,12 @@ async fn describe(address: &str) -> String {
                 writeln!(text, "        {} -> {kind},", column.column_name).unwrap();
             }
         }
+
         text.push_str("    }\n}\n");
     }
 
     text.push('\n');
+
     for Reference { child, parent } in references {
         writeln!(
             text,
@@ -212,6 +222,7 @@ async fn describe(address: &str) -> String {
         )
         .unwrap();
     }
+
     text
 }
 
@@ -219,6 +230,7 @@ async fn describe(address: &str) -> String {
 async fn tables_match_the_migrations() {
     let address = create("tables").await;
     assert!(migrate(&address).await.unwrap() > 10);
+
     // Another start finds nothing left to do.
     assert_eq!(migrate(&address).await.unwrap(), 0);
 
@@ -228,6 +240,7 @@ async fn tables_match_the_migrations() {
         fs::write(path, expected).unwrap();
         return;
     }
+
     assert!(
         include_str!("tables.rs") == expected,
         "tables.rs is out of date; see its first lines"
@@ -272,6 +285,7 @@ async fn counts_ids_in_each_server() {
             .unwrap();
         ids.collect::<Vec<_>>()
     };
+
     assert_eq!(next("1", CountedTable::Infraction, 1).await, [1]);
     assert_eq!(next("1", CountedTable::Infraction, 3).await, [2, 3, 4]);
     assert_eq!(next("1", CountedTable::TierGrant, 1).await, [1]);
@@ -305,6 +319,7 @@ async fn stores_enums_and_times() {
         .first(&mut connection)
         .await
         .unwrap();
+
     assert_eq!(stored, (TierGrantSource::Manual, Some(expires_at)));
 }
 

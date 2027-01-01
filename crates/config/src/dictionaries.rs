@@ -223,6 +223,7 @@ pub fn read_dictionaries<'d>(
             None => contents.missing.push(id),
         }
     }
+
     contents
 }
 
@@ -309,6 +310,7 @@ impl Guild {
                 ids: &bypass.pattern_dictionaries,
             },
         ]);
+
         uses
     }
 
@@ -332,6 +334,7 @@ impl Guild {
                 }
             }
         }
+
         for (rule_index, rule) in self.automod.name_rules.iter().enumerate() {
             for (index, trigger) in rule.triggers.iter().enumerate() {
                 let listed = listed_in_names(trigger);
@@ -339,6 +342,7 @@ impl Guild {
                 triggers.push(list_trigger("name_rules", label, rule_index, index, listed));
             }
         }
+
         triggers
     }
 
@@ -359,6 +363,7 @@ impl Guild {
                         "{user} uses a dictionary that doesn't exist. Choose another, or add it back."
                     ),
                 };
+
                 issues.add(&used.path[..], message);
             }
         }
@@ -366,8 +371,11 @@ impl Guild {
 
     fn check_automod_lists(&self, issues: &mut Issues) {
         let mut checked = HashSet::new();
-        let (mut words, mut word_characters) = (0, 0);
-        let (mut patterns, mut pattern_characters, mut memory) = (0, 0, 0);
+        let mut words = 0;
+        let mut word_characters = 0;
+        let mut patterns = 0;
+        let mut pattern_characters = 0;
+        let mut memory = 0;
 
         for trigger in self.list_triggers() {
             let contents = read_dictionaries(&self.dictionaries, trigger.ids, trigger.holds);
@@ -382,6 +390,7 @@ impl Guild {
             if entries.is_empty() && contents.missing.is_empty() {
                 report("a trigger's dictionaries are empty. Add entries, or choose another.");
             }
+
             let most = match trigger.holds {
                 Holds::Patterns => 10,
                 Holds::Words | Holds::Domains => 1_000,
@@ -422,6 +431,7 @@ impl Guild {
                 ),
             );
         }
+
         if patterns > MAX_PATTERNS || pattern_characters > MAX_PATTERN_CHARACTERS {
             issues.add(
                 &path[..],
@@ -430,6 +440,7 @@ impl Guild {
                 ),
             );
         }
+
         if memory > MAX_PATTERN_MEMORY {
             issues.add(
                 path,
@@ -445,6 +456,7 @@ impl Guild {
             case_insensitive: true,
             ..MatchOptions::default()
         };
+
         if patterns.len() > MAX_JOIN_PATTERNS {
             issues.add(
                 join_patterns_path(),
@@ -492,9 +504,11 @@ fn check_contents(dictionaries: &[Dictionary], issues: &mut Issues) {
                 format!("Two dictionaries are named \"{name}\". Give each its own name."),
             );
         }
+
         if dictionary.holds() != Holds::Patterns {
             continue;
         }
+
         for (entry, pattern) in dictionary.entries().iter().enumerate() {
             if Pattern::new(pattern, MatchOptions::default()).is_err() {
                 issues.add(

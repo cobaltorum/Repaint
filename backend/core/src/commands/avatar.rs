@@ -64,10 +64,12 @@ async fn on_message(
     let Some(target) = target else {
         return settings.reply("avatar.target_not_found", object!({}));
     };
+
     let member = message
         .member
         .clone()
         .filter(|member| member.id() == target.id);
+
     show(app, settings, &target, member).await
 }
 
@@ -85,6 +87,7 @@ async fn show(
             .await
             .unwrap_or_default(),
     };
+
     let large = |address: String| format!("{address}?size=4096");
 
     let mut variables = user_variables("target", target);
@@ -93,5 +96,6 @@ async fn show(
         "target_member_avatar_url": member
             .map(|member| large(media::member_avatar(settings.id, &member))),
     }));
+
     settings.reply("avatar.done", variables)
 }

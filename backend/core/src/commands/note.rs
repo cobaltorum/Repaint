@@ -47,8 +47,10 @@ fn options() -> Value {
         "required": true,
         "max_length": MAX_NOTE_LENGTH,
     });
+
     let id = record_id_option("id", "The ID of the note.", true);
     let subcommand = |name: &str, description: &str, options: Value| json!({ "name": name, "description": description, "type": 1, "options": options });
+
     json!([
         subcommand(
             "add",
@@ -75,6 +77,7 @@ async fn on_interaction(
     let id = interaction.record_id("id");
     let content = interaction.text("content");
     let subcommand = interaction.subcommands.first().map(String::as_str);
+
     match (subcommand, user, id) {
         (Some("add"), Some(user), _) => app.add_note(settings, user, content, executor).await,
         (Some("list"), Some(user), _) => app.list_notes(settings, user, executor, 1).await,
@@ -93,11 +96,13 @@ async fn on_message(
     let Some(executor) = &message.member else {
         return Ok(Reply::none());
     };
+
     let refuse = |key: &str| {
         let variables = member_variables("executor", &app.cache, settings.id, executor);
         settings.reply(key, variables)
     };
     let action = arguments.word().unwrap_or_default().to_lowercase();
+
     match action.as_str() {
         "add" | "list" => {
             let target: Option<Arc<_>> = arguments.user(&app.discord).await?;
@@ -107,7 +112,9 @@ async fn on_message(
             if action == "list" {
                 return app.list_notes(settings, target, executor, 1).await;
             }
+
             let content = arguments.rest();
+
             app.add_note(settings, target, content.as_deref(), executor)
                 .await
         }
@@ -118,7 +125,9 @@ async fn on_message(
             if action == "remove" {
                 return app.remove_note(settings, id, executor).await;
             }
+
             let content = arguments.rest();
+
             app.edit_note(settings, id, content.as_deref(), executor)
                 .await
         }
@@ -138,6 +147,7 @@ pub const ADD_NOTE: Command = Command {
             let Some(target) = interaction.target_user() else {
                 return Ok(Reply::none());
             };
+
             let form = json!({
                 "custom_id": format!("{NOTE_FORM_ID}{}", target.id),
                 "title": form_title(&format!("Note on {}", target.username)),
@@ -154,7 +164,9 @@ pub const ADD_NOTE: Command = Command {
                     },
                 }],
             });
+
             app.discord.show_modal(interaction, &form).await?;
+
             Ok(Reply::none())
         })
     },

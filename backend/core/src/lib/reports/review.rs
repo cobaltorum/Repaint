@@ -131,6 +131,7 @@ pub fn punish_form(
             },
         }));
     }
+
     fields.push(json!({
         "type": 18,
         "label": "Reason",
@@ -143,6 +144,7 @@ pub fn punish_form(
             "placeholder": "Why is this action being taken?",
         },
     }));
+
     json!({
         "custom_id": custom_id,
         "title": title,
@@ -162,6 +164,7 @@ impl App {
         if let Some(refusal) = refuse_when_off(settings, interaction.user())? {
             return Ok(refusal);
         }
+
         let reviewer = &interaction.member;
         match action {
             ReviewerAction::Review(review) => {
@@ -176,15 +179,18 @@ impl App {
                 if let Err(refusal) = self.open_report(settings, id, reviewer).await? {
                     return Ok(refusal);
                 }
+
                 let refusal = self.refuse_delegated(settings, reviewer, delegated(action), None);
                 if let Some(refusal) = refusal.await? {
                     return Ok(refusal);
                 }
+
                 let name = action.name();
                 let title = format!("{name} Reported User");
                 let id = format!("{PUNISH_FORM}{name}:{id}");
                 let form = punish_form(settings, id, title, action);
                 self.discord.show_modal(interaction, &form).await?;
+
                 Ok(Reply::none())
             }
         }
@@ -215,19 +221,23 @@ impl App {
         reviewer: &Member,
     ) -> Result<Result<(MessageReport, Arc<User>), Reply>, Failure> {
         let mut variables = member_variables("reviewer", &self.cache, settings.id, reviewer);
+
         let mut connection = self.database.get().await?;
         let report = queries::find(&mut connection, settings.id, id).await?;
         drop(connection);
+
         let Some(report) = report else {
             variables.extend(object!({ "message_report_id": id }));
             return settings
                 .reply("message_report.not_found", variables)
                 .map(Err);
         };
+
         let author = self.known_user(report.author_id).await?;
         if report.status == MessageReportStatus::Pending {
             return Ok(Ok((report, author)));
         }
+
         self.already_resolved(settings, &report, &author, variables)
             .map(Err)
     }
@@ -256,12 +266,15 @@ impl App {
         if !settings.data.message_reports.require_discord_permissions {
             return Ok(None);
         }
+
         let missing = self.missing_permission(settings, reviewer, action, channel_id, true);
         let Some(reason) = missing.await? else {
             return Ok(None);
         };
+
         let mut variables = member_variables("reviewer", &self.cache, settings.id, reviewer);
         variables.extend(object!({ "permission_reason": reason }));
+
         settings
             .reply("message_report.missing_discord_permission", variables)
             .map(Some)
@@ -310,20 +323,25 @@ impl App {
         reviewer: &Member,
     ) -> Result<Reply, Failure> {
         let mut variables = member_variables("reviewer", &self.cache, settings.id, reviewer);
+
         let mut connection = self.database.get().await?;
         let status = review.status();
         let closed = queries::close(&mut connection, &report, status, reviewer.id(), None).await?;
         let Some(mut closed) = closed else {
-            let latest = queries::find(&mut connection, settings.id, report.id).await?;
-            let latest = latest.unwrap_or(report);
+            let latest = queries::find(&mut connection, settings.id, report.id)
+                .await?
+                .unwrap_or(report);
             return self.already_resolved(settings, &latest, author, variables);
         };
         drop(connection);
+
         self.record_report_closing(&closed, Actor::moderator(reviewer.id()), None);
+
         if review == Review::Disregard
             && let Some(app) = self.own.upgrade()
         {
-            let (guild_id, report_id) = (settings.id, closed.id);
+            let guild_id = settings.id;
+            let report_id = closed.id;
             self.tasks.spawn(async move {
                 if let Err(failure) = app.report_disregarded(guild_id, report_id).await {
                     let operation = "Could not withdraw a disregarded report's signal.";
@@ -331,15 +349,18 @@ impl App {
                 }
             });
         }
+
         if review == Review::Resolve {
             closed = self.delete_on_resolve(settings, closed, reviewer).await?;
         }
 
-        let (label, key) = (status.name(), review.key());
+        let label = status.name();
+        let key = review.key();
         variables.extend(user_variables("target", author));
         variables.extend(closed.variables(Some(label), 0));
         self.finish_report_card(settings, &closed, key, variables.clone())
             .await;
+
         settings.reply(&format!("message_report.{key}"), variables)
     }
 
@@ -355,15 +376,18 @@ impl App {
         if !automation.delete_message_on_resolve || report.message_deleted {
             return Ok(report);
         }
+
         let channel_id = report.channel_id;
         let refusal =
             self.refuse_delegated(settings, reviewer, Delegated::Delete, Some(channel_id));
         if refusal.await?.is_some() {
             return Ok(report);
         }
+
         let deleted = self.delete_for(Some(reviewer.id()), channel_id, report.message_id);
         if let Err(error) = deleted.await {
             let operation = "Delete the message of a resolved report.";
+
             // When it's gone already, its event says who deleted it.
             if error.status() == Some(403) {
                 self.errors.record(Report {
@@ -378,10 +402,13 @@ impl App {
                 };
                 self.report(&error.into(), operation, place);
             }
+
             return Ok(report);
         }
+
         self.record_reported_deletion(&report, Part::Original, reviewer, true);
         let marked = self.mark_reviewer_deletion(&report, Part::Original, reviewer);
+
         Ok(marked.await?.unwrap_or(report))
     }
 
@@ -400,6 +427,7 @@ impl App {
                 report.reference_channel_id.map(|id| id.0),
             ),
         };
+
         self.audit.record(Event {
             target_id: author_id,
             channel_id,
@@ -454,6 +482,7 @@ impl App {
                 report.reference_deleted,
             ),
         };
+
         let mut variables = member_variables("reviewer", &self.cache, settings.id, reviewer);
         variables.extend(object!({
             "message_report_deleted_channel_id": channel_id.unwrap_or(report.channel_id),
@@ -464,13 +493,18 @@ impl App {
         let (Some(channel_id), Some(message_id)) = (channel_id, message_id) else {
             return answer("delete_failed");
         };
+
         // Whoever deleted it is known already, and stays.
         if is_deleted {
             return answer("already_deleted");
         }
 
-        let channel = self.discord.channel(settings.id, channel_id).await;
-        let channel = channel.unwrap_or_default();
+        let channel = self
+            .discord
+            .channel(settings.id, channel_id)
+            .await
+            .unwrap_or_default();
+
         // Repaint can't delete where it can't see, whatever the channel's settings seem to say.
         let is_visible = channel.is_some_and(|channel| !channel.is_hidden());
         let myself = self.myself(settings.id).await?;
@@ -481,6 +515,7 @@ impl App {
         if !is_visible || !can_delete {
             return answer("bot_delete_permission_denied");
         }
+
         let refusal =
             self.refuse_delegated(settings, reviewer, Delegated::Delete, Some(channel_id));
         if let Some(refusal) = refusal.await? {
@@ -494,15 +529,19 @@ impl App {
             Err(error) if error.is_not_found() => return answer("already_deleted"),
             Err(_) => return answer("delete_failed"),
         }
+
         let marked = self.mark_reviewer_deletion(&report, part, reviewer).await?;
         let Some(marked) = marked else {
             return answer("already_deleted");
         };
+
         self.record_reported_deletion(&report, part, reviewer, false);
+
         if marked.status == MessageReportStatus::Pending {
             self.show_deletion(settings, &marked, part, MessageDeletionSource::Reviewer)
                 .await?;
         }
+
         answer("deleted")
     }
 
@@ -516,6 +555,7 @@ impl App {
         if let Some(refusal) = refuse_when_off(settings, interaction.user())? {
             return Ok(refusal);
         }
+
         self.discord.defer_reply(interaction, true).await?;
         let form = interaction.custom_id.strip_prefix(PUNISH_FORM);
         let form = form.and_then(|form| {
@@ -524,6 +564,7 @@ impl App {
         });
         let unreadable = || Failure::Other("the form can't be read".to_owned());
         let (action, id) = form.ok_or_else(unreadable)?;
+
         let field = |name| {
             let text = interaction.field(name).map(trim);
             text.filter(|text| !text.is_empty()).map(str::to_owned)
@@ -542,6 +583,7 @@ impl App {
             let offer = settings.render("message_report.close_offer", offered)?;
             reply = reply.offering(offer);
         }
+
         Ok(reply)
     }
 
@@ -573,14 +615,17 @@ impl App {
             variables.extend(object!({ "command_name": name }));
             return settings.reply("command.permission_denied", variables);
         }
+
         let refusal = self.refuse_delegated(settings, reviewer, delegated(action), None);
         if let Some(refusal) = refusal.await? {
             return Ok(refusal);
         }
+
         let (report, author) = match self.open_report(settings, id, reviewer).await? {
             Ok(found) => found,
             Err(refusal) => return Ok(refusal),
         };
+
         // A ban works on someone who left. The other punishments need them in the server.
         let is_ban = action == InfractionAction::Ban;
         let member = self.discord.member(settings.id, author.id).await;
@@ -599,6 +644,7 @@ impl App {
         if is_ban {
             self.reports.keep(settings.id, author.id, report.id);
         }
+
         let data = Punishment {
             reason,
             expiration: expiration.filter(|_| action != InfractionAction::Kick),
@@ -609,6 +655,7 @@ impl App {
         if is_ban && !is_punished {
             self.reports.take_kept(settings.id, author.id);
         }
+
         Ok(outcome?.reply)
     }
 }
@@ -655,6 +702,7 @@ impl Leaderboard {
 /// Writes a report as one of a search's results.
 fn result(report: &MessageReport) -> String {
     let reason = report.report_reason.as_deref().unwrap_or_default();
+
     // Each run of whitespace becomes a space, also where it starts or ends.
     let mut written = String::with_capacity(reason.len());
     for letter in reason.chars() {
@@ -664,6 +712,7 @@ fn result(report: &MessageReport) -> String {
             written.push(' ');
         }
     }
+
     let reason = match cut(&written, SHOWN_REASON) {
         reason if reason.is_empty() => "No reason provided.".into(),
         reason => reason,
@@ -675,6 +724,7 @@ fn result(report: &MessageReport) -> String {
         ),
         _ => String::new(),
     };
+
     format!(
         "**#{}** against <@{}>{link}\n<t:{}:f> - {reason}",
         report.id,
@@ -714,6 +764,7 @@ impl App {
         if total == 0 {
             return settings.reply("message_report.search_empty", variables);
         }
+
         let pages = (total + PAGE_SIZE - 1).div_euclid(PAGE_SIZE);
         let page = page.clamp(1, pages);
         let first = (page - 1) * PAGE_SIZE;
@@ -729,6 +780,7 @@ impl App {
             "message_report_search_is_first_page": page == 1,
             "message_report_search_is_last_page": page == pages,
         }));
+
         settings.reply("message_report.search_results", variables)
     }
 
@@ -742,11 +794,13 @@ impl App {
         let mut connection = self.database.get().await?;
         let ranked = queries::leaderboard(&mut connection, settings.id, leaderboard).await?;
         drop(connection);
+
         let entries: Vec<_> = ranked
             .iter()
             .enumerate()
             .map(|(index, ranked)| {
-                let (id, count) = (ranked.id.0, ranked.count);
+                let id = ranked.id.0;
+                let count = ranked.count;
                 let ending = match leaderboard {
                     Leaderboard::Accuracy => {
                         format!("**{}%** accurate ({count} reports)", ranked.score)
@@ -754,9 +808,11 @@ impl App {
                     _ if count == 1 => format!("**{count}** report"),
                     _ => format!("**{count}** reports"),
                 };
+
                 format!("{}. <@{id}> (`{id}`) - {ending}", index + 1)
             })
             .collect();
+
         let mut variables = member_variables("reviewer", &self.cache, settings.id, reviewer);
         variables.extend(object!({
             "message_report_leaderboard_title": leaderboard.title(),
@@ -767,6 +823,7 @@ impl App {
         } else {
             "message_report.leaderboard"
         };
+
         settings.reply(key, variables)
     }
 
@@ -787,6 +844,7 @@ impl App {
         if target.id == reviewer.id() {
             return settings.reply("message_report.blacklist_self", variables);
         }
+
         let now = Timestamp::now().as_millisecond();
         let until = match duration {
             None => None,
@@ -800,15 +858,19 @@ impl App {
                 Some((now + duration as i64).div_euclid(1_000))
             }
         };
+
         let user_id = target.id.to_string();
         let current = settings.data.message_reports.block_of(&user_id, now);
+
         // One with an end can be replaced, but this one is there already.
         if until.is_none() && current.is_some_and(|block| block.until.is_none()) {
             return settings.reply("message_report.already_blacklisted", variables);
         }
+
         self.set_report_block(settings, &user_id, Some(until), now)
             .await?;
         variables.extend(object!({ "message_report_block_until": until }));
+
         settings.reply("message_report.blacklisted", variables)
     }
 
@@ -827,7 +889,9 @@ impl App {
         if reports.block_of(&user_id, now).is_none() {
             return settings.reply("message_report.not_blacklisted", variables);
         }
+
         self.set_report_block(settings, &user_id, None, now).await?;
+
         settings.reply("message_report.unblacklisted", variables)
     }
 

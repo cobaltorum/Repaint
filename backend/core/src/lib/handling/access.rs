@@ -98,6 +98,7 @@ impl CommandAccess {
             let mut rules = rules.write().unwrap_or_else(PoisonError::into_inner);
             rules.insert(changed.id, changed.permissions);
         }
+
         Ok(())
     }
 
@@ -131,6 +132,7 @@ impl App {
             .permissions
             .is_none_or(|needed| !needed.is_empty() && permissions.contains(needed));
         let (rules, _) = self.rules(settings.id, command).await?;
+
         Ok(for_member(&rules, settings.id, member).unwrap_or(by_default))
     }
 
@@ -151,6 +153,7 @@ impl App {
         if !permissions.contains(Permissions::USE_SLASH_COMMANDS) {
             return Ok(Some(ChannelRefusal::Server));
         }
+
         let here = self
             .cache
             .channel_permissions(settings.id, channel.id, member)
@@ -160,6 +163,7 @@ impl App {
         }
 
         let (rules, is_own) = self.rules(settings.id, command).await?;
+
         Ok(match for_channel(&rules, settings.id, channel) {
             Some(false) if is_own => Some(ChannelRefusal::OneCommand),
             Some(false) => Some(ChannelRefusal::AllCommands),
@@ -193,6 +197,7 @@ impl App {
         if !self.may_use(settings, member, command).await? {
             return refuse("command.permission_denied");
         }
+
         let channel = match channel_id {
             Some(id) => self.discord.channel(settings.id, id).await.ok().flatten(),
             None => None,
@@ -203,6 +208,7 @@ impl App {
                 return refuse("command.permission_denied");
             }
         }
+
         Ok(None)
     }
 
@@ -215,6 +221,7 @@ impl App {
         let Some(me) = self.cache.me() else {
             return Ok((Vec::new(), false));
         };
+
         let guild = Arc::clone(self.access.lock().entry(guild_id).or_default());
         let rules = guild
             .get_or_try_init(|| async {
@@ -223,13 +230,16 @@ impl App {
                 rules.await.map(RwLock::new)
             })
             .await?;
+
         let id = self.registration.command_id(guild_id, command.name).await?;
 
         let rules = rules.read().unwrap_or_else(PoisonError::into_inner);
         if let Some(own) = id.and_then(|id| rules.get(&id.cast())) {
             return Ok((own.clone(), true));
         }
+
         let general = rules.get(&me.application_id.cast()).cloned();
+
         Ok((general.unwrap_or_default(), false))
     }
 }
@@ -265,8 +275,10 @@ fn for_channel(rules: &[CommandPermission], guild_id: GuildId, channel: &Channel
             .find(|rule| rule.target == PermissionTarget::Channel && rule.id == id)
             .map(|rule| rule.is_allowed)
     };
+
     // Discord writes "every channel" as the server's ID minus one.
     let everywhere = || Id::new_checked(guild_id.get() - 1).and_then(find);
+
     id.and_then(|id| find(id.cast())).or_else(everywhere)
 }
 
@@ -307,6 +319,7 @@ mod tests {
             check(&[rule(Role, 21, true), rule(User, 5, false)]),
             Some(false)
         );
+
         // Everyone's role has the server's ID.
         assert_eq!(check(&[rule(Role, 100, false)]), Some(false));
     }

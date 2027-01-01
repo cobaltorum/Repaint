@@ -30,6 +30,7 @@ pub async fn lifted(app: &Arc<App>, data: &str) -> Result<(), Failure> {
 
 pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     let Payload { guild_id, user } = read(data)?;
+
     // A ban can delete messages that reports are about. The audit log says who gave it.
     app.deletions.observe_ban(guild_id, user.id, None);
 
@@ -43,5 +44,6 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         let operation = "Close what was waiting about someone who was banned.";
         app.report(&failure, operation, Place::member(guild_id, user.id));
     }
+
     Ok(())
 }

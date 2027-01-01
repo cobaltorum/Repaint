@@ -8,6 +8,7 @@ pub async fn handle(app: &App, change: &Change) -> Result<(), Failure> {
     let Change::Guild(changed) = change else {
         return Ok(());
     };
+
     match &changed.after {
         Some(guild) if !guild.unavailable => {
             app.access.forget(guild.id);

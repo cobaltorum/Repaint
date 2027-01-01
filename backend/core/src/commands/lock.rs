@@ -48,6 +48,7 @@ pub const LOCK: Command = Command {
             let channel_id = interaction.picked("channel").or(interaction.channel_id);
             let duration = interaction.text("duration");
             let reason = interaction.text("reason").map(str::to_owned);
+
             lock(
                 app,
                 settings,
@@ -86,6 +87,7 @@ async fn lock(
         let variables = member_variables("executor", &app.cache, settings.id, executor);
         return settings.reply("lock.invalid_duration", variables);
     };
+
     let request = LockRequest {
         executor: Arc::clone(executor),
         reason,
@@ -94,6 +96,7 @@ async fn lock(
     if let Some(refusal) = app.refuse_lock_reason(settings, &request)? {
         return Ok(refusal);
     }
+
     let channel = match channel_id {
         Some(id) => app.lockable_channel(settings.id, id).await,
         None => None,
@@ -115,6 +118,7 @@ async fn lock(
                 .await?;
             let message = settings.render("lock.notification", variables.clone())?;
             app.notify_locked(settings.id, &channel, message).await;
+
             "lock.done"
         }
         Outcome::Unchanged => "lock.already_locked",
@@ -125,6 +129,7 @@ async fn lock(
         Outcome::Lockout => "lock.bot_lockout",
         Outcome::Failed => "lock.failed",
     };
+
     settings.reply(key, variables)
 }
 
@@ -179,6 +184,7 @@ async fn unlock(
     if let Some(refusal) = app.refuse_lock_reason(settings, &request)? {
         return Ok(refusal);
     }
+
     let channel = match channel_id {
         Some(id) => app.lockable_channel(settings.id, id).await,
         None => None,
@@ -201,6 +207,7 @@ async fn unlock(
             });
             let message = settings.render("unlock.notification", variables.clone())?;
             app.notify_locked(settings.id, &channel, message).await;
+
             "unlock.done"
         }
         Outcome::Unchanged => "unlock.not_locked",
@@ -210,5 +217,6 @@ async fn unlock(
         }
         Outcome::Lockout | Outcome::Failed => "unlock.failed",
     };
+
     settings.reply(key, variables)
 }

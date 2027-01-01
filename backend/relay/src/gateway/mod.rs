@@ -128,6 +128,7 @@ impl Gateway {
 
         let result = self.run_owned(shard_id, saves, &owned, stopping).await;
         owned.release().await;
+
         result
     }
 
@@ -148,6 +149,7 @@ impl Gateway {
             Some(_) => INTENTS | Intents::GUILD_PRESENCES,
             None => INTENTS,
         };
+
         // shortcut: with custom statuses on, a restart starts a new session. Resuming one would
         // forget which statuses were seen, and pass all of them on as new. Save them to resume.
         let resumed = match &self.statuses {
@@ -159,6 +161,7 @@ impl Gateway {
         if let Some(url) = &self.url {
             config = config.proxy_url(url.clone());
         }
+
         if let Some(resumed) = &resumed {
             config = config
                 .session(Session::new(resumed.sequence, resumed.session_id.clone()))
@@ -176,6 +179,7 @@ impl Gateway {
             resumed,
             self.statuses.as_ref().map(Statuses::filter),
         );
+
         let mut publishing = std::pin::pin!(
             Publisher::new(owned.clone(), saves, self.shard_count, intents.bits()).run(items)
         );
@@ -192,6 +196,7 @@ impl Gateway {
         // doesn't reach Redis now is sent again then.
         connection.close().await;
         let _ = tokio::time::timeout(DRAIN_TIMEOUT, publishing).await;
+
         result
     }
 }
@@ -398,10 +403,12 @@ impl Connection {
             self.seen = sequence.saturating_sub(1);
             self.passed = self.seen;
         }
+
         // Discord sends some again when a session goes on.
         if sequence <= self.seen {
             return;
         }
+
         let epoch = match &self.epoch {
             Some(epoch) if sequence == self.seen + 1 => epoch.clone(),
             _ => {
@@ -409,6 +416,7 @@ impl Connection {
                 return self.start_over(missing).await;
             }
         };
+
         self.seen = sequence;
 
         let filtered = match &mut self.filter {
@@ -430,6 +438,7 @@ impl Connection {
             );
             None
         });
+
         let session = match (is_ready, self.shard.session(), self.shard.resume_url()) {
             (true, Some(session), Some(url)) => Some(NewSession {
                 id: session.id().to_owned(),
@@ -437,6 +446,7 @@ impl Connection {
             }),
             _ => None,
         };
+
         let dispatch = Box::new(Dispatch {
             epoch,
             sequence,
@@ -444,6 +454,7 @@ impl Connection {
             frame,
             session,
         });
+
         self.passed = sequence;
         self.outbox.send(Work::Dispatch(dispatch, event)).await;
 
@@ -512,6 +523,7 @@ impl Connection {
         if !self.is_connected {
             return;
         }
+
         self.is_connected = false;
         self.is_ready = false;
 
@@ -563,6 +575,7 @@ impl Connection {
             }
             Action::Unsupported => false,
         };
+
         let message = if is_met {
             serde_json::json!({ "id": request.id })
         } else {
@@ -918,6 +931,7 @@ pub async fn listen(
                             log::duration(lasted)
                         );
                     }
+
                     let mut messages = subscription.on_message();
 
                     while let Some(message) = messages.next().await {
@@ -927,6 +941,7 @@ pub async fn listen(
                             let _ = requests.try_send(request);
                         }
                     }
+
                     "the connection closed".to_owned()
                 }
                 Err(error) => error.to_string(),
@@ -937,6 +952,7 @@ pub async fn listen(
         if let Some(progress) = outage.fail() {
             warning!("Requests for shards can't be read from Redis ({problem}); {progress}.");
         }
+
         time::sleep(RETRY_DELAY).await;
     }
 }

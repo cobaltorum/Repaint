@@ -374,6 +374,7 @@ fn check_app(app: &PluginApp, issues: &mut Issues) {
     if app.id.starts_with("own.") != app.name.is_some() {
         issues.add(at!["name"], "Name a server's own app, and no other.");
     }
+
     for (index, kind) in app.kinds.iter().enumerate() {
         if !is_kind_of(&app.id, &kind.kind) {
             issues.add(
@@ -426,6 +427,7 @@ fn check_overrides(responses: &Responses, issues: &mut Issues) {
                 );
             }
         }
+
         if !keys.insert(key) {
             issues.add(
                 at!["overrides", index, "key"],

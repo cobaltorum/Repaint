@@ -86,7 +86,9 @@ impl Scan {
             self.failed_generation = generation;
             return Err(limit);
         }
+
         self.generation = generation;
+
         Ok(())
     }
 
@@ -199,6 +201,7 @@ impl RegexGroup {
                 for (bits, found) in bits.iter_mut().zip(&found) {
                     *bits |= found;
                 }
+
                 result?;
             }
 
@@ -239,7 +242,8 @@ impl WordGroup {
         generation: u64,
         budget: &mut WorkBudget,
     ) -> Result<(), WorkLimit> {
-        let (matcher, whole_word) = (&self.matcher, self.whole_word);
+        let matcher = &self.matcher;
+        let whole_word = self.whole_word;
 
         self.written.run(generation, |bits| {
             fill_literal_pattern_bits(matcher, input, bits, whole_word, budget)
@@ -256,7 +260,8 @@ impl WordGroup {
         shared: &mut WorkBudget,
     ) -> Result<(), WorkLimit> {
         let words = self.written.bits.len();
-        let (matcher, whole_word) = (&self.matcher, self.whole_word);
+        let matcher = &self.matcher;
+        let whole_word = self.whole_word;
 
         reading_scan(&mut self.readings, disguises, words).run(generation, |bits| {
             for reading in readings {
@@ -321,9 +326,11 @@ fn build_pattern_engine(
     if patterns.is_empty() {
         return Err("At least one regular expression is required.".to_owned());
     }
+
     for pattern in patterns {
         repaint_text::automod::validate_pattern(pattern, case_insensitive)?;
     }
+
     if let Some(literals) = parse_literals(patterns)
         && (!case_insensitive || literals.iter().all(|literal| literal.is_ascii()))
     {
@@ -334,6 +341,7 @@ fn build_pattern_engine(
             .map(PatternEngine::Literal)
             .map_err(|error| error.to_string());
     }
+
     RegexSet::new(patterns, case_insensitive).map(|engine| PatternEngine::Regex(Box::new(engine)))
 }
 
@@ -383,10 +391,12 @@ fn fill_literal_pattern_bits(
 
         set_pattern_bit(output, matched.pattern().as_usize());
         remaining -= 1;
+
         if remaining == 0 {
             break;
         }
     }
+
     Ok(())
 }
 
@@ -487,6 +497,7 @@ impl SlidingWindow {
         }
 
         state.entries.push_back(now);
+
         state.entries.len()
     }
 
@@ -569,6 +580,7 @@ impl Cooldowns {
         }
 
         self.entries.remove(key);
+
         false
     }
 

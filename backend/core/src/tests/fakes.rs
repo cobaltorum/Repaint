@@ -57,6 +57,7 @@ impl FakeRelay {
                 tokio::spawn(own.clone().serve(stream));
             }
         });
+
         (relay, Address::Tcp(address))
     }
 
@@ -89,6 +90,7 @@ impl FakeRelay {
                     stream.write_all(&reply.unwrap()).await.unwrap();
                     continue;
                 }
+
                 match self.answer(frame.opcode, &request) {
                     Some(found) => encode_frame(opcode, frame.request_id, &found),
                     None if frame.opcode == OP_USAGE => {
@@ -97,6 +99,7 @@ impl FakeRelay {
                     None => encode_frame(opcode, frame.request_id, &()),
                 }
             };
+
             stream.write_all(&reply.unwrap()).await.unwrap();
         }
     }
@@ -135,9 +138,11 @@ impl FakeRelay {
             }
             _ => false,
         };
-        let found = messages.iter_mut();
-        let found = found.filter(|message| *guild_id == json!(message.guild_id));
-        let found = found.filter(|message| is_wanted(message));
+
+        let found = messages
+            .iter_mut()
+            .filter(|message| *guild_id == json!(message.guild_id))
+            .filter(|message| is_wanted(message));
         match opcode {
             OP_MARK_DELETED => found.for_each(|message| message.deleted = true),
             OP_UPDATE_CONTENT => {
@@ -153,6 +158,7 @@ impl FakeRelay {
                 return Some(found);
             }
         }
+
         None
     }
 }
@@ -200,6 +206,7 @@ impl FakeDiscord {
                 }
             }
         });
+
         Self { address, state }
     }
 
@@ -241,8 +248,10 @@ async fn serve(stream: TcpStream, state: Arc<Mutex<State>>) {
         if stream.read_line(&mut line).await.unwrap_or_default() == 0 {
             return;
         }
+
         let mut parts = line.split(' ');
-        let (method, path) = (parts.next().unwrap(), parts.next().unwrap());
+        let method = parts.next().unwrap();
+        let path = parts.next().unwrap();
         let what = format!(
             "{method} {}",
             path.trim_start_matches("/api/v10").trim_start_matches('/')
@@ -257,6 +266,7 @@ async fn serve(stream: TcpStream, state: Arc<Mutex<State>>) {
             };
             headers.insert(name.to_lowercase(), value.to_owned());
         }
+
         let length = headers.get("content-length");
         let mut body = vec![0; length.map_or(0, |length| length.parse().unwrap())];
         stream.read_exact(&mut body).await.unwrap();
@@ -281,10 +291,12 @@ async fn serve(stream: TcpStream, state: Arc<Mutex<State>>) {
                 }
             }
         };
+
         let mut head = format!("HTTP/1.1 {status} Answer\r\n");
         for (name, value) in extra {
             head += &format!("{name}: {value}\r\n");
         }
+
         let answer = answer.to_string();
         head += &format!("content-length: {}\r\n\r\n{answer}", answer.len());
         stream.write_all(head.as_bytes()).await.unwrap();

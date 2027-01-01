@@ -318,8 +318,10 @@ pub(crate) fn switch(on: bool) -> Rule {
 }
 
 pub(crate) fn one_of(values: impl IntoIterator<Item = impl Serialize>) -> Rule {
-    let values = values.into_iter().map(serde_json::to_value);
-    let values = values.collect::<Result<_, _>>();
+    let values = values
+        .into_iter()
+        .map(serde_json::to_value)
+        .collect::<Result<_, _>>();
     Rule::of(Kind::OneOf(
         values.expect("the values are written in this crate"),
     ))
@@ -509,6 +511,7 @@ impl Check {
             }
             _ => return None,
         };
+
         Some(self.message.clone().unwrap_or(problem))
     }
 }
@@ -573,6 +576,7 @@ fn check_number(test: &Test, number: f64) -> Option<String> {
         ),
         _ => return None,
     };
+
     is_wrong.then_some(problem)
 }
 
@@ -667,7 +671,9 @@ fn write_value(value: &Value, sorts: bool, json: &mut String) {
                     )
                 });
             }
+
             json.push('{');
+
             for (index, key) in keys.into_iter().enumerate() {
                 if index > 0 {
                     json.push(',');
@@ -675,6 +681,7 @@ fn write_value(value: &Value, sorts: bool, json: &mut String) {
                 let _ = write!(json, "{}:", Value::from(key.as_str()));
                 write_value(&fields[key], sorts, json);
             }
+
             json.push('}');
         }
         _ => {

@@ -51,6 +51,7 @@ impl Rule {
             }
             _ => ("json", None),
         };
+
         if !path.is_empty() {
             into.push(FieldPath {
                 path: path.clone(),
@@ -60,6 +61,7 @@ impl Rule {
                 values,
             });
         }
+
         if let Kind::Object { fields, .. } = &self.kind {
             for (name, field) in fields {
                 path.push(name);
@@ -126,6 +128,7 @@ impl Types {
                     let written = self.write(field).replace('\n', "\n\t");
                     format!("\n\t{name}{mark}: {written};")
                 });
+
                 format!("{{{}\n}}", fields.collect::<String>())
             }
             Kind::Variants(variants) => {
@@ -169,15 +172,21 @@ fn union(types: impl Iterator<Item = String>) -> String {
 fn short_name(name: &str) -> String {
     let mut parts = name.rsplit("::");
     let own = parts.next().unwrap_or_default();
-    let module = parts.next().unwrap_or_default().split('_').map(|word| {
-        let (first, rest) = word.split_at(word.len().min(1));
-        first.to_uppercase() + rest
-    });
-    let module = module.collect::<String>();
+    let module = parts
+        .next()
+        .unwrap_or_default()
+        .split('_')
+        .map(|word| {
+            let (first, rest) = word.split_at(word.len().min(1));
+            first.to_uppercase() + rest
+        })
+        .collect::<String>();
+
     let module = match module.strip_suffix("ies") {
         Some(start) => format!("{start}y"),
         None => module.trim_end_matches('s').to_owned(),
     };
+
     if own.starts_with(&module) {
         own.to_owned()
     } else {

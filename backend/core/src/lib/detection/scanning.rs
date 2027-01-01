@@ -91,12 +91,15 @@ pub enum Verdict {
 
 impl Scope {
     pub fn channel_verdict(&self, settings: &ContentAnalysis) -> Verdict {
-        let (included, excluded) = (&settings.include_channels, &settings.exclude_channels);
+        let included = &settings.include_channels;
+        let excluded = &settings.exclude_channels;
         let is_listed = |list: &[String]| self.channel_ids.iter().any(|id| names(list, *id));
         if is_listed(excluded) {
             return Verdict::LeftOut;
         }
+
         let is_included = included.is_empty() || is_listed(included);
+
         // A channel further up could be on either list.
         match is_included {
             _ if self.is_chain_broken && (!excluded.is_empty() || !is_included) => Verdict::Unknown,
@@ -112,9 +115,10 @@ impl Scope {
 
     /// Judges a job's place. A profile is in no channel, so only its member's roles count.
     pub fn verdict_for(&self, settings: &ContentAnalysis, is_profile: bool) -> Verdict {
-        match is_profile {
-            true => author_verdict(settings, self.role_ids.as_deref()),
-            false => self.verdict(settings),
+        if is_profile {
+            author_verdict(settings, self.role_ids.as_deref())
+        } else {
+            self.verdict(settings)
         }
     }
 }
@@ -123,6 +127,7 @@ pub fn author_verdict(settings: &ContentAnalysis, roles: Option<&[RoleId]>) -> V
     if settings.immune_roles.is_empty() {
         return Verdict::Scanned;
     }
+
     let is_immune = |id: &RoleId| names(&settings.immune_roles, *id);
     match roles {
         None => Verdict::Unknown,
@@ -204,6 +209,7 @@ impl Scans {
             gate_cooldown: instance.queue.gate_cooldown as i64,
             max_running: instance.jev.max_concurrency as usize,
         };
+
         Self {
             judges: Judges::from_environment(&instance.jev),
             image_breaker: Mutex::default(),
@@ -294,8 +300,9 @@ fn per_minute(settings: &GuildSettings) -> i64 {
 
 /// Gets since when flagged content is kept.
 pub fn content_since(settings: &GuildSettings) -> Timestamp {
-    let days = settings.limit(Limit::SignalRetentionDays);
-    let days = days.min(MAX_EVIDENCE_CONTENT_DAYS);
+    let days = settings
+        .limit(Limit::SignalRetentionDays)
+        .min(MAX_EVIDENCE_CONTENT_DAYS);
     Timestamp::now() - SignedDuration::from_hours(days * 24)
 }
 
@@ -316,6 +323,7 @@ fn holds(condition: &str, values: &Object) -> Option<bool> {
     if condition.is_empty() {
         return Some(true);
     }
+
     let expression = compile_scan_condition(condition).ok()?;
     if !expression
         .variables
@@ -324,18 +332,22 @@ fn holds(condition: &str, values: &Object) -> Option<bool> {
     {
         return None;
     }
+
     let mut outside = Outside {
         now: Timestamp::now().as_second(),
         random: &mut random,
     };
     let answer = expression.evaluate(values, &mut outside).ok()?;
+
     Some(is_truthy(&answer))
 }
 
 fn conditions(scanning: &ContentAnalysis) -> Vec<&str> {
     let bypass = &scanning.filter_bypass;
-    let signals = scanning.custom_signals.iter();
-    let signals = signals.filter(|signal| signal.enabled);
+    let signals = scanning
+        .custom_signals
+        .iter()
+        .filter(|signal| signal.enabled);
     iter::once(&scanning.media_when)
         .chain(bypass.enabled.then_some(&bypass.ask_when))
         .chain(signals.map(|signal| &signal.ask_when))
@@ -359,10 +371,13 @@ impl App {
         if reads.is_empty() {
             return Object::new();
         }
-        let (guild_id, author_id) = (message.guild_id, message.author.id);
-        let active_infractions = match reads.contains("member.active_infractions") {
-            true => self.held_infraction_count(guild_id, author_id).await,
-            false => None,
+
+        let guild_id = message.guild_id;
+        let author_id = message.author.id;
+        let active_infractions = if reads.contains("member.active_infractions") {
+            self.held_infraction_count(guild_id, author_id).await
+        } else {
+            None
         };
         let member = message.member.as_deref();
         let joined_at = member.and_then(|member| member.joined_at);
@@ -372,14 +387,17 @@ impl App {
             role_ids: member.map(|member| member.roles.iter().map(RoleId::to_string).collect()),
             active_infractions,
         };
+
         let id = author_id.to_string();
         let mut values = member_values(Some(&id), Some(&facts), message.sent_at());
         let channel_id = message.channel_id;
         values.insert("channel.id".to_owned(), channel_id.to_string().into());
+
         if let Some(category_id) = self.category_of(guild_id, channel_id) {
             let category_id = category_id.unwrap_or_default();
             values.insert("channel.category_id".to_owned(), category_id.into());
         }
+
         values
     }
 
@@ -423,6 +441,7 @@ impl App {
         if !is_scanning(settings) {
             return None;
         }
+
         let detection = &settings.data.detection;
         let scanning = &detection.content_analysis;
         let bypass = &scanning.filter_bypass;
@@ -447,6 +466,7 @@ impl App {
                 channel,
             });
         }
+
         let mut unread = Vec::new();
         let mut asks = |condition: &str, input: String| {
             let answer = holds(condition, &job.values);
@@ -455,9 +475,11 @@ impl App {
             }
             answer == Some(true)
         };
+
         let mut signals = detection.message_signals(limit);
         signals.retain(|signal| asks(&signal.ask_when, format!("custom_signal:{}", signal.id)));
         let asks_bypass = bypass.enabled && asks(&bypass.ask_when, "filter_bypass".to_owned());
+
         Some(Asks {
             signals,
             asks_bypass,
@@ -473,13 +495,16 @@ impl App {
         let Some(webhook) = &settings.data.detection.alerts.webhook else {
             return MediaPolicy::Unset;
         };
+
         let place = self.check_alert_channel(settings.id, webhook, false).await;
         if place.is_ok() {
             return MediaPolicy::Ready;
         }
+
         if self.is_due(&format!("alert_channel:{}", settings.id)) {
             self.report_paused_alerts(settings, "Check a message's media.");
         }
+
         MediaPolicy::Paused
     }
 
@@ -494,6 +519,7 @@ impl App {
         if !bypass.enabled {
             return Bypass::default();
         }
+
         let dictionaries = &settings.data.dictionaries;
         let words = read_dictionaries(dictionaries, &bypass.word_dictionaries, Holds::Words);
         let patterns =
@@ -507,9 +533,11 @@ impl App {
                 Err(reason) => gaps.push(("automod_rules".to_owned(), reason)),
             }
         }
+
         if !words.missing.is_empty() || !patterns.missing.is_empty() {
             gaps.push(("dictionaries".to_owned(), DetectionGapReason::Failed));
         }
+
         let trigger = if is_profile { 6 } else { 1 };
         let roles = scope.role_ids.as_deref().unwrap_or_default();
         let applicable = rules.iter().filter(|rule| {
@@ -520,16 +548,16 @@ impl App {
                     || !rule.exempt_channels.iter().any(|id| scope.channel_ids.contains(id)))
                 && !rule.exempt_roles.iter().any(|id| roles.contains(id))
         });
+
         let of_rules: Vec<_> = applicable.map(rule_terms).collect();
-        let (words, patterns) = (
-            Vec::from_iter(words.entries),
-            Vec::from_iter(patterns.entries),
-        );
+        let words = Vec::from_iter(words.entries);
+        let patterns = Vec::from_iter(patterns.entries);
         let own = Terms {
             words: &words,
             patterns: &patterns,
             allowed: &[],
         };
+
         let of_rules = of_rules.iter().map(|[words, patterns, allowed]| Terms {
             words,
             patterns,
@@ -548,6 +576,7 @@ impl App {
                 BYPASS_OPERATION,
             ));
         }
+
         resolved
     }
 
@@ -563,11 +592,14 @@ impl App {
                     self.errors.record(report);
                     return DetectionGapReason::MissingPermission;
                 }
+
                 let operation = "Could not read AutoMod rules.";
                 self.report(&error.into(), operation, Place::server(guild_id));
+
                 DetectionGapReason::Unavailable
             }))
         };
+
         let Ok(rules) = self.detecting.scans.rules.get(guild_id, read).await;
         rules
     }
@@ -611,6 +643,7 @@ impl Verdicts {
                 *dismissed += f64::from(u8::from(!case.is_confirmed));
             }
         }
+
         let counts = counts.into_iter();
         let false_shares: HashMap<_, _> = counts
             .map(|(id, (dismissed, reviewed))| (id, dismissed / (reviewed + PRIOR_CASES)))
@@ -626,6 +659,7 @@ impl Verdicts {
             let halved = age / (half_life * (1.0 - noise / 2.0));
             *members.entry(member_id).or_default() += 0.5_f64.powf(halved);
         }
+
         Self {
             members,
             false_shares,
@@ -651,10 +685,12 @@ impl App {
         has_media: bool,
         signs: Signs,
     ) -> Rating {
-        let (guild_id, channel_id) = (settings.id, message.channel_id);
+        let guild_id = settings.id;
+        let channel_id = message.channel_id;
         let scanning = &settings.data.detection.content_analysis;
         let threshold = scanning.priority_threshold;
         let days = scanning.priority_half_life_days;
+
         let read = async {
             let half_life = (days * 86_400_000) as f64;
             let now = now();
@@ -663,13 +699,16 @@ impl App {
             let cases = queries::reviewed(&mut connection, guild_id, since).await?;
             Ok::<_, Failure>(Arc::new(Verdicts::of(&cases, half_life, now)))
         };
+
         let key = (guild_id, threshold.to_bits(), days);
         let verdicts = self.detecting.scans.verdicts.get(key, read).await;
-        let verdicts = self.or_report("priority", "Could not read priority members.", verdicts);
-        let verdicts = verdicts.unwrap_or_default();
+        let verdicts = self
+            .or_report("priority", "Could not read priority members.", verdicts)
+            .unwrap_or_default();
 
         let reviewers = &settings.data.detection.reviewer_roles;
         let mut roles = message.own_mentioned_roles().iter();
+
         // Only who's known: a member who isn't counts as nobody in particular.
         let mentions_moderator = roles.any(|id| names(reviewers, *id))
             || message.own_mentions().any(|id| {
@@ -686,6 +725,7 @@ impl App {
             joined_ago: joined_at.map(|at| now() - time(at).as_millisecond()),
             is_priority: verdicts.is_priority(message.author.id, channel_id, threshold),
         });
+
         Rating {
             false_share: verdicts.false_share(channel_id),
             ..rating
@@ -699,10 +739,12 @@ impl App {
             sampler.forget(settings.id);
             return true;
         }
+
         let budget = Budget {
             per_minute: per_minute(settings) as f64,
             per_day: settings.limit(Limit::JevScansPerDay) as f64,
         };
+
         sampler.pick(settings.id, channel_id, rating, budget, now(), random())
     }
 }
@@ -729,21 +771,26 @@ impl App {
             let live = &self.dashboard.live;
             live.count(settings.id, counts, Some(message.channel_id));
         }
+
         if !is_scanning(settings) {
             return;
         }
+
         let scans = &self.detecting.scans;
         let verdict = scope.verdict(&settings.data.detection.content_analysis);
+
         // A message the server leaves out isn't read at all, even to be kept as context.
         if verdict == Verdict::LeftOut {
             return;
         }
+
         let text = message.scan_text();
         let mut signs = Signs::default();
         if verdict == Verdict::Scanned {
             let channel_id = message.channel_id;
             let context = as_context(message, text.clone(), scope);
             lock(&scans.history).record(channel_id, context);
+
             // What the channel has just been saying counts toward what's risky in it.
             signs = lock(&scans.pulse).message(
                 channel_id,
@@ -753,11 +800,15 @@ impl App {
                 now(),
             );
         }
+
         if !scans.is_running() || is_from_bot {
             return;
         }
-        let (app, settings) = (Arc::clone(self), Arc::clone(settings));
-        let (message, scope) = (Arc::clone(message), scope.clone());
+
+        let app = Arc::clone(self);
+        let settings = Arc::clone(settings);
+        let message = Arc::clone(message);
+        let scope = scope.clone();
         self.in_background(
             settings.id,
             "Could not take up a message to scan.",
@@ -781,32 +832,39 @@ impl App {
         let max_items = self.detecting.instance.media.max_items as usize;
         let media = FoundMedia::of(message, max_items);
         let has_media = !media.is_empty();
-        let policy = match has_media {
-            true => self.media_policy(settings).await,
-            false => MediaPolicy::Unset,
+        let policy = if has_media {
+            self.media_policy(settings).await
+        } else {
+            MediaPolicy::Unset
         };
+
         // Without a usable alert channel media is left alone, so only text is worth scanning.
         if text.is_none() && policy != MediaPolicy::Ready {
             return Ok(());
         }
+
         // Nothing to ask about, and nothing that should have been checked.
         if !self.has_checks(settings, &scope).await {
             return Ok(());
         }
+
         let key = message.id.to_string();
         if !self.claim_scan(settings.id, &key, CLAIM).await {
             return Ok(());
         }
+
         let is_known = scope.verdict(scanning) == Verdict::Scanned;
-        let rating = match is_known {
-            true => self.rate(settings, message, has_media, signs).await,
-            false => Rating::default(),
+        let rating = if is_known {
+            self.rate(settings, message, has_media, signs).await
+        } else {
+            Rating::default()
         };
         let job = self.job_for(settings, message, scope, text, &rating, media);
         let job = Arc::new(Job {
             backs_up_images: scanning.image_backup && policy == MediaPolicy::Ready,
             ..job.await
         });
+
         // Whether the server leaves it out can't be told, so it isn't read, and that's a gap.
         if !is_known {
             let gap = job.gap("message_text", DetectionGapReason::Unavailable);
@@ -815,13 +873,15 @@ impl App {
 
         // A heated channel has what it lately passed over looked at after all.
         if scanning.rescan_hot_channels && rating.is_routed {
-            let (app, own, channel_id) =
-                (Arc::clone(self), Arc::clone(settings), message.channel_id);
+            let app = Arc::clone(self);
+            let own = Arc::clone(settings);
+            let channel_id = message.channel_id;
             let operation = "Could not scan a channel's passed-over messages.";
             self.in_background(settings.id, operation, async move {
                 app.rescan_passed(&own, channel_id).await
             });
         }
+
         if !self.is_picked(settings, message.channel_id, &rating) {
             // It isn't queued, and neither are embeds that arrive for it.
             let reason = DetectionGapReason::SampledOut;
@@ -829,9 +889,11 @@ impl App {
             self.go_on_scanning();
             return Ok(());
         }
+
         let unreadable = embed_media(message.embeds.iter()).unchecked;
         lock(&self.detecting.scans.embeds).watch(message.id, &job, unreadable, now());
         self.enqueue_scan(settings, job);
+
         Ok(())
     }
 }
@@ -891,9 +953,10 @@ impl App {
             risk: rating.risk,
             enqueued_at: now(),
             is_routed: rating.is_routed,
-            read_for: match scanning.sampling {
-                true => rating.reasons.clone(),
-                false => Vec::new(),
+            read_for: if scanning.sampling {
+                rating.reasons.clone()
+            } else {
+                Vec::new()
             },
             backs_up_images: false,
             is_follow_up: false,
@@ -925,6 +988,7 @@ impl App {
         if message.edited_at.is_some() || message.embeds.is_empty() || !scans.is_running() {
             return Ok(());
         }
+
         // It may still be taken up itself.
         turn.come().await;
         let found = embed_media(message.embeds.iter());
@@ -933,28 +997,36 @@ impl App {
         let Some(mut job) = added else {
             return Ok(());
         };
+
         let scanning = &settings.data.detection.content_analysis;
         if !is_scanning(settings) || job.scope.verdict(scanning) != Verdict::Scanned {
             return Ok(());
         }
+
         let policy = self.media_policy(settings).await;
+
         // Without an alert channel, media is left alone.
         if policy == MediaPolicy::Unset {
             return Ok(());
         }
+
         let urls: Vec<_> = job.media().items.into_iter().map(|item| item.url).collect();
         let key = format!("{}:embeds:{}", message.id, short_hash(&urls.join(" ")));
         if !self.claim_scan(settings.id, &key, CLAIM).await {
             return Ok(());
         }
+
         // While media can't be read, only that is recorded. The text was already scanned.
         if policy == MediaPolicy::Paused {
             job.text.clear();
         }
+
         let job = Arc::new(job);
+
         // Later embeds may still join it.
         lock(&scans.embeds).follow(message.id, &job);
         self.enqueue_scan(settings, job);
+
         Ok(())
     }
 
@@ -968,13 +1040,16 @@ impl App {
         if is_quick_edit(message) {
             lock(&scans.pulse).edited(message.channel_id, now());
         }
+
         if !scans.is_running() || message.author.bot || message.webhook_id.is_some() {
             return Ok(());
         }
+
         let rescans = settings.data.detection.content_analysis.rescan_edits;
         if !is_scanning(settings) || !rescans || !lock(&scans.edits).offer(message, now()) {
             return Ok(());
         }
+
         self.rescan_edit(settings, message).await
     }
 
@@ -985,10 +1060,13 @@ impl App {
     ) -> Result<(), Failure> {
         let scans = &self.detecting.scans;
         let scanning = &settings.data.detection.content_analysis;
-        let (guild_id, id, channel_id) = (settings.id, message.id, message.channel_id);
+        let guild_id = settings.id;
+        let id = message.id;
+        let channel_id = message.channel_id;
         let Some(edited) = message.edited_at.filter(|_| scans.is_running()) else {
             return Ok(());
         };
+
         let scope = self.scope_of(message);
         if !is_scanning(settings)
             || !scanning.rescan_edits
@@ -999,6 +1077,7 @@ impl App {
         let Some(text) = message.scan_text() else {
             return Ok(());
         };
+
         // What was last read of it says whether anything changed. Where nothing is held of it, it
         // counts as changed.
         let is_same = {
@@ -1009,10 +1088,12 @@ impl App {
         if is_same || lock(&scans.held).get(&id).is_some() {
             return Ok(());
         }
+
         let withheld = self.withheld_among(guild_id, &[id]).await?;
         if withheld.contains(&id) || !self.has_checks(settings, &scope).await {
             return Ok(());
         }
+
         let of_edit = format!("{id}:edit:{edited}");
         let of_minute = format!("{id}:minute");
         if !self.open_rescan(guild_id, &of_edit, CLAIM).await
@@ -1023,18 +1104,22 @@ impl App {
         {
             return Ok(());
         }
+
         let context = as_context(message, Some(text.clone()), &scope);
         if let Some(kept) = lock(&scans.history).find(channel_id, id) {
             *kept = context;
         }
+
         let signs = Signs {
             is_edited: is_quick_edit(message),
             ..Signs::default()
         };
         let rating = self.rate(settings, message, false, signs).await;
+
         let mut connection = self.database.get().await?;
         let kinds = queries::reviewed_kinds(&mut connection, guild_id, id).await?;
         drop(connection);
+
         // An edit can't add files, and its links' embeds aren't read again.
         let media = FoundMedia::default();
         let job = self.job_for(settings, message, scope, Some(text), &rating, media);
@@ -1045,7 +1130,9 @@ impl App {
             may_be_rescanned: false,
             ..job.await
         };
+
         self.enqueue_scan(settings, Arc::new(job));
+
         Ok(())
     }
 
@@ -1055,7 +1142,8 @@ impl App {
         settings: &Arc<GuildSettings>,
         channel_id: ChannelId,
     ) -> Result<(), Failure> {
-        let (scans, guild_id) = (&self.detecting.scans, settings.id);
+        let scans = &self.detecting.scans;
+        let guild_id = settings.id;
         if !lock(&scans.passed).has(channel_id, now())
             || !self
                 .open_rescan(guild_id, &format!("{channel_id}:hot"), HOT_WINDOW)
@@ -1063,6 +1151,7 @@ impl App {
         {
             return Ok(());
         }
+
         let jobs = lock(&scans.passed).take(channel_id, now());
         let ids: Vec<_> = jobs.iter().filter_map(|job| job.message_id()).collect();
         let withheld = self.withheld_among(guild_id, &ids).await?;
@@ -1073,6 +1162,7 @@ impl App {
             if withheld.contains(&id) || lock(&scans.held).get(&id).is_some() {
                 continue;
             }
+
             // Its own claim: the one it arrived under still holds.
             if !self
                 .open_rescan(guild_id, &format!("{id}:passed"), CLAIM)
@@ -1081,6 +1171,7 @@ impl App {
             {
                 continue;
             }
+
             // Off the list of those not scanned, before what it finds can open a case.
             let listed = [(id, job.author_id, channel_id)];
             self.remove_skips(settings, &listed).await?;
@@ -1092,8 +1183,10 @@ impl App {
                 enqueued_at: now(),
                 ..job.again(job.media())
             };
+
             self.enqueue_scan(settings, Arc::new(again));
         }
+
         Ok(())
     }
 
@@ -1118,9 +1211,11 @@ impl App {
             }
             return;
         };
+
         let scans = &self.detecting.scans;
         lock(&scans.history).forget(channel_id, id);
         lock(&scans.passed).forget(channel_id, id);
+
         if job.withheld().is_some() {
             lock(&scans.held).insert(id, ());
         }
@@ -1165,6 +1260,7 @@ impl App {
         for (job, reason) in skipped {
             self.scan_skipped(job, reason);
         }
+
         for unchecked in unchecked {
             let app = Arc::clone(self);
             let operation = "Could not record what wasn't scanned.";
@@ -1172,6 +1268,7 @@ impl App {
                 app.record_unchecked(unchecked).await
             });
         }
+
         for started in started {
             let app = Arc::clone(self);
             self.tasks.spawn(async move { app.run_scan(started).await });
@@ -1180,22 +1277,25 @@ impl App {
 
     async fn run_scan(self: Arc<Self>, Started { job, is_gated }: Started) {
         let started_at = Instant::now();
+
         // A task of its own, so a crash doesn't take up room for good.
         let scan = tokio::spawn({
-            let (app, job) = (Arc::clone(&self), Arc::clone(&job));
+            let app = Arc::clone(&self);
+            let job = Arc::clone(&job);
             async move { app.scan(&job, is_gated).await }
         });
         let scanned = scan
             .await
-            .unwrap_or_else(|error| Err(Failure::Other(format!("the scan crashed: {error}"))));
-        let scanned = scanned.unwrap_or_else(|failure| {
-            self.report(
-                &failure,
-                "Could not scan content.",
-                Place::server(job.guild_id),
-            );
-            Scanned::Skipped(DetectionGapReason::Failed)
-        });
+            .unwrap_or_else(|error| Err(Failure::Other(format!("the scan crashed: {error}"))))
+            .unwrap_or_else(|failure| {
+                self.report(
+                    &failure,
+                    "Could not scan content.",
+                    Place::server(job.guild_id),
+                );
+                Scanned::Skipped(DetectionGapReason::Failed)
+            });
+
         if matches!(scanned, Scanned::Done(_)) {
             let counts = Counts {
                 scanned: 1,
@@ -1206,6 +1306,7 @@ impl App {
             live.scan_took(job.guild_id, started_at.elapsed());
             self.sample_mood_soon(&job);
         }
+
         lock(&self.detecting.scans.queue).finish(job, scanned, now());
         self.go_on_scanning();
     }
@@ -1214,6 +1315,7 @@ impl App {
         if !is_passable(reason) {
             return;
         }
+
         // Something passed over can still say something of its channel's mood.
         self.sample_mood_soon(&job);
         if let Some(channel_id) = job.channel_id()
@@ -1227,15 +1329,21 @@ impl App {
     async fn record_unchecked(self: &Arc<Self>, unchecked: Unchecked) -> Result<(), Failure> {
         let settings = self.settings.guild(unchecked.guild_id).await?;
         let skips = unchecked.skips;
+
         // The rest was decided, not missed.
-        let missed = skips.iter().filter(|skip| {
-            let reason = skip.reason;
-            reason != DetectionGapReason::NotEscalated && reason != DetectionGapReason::SampledOut
-        });
-        let missed = missed.count();
+        let missed = skips
+            .iter()
+            .filter(|skip| {
+                let reason = skip.reason;
+                reason != DetectionGapReason::NotEscalated
+                    && reason != DetectionGapReason::SampledOut
+            })
+            .count();
+
         if missed > 0 {
             self.sight_peak(settings.id, PeakKind::Degraded, None, missed as i64);
         }
+
         if !skips.is_empty() {
             let counts = Counts {
                 not_checked: skips.len() as i64,
@@ -1244,6 +1352,7 @@ impl App {
             self.dashboard.live.count(settings.id, counts, None);
             self.skip_messages(&settings, &skips).await?;
         }
+
         self.submit_gaps(&settings, unchecked.gaps).await
     }
 
@@ -1273,15 +1382,20 @@ impl App {
         let done = self
             .submit_signals(settings, &producer, observation)
             .await?;
-        let stored = observation.signals.iter().zip(&done.signals);
-        let stored = stored.filter(|(_, result)| result.is_stored());
+        let stored = observation
+            .signals
+            .iter()
+            .zip(&done.signals)
+            .filter(|(_, result)| result.is_stored());
         let channel_ids: Vec<ChannelId> = stored
             .filter_map(|(signal, _)| signal.channel_id.as_ref()?.parse().ok())
             .collect();
         for id in &channel_ids {
             lock(&self.detecting.scans.sampler).flagged(settings.id, *id);
         }
+
         self.content_flagged(settings, &channel_ids);
+
         Ok(())
     }
 
@@ -1291,6 +1405,7 @@ impl App {
         let now = now();
         lock(&scans.queue).sweep(now);
         self.go_on_scanning();
+
         lock(&scans.pulse).sweep(now);
         lock(&scans.passed).sweep(now);
         let due = lock(&scans.edits).due(now);
@@ -1302,6 +1417,7 @@ impl App {
                 app.rescan_edit(&settings, &edit).await
             });
         }
+
         Ok(())
     }
 
@@ -1330,18 +1446,22 @@ impl App {
         if scans.judges.jev.is_none() {
             return Ok(json!({ "state": "unconfigured" }));
         }
+
         let asks = !detection.message_signals(signal_limit(settings)).is_empty()
             || detection.content_analysis.filter_bypass.enabled;
         if !is_scanning(settings) || !asks {
             return Ok(json!({ "state": "no_flow" }));
         }
+
         let today = Timestamp::now();
+
         let mut connection = self.database.get().await?;
         let scanned = queries::day(&mut connection, settings.id, &utc_day(today)).await?;
         let (tokens, month) =
             queries::month(&mut connection, settings.id, &utc_month(today)).await?;
         let unlisted = skips::unlisted(&mut connection, settings.id).await?;
         drop(connection);
+
         let images = match &detection.alerts.webhook {
             _ if !self.detecting.instance.jev.images => "never",
             None => "no_alert_channel",
@@ -1354,8 +1474,10 @@ impl App {
                 }
             }
         };
+
         let queue = lock(&scans.queue).status(settings.id, now());
         let (p50, p95) = self.dashboard.live.scan_times(settings.id);
+
         Ok(json!({
             "state": "on",
             "waiting": queue.waiting,
@@ -1378,9 +1500,10 @@ impl App {
 
     /// Gets how a server's scans are shared among its channels, if they're sampled.
     pub fn scan_shares(&self, settings: &GuildSettings) -> Vec<ChannelShare> {
-        match settings.data.detection.content_analysis.sampling {
-            true => lock(&self.detecting.scans.sampler).shares(settings.id),
-            false => Vec::new(),
+        if settings.data.detection.content_analysis.sampling {
+            lock(&self.detecting.scans.sampler).shares(settings.id)
+        } else {
+            Vec::new()
         }
     }
 }
@@ -1401,6 +1524,7 @@ impl App {
             .query_async(&mut self.redis.clone())
             .await
             .map_err(redis_failed)?;
+
         Ok(claimed.is_some())
     }
 
@@ -1420,6 +1544,7 @@ impl App {
                 .await
                 .map_err(redis_failed)?;
         }
+
         Ok(count)
     }
 
@@ -1458,12 +1583,15 @@ impl App {
         let now = now();
         let key = format!("repaint:detection:jev:{}", now / MINUTE);
         let used = self.count_key(key, 2 * MINUTE).await;
+
         // Jev enforces its own limit too, and answers with how long to wait.
         let used = self.or_report("account_limit", "Could not count a Jev request.", used);
         let limit = self.detecting.instance.jev.requests_per_minute;
-        match used.is_some_and(|used| used > limit) {
-            true => MINUTE - now % MINUTE,
-            false => 0,
+
+        if used.is_some_and(|used| used > limit) {
+            MINUTE - now % MINUTE
+        } else {
+            0
         }
     }
 }
@@ -1506,15 +1634,18 @@ impl App {
     ) -> Result<Option<String>, Failure> {
         let limit = settings.limit(Limit::JevScansPerDay);
         let day = utc_day(Timestamp::now());
+
         let mut connection = self.database.get().await?;
         let scans =
             queries::take_scan(&mut connection, settings.id, &day, limit, profile_limit).await?;
+
         // The sampler paces the day by this. A profile refused its share says nothing of the day
         // as a whole.
         if scans.is_some() || profile_limit.is_none() {
             let scans = scans.map_or(limit, i64::from);
             lock(&self.detecting.scans.sampler).spent(settings.id, scans, now());
         }
+
         Ok(scans.map(|_| day))
     }
 
@@ -1538,7 +1669,8 @@ impl App {
     }
 
     pub fn spend_tokens_soon(self: &Arc<Self>, settings: &Arc<GuildSettings>, tokens: i64) {
-        let (app, own) = (Arc::clone(self), Arc::clone(settings));
+        let app = Arc::clone(self);
+        let own = Arc::clone(settings);
         let operation = "Could not count a scan's AI tokens.";
         self.in_background(settings.id, operation, async move {
             app.spend_tokens(&own, tokens).await
@@ -1550,6 +1682,7 @@ impl App {
         let now = Timestamp::now();
         let month = utc_month(now);
         let tokens = i32::try_from(tokens).unwrap_or(i32::MAX);
+
         let mut connection = self.database.get().await?;
         let total = queries::add_tokens(&mut connection, settings.id, &month, tokens).await?;
         let limit = settings.limit(Limit::JevTokensPerMonth);
@@ -1567,9 +1700,11 @@ impl App {
             return Ok(());
         }
         drop(connection);
+
         let Some(saved) = &settings.data.detection.alerts.webhook else {
             return Ok(());
         };
+
         let variables = object!({
             "detection_budget_used": share,
             "detection_budget_resets_timestamp": budget_resets_at(now),
@@ -1585,6 +1720,7 @@ impl App {
             body["allowed_mentions"] = json!({ "parse": [] });
             self.discord.post(&webhook, &body, &[]).await?;
         }
+
         Ok(())
     }
 
@@ -1610,24 +1746,31 @@ impl App {
             // A profile has no conversation around it.
             return Ok(Surroundings::default());
         };
+
         let guild_id = settings.id;
         let scanning = &settings.data.detection.content_analysis;
         let limits = &scanning.context;
+
         // Each author is looked up once, since a conversation repeats them.
         let mut looked_up = HashMap::new();
         let mut reply_chain = Vec::new();
         let mut reply_to = job.reply_to;
+
         // A reply left out still counts toward how far the chain is followed.
         for _ in 0..limits.reply_chain {
             let Some(id) = reply_to else {
                 break;
             };
+
             let message = self.messages.get(guild_id, id).await?;
             let Some(message) = message.filter(|message| !message.is_deleted) else {
                 break;
             };
+
             reply_to = message.reference_id;
-            let (author_id, place) = (message.author_id, Some(message.channel_id));
+            let author_id = message.author_id;
+            let place = Some(message.channel_id);
+
             if self
                 .may_read(settings, &mut looked_up, author_id, place)
                 .await
@@ -1641,6 +1784,7 @@ impl App {
                 });
             }
         }
+
         // Recent messages are judged by their authors' roles as they arrived.
         let channel = self
             .scope_in(guild_id, channel_id, None)
@@ -1655,8 +1799,11 @@ impl App {
         let extra = recent.len().saturating_sub(limits.recent_messages as usize);
         recent.drain(..extra);
 
-        let ids = reply_chain.iter().chain(&recent);
-        let ids: Vec<_> = ids.filter_map(|message| message.id).collect();
+        let ids: Vec<_> = reply_chain
+            .iter()
+            .chain(&recent)
+            .filter_map(|message| message.id)
+            .collect();
         let withheld = self.withheld_among(guild_id, &ids).await?;
         let is_kept =
             |message: &ContextMessage| message.id.is_none_or(|id| !withheld.contains(&id));
@@ -1664,8 +1811,10 @@ impl App {
         recent.retain(is_kept);
 
         let mut earlier_flagged = Vec::new();
+
         if limits.earlier_flagged > 0 {
             let since = content_since(settings);
+
             let mut connection = self.database.get().await?;
             let found = queries::earlier_flagged(
                 &mut connection,
@@ -1673,16 +1822,21 @@ impl App {
                 job.author_id,
                 (channel_id, id),
                 since,
-            );
-            let found = found.await?;
+            )
+            .await?;
             drop(connection);
+
             let mut seen = HashSet::new();
+
             for message in found {
                 if earlier_flagged.len() >= limits.earlier_flagged as usize {
                     break;
                 }
+
                 let place = Some(message.channel_id);
-                let (author_id, id) = (message.author_id, message.id);
+                let author_id = message.author_id;
+                let id = message.id;
+
                 if !seen.contains(&id)
                     && self
                         .may_read(settings, &mut looked_up, author_id, place)
@@ -1693,6 +1847,7 @@ impl App {
                 }
             }
         }
+
         Ok(Surroundings {
             reply_chain,
             recent,
@@ -1713,6 +1868,7 @@ impl App {
         if let Some(answer) = looked_up.get(&key) {
             return *answer;
         }
+
         let scanning = &settings.data.detection.content_analysis;
         let is_listed =
             !scanning.include_channels.is_empty() || !scanning.exclude_channels.is_empty();
@@ -1722,16 +1878,22 @@ impl App {
         });
         let answer = (!is_listed || in_scope)
             && (scanning.immune_roles.is_empty() || {
-                let member = self.discord.member(settings.id, author_id).await;
-                let member = member.map_err(Failure::from);
+                let member = self
+                    .discord
+                    .member(settings.id, author_id)
+                    .await
+                    .map_err(Failure::from);
                 let operation = "Could not look up an author's roles.";
                 let member = self.or_report("context_member", operation, member);
+
                 member.is_some_and(|member| {
                     let roles = member.as_ref().map(|member| &*member.roles);
                     author_verdict(scanning, Some(roles.unwrap_or_default())) == Verdict::Scanned
                 })
             });
+
         looked_up.insert(key, answer);
+
         answer
     }
 }
@@ -1763,6 +1925,7 @@ impl App {
         if !self.detecting.scans.is_running() || !is_scanning(settings) {
             return Ok(Outcome::Skipped("scanning_off"));
         }
+
         let detection = &settings.data.detection;
         let asked: Option<AskJev> = serde_json::from_value(action.params.clone()).ok();
         let signal = asked.as_ref().and_then(|asked| {
@@ -1772,6 +1935,7 @@ impl App {
         let Some((signal, limit)) = signal else {
             return Ok(Outcome::Skipped("signal_off"));
         };
+
         let mut queued = 0;
         for (message, scope) in self
             .askable(settings, case, &custom_kind(&signal.id))
@@ -1780,12 +1944,14 @@ impl App {
             if queued >= limit {
                 break;
             }
+
             let name = format!("{}:ask:{}", message.id, signal.id);
             if !self.open_rescan(settings.id, &name, CLAIM).await
                 || !self.take_rescan(settings, message.author_id).await
             {
                 continue;
             }
+
             let job = Job {
                 guild_id: settings.id,
                 target: Target::Message {
@@ -1812,9 +1978,11 @@ impl App {
                 screening: Arc::default(),
                 progress: Mutex::default(),
             };
+
             self.enqueue_scan(settings, Arc::new(job));
             queued += 1;
         }
+
         Ok(match queued {
             0 => Outcome::Skipped("nothing_to_ask"),
             _ => Outcome::Done(None),
@@ -1830,9 +1998,11 @@ impl App {
     ) -> Result<Vec<(KeptMessage, Scope)>, Failure> {
         let guild_id = settings.id;
         let since = content_since(settings);
+
         let mut connection = self.database.get().await?;
         let found = queries::case_messages(&mut connection, guild_id, case.id, since).await?;
         drop(connection);
+
         let mut candidates: HashMap<_, _> = found
             .into_iter()
             .map(|message| (message.id, message))
@@ -1845,11 +2015,13 @@ impl App {
                 after_id: None,
                 limit: ASKED_CANDIDATES,
             };
+
             for message in self.messages.search_by_author(guild_id, &search).await? {
                 let text = message.content.filter(|text| !text.is_empty());
                 let Some(text) = text.filter(|_| !message.is_deleted) else {
                     continue;
                 };
+
                 if message.created_at >= since {
                     candidates.entry(message.id).or_insert(KeptMessage {
                         id: message.id,
@@ -1862,14 +2034,17 @@ impl App {
                 }
             }
         }
+
         let ids: Vec<_> = candidates.keys().copied().collect();
         if ids.is_empty() {
             return Ok(Vec::new());
         }
+
         let mut connection = self.database.get().await?;
         let withheld = queries::withheld(&mut connection, guild_id, &ids).await?;
         let found = queries::with_signal(&mut connection, guild_id, &ids, kind).await?;
         drop(connection);
+
         let mut newest: Vec<_> = candidates.into_values().collect();
         newest.sort_by_key(|message| Reverse(message.created_at));
         let has_immune = !settings
@@ -1878,10 +2053,13 @@ impl App {
             .content_analysis
             .immune_roles
             .is_empty();
+
         let mut looked_up = HashMap::new();
         let mut askable = Vec::new();
         for message in newest {
-            let (id, author_id, channel_id) = (message.id, message.author_id, message.channel_id);
+            let id = message.id;
+            let author_id = message.author_id;
+            let channel_id = message.channel_id;
             if withheld.contains(&id)
                 || found.contains(&id)
                 || !self.detecting.scans.is_readable(id)
@@ -1891,14 +2069,17 @@ impl App {
             {
                 continue;
             }
-            let member = match has_immune {
-                true => self.discord.member(guild_id, author_id).await?,
-                false => None,
+
+            let member = if has_immune {
+                self.discord.member(guild_id, author_id).await?
+            } else {
+                None
             };
             let roles = member.map(|member| member.roles.to_vec());
             let scope = self.scope_in(guild_id, channel_id, Some(roles.unwrap_or_default()));
             askable.push((message, scope));
         }
+
         Ok(askable)
     }
 }
@@ -1953,6 +2134,7 @@ impl App {
         if !self.reads_profiles(settings) || !has_account_signals(settings) {
             return Ok(());
         }
+
         match self.media_policy(settings).await {
             // Without an alert channel media is left alone, which each case notes.
             MediaPolicy::Unset => return Ok(()),
@@ -1967,6 +2149,7 @@ impl App {
             }
             MediaPolicy::Ready => {}
         }
+
         let items = urls.into_iter().map(|url| MediaItem {
             url,
             source: "profile",
@@ -1976,6 +2159,7 @@ impl App {
             items: items.collect(),
             unchecked: unread,
         };
+
         self.queue_profile(settings, (id, roles), reading, String::new(), media)
             .await
     }
@@ -1993,10 +2177,12 @@ impl App {
         if !self.claim_scan(settings.id, &name, PROFILE_CLAIM).await {
             return Ok(());
         }
+
         let mut connection = self.database.get().await?;
-        let kinds = queries::reviewed_profile_kinds(&mut connection, settings.id, id, &reading.key);
-        let kinds = kinds.await?;
+        let kinds =
+            queries::reviewed_profile_kinds(&mut connection, settings.id, id, &reading.key).await?;
         drop(connection);
+
         let account = &settings.data.detection.account_content;
         let job = Job {
             guild_id: settings.id,
@@ -2034,7 +2220,9 @@ impl App {
                 ..Progress::default()
             }),
         };
+
         self.enqueue_scan(settings, Arc::new(job));
+
         Ok(())
     }
 }
@@ -2064,7 +2252,9 @@ impl App {
         if was_considered || job.profile().is_some() {
             return;
         }
-        let (app, job) = (Arc::clone(self), Arc::clone(job));
+
+        let app = Arc::clone(self);
+        let job = Arc::clone(job);
         let operation = "Could not sample a channel's mood.";
         self.in_background(job.guild_id, operation, async move {
             app.sample_mood(&job).await
@@ -2075,6 +2265,7 @@ impl App {
         let (Some(id), Some(channel_id)) = (job.message_id(), job.channel_id()) else {
             return Ok(());
         };
+
         let settings = self.settings.guild(job.guild_id).await?;
         let detection = &settings.data.detection;
         let check = &detection.risk_analysis.hostile_channel;
@@ -2085,6 +2276,7 @@ impl App {
         {
             return Ok(());
         }
+
         // A scan already asked, so the answer costs nothing more.
         let known = lock(&job.screening).moderated.clone();
         let outcome = match known {
@@ -2105,13 +2297,16 @@ impl App {
                 let Some(outcome) = self.moderate_text(&job.text).await else {
                     return Ok(());
                 };
+
                 if screen_text(Some(&outcome)) == Screen::Flagged {
                     job.withhold(Withheld::SexualMinors);
                     self.forget_withheld(job);
                 }
+
                 outcome
             }
         };
+
         if let Ok(found) = outcome {
             let scores = HOSTILE
                 .iter()
@@ -2119,6 +2314,7 @@ impl App {
             let score = scores.copied().fold(0.0, f64::max);
             self.mood_sampled(&settings, channel_id, score);
         }
+
         Ok(())
     }
 
@@ -2128,6 +2324,7 @@ impl App {
         if share <= 0 {
             return false;
         }
+
         let key = format!("repaint:detection:sentiment:{}", now() / MINUTE);
         let used = self.count_key(key, 2 * MINUTE).await;
         let used = self.or_report(
@@ -2135,6 +2332,7 @@ impl App {
             "Could not count a sampled request.",
             used,
         );
+
         used.is_some_and(|used| used <= share)
     }
 }
@@ -2146,6 +2344,7 @@ impl Mood {
         if now < self.paused_until {
             return false;
         }
+
         let rating = Rating {
             risk: 0.5,
             ..Rating::default()
@@ -2163,10 +2362,13 @@ impl Mood {
         if taken.0 != minute {
             *taken = (minute, 0);
         }
+
         if !is_picked || taken.1 >= per_minute {
             return false;
         }
+
         taken.1 += 1;
+
         true
     }
 }
@@ -2190,6 +2392,7 @@ impl App {
         let chain = iter::successors(Some(channel_id), parent);
         let channel_ids: Vec<_> = chain.take(3).collect();
         let last = channel_ids.last().copied().unwrap_or(channel_id);
+
         Scope {
             is_chain_broken: channel_ids.len() < 3 && self.cache.channel(guild_id, last).is_none(),
             channel_ids,
@@ -2238,6 +2441,7 @@ mod queries {
         if limit <= 0 || profile_limit == Some(0) {
             return Ok(None);
         }
+
         let taken = sql_query(
             r#"INSERT INTO "DetectionScanBudget" AS budget (guild_id, day, scans, account_scans)
                 VALUES ($1, $2, 1, $3)
@@ -2254,6 +2458,7 @@ mod queries {
         .get_result::<Count>(connection)
         .await
         .optional()?;
+
         Ok(taken.map(|taken| taken.count))
     }
 
@@ -2304,6 +2509,7 @@ mod queries {
             .first(connection)
             .await
             .optional()?;
+
         Ok(used.unwrap_or_default())
     }
 
@@ -2326,6 +2532,7 @@ mod queries {
         .bind::<Integer, _>(tokens)
         .get_result(connection)
         .await?;
+
         Ok(total.count)
     }
 
@@ -2394,6 +2601,7 @@ mod queries {
                 reference_id: None,
             })
         });
+
         rows.collect()
     }
 
@@ -2430,6 +2638,7 @@ mod queries {
         .bind::<BigInt, _>(MAX_SIGNALS)
         .load(connection)
         .await?;
+
         Ok(read_flagged(rows))
     }
 
@@ -2455,6 +2664,7 @@ mod queries {
         .bind::<BigInt, _>(MAX_SIGNALS)
         .load(connection)
         .await?;
+
         Ok(read_flagged(rows))
     }
 
@@ -2477,6 +2687,7 @@ mod queries {
             .select(detection_signal::subject_id)
             .load(connection)
             .await?;
+
         Ok(read_ids(found))
     }
 
@@ -2495,6 +2706,7 @@ mod queries {
             .select(detection_signal::subject_id)
             .load(connection)
             .await?;
+
         Ok(read_ids(found))
     }
 
@@ -2533,6 +2745,7 @@ mod queries {
         .bind::<Text, _>(second)
         .load(connection)
         .await?;
+
         Ok(kinds.into_iter().map(|found| found.kind).collect())
     }
 
@@ -2596,6 +2809,7 @@ mod queries {
         .bind::<BigInt, _>(MAX_REVIEWED)
         .load(connection)
         .await?;
+
         let mut cases: HashMap<i32, ReviewedCase> = HashMap::new();
         for row in rows {
             let case = cases.entry(row.id).or_insert_with(|| ReviewedCase {
@@ -2607,6 +2821,7 @@ mod queries {
             let channel_id = row.channel_id.and_then(|id| id.parse::<ChannelId>().ok());
             case.channel_ids.extend(channel_id);
         }
+
         Ok(cases.into_values().collect())
     }
 }
@@ -2632,15 +2847,18 @@ mod tests {
             closed_at: -days_ago * 86_400_000,
             channel_ids: HashSet::from([ChannelId::new(channel)]),
         };
+
         let cases = [
             case(1, true, 1, 0),
             case(1, true, 1, 7),
             case(2, false, 2, 0),
         ];
         let verdicts = Verdicts::of(&cases, 7.0 * 86_400_000.0, 0);
-        let (one, two) = (UserId::new(1), UserId::new(2));
+        let one = UserId::new(1);
+        let two = UserId::new(2);
         assert!(verdicts.is_priority(one, ChannelId::new(1), 1.5));
         assert!(!verdicts.is_priority(one, ChannelId::new(1), 1.6));
+
         // A quarter of what was flagged there was nothing, so it takes more.
         assert!((verdicts.false_share(ChannelId::new(2)) - 0.25).abs() < 1e-9);
         assert!(!verdicts.is_priority(one, ChannelId::new(2), 1.5));

@@ -182,6 +182,7 @@ impl Matcher {
 
                     matches[index] = true;
                     remaining -= 1;
+
                     if remaining == 0 {
                         break;
                     }
@@ -474,6 +475,7 @@ fn select_literal_sequence(hir: &Hir) -> Option<Seq> {
         .limit_literal_len(64)
         .limit_total(32)
         .extract(hir);
+
     let suffix = Extractor::new()
         .kind(ExtractKind::Suffix)
         .limit_class(8)
@@ -612,6 +614,7 @@ impl PatternSet {
         if patterns.is_empty() {
             compile_into(&mut matchers, patterns, 0, options, match_all)?;
         }
+
         for (index, group) in patterns.chunks(MAX_PATTERNS_PER_MATCHER).enumerate() {
             let offset = index * MAX_PATTERNS_PER_MATCHER;
             compile_into(&mut matchers, group, offset, options, match_all)?;

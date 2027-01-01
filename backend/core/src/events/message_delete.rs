@@ -29,6 +29,7 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     let (Some(guild_id), channel_id) = (payload.guild_id, payload.channel_id) else {
         return Ok(());
     };
+
     let is_bulk = payload.id.is_none();
     let ids = payload.id.map_or(payload.ids, |id| vec![id]);
 
@@ -71,6 +72,7 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     if ids.is_empty() {
         return Ok(());
     }
+
     let own = Arc::clone(app);
     let deleted = ids.clone();
     app.tasks.spawn(async move {
@@ -86,10 +88,12 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
             _ => app.log_deleted_messages(guild_id, channel_id, &ids).await,
         }
     };
+
     let mark = async { Ok(app.messages.mark_deleted(guild_id, &ids).await?) };
     let (logged, marked) = tokio::join!(log, mark);
     for failure in [logged, marked].into_iter().filter_map(Result::err) {
         app.report(&failure, "Log deleted messages.", Place::server(guild_id));
     }
+
     Ok(())
 }

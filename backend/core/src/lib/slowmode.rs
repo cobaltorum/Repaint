@@ -100,12 +100,14 @@ impl Slowmodes {
         if channel.is_changing || now - channel.checked_at < CHECK_EVERY {
             return None;
         }
+
         channel.checked_at = now;
         let busy = channel.assess(group, current, now);
         let Some(target) = busy.target else {
             channel.busy_since = None;
             return None;
         };
+
         // Its own rules apply at once, but the automatic ones go up slowly.
         if matches!(group, SlowmodeGroup::Automatic(_)) {
             let since = *channel.busy_since.get_or_insert(now);
@@ -116,10 +118,13 @@ impl Slowmodes {
                 return None;
             }
         }
+
         if target <= current {
             return None;
         }
+
         channel.is_changing = true;
+
         Some((busy, target))
     }
 }
@@ -135,6 +140,7 @@ fn find_group(settings: &GuildSettings, id: ChannelId) -> Option<&SlowmodeGroup>
 /// Loads the slowmodes set before the last start, and lowers those of calm channels.
 pub async fn lower_all(app: &Arc<App>) -> Result<(), Failure> {
     let own = &app.slowmodes;
+
     if !own.is_loaded.load(Ordering::Relaxed) {
         let mut connection = app.database.get().await?;
         let saved = queries::all(&mut connection).await?;
@@ -145,6 +151,7 @@ pub async fn lower_all(app: &Arc<App>) -> Result<(), Failure> {
             let channel = channel.or_insert_with(|| Watched::new(guild_id, now));
             channel.raised.get_or_insert(raised);
         }
+
         own.is_loaded.store(true, Ordering::Relaxed);
     }
 
@@ -159,11 +166,13 @@ pub async fn lower_all(app: &Arc<App>) -> Result<(), Failure> {
             .map(|(id, channel)| (*id, channel.guild_id))
             .collect()
     };
+
     for (id, guild_id) in raised {
         // Servers that aren't here may be unavailable, or belong to another copy of Repaint.
         if app.cache.guild(guild_id).is_none() {
             continue;
         }
+
         if let Err(failure) = app.lower_if_calm(guild_id, id).await {
             let place = Place {
                 channel_id: Some(id),
@@ -172,6 +181,7 @@ pub async fn lower_all(app: &Arc<App>) -> Result<(), Failure> {
             app.report(&failure, "Lower an adaptive slowmode.", place);
         }
     }
+
     Ok(())
 }
 
@@ -182,19 +192,22 @@ impl App {
         settings: &Arc<GuildSettings>,
         message: &IncomingMessage,
     ) {
-        let (guild_id, id) = (message.guild_id, message.channel_id);
+        let guild_id = message.guild_id;
+        let id = message.channel_id;
         let Some(group) = find_group(settings, id) else {
             return;
         };
         if message.webhook_id.is_some() || !message.is_ordinary() {
             return;
         }
+
         let member = message.member.as_deref();
         let permissions =
             member.and_then(|member| self.cache.channel_permissions(guild_id, id, member));
         if permissions.is_some_and(|own| own.intersects(EXEMPT)) {
             return;
         }
+
         let now = Timestamp::now().as_millisecond();
         let mut channels = self.slowmodes.lock();
         let channel = channels.entry(id);
@@ -205,15 +218,18 @@ impl App {
         let Some(channel) = self.cache.channel(guild_id, id) else {
             return;
         };
+
         let current = channel.rate_limit_per_user.unwrap_or_default();
         let Some((busy, target)) = self.slowmodes.check(id, group, current, now) else {
             return;
         };
+
         let changing = Changing {
             app: Arc::clone(self),
             id,
         };
-        let (app, settings) = (Arc::clone(self), Arc::clone(settings));
+        let app = Arc::clone(self);
+        let settings = Arc::clone(settings);
         self.tasks.spawn(async move {
             let raised = app.raise(&settings, &channel, &busy, current, target);
             if let Err(failure) = raised.await {
@@ -235,7 +251,8 @@ impl App {
         current: u32,
         target: u32,
     ) -> Result<(), Failure> {
-        let (guild_id, id) = (settings.id, channel.id);
+        let guild_id = settings.id;
+        let id = channel.id;
         let group = find_group(settings, id);
         let people = match busy.authors {
             1 => "person",
@@ -254,6 +271,7 @@ impl App {
         if !self.set_slowmode(guild_id, id, target, group, &why).await {
             return Ok(());
         }
+
         let before = self.slowmodes.lock().get(&id).and_then(|own| own.raised);
         let raised = Raised {
             original: before.map_or(current, |raised| raised.original),
@@ -261,6 +279,7 @@ impl App {
             changed_at: Timestamp::now(),
         };
         self.slowmodes.set_raised(id, Some(raised));
+
         let mut connection = self.database.get().await?;
         queries::save(&mut connection, guild_id, id, raised).await?;
         drop(connection);
@@ -276,6 +295,7 @@ impl App {
             self.tell_channel(settings, id, "adaptive_slowmode.raised", variables)
                 .await?;
         }
+
         Ok(())
     }
 
@@ -298,6 +318,7 @@ impl App {
             let Some(raised) = channel.raised else {
                 return Ok(());
             };
+
             let mut target = raised.original;
             if let Some(group) = group {
                 let now = now.as_millisecond();
@@ -305,15 +326,20 @@ impl App {
                     channel.calm_since = None;
                     return Ok(());
                 }
+
                 let since = *channel.calm_since.get_or_insert(now);
                 if now - since.max(raised.changed_at.as_millisecond()) < calm_period {
                     return Ok(());
                 }
+
                 target = step_down(raised.current, raised.original);
             }
+
             channel.is_changing = true;
+
             (raised, target)
         };
+
         let _changing = Changing {
             app: Arc::clone(self),
             id,
@@ -323,6 +349,7 @@ impl App {
         if !self.set_slowmode(guild_id, id, target, group, &why).await {
             return Ok(());
         }
+
         let is_restored = target == raised.original;
         let left = (!is_restored).then_some(Raised {
             current: target,
@@ -330,6 +357,7 @@ impl App {
             ..raised
         });
         self.slowmodes.set_raised(id, left);
+
         let mut connection = self.database.get().await?;
         match left {
             Some(raised) => queries::save(&mut connection, guild_id, id, raised).await?,
@@ -344,6 +372,7 @@ impl App {
             self.tell_channel(&settings, id, "adaptive_slowmode.restored", variables)
                 .await?;
         }
+
         Ok(())
     }
 
@@ -355,16 +384,20 @@ impl App {
             let Some(own) = channels.get_mut(&channel.id) else {
                 return Ok(());
             };
+
             // While Repaint changes it, this is about its own change.
             let is_own = own.is_changing || own.raised.is_none_or(|own| own.current == current);
             if is_own {
                 return Ok(());
             }
+
             own.raised = None;
             own.calm_since = None;
         }
+
         let mut connection = self.database.get().await?;
         queries::forget(&mut connection, channel.id).await?;
+
         Ok(())
     }
 
@@ -387,12 +420,14 @@ impl App {
         let Err(error) = changed.await else {
             return true;
         };
+
         let place = Place {
             channel_id: Some(id),
             ..Place::server(guild_id)
         };
         let operation = "Change a channel's adaptive slowmode.";
         self.report(&error.into(), operation, place);
+
         false
     }
 
@@ -406,6 +441,7 @@ impl App {
         let Rendered::Ready { body, .. } = settings.render(key, variables)? else {
             return Ok(());
         };
+
         if let Err(error) = self.discord.create_message(id, &body, &[]).await {
             let place = Place {
                 channel_id: Some(id),
@@ -413,6 +449,7 @@ impl App {
             };
             self.report(&error.into(), "Send an adaptive slowmode notice.", place);
         }
+
         Ok(())
     }
 }
@@ -434,10 +471,12 @@ fn why_lower(is_in_group: bool, raised: Raised, target: u32, calm_period: i64) -
     if !is_in_group {
         return format!("this channel is no longer in an adaptive slowmode group, so {restored}");
     }
+
     let calm = format_duration(calm_period as f64);
     if target == raised.original {
         return format!("the channel has been calm for {calm}, so {restored}");
     }
+
     format!(
         "the channel has been calm for {calm}, so slowmode was lowered from {} to {}. It keeps \
          stepping down while the channel stays calm, until it's back to {original}.",
@@ -460,6 +499,7 @@ fn change_variables(
         Some(SlowmodeGroup::Thresholds(_)) => "Thresholds",
         None => "Removed",
     };
+
     object!({
         "channel_id": id,
         "channel_mention": format!("<#{id}>"),
@@ -629,6 +669,7 @@ impl Watched {
             cause: String::new(),
             pace: None,
         };
+
         for trigger in &group.triggers {
             let window = usize::try_from(trigger.window_ms / 1_000).unwrap_or(COUNTED);
             let target = seconds(trigger.slowmode_ms);
@@ -638,10 +679,12 @@ impl Watched {
             {
                 continue;
             }
+
             let authors = self.distinct_authors(messages);
             if (authors as i64) < trigger.authors {
                 continue;
             }
+
             let people = if trigger.authors == 1 {
                 "person"
             } else {
@@ -661,6 +704,7 @@ impl Watched {
                 pace: None,
             };
         }
+
         strongest
     }
 
@@ -673,6 +717,7 @@ impl Watched {
             Sensitivity::High => 2,
         };
         let fewest = group.minimum_messages;
+
         let is_known = self.samples >= NEEDED_SAMPLES;
         let needed = if is_known {
             fewest.max((self.pace * f64::from(times)).ceil() as i64)
@@ -686,6 +731,7 @@ impl Watched {
             0
         };
         let is_busy = is_over && authors >= FEWEST_AUTHORS;
+
         Assessment {
             messages,
             authors,
@@ -715,11 +761,14 @@ impl Watched {
         if minutes < 1 {
             return;
         }
+
         self.sampled_at += minutes * SAMPLE_EVERY;
         if self.raised.is_some() || self.busy_since.is_some() {
             return;
         }
+
         let latest = self.counter.count(COUNTED, now) as f64 * PACE_WINDOW as f64 / COUNTED as f64;
+
         for minute in (1..=minutes.min(60)).rev() {
             self.samples += 1;
             // The first ones count evenly, or the pace would stay close to 0 for long.
@@ -777,6 +826,7 @@ mod queries {
             ))
             .load(connection)
             .await?;
+
         let rows = rows.into_iter();
         Ok(rows
             .map(|(channel_id, guild_id, original, current, changed_at)| {
@@ -853,6 +903,7 @@ mod tests {
                 "rate_limit_per_user": seconds,
             })
         };
+
         scene.discord.answer(&place, 200, channel(10));
         let send = async |author: &str| {
             let mut sent = message("hello", &[]);
@@ -867,6 +918,7 @@ mod tests {
         };
         send("400000000000000011").await;
         again();
+
         send("400000000000000012").await;
         again();
         let asked = send("400000000000000012").await;
@@ -890,10 +942,12 @@ mod tests {
                 changed_at: earlier,
             });
         }
+
         scene.discord.answer(&place, 200, channel(0));
         lower_all(&scene.app).await.unwrap();
         let asked = scene.discord.asked();
         assert_eq!(asked[0].body["rate_limit_per_user"], 0, "{asked:?}");
+
         let mut connection = scene.app.database.get().await.unwrap();
         assert!(queries::all(&mut connection).await.unwrap().is_empty());
     }
@@ -924,6 +978,7 @@ mod tests {
         send(&mut channel, 3, 1, now);
         assert_eq!(channel.assess(&group, 0, now).target, None);
         send(&mut channel, 1, 2, now);
+
         channel.add(UserId::new(9), now);
         assert_eq!(channel.assess(&group, 0, now).target, Some(5));
         send(&mut channel, 1, 1, now + 6_000);
@@ -942,6 +997,7 @@ mod tests {
         let mut channel = Watched::new("7".parse().unwrap(), now);
         send(&mut channel, 5, 3, now);
         assert_eq!(channel.assess(&group, 0, now).target, Some(2));
+
         // 60 messages a minute are normal here from now on.
         for _ in 0..20 {
             for _ in 0..60 {
@@ -950,6 +1006,7 @@ mod tests {
             }
             channel.assess(&group, 0, now);
         }
+
         let quiet = channel.assess(&group, 0, now);
         assert!(
             quiet.pace.is_some_and(|pace| (9.0..11.0).contains(&pace)),

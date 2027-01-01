@@ -206,6 +206,7 @@ impl Event {
             InfractionAction::Unmute => Action::Unmute,
             InfractionAction::Unban => Action::Unban,
         };
+
         let is_reason_hidden = actor.is_reason_hidden;
         Self {
             target_id: Some(infraction.target_id),
@@ -235,6 +236,7 @@ impl Event {
             InfractionAction::Unmute => "An unmute",
             InfractionAction::Unban => "An unban",
         };
+
         let goes_on = matches!(
             infraction.action,
             InfractionAction::Mute | InfractionAction::Ban
@@ -306,6 +308,7 @@ impl AuditLog {
             if dropped > 0 {
                 error!("The audit log had no room for {dropped} entries, so they're lost.");
             }
+
             if events.is_empty() {
                 return;
             }
@@ -316,6 +319,7 @@ impl AuditLog {
                     let count = batch.len();
                     error!("Couldn't save {count} entries of the audit log: {failure}.");
                 }
+
                 if let Err(failure) = count(&self.database, &self.settings, batch).await {
                     let count = batch.len();
                     error!("Couldn't count {count} actions in the daily totals: {failure}.");
@@ -344,6 +348,7 @@ pub async fn clean_up(app: &App) -> Result<(), Failure> {
             }
         }
     }
+
     Ok(())
 }
 
@@ -378,6 +383,7 @@ pub async fn count(
     events: &[(Event, Timestamp)],
 ) -> Result<(), Failure> {
     let mut is_kept = HashMap::new();
+
     // In one order everywhere, so two counts at once can't wait for each other.
     let mut totals: BTreeMap<String, NewDay> = BTreeMap::new();
 
@@ -385,6 +391,7 @@ pub async fn count(
         let Some(action) = counted_as(event.action) else {
             continue;
         };
+
         let is_kept = match is_kept.entry(event.guild_id) {
             hash_map::Entry::Occupied(known) => *known.get(),
             hash_map::Entry::Vacant(new) => {
@@ -408,6 +415,7 @@ pub async fn count(
             source,
             count: 0,
         };
+
         let key = [
             &day.guild_id,
             &day.day,
@@ -416,6 +424,7 @@ pub async fn count(
             source.name(),
         ]
         .join(":");
+
         // Clearing a member's infractions is one event for all of them.
         let count = match event.action {
             Action::InfractionsCleared => event.count.unwrap_or(1),
@@ -423,6 +432,7 @@ pub async fn count(
         };
         totals.entry(key).or_insert(day).count += count;
     }
+
     if totals.is_empty() {
         return Ok(());
     }
@@ -441,6 +451,7 @@ pub async fn count(
         .set(moderation_day::count.eq(moderation_day::count + excluded(moderation_day::count)))
         .execute(&mut connection)
         .await?;
+
     Ok(())
 }
 
@@ -576,12 +587,14 @@ mod queries {
                         entry.id = id;
                     }
                 }
+
                 diesel::insert_into(audit_entry::table)
                     .values(&entries)
                     .execute(connection)
                     .await
             })
             .await?;
+
         Ok(())
     }
 }

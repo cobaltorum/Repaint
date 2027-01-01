@@ -192,7 +192,9 @@ impl Traffic {
                 ..Self::default()
             };
         }
+
         self.used_at = now;
+
         while self.minute < minute {
             let count = f64::from(self.count);
             self.usual = match self.minutes {
@@ -203,19 +205,24 @@ impl Traffic {
             self.minute += 1;
             self.count = 0;
         }
+
         self.count += 1;
 
         let slot = now.div_euclid(SLOT);
         self.slots
             .retain(|(number, _)| *number > slot - MINUTE / SLOT);
+
         match self.slots.back_mut() {
             Some((number, count)) if *number == slot => *count += 1,
             _ => self.slots.push_back((slot, 1)),
         }
+
         let lately = self.slots.iter().map(|(_, count)| count).sum();
         let check = &settings.channel_spike;
-        let needed = (self.usual * check.times_usual as f64).ceil();
-        let needed = needed.max(check.messages_per_minute as f64);
+        let needed = (self.usual * check.times_usual as f64)
+            .ceil()
+            .max(check.messages_per_minute as f64);
+
         (self.minutes >= LEARNING_MINUTES && f64::from(lately) >= needed)
             .then_some((lately, self.usual))
     }
@@ -236,6 +243,7 @@ pub fn is_near_identical(first: &[u16], second: &[u16]) -> bool {
     if first.len().abs_diff(second.len()) > MAX_EDITS {
         return false;
     }
+
     // The distance between them, as far as it can still be small enough.
     let beyond = MAX_EDITS + 1;
     let mut before: Vec<usize> = (0..=second.len()).map(|index| index.min(beyond)).collect();
@@ -244,6 +252,7 @@ pub fn is_near_identical(first: &[u16], second: &[u16]) -> bool {
         if row <= MAX_EDITS {
             current[0] = row;
         }
+
         let mut least = beyond;
         for column in row.saturating_sub(MAX_EDITS).max(1)..=(row + MAX_EDITS).min(second.len()) {
             let changed = usize::from(first[row - 1] != second[column - 1]);
@@ -254,11 +263,14 @@ pub fn is_near_identical(first: &[u16], second: &[u16]) -> bool {
             current[column] = value;
             least = least.min(value);
         }
+
         if least > MAX_EDITS && row > MAX_EDITS {
             return false;
         }
+
         before = current;
     }
+
     before[second.len()] <= MAX_EDITS
 }
 
@@ -271,8 +283,10 @@ pub fn is_word(character: char) -> bool {
 
 /// Gets a message's letters and numbers, as messages are compared.
 pub fn compared_text(text: &str) -> Vec<u16> {
-    let text = cut(text, COMPARED_LENGTH * 2);
-    let text: String = text.nfkc().collect::<String>().to_lowercase();
+    let text: String = cut(text, COMPARED_LENGTH * 2)
+        .nfkc()
+        .collect::<String>()
+        .to_lowercase();
     let text: String = text
         .chars()
         .filter(|character| is_word(*character))
@@ -295,10 +309,12 @@ fn mention_signal(
     if !check.enabled || (!message.mention_everyone && mentions < check.mentions) {
         return None;
     }
+
     let author_id = message.author.id;
-    let counted = match message.mention_everyone {
-        true => mentions.max(check.mentions),
-        false => mentions,
+    let counted = if message.mention_everyone {
+        mentions.max(check.mentions)
+    } else {
+        mentions
     };
     let subject = Subject {
         kind: SubjectKind::Message,
@@ -306,6 +322,7 @@ fn mention_signal(
         member_id: Some(author_id.to_string()),
     };
     let kind = RiskCheck::MassMention;
+
     Some(NewSignal {
         channel_id: Some(message.channel_id.to_string()),
         evidence: json!({ "mentions": counted }),
@@ -323,15 +340,20 @@ fn copied_signals(
     now: i64,
 ) -> Vec<NewSignal> {
     let check = &settings.copy_paste;
-    let joined_at = message.member.as_ref().and_then(|member| member.joined_at);
-    let joined_at = joined_at.map(|at| time(at).as_millisecond());
+    let joined_at = message
+        .member
+        .as_ref()
+        .and_then(|member| member.joined_at)
+        .map(|at| time(at).as_millisecond());
     if !check.enabled || joined_at.is_none_or(|at| now - at > check.joined_within_hours * HOUR) {
         return Vec::new();
     }
+
     let text = compared_text(&message.content);
     if !is_comparable(&text) {
         return Vec::new();
     }
+
     compared.retain(|entry| entry.at > now - COMPARED_FOR);
     let mut authors = vec![message.author.id];
     for entry in compared.iter() {
@@ -339,17 +361,21 @@ fn copied_signals(
             authors.push(entry.author_id);
         }
     }
+
     compared.push_back(Compared {
         author_id: message.author.id,
         text,
         at: now,
     });
+
     if compared.len() > MAX_COMPARED {
         compared.pop_front();
     }
+
     if (authors.len() as i64) < check.members {
         return Vec::new();
     }
+
     let kind = RiskCheck::CopyPaste;
     let signals = authors.iter().map(|id| {
         let others = authors.iter().filter(|other| *other != id).take(10);
@@ -362,6 +388,7 @@ fn copied_signals(
             ..NewSignal::new(kind.kind(), member_subject(*id), 1.0)
         }
     });
+
     signals.collect()
 }
 
@@ -395,6 +422,7 @@ impl App {
         for signal in &found {
             self.sight_signal(settings, signal);
         }
+
         found.retain(|signal| {
             let check = RiskCheck::from_kind(&signal.kind);
             check.is_some_and(|check| self.hears_risk(settings, check))
@@ -406,6 +434,7 @@ impl App {
         if found.is_empty() {
             return Ok(());
         }
+
         let observation = Observation {
             signals: found,
             ..Observation::default()
@@ -422,6 +451,7 @@ impl App {
                 self.detecting.sent_risks.claim((settings.id, key), pause);
             }
         }
+
         Ok(())
     }
 
@@ -434,7 +464,8 @@ impl App {
         if found.is_empty() {
             return;
         }
-        let (app, own) = (Arc::clone(self), Arc::clone(settings));
+        let app = Arc::clone(self);
+        let own = Arc::clone(settings);
         self.in_background(settings.id, operation, async move {
             app.send_risks(&own, found).await
         });
@@ -449,6 +480,7 @@ impl App {
     ) {
         let detection = &settings.data.detection;
         let risks = &detection.risk_analysis;
+
         // These count while they're on: a channel spike is a peak whether or not a flow listens.
         let is_on =
             risks.mass_mention.enabled || risks.channel_spike.enabled || risks.copy_paste.enabled;
@@ -460,13 +492,17 @@ impl App {
         {
             return;
         }
+
         let now = Timestamp::now().as_millisecond();
         let mut found: Vec<_> = mention_signal(message, risks, now).into_iter().collect();
         {
             let mut channels = lock(&self.detecting.watching.channels);
             let channel = channels.entry(message.channel_id, Channel::default);
-            let spike = risks.channel_spike.enabled;
-            let spike = spike.then(|| channel.traffic.message(risks, now)).flatten();
+            let spike = risks
+                .channel_spike
+                .enabled
+                .then(|| channel.traffic.message(risks, now))
+                .flatten();
             if let Some((messages, usual)) = spike {
                 let evidence = json!({ "messages": messages, "usual": usual.round() as i64 });
                 let check = RiskCheck::ChannelSpike;
@@ -478,8 +514,10 @@ impl App {
                     evidence,
                 ));
             }
+
             found.extend(copied_signals(&mut channel.compared, message, risks, now));
         }
+
         self.send_risks_soon(settings, "Check a message for risk.", found);
     }
 
@@ -490,13 +528,12 @@ impl App {
         channel_ids: &[ChannelId],
     ) {
         let detection = &settings.data.detection;
-        let (risks, check) = (
-            &detection.risk_analysis,
-            &detection.risk_analysis.flag_surge,
-        );
+        let risks = &detection.risk_analysis;
+        let check = &detection.risk_analysis.flag_surge;
         if !detection.enabled || !check.enabled {
             return;
         }
+
         let now = Timestamp::now().as_millisecond();
         let mut found = Vec::new();
         for id in channel_ids {
@@ -504,15 +541,18 @@ impl App {
             let flags = &mut channels.entry(*id, Channel::default).flags;
             flags.retain(|at| *at > now - check.within_minutes * MINUTE);
             flags.push_back(now);
+
             if flags.len() > MAX_FLAGS {
                 flags.pop_front();
             }
+
             if flags.len() as i64 >= check.signals {
                 let evidence = json!({ "signals": flags.len(), "minutes": check.within_minutes });
                 let kind = RiskCheck::FlagSurge;
                 found.push(channel_signal(kind, *id, risks, now, evidence));
             }
         }
+
         self.send_risks_soon(settings, "Count flags in a channel.", found);
     }
 
@@ -529,20 +569,25 @@ impl App {
         if !detection.enabled || !check.enabled {
             return;
         }
+
         let now = Timestamp::now().as_millisecond();
         let mean = {
             let mut channels = lock(&self.detecting.watching.channels);
             let scores = &mut channels.entry(channel_id, Channel::default).scores;
             scores.retain(|(_, at)| *at > now - MOOD);
             scores.push_back((score, now));
+
             while scores.len() as i64 > check.messages {
                 scores.pop_front();
             }
+
             if (scores.len() as i64) < check.messages {
                 return;
             }
+
             scores.iter().map(|(score, _)| score).sum::<f64>() / check.messages as f64
         };
+
         if mean >= check.mean_score {
             let percent = (mean * 100.0).round() as i64;
             let evidence = json!({ "mean_percent": percent, "messages": check.messages });
@@ -563,6 +608,7 @@ impl App {
         if !self.hears_risk(settings, check) {
             return;
         }
+
         let risks = &settings.data.detection.risk_analysis;
         let now = Timestamp::now().as_millisecond();
         let signal = NewSignal {
@@ -624,7 +670,8 @@ impl Peak {
 
     /// Describes it, with its channel's name or mention.
     pub fn describe(&self, channel: Option<&str>) -> String {
-        let (channel, highest) = (channel.unwrap_or("A channel"), self.highest);
+        let channel = channel.unwrap_or("A channel");
+        let highest = self.highest;
         match self.kind {
             PeakKind::ChannelSpike => {
                 format!("{channel} is far busier than usual, up to {highest} messages a minute.")
@@ -658,6 +705,7 @@ impl App {
             Some(RiskCheck::JoinWave) => (PeakKind::JoinWave, "joins"),
             _ => return,
         };
+
         let channel_id = signal.channel_id.as_ref().and_then(|id| id.parse().ok());
         let value = signal.evidence[field].as_i64().unwrap_or_default();
         self.sight_peak(settings.id, kind, channel_id, value);
@@ -680,6 +728,7 @@ impl App {
             if known.is_none() && peaks.len() >= MAX_PEAKS {
                 return;
             }
+
             match peaks.get_mut(&id) {
                 Some(peak) if now - peak.seen_at < CALM => {
                     peak.highest = peak.highest.max(value);
@@ -694,11 +743,13 @@ impl App {
                         highest: value,
                         seen_at: now,
                     };
+
                     peaks.insert(id, peak);
                     peak
                 }
             }
         };
+
         self.tell_of_peak(guild_id, started, true);
     }
 
@@ -706,12 +757,16 @@ impl App {
     pub fn active_peaks(&self, guild_id: GuildId) -> Vec<Peak> {
         let now = Timestamp::now().as_millisecond();
         let peaks = lock(&self.detecting.watching.peaks);
-        let peaks = peaks.get(&guild_id).into_iter().flat_map(HashMap::values);
         let mut peaks: Vec<_> = peaks
+            .get(&guild_id)
+            .into_iter()
+            .flat_map(HashMap::values)
             .filter(|peak| now - peak.seen_at < CALM)
             .copied()
             .collect();
+
         peaks.sort_by_key(|peak| peak.started_at);
+
         peaks
     }
 
@@ -740,6 +795,7 @@ impl App {
         for guild_id in self.detecting.scans.gated() {
             self.sight_peak(guild_id, PeakKind::Gate, None, 1);
         }
+
         let now = Timestamp::now().as_millisecond();
         lock(&self.detecting.watching.channels).retain(|_, channel| channel.forget_old(now));
         let mut ended = Vec::new();
@@ -753,6 +809,7 @@ impl App {
             });
             !peaks.is_empty()
         });
+
         for (guild_id, peak) in ended {
             self.tell_of_peak(guild_id, peak, false);
         }
@@ -765,9 +822,10 @@ impl App {
         self.in_background(guild_id, POST_PEAK, async move {
             turn.come().await;
             let settings = app.settings.guild(guild_id).await?;
-            let told = match has_started {
-                true => app.post_peak(&settings, &peak).await,
-                false => app.end_peak_post(&settings, &peak).await,
+            let told = if has_started {
+                app.post_peak(&settings, &peak).await
+            } else {
+                app.end_peak_post(&settings, &peak).await
             };
             if let Err(failure) = told {
                 let webhook = &settings.data.detection.risk_analysis.peaks.webhook;
@@ -778,6 +836,7 @@ impl App {
                 };
                 app.report(&failure, POST_PEAK, place);
             }
+
             Ok(())
         });
     }
@@ -804,6 +863,7 @@ impl App {
         let Some(saved) = own.webhook.as_ref().filter(|_| detection.enabled) else {
             return Ok(());
         };
+
         let key = (settings.id, peak.id());
         let pause = own.repeat_after_minutes * MINUTE;
         {
@@ -812,6 +872,7 @@ impl App {
             if last.is_some_and(|last| peak.started_at - last.started_at < pause) {
                 return Ok(());
             }
+
             let post = Post {
                 started_at: peak.started_at,
                 url: saved.url.clone(),
@@ -819,6 +880,7 @@ impl App {
             };
             posts.insert(key, post);
         }
+
         let roles = &own.mention_roles;
         let body = self.render_peak(settings, "detection.peak_started", peak, roles)?;
         if let (Some(body), Some(webhook)) = (body, Webhook::parse(&saved.url)) {
@@ -827,6 +889,7 @@ impl App {
                 post.message_id = Some(posted.id);
             }
         }
+
         Ok(())
     }
 
@@ -840,10 +903,12 @@ impl App {
         let Some((webhook, id)) = posted else {
             return Ok(());
         };
+
         if let Some(body) = self.render_peak(settings, "detection.peak_ended", peak, &[])? {
             let edited = self.discord.edit_webhook_message(&webhook, id, &body, &[]);
             edited.await?;
         }
+
         Ok(())
     }
 }
@@ -878,8 +943,10 @@ mod tests {
                 assert!(traffic.message(&settings, now).is_none());
             }
         }
+
         // By then 1.6 a minute is usual.
         let now = start + 6 * MINUTE;
+
         for message in 0..7 {
             let spike = traffic.message(&settings, now + message);
             assert_eq!(spike.is_some(), message >= 4, "message {message}");

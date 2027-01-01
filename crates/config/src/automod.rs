@@ -471,11 +471,13 @@ fn check_automod(automod: &Automod, issues: &mut Issues) {
             );
         }
     };
+
     for (index, rule) in automod.rules.iter().enumerate() {
         check_id(issues, "rules", index, &rule.id);
         let ids = rule.actions.iter().map(Action::message_id).collect();
         check_messages(issues, "rules", index, ids);
     }
+
     for (index, rule) in automod.name_rules.iter().enumerate() {
         check_id(issues, "name_rules", index, &rule.id);
         let ids = rule.actions.iter().map(NameAction::message_id).collect();
@@ -490,6 +492,7 @@ fn check_automod(automod: &Automod, issues: &mut Issues) {
                 "Each Discord rule may only have one mapping.",
             );
         }
+
         let ids = rule
             .actions
             .iter()
@@ -510,6 +513,7 @@ fn check_automod(automod: &Automod, issues: &mut Issues) {
             format!("Automod may contain at most {MAX_TRIGGERS} triggers."),
         );
     }
+
     if counting > MAX_COUNTING_TRIGGERS {
         issues.add(
             at!["rules"],

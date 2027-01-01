@@ -80,6 +80,7 @@ fn check(command: &CustomCommand, issues: &mut Issues) -> (Vec<Plan>, Scopes) {
         let variables = command.arguments.iter().flat_map(argument_variables);
         Arc::make_mut(&mut scope).extend(variables);
     }
+
     let mut planner = Planner {
         issues,
         scopes: Scopes::new(),
@@ -87,7 +88,9 @@ fn check(command: &CustomCommand, issues: &mut Issues) -> (Vec<Plan>, Scopes) {
         kinds: HashMap::new(),
         count: 0,
     };
+
     let (steps, _) = planner.steps(&command.steps, &mut scope, &at!["steps"], 0);
+
     (steps, planner.scopes)
 }
 
@@ -104,6 +107,7 @@ fn check_arguments(arguments: &[Argument], issues: &mut Issues) {
                 format!("\"{}\" is already an argument.", argument.name),
             );
         }
+
         if let Some(short) = &argument.short
             && !shorts.insert(short)
         {
@@ -112,23 +116,27 @@ fn check_arguments(arguments: &[Argument], issues: &mut Issues) {
                 format!("-{short} is already used."),
             );
         }
+
         if argument.required && has_optional {
             issues.add(
                 at!["arguments", index, "required"],
                 "Required arguments must come before optional ones.",
             );
         }
+
         has_optional |= !argument.required;
 
         if argument.flag {
             continue;
         }
+
         if has_text {
             issues.add(
                 at!["arguments", index],
                 "A rest-of-message argument must be the last positional argument.",
             );
         }
+
         has_text |= argument.r#type == ArgumentType::Text;
     }
 }
@@ -162,7 +170,9 @@ fn check_messages(command: &CustomCommand, issues: &mut Issues) {
         check(MessageKind::Missing, &argument.messages.missing, &path);
         check(MessageKind::Invalid, &argument.messages.invalid, &path);
     }
+
     let messages = &command.messages;
+
     for (kind, message) in [
         (MessageKind::Cooldown, &messages.cooldown),
         (MessageKind::Failed, &messages.failed),
@@ -247,12 +257,14 @@ impl Planner<'_> {
             }
 
             self.count += 1;
+
             if self.count == MAX_STEPS + 1 {
                 self.issues.add(
                     &path[..],
                     format!("Commands can have at most {MAX_STEPS} steps."),
                 );
             }
+
             self.scopes.insert(join(&path), scope.clone());
 
             let mut planned = Planned {
@@ -267,6 +279,7 @@ impl Planner<'_> {
                 path: &path,
                 depth,
             };
+
             ends = planned.step(step, scope);
             plans.push(planned.plan);
         }
@@ -274,6 +287,7 @@ impl Planner<'_> {
         // Where the editor adds a step to the end.
         self.scopes
             .insert(join(&[path, &at![steps.len()]].concat()), scope.clone());
+
         (plans, ends)
     }
 }
@@ -307,6 +321,7 @@ impl Planned<'_, '_> {
                 Arc::make_mut(scope).extend(variables);
             }
         }
+
         ends
     }
 
@@ -350,6 +365,7 @@ impl Planned<'_, '_> {
                     step.action,
                     Punishment::Kick | Punishment::Unmute | Punishment::Unban
                 );
+
                 if is_instant && !trim(&step.duration).is_empty() {
                     self.report(
                         &at!["duration"],
@@ -407,9 +423,11 @@ impl Planned<'_, '_> {
                         "Lists can't be stored. Store a single value, or join() a list into text.",
                     );
                 }
+
                 self.text("key", &step.key, scope);
 
                 let adds = step.operation == StoreOperation::Add;
+
                 if adds && self.planner.issues.len() == problems && kind != Some(Type::NUMBER) {
                     self.report(
                         &at!["value"],
@@ -433,6 +451,7 @@ impl Planned<'_, '_> {
             }
             Action::ForEach(step) => self.for_each(step, scope),
         }
+
         false
     }
 
@@ -482,9 +501,11 @@ impl Planned<'_, '_> {
             Base::Boolean => variable(name, description, true),
             _ => variable(name, description, "value"),
         };
+
         if kind.nullable {
             definition = or_empty(&definition);
         }
+
         Arc::make_mut(scope).insert(name, definition);
     }
 
@@ -506,6 +527,7 @@ impl Planned<'_, '_> {
                     Value::Number(_) => Base::Number,
                     _ => Base::Boolean,
                 };
+
                 if let Some(kind) = kind
                     && kind.base != Base::Empty
                     && kind.base != base
@@ -519,12 +541,15 @@ impl Planned<'_, '_> {
                     );
                 }
             }
+
             let path = at!["cases", index, "steps"];
             branches.push(self.branch(&case.steps, scope.clone(), &path));
         }
+
         branches.push(self.branch(&step.default, scope.clone(), &at!["default"]));
 
         merge(scope, &branches.iter().collect::<Vec<_>>());
+
         branches.iter().all(|branch| branch.ends)
     }
 
@@ -548,6 +573,7 @@ impl Planned<'_, '_> {
         for name in names {
             inner.shift_remove(&name);
         }
+
         merge(scope, &[&turn, &no_turns(scope)]);
     }
 
@@ -563,6 +589,7 @@ impl Planned<'_, '_> {
                     format!("Another button already uses \"{}\".", choice.value),
                 );
             }
+
             let mut names = HashSet::new();
             let fields = choice.form.iter().flat_map(|form| &form.fields);
             for (position, field) in fields.enumerate() {
@@ -578,6 +605,7 @@ impl Planned<'_, '_> {
             if !results.is_empty() {
                 Arc::make_mut(&mut inner).extend(results.clone());
             }
+
             let path = at!["choices", index, "steps"];
             branches.push(self.branch(&choice.steps, inner, &path));
         }
@@ -590,6 +618,7 @@ impl Planned<'_, '_> {
                 Arc::make_mut(&mut inner).insert(session, definition.clone());
             }
         }
+
         let expired = self.branch(&prompt.expired, inner, &at!["expired"]);
 
         // A prompt that's answered once goes on after its button's steps. When it can be answered
@@ -597,6 +626,7 @@ impl Planned<'_, '_> {
         if prompt.presses == Presses::Many {
             branches = vec![expired];
         }
+
         merge(scope, &branches.iter().collect::<Vec<_>>());
 
         if prompt.input == PromptInput::Menu {
@@ -616,7 +646,9 @@ impl Planned<'_, '_> {
         if prompt.allowed == Allowed::Member {
             self.expression("allowed_user", &prompt.allowed_user, scope, Expected::Id);
         }
+
         self.message(&prompt.template, scope);
+
         for (index, choice) in prompt.choices.iter().enumerate() {
             self.text_at(&at!["choices", index, "label"], &choice.label, scope);
             let disabled = match choice.disabled.as_str() {
@@ -625,11 +657,13 @@ impl Planned<'_, '_> {
             };
             let path = at!["choices", index, "disabled"];
             self.expression_at(&path, disabled, scope, Expected::Anything);
+
             if !trim(&choice.description).is_empty() {
                 let path = at!["choices", index, "description"];
                 self.text_at(&path, &choice.description, scope);
             }
         }
+
         branches.iter().all(|branch| branch.ends)
     }
 
@@ -640,6 +674,7 @@ impl Planned<'_, '_> {
                 "The minimum can't be above the maximum.",
             );
         }
+
         let count = prompt.choices.len();
         if prompt.max_choices > count as i64 {
             self.report(
@@ -655,12 +690,14 @@ impl Planned<'_, '_> {
                     "Menu options can't open forms. Use buttons for that.",
                 );
             }
+
             if !choice.disabled.is_empty() {
                 self.report(
                     &at!["choices", index, "disabled"],
                     "Menu options can't be greyed out. Use buttons for that.",
                 );
             }
+
             // Every chosen option's steps run in turn, so none can wait for an answer.
             if prompt.max_choices > 1 && has_prompt(&choice.steps) {
                 self.report(
@@ -707,7 +744,9 @@ impl Planned<'_, '_> {
             self.report(field, format!("This needs an ID, not {}.", kind.describe()));
             return None;
         }
+
         self.plan.expressions.insert(join(field), expression);
+
         Some(kind)
     }
 
@@ -770,10 +809,12 @@ fn merge(scope: &mut Scope, branches: &[&Branch]) {
         .filter(|branch| !branch.ends)
         .map(|branch| &branch.scope)
         .collect();
+
     // Most steps in a branch set nothing.
     if going_on.iter().all(|branch| Arc::ptr_eq(branch, scope)) {
         return;
     }
+
     let is_nullable = |definition: &Arc<VariableDefinition>| {
         definition.nullable && definition.kind != VariableType::Collection
     };
@@ -798,6 +839,7 @@ fn merge(scope: &mut Scope, branches: &[&Branch]) {
                 first
             }
         };
+
         let definition = if may_be_empty {
             or_empty(definition)
         } else {
@@ -805,6 +847,7 @@ fn merge(scope: &mut Scope, branches: &[&Branch]) {
         };
         merged.insert(name.clone(), definition);
     }
+
     *scope = Arc::new(merged);
 }
 
@@ -903,11 +946,13 @@ impl CustomCommand {
             steps: 0,
             entries: Vec::new(),
         };
+
         let (outcome, reason) = match test.steps(&steps, "steps", 0) {
             Ok(Flow::Continue) => (Outcome::Completed, None),
             Ok(Flow::Stop) => (Outcome::Stopped, None),
             Err(End(outcome, reason)) => (outcome, Some(reason)),
         };
+
         TestRun {
             outcome,
             reason,
@@ -940,6 +985,7 @@ fn starting_values(command: &CustomCommand, input: &TestInput) -> Object {
             values.insert(name, Value::Null);
         }
     }
+
     values
 }
 
@@ -994,6 +1040,7 @@ impl Test<'_, '_> {
                 return Ok(Flow::Stop);
             }
         }
+
         Ok(Flow::Continue)
     }
 
@@ -1034,6 +1081,7 @@ impl Test<'_, '_> {
                 };
                 self.log(plan, path, depth, format!("The condition is {runs}."), None);
                 let branch = &plan.branches[usize::from(!is_true)];
+
                 return self.steps(branch, &format!("{path}.{name}"), depth + 1);
             }
             Action::Switch(step) => {
@@ -1055,8 +1103,10 @@ impl Test<'_, '_> {
                         "default".to_owned(),
                     ),
                 };
+
                 self.log(plan, path, depth, detail, None);
                 let branch = &plan.branches[branch];
+
                 return self.steps(branch, &format!("{path}.{name}"), depth + 1);
             }
             Action::GetMember(_) => format!(
@@ -1169,6 +1219,7 @@ impl Test<'_, '_> {
                     }
                     turns += 1;
                 }
+
                 format!("Repeated {turns} time(s).")
             }
             Action::ForEach(step) => {
@@ -1178,8 +1229,10 @@ impl Test<'_, '_> {
                     }
                     _ => Vec::new(),
                 };
+
                 let detail = format!("Repeats for {} item(s) of {}.", items.len(), step.list);
                 self.log(plan, path, depth, detail, None);
+
                 for item in items {
                     let fields = match item {
                         Value::Object(fields) => fields,
@@ -1190,15 +1243,18 @@ impl Test<'_, '_> {
                     self.values
                         .extend(fields.map(|(field, value)| (format!("{name}.{field}"), value)));
                     let steps = format!("{path}.steps");
+
                     if self.steps(&plan.branches[0], &steps, depth + 1)? == Flow::Stop {
                         return Ok(Flow::Stop);
                     }
                 }
+
                 return Ok(Flow::Continue);
             }
         };
 
         self.log(plan, path, depth, detail, message);
+
         match &plan.step.action {
             Action::Fail(_) => Err(End(
                 Outcome::Failed,
@@ -1232,6 +1288,7 @@ impl Test<'_, '_> {
             };
             (found, detail)
         };
+
         self.set_results(
             plan,
             [
@@ -1240,6 +1297,7 @@ impl Test<'_, '_> {
                 ("value", json!(found.map(|entry| &entry.value))),
             ],
         );
+
         Ok(detail)
     }
 
@@ -1261,6 +1319,7 @@ impl Test<'_, '_> {
                 label
             });
         }
+
         let mut disabled = Vec::new();
         for index in 0..prompt.choices.len() {
             let condition = &plan.expressions[&format!("choices.{index}.disabled")];
@@ -1271,8 +1330,14 @@ impl Test<'_, '_> {
         let shown = self.shown.entry(path.to_owned()).or_default();
         *shown += 1;
         let press_key = format!("{path}#{shown}");
-        let wanted = self.input.presses.get(&press_key).copied().unwrap_or(0);
-        let wanted = wanted.min(prompt.choices.len() - 1);
+        let wanted = self
+            .input
+            .presses
+            .get(&press_key)
+            .copied()
+            .unwrap_or(0)
+            .min(prompt.choices.len() - 1);
+
         let chosen = if disabled[wanted] {
             disabled.iter().position(|is_disabled| !is_disabled)
         } else {
@@ -1299,6 +1364,7 @@ impl Test<'_, '_> {
         };
         let message = Some(self.message(plan)?);
         self.log(plan, path, depth, detail, message);
+
         if let Some(entry) = self.entries.last_mut() {
             entry.prompt = Some(TestPrompt {
                 choices: labels,
@@ -1330,6 +1396,7 @@ impl Test<'_, '_> {
         // Each press runs on its own. The command goes on once the prompt expires.
         let expired = "The prompt expires.".to_owned();
         self.log(plan, path, depth, expired, None);
+
         self.steps(&plan.branches[count], &format!("{path}.expired"), depth + 1)
     }
 
@@ -1377,6 +1444,7 @@ impl Test<'_, '_> {
         let Some(message) = &plan.message else {
             return Ok(String::new());
         };
+
         let body = match self.render(message)? {
             Rendered::Ready { body, .. } => body,
             Rendered::Skipped(_) => return Ok("(Nothing; the message is empty.)".to_owned()),
@@ -1401,8 +1469,10 @@ impl Test<'_, '_> {
                     text(&field["value"])
                 ));
             }
+
             parts.push(filled(lines, "\n"));
         }
+
         Ok(match filled(parts, "\n\n") {
             said if said.is_empty() => "(A message without text.)".to_owned(),
             said => said,
@@ -1430,6 +1500,7 @@ impl Test<'_, '_> {
             };
             values.insert(name.clone(), value.unwrap_or(missing));
         }
+
         template.render(&values).map_err(|error| {
             let response = format!("custom_commands.{}", self.name);
             End(Outcome::Errored, format!("Response \"{response}\" {error}"))

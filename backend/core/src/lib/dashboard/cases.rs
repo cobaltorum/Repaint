@@ -109,7 +109,9 @@ fn read_punishment(input: &Value) -> Result<Chosen, Refusal> {
     let Some(action) = known.find(|known| known.name() == action) else {
         return Err(Refusal::BadRequest("action: Invalid input".to_owned()));
     };
+
     let reason = typed(reason, 1_024, "reason")?;
+
     Ok((action, reason, typed(duration, 32, "duration")?))
 }
 
@@ -264,6 +266,7 @@ impl Sought {
             &search.status,
             "status",
         )?;
+
         Ok(Self {
             guild_id: guild_id.to_string(),
             status: match search.view {
@@ -291,7 +294,9 @@ impl Sought {
             member_id,
             ..
         } = &self.search;
+
         let is_queue = *view == View::Queue;
+
         // The history only has cases.
         let wants = |kind| match show {
             Some(shown) if is_queue => *shown == kind,
@@ -303,6 +308,7 @@ impl Sought {
             .is_none_or(|source| source == SignalSource::Report);
         let wants_reports = wants(RecordKind::Report) && is_any_flow && may_be_report;
         let wants_requests = wants(RecordKind::BanRequest) && is_any_flow && self.source.is_none();
+
         sql_query(format!("{WAITING} {question}"))
             .into_boxed()
             .bind::<Text, _>(self.guild_id.clone())
@@ -322,6 +328,7 @@ impl Sought {
             Sort::Newest => "DESC",
             _ => "ASC",
         };
+
         // Escalated cases come first in the queue, whatever its order.
         let escalated = match self.search.view {
             View::Queue => "escalated DESC,",
@@ -331,6 +338,7 @@ impl Sought {
             Sort::Score => "score DESC NULLS LAST,",
             _ => "",
         };
+
         format!("{escalated} {score} opened_at {direction}, kind {direction}, id {direction}")
     }
 }
@@ -437,18 +445,21 @@ impl Context {
     pub(super) async fn list(&self, search: Search) -> Result<Listing, Refusal> {
         let sought = Sought::read(self.guild.id, search)?;
         let guild_id = &sought.guild_id;
+
         let mut connection = self.app.database.get().await?;
 
         let counted = sought.ask("SELECT count(*) AS count FROM waiting");
         let Counted { count: total } = counted.get_result(&mut connection).await?;
         let page = last_page(total, PAGE_SIZE).min(sought.search.page);
-        let (order, skipped) = (sought.order(), (page - 1) * PAGE_SIZE);
+        let order = sought.order();
+        let skipped = (page - 1) * PAGE_SIZE;
         let listed: Vec<Listed> = sought
             .ask(&format!(
                 "SELECT kind, id FROM waiting ORDER BY {order} LIMIT {PAGE_SIZE} OFFSET {skipped}"
             ))
             .load(&mut connection)
             .await?;
+
         let ids_of = |kind: &str| -> Vec<i32> {
             let own = listed.iter().filter(|listed| listed.kind == kind);
             own.map(|listed| listed.id).collect()
@@ -461,6 +472,7 @@ impl Context {
             .select(Case::as_select())
             .load(&mut connection)
             .await?;
+
         let on_link = detection_signal::guild_id
             .eq(detection_case_signal::guild_id)
             .and(detection_signal::id.eq(detection_case_signal::signal_id));
@@ -476,16 +488,19 @@ impl Context {
             .distinct()
             .load(&mut connection)
             .await?;
+
         let mut marks: HashMap<i32, Vec<Mark>> = HashMap::new();
         for (case_id, source, app) in sources {
             marks.entry(case_id).or_default().push((source, app));
         }
+
         marks.values_mut().for_each(sort_marks);
         let mut found: HashMap<(&str, i32), Entry> = HashMap::new();
         for case in cases {
             let (id, marks) = (case.id, marks.remove(&case.id).unwrap_or_default());
             found.insert(("case", id), Entry::Case(Box::new(case), marks));
         }
+
         let reports: Vec<MessageReport> = message_report::table
             .filter(message_report::guild_id.eq(guild_id))
             .filter(message_report::id.eq_any(ids_of("report")))
@@ -494,6 +509,7 @@ impl Context {
         for report in reports {
             found.insert(("report", report.id), Entry::Report(Box::new(report)));
         }
+
         let requests: Vec<BanRequest> = ban_request::table
             .filter(ban_request::guild_id.eq(guild_id))
             .filter(ban_request::id.eq_any(ids_of("ban_request")))
@@ -502,8 +518,11 @@ impl Context {
         for request in requests {
             found.insert(("ban_request", request.id), Entry::BanRequest(request));
         }
-        let entries = listed.iter();
-        let entries = entries.filter_map(|listed| found.remove(&(listed.kind.as_str(), listed.id)));
+
+        let entries = listed
+            .iter()
+            .filter_map(|listed| found.remove(&(listed.kind.as_str(), listed.id)));
+
         Ok(Listing {
             entries: entries.collect(),
             total,
@@ -531,6 +550,7 @@ impl Context {
             .select((detection_case::flow_id, detection_case::flow_name))
             .load(&mut connection)
             .await?;
+
         flows.sort_by_cached_key(|(_, name)| name.to_lowercase());
         drop(connection);
 
@@ -538,6 +558,7 @@ impl Context {
         let people = entries.iter().flat_map(Entry::people);
         let lookups = self.lookups(viewer, people, [], NAME_TIME).await;
         let flow = |(id, name): &(String, String)| json!({ "id": id, "name": name });
+
         Ok(json!({
             "items": entries.iter().map(|entry| entry.describe(&lookups)).collect::<Value>(),
             "total": total,
@@ -555,8 +576,13 @@ impl Context {
     /// Lists the flows that run.
     fn running_flows(&self, is_listed: impl Fn(&repaint_config::detection::Flow) -> bool) -> Value {
         let limit = self.settings.limit(Limit::DetectionFlows) as usize;
-        let flows = self.settings.data.detection.running_flows(limit);
-        let flows = flows.filter(|flow| is_listed(flow));
+        let flows = self
+            .settings
+            .data
+            .detection
+            .running_flows(limit)
+            .filter(|flow| is_listed(flow));
+
         flows
             .map(|flow| json!({ "id": flow.id, "name": flow.name }))
             .collect()
@@ -564,8 +590,10 @@ impl Context {
 
     /// Counts what waits, and how much may.
     pub(super) async fn queue_fill(&self) -> Result<Value, Failure> {
-        let (settings, guild_id) = (&self.settings, self.guild.id.to_string());
+        let settings = &self.settings;
+        let guild_id = self.guild.id.to_string();
         let cases = self.app.count_open_cases(settings).await?;
+
         let mut connection = self.app.database.get().await?;
         let reports: i64 = message_report::table
             .filter(message_report::guild_id.eq(&guild_id))
@@ -573,13 +601,16 @@ impl Context {
             .count()
             .get_result(&mut connection)
             .await?;
+
         let requests: i64 = ban_request::table
             .filter(ban_request::guild_id.eq(&guild_id))
             .filter(ban_request::status.eq(BanRequestStatus::Pending))
             .count()
             .get_result(&mut connection)
             .await?;
+
         let fill = |open: i64, limit| json!({ "open": open, "limit": settings.limit(limit) });
+
         Ok(json!({
             "cases": fill(cases, Limit::OpenCases),
             "reports": fill(reports, Limit::OpenMessageReports),
@@ -632,6 +663,7 @@ fn describe_withheld(evidence: &Value) -> Vec<&'static str> {
             _ => "Its text is shown to nobody.",
         });
     }
+
     match images.map(|images| images.as_str().unwrap_or_default()) {
         None | Some("cleared") => {}
         Some("sexual") => said.push("Its images are shown to nobody: flagged as sexual."),
@@ -641,6 +673,7 @@ fn describe_withheld(evidence: &Value) -> Vec<&'static str> {
         // Images follow their message's text, whose own sentence says why.
         Some(_) => said.push("Its images are shown to nobody."),
     }
+
     said
 }
 
@@ -665,6 +698,7 @@ fn describe_read_for(evidence: &Value) -> Option<String> {
             _ => return None,
         })
     });
+
     let said = said.join(", and ");
     (!said.is_empty()).then(|| format!("Likelier to be scanned because {said}."))
 }
@@ -742,6 +776,7 @@ impl Entries<'_> {
                 let reason = find_named(reasons, DetectionGapReason::name, &data["reason"]);
                 let input = data["input"].as_str().unwrap_or_default();
                 let gap = describe_gap(input, reason.unwrap_or(DetectionGapReason::Failed));
+
                 // An entry for skipped messages gathers an hour of one channel's.
                 match data["count"].as_u64().filter(|count| *count > 1) {
                     Some(count) => format!("Not checked: {gap}, {count} messages"),
@@ -768,8 +803,10 @@ impl Entries<'_> {
                 _ => format!("Moved here from {}", quote_flow(&data["from_flow_name"])),
             },
             Type::MoveRefused => {
-                let why = data["why"].as_str().and_then(move_refusal);
-                let why = why.unwrap_or("it didn't take the case");
+                let why = data["why"]
+                    .as_str()
+                    .and_then(move_refusal)
+                    .unwrap_or("it didn't take the case");
                 format!(
                     "Couldn't move to {}: {why}",
                     quote_flow(&data["to_flow_name"])
@@ -785,9 +822,11 @@ impl Entries<'_> {
         if let Some(confidence) = data["confidence"].as_f64() {
             text += &format!(", {}% confident", (confidence * 100.0).round());
         }
+
         if data["weight"].is_number() {
             text += &format!(", weight {}", data["weight"]);
         }
+
         text
     }
 
@@ -801,6 +840,7 @@ impl Entries<'_> {
             let names = names.collect::<Vec<_>>().join(", ");
             (!names.is_empty()).then_some(names)
         };
+
         let mut text = match named(&data["actions"]) {
             Some(decided) => format!("Decided: {decided}"),
             None => "The flow's level was reached".to_owned(),
@@ -808,30 +848,37 @@ impl Entries<'_> {
         if let Some(approved) = named(&data["approved"]) {
             text += &format!("; approved: {approved}");
         }
+
         match count(&data["cancelled"]) {
             0 => {}
             cancelled => text += &format!("; {cancelled} earlier proposals dropped"),
         }
+
         text
     }
 
     fn result(&self, event: &CaseEvent) -> String {
         let data = &event.data;
         let action = data["action_id"].as_i64();
-        let name = action.and_then(|id| self.actions.get(&id)).cloned();
-        let name = name.or_else(|| Some(data["type"].as_str()?.to_owned()));
+        let name = action
+            .and_then(|id| self.actions.get(&id))
+            .cloned()
+            .or_else(|| Some(data["type"].as_str()?.to_owned()));
+
         // An undo's entry holds how the undo went, and any other the action's own status.
         let (status, undo) = if event.type_ == DetectionCaseEventType::ActionUndone {
             let all = DetectionUndoStatus::ALL;
-            let undo = find_named(all, DetectionUndoStatus::name, &data["status"]);
-            let undo = undo.unwrap_or(DetectionUndoStatus::Failed);
+            let undo = find_named(all, DetectionUndoStatus::name, &data["status"])
+                .unwrap_or(DetectionUndoStatus::Failed);
             (DetectionActionStatus::Succeeded, Some(undo))
         } else {
             let all = DetectionActionStatus::ALL;
             let status = find_named(all, DetectionActionStatus::name, &data["status"]);
             (status.unwrap_or(DetectionActionStatus::Failed), None)
         };
+
         let state = describe_state(status, undo, data["error_code"].as_str());
+
         format!("{}: {state}", name.unwrap_or_else(|| "Action".to_owned()))
     }
 }
@@ -839,9 +886,10 @@ impl Entries<'_> {
 /// Describes what a moderator did with a case, or that its messages were deleted elsewhere.
 fn describe_moderator(data: &Value) -> String {
     let deleted = count(&data["message_ids"]);
-    let place = match data["through"] == "dashboard" {
-        true => "the dashboard",
-        false => "the alert",
+    let place = if data["through"] == "dashboard" {
+        "the dashboard"
+    } else {
+        "the alert"
     };
     let words = match (data["action"].as_str(), data["punishment"].as_str()) {
         (Some("delete"), _) => {
@@ -860,6 +908,7 @@ fn describe_moderator(data: &Value) -> String {
                 Some(MessageDeletionSource::Ban) => " by a ban",
                 _ => "",
             };
+
             format!("{messages} deleted in Discord{by}")
         }
         (_, Some(punishment)) if !punishment.is_empty() => {
@@ -867,17 +916,21 @@ fn describe_moderator(data: &Value) -> String {
         }
         _ => format!("Acted from {place}"),
     };
+
     let mut skipped = Vec::new();
     for (key, text) in [("not_allowed", "not allowed"), ("failed", "failed")] {
         if let Some(count) = data[key].as_u64().filter(|count| *count > 0) {
             skipped.push(format!("{count} {text}"));
         }
     }
+
     let code = data["error_code"].as_str().filter(|code| !code.is_empty());
     skipped.extend(code.map(|code| describe_code(code).to_owned()));
-    match skipped.is_empty() {
-        true => words,
-        false => format!("{words} ({})", skipped.join(", ")),
+
+    if skipped.is_empty() {
+        words
+    } else {
+        format!("{words} ({})", skipped.join(", "))
     }
 }
 
@@ -898,12 +951,14 @@ impl Context {
         let Some(detail) = self.app.load_case(&self.settings, id).await? else {
             return Ok(Value::Null);
         };
+
         let CaseDetail {
             case,
             signals,
             events,
             actions,
         } = &detail;
+
         let guild_id = self.guild.id;
         let listed: Vec<_> = listed_signals(&detail).collect();
         let omitted_events = events.len().saturating_sub(MAX_LISTED_ENTRIES);
@@ -917,8 +972,8 @@ impl Context {
             .await
             .optional()?;
         drop(connection);
-        let kinds = listed.iter().map(|(signal, _)| signal.kind.as_str());
-        let kinds = kinds.chain(
+
+        let kinds = listed.iter().map(|(signal, _)| signal.kind.as_str()).chain(
             events
                 .iter()
                 .filter_map(|event| event.data["kind"].as_str()),
@@ -949,13 +1004,15 @@ impl Context {
                 .iter()
                 .flat_map(|link| [link.first_id.clone(), link.second_id.clone()]),
         );
+
         for (signal, _) in &listed {
             if signal.kind == banned_name {
                 people.extend(resembled(signal).map(str::to_owned));
             }
         }
-        let channels = flags().filter_map(|signal| signal.channel_id.clone());
-        let channels: Vec<_> = channels
+
+        let channels: Vec<_> = flags()
+            .filter_map(|signal| signal.channel_id.clone())
             .chain(links.iter().map(|link| link.channel_id.clone()))
             .collect();
         let viewer = self.viewer().await?;
@@ -970,12 +1027,14 @@ impl Context {
                 DetectionActorType::Plugin => "A plugin".to_owned(),
                 DetectionActorType::System => "Repaint".to_owned(),
             };
+
             json!({
                 "type": kind.name(),
                 "person": lookups.someone(id.filter(|_| is_moderator)),
                 "label": label,
             })
         };
+
         // A closed case's score stays as it was, so nothing about it expires any further.
         let counted_until = case.closed_at.unwrap_or_else(Timestamp::now);
         let describe_signal = |(signal, weight): &&(StoredSignal, i32)| {
@@ -988,6 +1047,7 @@ impl Context {
                     "channel": lookups.channel(channel_id),
                 })
             });
+
             let mut described = json!({
                 "id": signal.id,
                 "label": labels.get(&signal.kind).unwrap_or(&signal.kind),
@@ -1005,9 +1065,11 @@ impl Context {
                 "readFor": describe_read_for(evidence),
                 "profile": describe_profile(evidence),
             });
+
             if let Some(line) = lines.get(&signal.id) {
                 described["line"] = line.line(evidence, None).into();
             }
+
             if signal.kind == MODERATOR_FLAG.kind
                 && let Some(moderator_id) = evidence["moderator_id"].as_str()
             {
@@ -1016,6 +1078,7 @@ impl Context {
                     let channel_id = signal.channel_id.as_ref();
                     channel_id.is_some_and(|id| lookups.can_read(id))
                 };
+
                 // It may quote a message that not every moderator can read.
                 let is_hidden = reason.is_some() && is_message && !can_read();
                 described["flag"] = json!({
@@ -1024,10 +1087,12 @@ impl Context {
                     "isReasonHidden": is_hidden,
                 });
             }
+
             if signal.kind == banned_name {
                 let id = resembled(signal).filter(|_| lookups.sees_bans);
                 described["resembles"] = json!({ "member": lookups.someone(id) });
             }
+
             described
         };
 
@@ -1042,6 +1107,7 @@ impl Context {
                 .map(|action| (i64::from(action.id), action_name(action)))
                 .collect(),
         };
+
         let describe_entry = |event: &CaseEvent| {
             let is_attached = event.type_ == DetectionCaseEventType::SignalAttached;
             let attached = is_attached.then_some(&event.data).and_then(|data| {
@@ -1051,6 +1117,7 @@ impl Context {
                 let source = || find_named(sources, SignalSource::name, &data["source"]);
                 known.or_else(|| Some((source()?, None)))
             });
+
             json!({
                 "id": event.id,
                 "at": event.created_at.as_millisecond(),
@@ -1060,6 +1127,7 @@ impl Context {
                 "mark": attached.as_ref().map(describe_mark),
             })
         };
+
         let describe_action = |action: &CaseStep| {
             let text = format!("{}: {}", action_name(action), action_state(action));
             json!({ "id": action.id, "text": text })
@@ -1092,9 +1160,11 @@ impl Context {
                 None => json!([]),
             },
         });
+
         if let (Value::Object(described), Value::Object(more)) = (&mut described, more) {
             described.extend(more);
         }
+
         Ok(described)
     }
 
@@ -1108,12 +1178,16 @@ impl Context {
             .into_iter()
             .map(|kind| (kind.to_owned(), label(kind)))
             .collect();
-        let gone = names.iter().filter(|(kind, name)| kind == name);
-        let gone = gone.filter(|(kind, _)| !kind.starts_with("repaint."));
-        let gone: Vec<String> = gone.map(|(kind, _)| kind.clone()).collect();
+        let gone: Vec<String> = names
+            .iter()
+            .filter(|(kind, name)| kind == name)
+            .filter(|(kind, _)| !kind.starts_with("repaint."))
+            .map(|(kind, _)| kind.clone())
+            .collect();
         if gone.is_empty() {
             return Ok(names);
         }
+
         let mut connection = self.app.database.get().await?;
         let declared: Vec<(String, Value)> = plugin_kind_version::table
             .filter(plugin_kind_version::guild_id.eq(self.guild.id.to_string()))
@@ -1122,11 +1196,13 @@ impl Context {
             .select((plugin_kind_version::kind, plugin_kind_version::declaration))
             .load(&mut connection)
             .await?;
+
         for (kind, declaration) in declared {
             if let Some(declared) = PluginKind::saved(declaration) {
                 names.insert(kind, declared.label);
             }
         }
+
         Ok(names)
     }
 
@@ -1145,8 +1221,10 @@ impl Context {
         if made.is_empty() {
             return Ok(HashMap::new());
         }
+
         let apps = made.iter().map(|(_, (app, ..))| *app);
         let kinds = made.iter().map(|(_, (_, kind, _))| *kind);
+
         let mut connection = self.app.database.get().await?;
         let rows: Vec<(String, String, i32, Value)> = plugin_kind_version::table
             .filter(plugin_kind_version::guild_id.eq(self.guild.id.to_string()))
@@ -1160,6 +1238,7 @@ impl Context {
             ))
             .load(&mut connection)
             .await?;
+
         let declared: HashMap<_, _> = rows
             .iter()
             .filter_map(|(app, kind, version, declaration)| {
@@ -1167,7 +1246,9 @@ impl Context {
                 Some(((app.as_str(), kind.as_str(), *version), declared))
             })
             .collect();
+
         let lines = made.into_iter();
+
         Ok(lines
             .filter_map(|(id, key)| Some((id, declared.get(&key)?.clone())))
             .collect())
@@ -1189,9 +1270,11 @@ impl Context {
             let Some(other) = link.other(id) else {
                 continue;
             };
-            let is_banned = match lookups.sees_bans {
-                true => self.app.is_banned(guild_id, other).await.ok(),
-                false => None,
+
+            let is_banned = if lookups.sees_bans {
+                self.app.is_banned(guild_id, other).await.ok()
+            } else {
+                None
             };
             described.push(json!({
                 "id": link.id,
@@ -1203,6 +1286,7 @@ impl Context {
                 "isBanned": is_banned,
             }));
         }
+
         described.into()
     }
 }
@@ -1227,6 +1311,7 @@ impl Context {
             .select(detection_signal::subject_id)
             .load(&mut connection)
             .await?;
+
         Ok(withheld.into_iter().collect())
     }
 
@@ -1235,16 +1320,21 @@ impl Context {
         if self.app.age_confirmation(self.actor).await?.is_none() {
             return Ok(None);
         }
+
         // Asked from Discord, so a role that was taken away a moment ago counts.
         let viewer = self.fresh_viewer().await?;
         let listed: Vec<_> = listed_signals(detail).map(|(signal, _)| signal).collect();
         let is_message =
             |signal: &StoredSignal| signal.subject_type == DetectionSubjectType::Message;
-        let messages = listed.iter().filter(|signal| is_message(signal));
-        let messages: BTreeSet<_> = messages.map(|signal| signal.subject_id.as_str()).collect();
+        let messages: BTreeSet<_> = listed
+            .iter()
+            .filter(|signal| is_message(signal))
+            .map(|signal| signal.subject_id.as_str())
+            .collect();
         let withheld = self
             .withheld_messages(messages.into_iter().collect())
             .await?;
+
         let lines = self.plugin_lines(listed.iter().copied()).await?;
         let channels = listed.iter().filter_map(|signal| signal.channel_id.clone());
         let lookups = self.lookups(viewer, [], channels, NAME_TIME).await;
@@ -1260,6 +1350,7 @@ impl Context {
             if !signal.has_content() && signal.content_removed_at.is_none() {
                 return None;
             }
+
             // Names, and what plugins write about a member, were posted in no channel.
             let has_no_channel = signal.evidence["account_surfaces"].is_array()
                 || signal.source == SignalSource::Plugin;
@@ -1268,9 +1359,12 @@ impl Context {
             if !has_no_channel && !can_read() {
                 return Some("no_access");
             }
+
             let is_old = !detail.case.is_open() && signal.observed_at < content_since;
+
             (is_old || signal.content_removed_at.is_some()).then_some("removed")
         };
+
         let text = |signal: &StoredSignal| {
             let content = signal.content.as_ref()?;
             let fields = content["fields"].as_object();
@@ -1280,8 +1374,10 @@ impl Context {
                 Some(line) => line.line(&signal.evidence, Some(content)),
                 None => content["text"].as_str()?.to_owned(),
             };
+
             (!text.is_empty()).then_some(text)
         };
+
         let texts = listed.iter().filter_map(|signal| {
             let shown = match hidden(signal) {
                 Some(why) => Shown::Hidden(why),
@@ -1289,6 +1385,7 @@ impl Context {
             };
             Some((signal.id, shown))
         });
+
         Ok(Some(texts.collect()))
     }
 
@@ -1303,7 +1400,9 @@ impl Context {
         let Some(texts) = self.case_texts(&detail).await? else {
             return Ok(json!({ "status": "unconfirmed" }));
         };
+
         let is_text = |(id, shown): &(i32, Shown)| matches!(shown, Shown::Text(_)).then_some(*id);
+
         // Noted before the answer leaves, so nobody is refused for what they were just sent.
         let sent: Vec<i32> = texts.iter().filter_map(is_text).collect();
         self.record_shown(id, &sent).await?;
@@ -1311,6 +1410,7 @@ impl Context {
             Shown::Text(text) => json!({ "id": id, "text": text, "hidden": null }),
             Shown::Hidden(why) => json!({ "id": id, "text": null, "hidden": why }),
         });
+
         Ok(json!({ "status": "shown", "signals": signals.collect::<Value>() }))
     }
 }
@@ -1362,8 +1462,12 @@ const NO_ACCESS: &str = "You can't see a channel it was posted in, so confirming
 impl Context {
     async fn decide(&self, detail: &CaseDetail) -> Result<Decision, Refusal> {
         let signals = detail.signals.iter().map(|(signal, _)| signal);
-        let needed = signals.clone().filter(|signal| signal.has_content());
-        let needed: HashSet<i32> = needed.map(|signal| signal.id).collect();
+        let needed: HashSet<i32> = signals
+            .clone()
+            .filter(|signal| signal.has_content())
+            .map(|signal| signal.id)
+            .collect();
+
         // What stands in the way even of someone who was sent every text there is.
         match confirm_blocker(signals, &needed) {
             Some(Blocker::Media) => return Ok(Decision::DiscordOnly),
@@ -1371,12 +1475,14 @@ impl Context {
             Some(Blocker::Removed) => return Ok(Decision::DeletionsOnly(REMOVED)),
             Some(Blocker::Unseen) | None => {}
         }
+
         if needed.is_empty() {
             return Ok(Decision::Full(needed));
         }
         let Some(texts) = self.case_texts(detail).await? else {
             return Ok(Decision::DeletionsOnly(UNCONFIRMED));
         };
+
         let texts: HashMap<i32, Shown> = texts.into_iter().collect();
         let is_sent = |id: &i32| matches!(texts.get(id), Some(Shown::Text(_)));
         if !needed.iter().all(is_sent) {
@@ -1384,6 +1490,7 @@ impl Context {
                 let mut needed = needed.iter();
                 needed.any(|id| matches!(texts.get(id), Some(Shown::Hidden(own)) if *own == why))
             };
+
             // A signal past what a case's page lists was never sent either.
             return Ok(Decision::DeletionsOnly(if is_hidden("withheld") {
                 WITHHELD
@@ -1395,10 +1502,13 @@ impl Context {
                 UNSEEN
             }));
         }
+
         let seen = self.read_shown(detail.case.id).await?;
-        Ok(match needed.iter().all(|id| seen.contains(id)) {
-            true => Decision::Full(needed),
-            false => Decision::DeletionsOnly(UNSEEN),
+
+        Ok(if needed.iter().all(|id| seen.contains(id)) {
+            Decision::Full(needed)
+        } else {
+            Decision::DeletionsOnly(UNSEEN)
         })
     }
 
@@ -1412,6 +1522,7 @@ impl Context {
         let Some(detail) = self.app.load_case(&self.settings, id).await? else {
             return Ok(json!({ "status": "not_found" }));
         };
+
         let case = &detail.case;
         if !matches!(
             case.status,
@@ -1419,19 +1530,25 @@ impl Context {
         ) {
             return Ok(json!({ "status": "closed" }));
         }
+
         let decision = self.decide(&detail).await?;
 
-        let (mut runs, mut dropped, mut undoes, mut cancels) = (vec![], vec![], vec![], vec![]);
+        let mut runs = vec![];
+        let mut dropped = vec![];
+        let mut undoes = vec![];
+        let mut cancels = vec![];
         for action in detail.actions.iter().filter(|action| is_shown(action)) {
             let name = action_name(action);
             let is_full = matches!(decision, Decision::Full(_));
             let status = action.status;
             if status == DetectionActionStatus::Proposed {
-                match is_full || action.type_ == DetectionActionType::DeleteContent {
-                    true => runs.push(name.clone()),
-                    false => dropped.push(name.clone()),
+                if is_full || action.type_ == DetectionActionType::DeleteContent {
+                    runs.push(name.clone())
+                } else {
+                    dropped.push(name.clone())
                 }
             }
+
             match status {
                 DetectionActionStatus::Proposed | DetectionActionStatus::Pending => {
                     cancels.push(name);
@@ -1444,6 +1561,7 @@ impl Context {
                 _ => {}
             }
         }
+
         let signals = detail.signals.iter().map(|(signal, _)| signal);
         let messages: HashSet<&str> = signals
             .filter(|signal| signal.subject_type == DetectionSubjectType::Message)
@@ -1451,8 +1569,10 @@ impl Context {
             .collect();
         let member = case.member_id.as_deref().and_then(|id| id.parse().ok());
         let mut flows = self.settings.data.detection.flows.iter();
-        let gathers = flows.find(|flow| flow.id == case.flow_id);
-        let gathers = gathers.map(|flow| flow.case_subject);
+        let gathers = flows
+            .find(|flow| flow.id == case.flow_id)
+            .map(|flow| flow.case_subject);
+
         Ok(json!({
             "status": "ready",
             "confirm": {
@@ -1476,7 +1596,8 @@ impl Context {
 
     /// Lists the punishments a moderator can give someone, and what keeps them from the rest.
     async fn punishments(&self, viewer: &Member, id: UserId) -> Result<Value, Failure> {
-        let (app, settings) = (&self.app, &self.settings);
+        let app = &self.app;
+        let settings = &self.settings;
         let is_member = app.discord.member(self.guild.id, id).await?.is_some();
         let own = app.cache.permissions(self.guild.id, viewer);
         let choices = PUNISHMENTS.iter().map(|action| {
@@ -1488,6 +1609,7 @@ impl Context {
             } else {
                 None
             };
+
             json!({
                 "action": action.name(),
                 "blocked": blocked,
@@ -1496,6 +1618,7 @@ impl Context {
                 "defaultDuration": settings.default_expiration(*action),
             })
         });
+
         Ok(choices.collect())
     }
 
@@ -1520,6 +1643,7 @@ impl Context {
                 let Some(detail) = self.app.load_case(&self.settings, id).await? else {
                     return Ok(done(false, "This case no longer exists."));
                 };
+
                 let decision = self.decide(&detail).await?;
                 if let Decision::DiscordOnly = decision {
                     return Ok(done(false, DISCORD_ONLY));
@@ -1528,24 +1652,29 @@ impl Context {
                     let message = "What confirming would do has changed. Check it again.";
                     return Ok(done(false, message));
                 }
+
                 Some(match decision {
                     Decision::Full(shown) => Confirmation::Full(shown),
                     _ => Confirmation::DeletionsOnly,
                 })
             }
         };
-        let (is_confirmed, seen) = (confirmation.is_some(), confirmation.as_ref());
+
+        let is_confirmed = confirmation.is_some();
+        let seen = confirmation.as_ref();
         let reply = self
             .app
             .review_case(&self.settings, &viewer, id, is_confirmed, seen)
             .await?;
+
         Ok(reply.into())
     }
 
     pub(super) async fn delete_case_messages(&self, id: &str) -> Answered {
         let id = read_record(id, "caseId")?;
         let viewer = self.viewer().await?;
-        let (settings, surface) = (&self.settings, Surface::Dashboard);
+        let settings = &self.settings;
+        let surface = Surface::Dashboard;
         let deleted = self
             .app
             .delete_case_messages(settings, &viewer, id, surface);
@@ -1553,12 +1682,15 @@ impl Context {
     }
 
     pub(super) async fn punish_case_member(&self, id: &str, input: &Value) -> Answered {
-        let (id, chosen) = (read_record(id, "caseId")?, read_punishment(input)?);
+        let id = read_record(id, "caseId")?;
+        let chosen = read_punishment(input)?;
         let viewer = self.viewer().await?;
-        let (settings, surface) = (&self.settings, Surface::Dashboard);
+        let settings = &self.settings;
+        let surface = Surface::Dashboard;
         let punished = self
             .app
             .punish_case_member(settings, &viewer, id, chosen, surface);
+
         Ok(match punished.await? {
             Ok(outcome) => {
                 let mut answer = told(&outcome.reply);
@@ -1583,10 +1715,12 @@ impl Context {
             let message = "Only AI Auto Moderation's reviewers can move cases.";
             return Ok(done(false, message));
         }
+
         let moved = self
             .app
             .move_case(&self.settings, id, &flow_id, viewer.id())
             .await?;
+
         Ok(match moved {
             MoveResult::NotFound => done(false, "This case no longer exists."),
             MoveResult::AlreadyClosed => done(false, "This case was already reviewed."),
@@ -1642,9 +1776,12 @@ impl Target {
                 .or(path.strip_prefix("discordapp.com"))?;
             let mut ids = path.strip_prefix("/channels/")?.split('/');
             let message = Self::Message(id(ids.next()?)?, id(ids.next()?)?, id(ids.next()?)?);
+
             return ids.next().is_none().then_some(message);
         }
+
         let text = text.strip_prefix('@').unwrap_or(text);
+
         id(text.strip_prefix('!').unwrap_or(text)).map(Self::Member)
     }
 }
@@ -1665,11 +1802,15 @@ impl Context {
         } = read(input)?;
         ensure(length(&flow_id) <= 32, "flowId")?;
         ensure(length(&target) <= 200, "target")?;
+
         let reason = typed(reason, 500, "reason")?;
-        let (app, guild_id, viewer) = (&self.app, self.guild.id, self.viewer().await?);
+        let app = &self.app;
+        let guild_id = self.guild.id;
+        let viewer = self.viewer().await?;
         if !app.can_review_cases(&self.settings, &viewer) {
             return Ok(done(false, "Only AI Auto Moderation's reviewers can flag."));
         }
+
         let (member_id, message) = match Target::read(&target) {
             None => return Ok(done(false, "Enter a member's ID or a message's link.")),
             Some(Target::Member(id)) => match app.discord.user(id).await? {
@@ -1679,18 +1820,22 @@ impl Context {
             Some(Target::Message(server, channel_id, id)) => {
                 let can_read =
                     server == guild_id && app.can_read_channel(guild_id, channel_id, &viewer).await;
-                let message = match can_read {
-                    true => app.discord.message(channel_id, id).await?,
-                    false => None,
+                let message = if can_read {
+                    app.discord.message(channel_id, id).await?
+                } else {
+                    None
                 };
+
                 // The same words for a channel they can't read as for one that isn't here.
                 let Some(message) = message else {
                     let message = "That message isn't one you can read in this server.";
                     return Ok(done(false, message));
                 };
+
                 (message.author.id, Some((channel_id, id)))
             }
         };
+
         let text = reason.as_deref();
         let flagged = app
             .flag(
@@ -1702,6 +1847,7 @@ impl Context {
                 text,
             )
             .await?;
+
         let refusal = match flagged {
             FlagResult::Flagged { case_id, .. } => {
                 // A reason about a message stays on the case, for those who can read the message.
@@ -1721,6 +1867,7 @@ impl Context {
             FlagResult::StorageFull => "AI Auto Moderation's storage is full.",
             FlagResult::Rejected => "That couldn't be flagged.",
         };
+
         Ok(done(false, refusal))
     }
 }
@@ -1730,25 +1877,31 @@ impl Context {
 impl Context {
     pub(super) async fn remove_link(&self, id: &str) -> Answered {
         let id = read_record(id, "linkId")?;
-        let (app, guild_id, viewer) = (&self.app, self.guild.id, self.viewer().await?);
+        let app = &self.app;
+        let guild_id = self.guild.id;
+        let viewer = self.viewer().await?;
         let mut link = app.account_link(guild_id, id).await?;
         let channel_id = link.as_ref().and_then(|link| link.channel_id.parse().ok());
         let can_read = match channel_id {
             Some(channel_id) => app.can_read_channel(guild_id, channel_id, &viewer).await,
             None => false,
         };
+
         // The same words for a link they may not see as for one that isn't there.
         let Some(link) = link.take_if(|_| can_read) else {
             return Ok(done(false, "There's no such link."));
         };
+
         let which = RemovedLinks::One(id);
         app.remove_account_links(&self.settings, which).await?;
-        let (other, pattern) = (&link.second_id, &link.pattern_name);
+        let other = &link.second_id;
+        let pattern = &link.pattern_name;
         app.audit.record(Event {
             target_id: link.first_id.parse().ok(),
             note: Some(format!("And {other}, linked by \"{pattern}\"")),
             ..self.event(Action::LinkRemoved)
         });
+
         Ok(done(true, "Removed the link."))
     }
 
@@ -1763,7 +1916,9 @@ impl Context {
                 ..self.event(Action::LinkRemoved)
             });
         }
+
         let links = plural(count as u64, "link", "links");
+
         Ok(done(true, format!("Removed {links}.")))
     }
 
@@ -1787,8 +1942,10 @@ impl Context {
         if let Some(problem) = find_alt_pattern_problem(std::slice::from_ref(&alone)) {
             return Ok(json!({ "status": "invalid", "problem": problem }));
         }
+
         // The text is taken as someone else's, so the viewer is the sender that's left out.
         let found = test_alt_pattern(&alone.pattern, &text, self.actor.get());
+
         Ok(match found {
             Some(accounts) => json!({ "status": "matched", "accounts": accounts }),
             None => json!({ "status": "no_match" }),
@@ -1833,6 +1990,7 @@ impl Context {
         let Some(report) = self.find_report(id).await? else {
             return Ok(Value::Null);
         };
+
         let viewer = self.fresh_viewer().await?;
         let is_pending = report.status == MessageReportStatus::Pending;
         let can_review = is_pending && reports::can_review(&viewer, &self.settings);
@@ -1841,15 +1999,17 @@ impl Context {
         reporters.extend(report.additional_reporters.iter().flatten().cloned());
         let omitted = reporters.len().saturating_sub(MAX_LISTED_REPORTERS);
         reporters.truncate(MAX_LISTED_REPORTERS);
+
         let mut people = reporters.clone();
         people.push(report.author_id.to_string());
         people.extend(report.reference_author_id.map(|id| id.0.to_string()));
         people.extend(report.message_deleted_by.clone());
         people.extend(report.reference_deleted_by.clone());
         people.extend(report.resolved_by.clone());
-        let punishments = match can_review {
-            true => self.punishments(&viewer, report.author_id).await?,
-            false => json!([]),
+        let punishments = if can_review {
+            self.punishments(&viewer, report.author_id).await?
+        } else {
+            json!([])
         };
         let lookups = self.lookups(viewer, people, [], NAME_TIME).await;
 
@@ -1859,7 +2019,9 @@ impl Context {
                 json!({ "text": text, "by": lookups.someone(by.as_deref()) })
             })
         };
-        let (source, by) = (report.message_deleted_source, &report.message_deleted_by);
+
+        let source = report.message_deleted_source;
+        let by = &report.message_deleted_by;
         let attachments = |urls: &Option<Vec<String>>| urls.as_ref().map_or(0, Vec::len);
         let mut messages = vec![json!({
             "which": "original",
@@ -1871,12 +2033,11 @@ impl Context {
             "attachments": attachments(&report.attachment_urls),
             "editedAt": milliseconds(report.message_edited_at),
         })];
+
         if let (Some(url), Some(channel_id)) = (&report.reference_url, report.reference_channel_id)
         {
-            let (source, by) = (
-                report.reference_deleted_source,
-                &report.reference_deleted_by,
-            );
+            let source = report.reference_deleted_source;
+            let by = &report.reference_deleted_by;
             messages.push(json!({
                 "which": "reference",
                 "url": url,
@@ -1888,18 +2049,23 @@ impl Context {
                 "editedAt": null,
             }));
         }
+
         let closed = report.resolved_at.map(|at| {
             let by = lookups.someone(report.resolved_by.as_deref());
             json!({ "by": by, "at": at.as_millisecond() })
         });
-        let review = report.review_channel_id.zip(report.review_message_id);
-        let review = review.map(|(channel, message)| {
-            message_url(
-                self.guild.id,
-                &channel.0.to_string(),
-                &message.0.to_string(),
-            )
-        });
+        let review =
+            report
+                .review_channel_id
+                .zip(report.review_message_id)
+                .map(|(channel, message)| {
+                    message_url(
+                        self.guild.id,
+                        &channel.0.to_string(),
+                        &message.0.to_string(),
+                    )
+                });
+
         Ok(json!({
             "id": report.id,
             "status": report.status.name(),
@@ -1923,11 +2089,14 @@ impl Context {
         let Some(report) = self.find_report(id).await? else {
             return Ok(json!({ "status": "not_found" }));
         };
+
         // A closed report's text stays in Discord's review message.
         if report.status != MessageReportStatus::Pending {
             return Ok(json!({ "status": "closed" }));
         }
-        let (text, edited) = (report.message_content, report.message_edited_content);
+
+        let text = report.message_content;
+        let edited = report.message_edited_content;
         let mut stored = vec![(
             "original",
             report.message_id.to_string(),
@@ -1935,10 +2104,12 @@ impl Context {
             text,
             edited,
         )];
+
         if let (Some(id), Some(channel_id)) = (report.reference_id, report.reference_channel_id) {
             let text = report.reference_content;
             stored.push(("reference", id.0.to_string(), channel_id.0, text, None));
         }
+
         let ids = stored.iter().map(|(_, id, ..)| id.as_str()).collect();
         let withheld = self.withheld_messages(ids).await?;
         let viewer = self.fresh_viewer().await?;
@@ -1955,6 +2126,7 @@ impl Context {
             } else {
                 Some("no_access")
             };
+
             messages.push(json!({
                 "which": which,
                 "text": text.as_ref().filter(|_| hidden.is_none()),
@@ -1962,7 +2134,9 @@ impl Context {
                 "hidden": hidden,
             }));
         }
+
         let is_shown = messages[0]["hidden"].is_null();
+
         Ok(json!({
             "status": "shown",
             "messages": messages,
@@ -1983,6 +2157,7 @@ impl Context {
         };
         let viewer = self.viewer().await?;
         let reply = self.app.review_report(&self.settings, id, review, &viewer);
+
         Ok(told(&reply.await?))
     }
 
@@ -1995,11 +2170,13 @@ impl Context {
         let part = read_part(&read::<Input>(input)?.which)?;
         let viewer = self.viewer().await?;
         let reply = self.app.delete_reported(&self.settings, id, part, &viewer);
+
         Ok(told(&reply.await?))
     }
 
     pub(super) async fn punish_reported(&self, id: &str, input: &Value) -> Answered {
-        let (id, chosen) = (read_record(id, "reportId")?, read_punishment(input)?);
+        let id = read_record(id, "reportId")?;
+        let chosen = read_punishment(input)?;
         let viewer = self.viewer().await?;
         let reply = self
             .app
@@ -2013,6 +2190,7 @@ impl Context {
 impl Context {
     pub(super) async fn ban_request(&self, id: &str) -> Answered {
         let id = read_record(id, "requestId")?;
+
         let mut connection = self.app.database.get().await?;
         let request: Option<BanRequest> = ban_request::table
             .find((id, self.guild.id.to_string()))
@@ -2020,9 +2198,11 @@ impl Context {
             .await
             .optional()?;
         drop(connection);
+
         let Some(request) = request else {
             return Ok(Value::Null);
         };
+
         let viewer = self.fresh_viewer().await?;
         let is_pending = request.status == BanRequestStatus::Pending;
         let can_review = is_pending && ban_requests::can_review(&viewer, &self.settings);
@@ -2039,11 +2219,14 @@ impl Context {
                 "reason": request.review_reason,
             })
         });
+
         let webhook = self.settings.data.ban_requests.webhook.as_ref();
-        let review = webhook.zip(request.review_message_id);
-        let review = review.map(|(webhook, message)| {
-            message_url(self.guild.id, &webhook.channel_id, &message.0.to_string())
-        });
+        let review = webhook
+            .zip(request.review_message_id)
+            .map(|(webhook, message)| {
+                message_url(self.guild.id, &webhook.channel_id, &message.0.to_string())
+            });
+
         Ok(json!({
             "id": request.id,
             "status": request.status.name(),
@@ -2070,12 +2253,15 @@ impl Context {
         let Some(review) = ban_requests::Review::read(&action) else {
             return Err(Refusal::BadRequest("action: Invalid input".to_owned()));
         };
+
         let reason = typed(reason, 1_024, "reason")?;
-        let (viewer, reason) = (self.viewer().await?, reason.as_deref());
+        let viewer = self.viewer().await?;
+        let reason = reason.as_deref();
         let reply = self
             .app
             .review_ban_request(&self.settings, id, review, &viewer, reason)
             .await?;
+
         Ok(told(&reply))
     }
 }
@@ -2094,6 +2280,7 @@ mod tests {
         ] {
             assert_eq!(Target::read(text).as_ref(), Some(&member));
         }
+
         let link = "https://ptb.discord.com/channels/22222222222222222/33333333333333333/44444444444444444";
         let message = Target::Message(
             GuildId::new(22_222_222_222_222_222),
@@ -2116,6 +2303,7 @@ mod tests {
             "not_allowed": 2,
             "failed": 0,
         });
+
         let text = "Deleted 1 message from the dashboard (2 not allowed)";
         assert_eq!(describe(deleted), text);
         let outside =

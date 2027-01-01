@@ -108,8 +108,7 @@ impl Transcripts {
 
     /// Reads where transcripts go from the environment.
     pub fn from_environment() -> Result<Self, String> {
-        let origin = environment::text("TRANSCRIPTS_ORIGIN");
-        let origin = origin.map(|text| {
+        let origin = environment::text("TRANSCRIPTS_ORIGIN").map(|text| {
             let url = Url::parse(&text).ok();
             let url = url.filter(|url| matches!(url.scheme(), "http" | "https"));
             url.ok_or("TRANSCRIPTS_ORIGIN must be a web address, such as https://paint.blue.")
@@ -169,6 +168,7 @@ impl App {
         if !settings.data.transcripts.enabled || new.messages.is_empty() {
             return Ok(None);
         }
+
         let room = self.transcripts.room.try_acquire();
         let _room = room.map_err(|_| TranscriptError::Limit)?;
         if new.messages.len() > MAX_MESSAGES {
@@ -182,6 +182,7 @@ impl App {
             self.mark_full(guild_id, StorageKind::Transcripts);
             return Ok(None);
         }
+
         let authors = self.describe_authors(guild_id, &snapshots).await;
         let mentions = self.name_mentions(guild_id, &snapshots, &authors);
         let media = self.plan_media(settings, &mut snapshots).await?;
@@ -213,6 +214,7 @@ impl App {
             mentions,
             messages: snapshots,
         };
+
         let sealed = document.encrypt().await?;
 
         let size = sealed.payload.len() as i64;
@@ -220,6 +222,7 @@ impl App {
             self.mark_full(guild_id, StorageKind::Transcripts);
             return Ok(None);
         }
+
         let mut connection = self.database.get().await?;
         connection
             .transaction(async |connection| {
@@ -236,7 +239,9 @@ impl App {
 
         // Copying waits for R2, so the link doesn't. The website shows each file once it's there.
         if !media.pending.is_empty() {
-            let (app, settings, id) = (Arc::clone(self), Arc::clone(settings), id.clone());
+            let app = Arc::clone(self);
+            let settings = Arc::clone(settings);
+            let id = id.clone();
             self.tasks.spawn(async move {
                 let saved = app.save_media(&settings, &id, media.pending);
                 if let Err(failure) = saved.await {
@@ -248,8 +253,11 @@ impl App {
                 }
             });
         }
-        let url = origin.join(&format!("/t/{id}#{}", sealed.key));
-        let url = url.map_err(|error| Failure::Other(format!("its link is broken: {error}")))?;
+
+        let url = origin
+            .join(&format!("/t/{id}#{}", sealed.key))
+            .map_err(|error| Failure::Other(format!("its link is broken: {error}")))?;
+
         Ok(Some(url.into()))
     }
 
@@ -268,6 +276,7 @@ impl App {
             let message = "a transcript can't have messages from another server or channel";
             return Err(Failure::Other(message.to_owned()));
         }
+
         let mut messages: HashMap<_, &Message> = new
             .messages
             .iter()
@@ -275,18 +284,19 @@ impl App {
             .collect();
         let selected: HashSet<_> = messages.keys().copied().collect();
 
-        let replied = new
+        let replied: Vec<_> = new
             .messages
             .iter()
-            .filter_map(|message| message.reference_id);
-        let replied: Vec<_> = replied
+            .filter_map(|message| message.reference_id)
             .filter(|id| new.has_replied && !selected.contains(id))
             .collect();
+
         let replied = if replied.is_empty() {
             Vec::new()
         } else {
             self.messages.get_many(guild_id, &replied).await?
         };
+
         // Only from the same channels, so nothing shows a channel it wasn't made from.
         let own: HashSet<_> = new
             .messages
@@ -308,11 +318,13 @@ impl App {
                 channels.push(message.channel_id);
             }
         }
+
         messages.sort_by_key(|message| channels.iter().position(|id| *id == message.channel_id));
         let snapshots = messages
             .into_iter()
             .map(|message| Snapshot::new(message, !selected.contains(&message.id)))
             .collect();
+
         Ok((snapshots, channels))
     }
 
@@ -327,6 +339,7 @@ impl App {
                 ids.push(snapshot.author_id);
             }
         }
+
         let deadline = time::Instant::now() + FETCH_TIMEOUT;
         let describe = |(index, id): (usize, UserId)| async move {
             let member = self.cache.member(guild_id, id);
@@ -336,19 +349,23 @@ impl App {
                 let found = time::timeout_at(deadline, self.discord.user(id)).await;
                 user = found.ok().and_then(Result::ok).flatten();
             }
+
             let name = match (&member, &user) {
                 (Some(member), _) => member.display_name().to_owned(),
                 (None, Some(user)) => user.display_name().to_owned(),
                 (None, None) => format!("Unknown user ({id})"),
             };
             let color = member.as_ref().and_then(|member| {
-                let roles = member.roles.iter();
-                let roles = roles.filter_map(|id| self.cache.role(guild_id, *id));
+                let roles = member
+                    .roles
+                    .iter()
+                    .filter_map(|id| self.cache.role(guild_id, *id));
                 let colored = roles.filter(|role| role.colors.primary != 0);
                 let highest =
                     colored.max_by_key(|role| (role.position, std::cmp::Reverse(role.id)));
                 highest.map(|role| format!("#{:06X}", role.colors.primary))
             });
+
             let author = Author {
                 id,
                 name,
@@ -362,8 +379,10 @@ impl App {
                 color,
                 bot: user.is_some_and(|user| user.bot),
             };
+
             (id, author)
         };
+
         stream::iter(ids.into_iter().enumerate())
             .map(describe)
             .buffer_unordered(4)
@@ -384,6 +403,7 @@ impl App {
             let Ok(id) = digits.parse::<UserId>() else {
                 continue;
             };
+
             let place = match kind {
                 "#" => self.cache.channel(guild_id, id.cast()).map(|channel| {
                     let name = channel.name.as_deref().filter(|_| !channel.is_hidden());
@@ -395,6 +415,7 @@ impl App {
                 }
                 _ => None,
             };
+
             let person = || {
                 let author = authors.get(&id).map(|author| author.name.clone());
                 let member = || self.cache.member(guild_id, id);
@@ -403,9 +424,11 @@ impl App {
                     .or_else(|| member().map(|member| member.display_name().to_owned()))
                     .or_else(|| user().map(|user| user.display_name().to_owned()))
             };
+
             let name = place.or_else(person);
             names.insert(digits.to_owned(), name.unwrap_or_else(|| digits.to_owned()));
         }
+
         names
     }
 
@@ -424,10 +447,12 @@ impl App {
                 let found = time::timeout_at(deadline, self.discord.channel(guild_id, *id)).await;
                 channel = found.ok().and_then(Result::ok).flatten();
             }
+
             let channel = channel.filter(|channel| !channel.is_hidden());
             let name = channel.and_then(|channel| channel.name.as_deref().map(str::to_owned));
             names.insert(*id, name.unwrap_or_else(|| id.to_string()));
         }
+
         names
     }
 }
@@ -552,26 +577,33 @@ impl Document {
         if !self.messages.iter().all(Snapshot::fits) {
             return Err(failed("a message doesn't fit in a transcript".to_owned()));
         }
+
         let text = serde_json::to_vec(self).map_err(|error| failed(error.to_string()))?;
         if text.len() > MAX_SIZE {
             return Err(TranscriptError::Limit);
         }
-        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
-        let compressed = encoder.write_all(&text).and_then(|()| encoder.finish());
-        let compressed = compressed.map_err(|error| failed(error.to_string()))?;
 
-        let (key, nonce) = (random::<32>()?, random::<12>()?);
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+        let compressed = encoder
+            .write_all(&text)
+            .and_then(|()| encoder.finish())
+            .map_err(|error| failed(error.to_string()))?;
+
+        let key = random::<32>()?;
+        let nonce = random::<12>()?;
         let cipher = Aes256Gcm::new(&key.into());
         let payload = Payload {
             msg: &compressed,
             aad: self.id.as_bytes(),
         };
-        let encrypted = cipher.encrypt(&nonce.into(), payload);
-        let encrypted = encrypted.map_err(|error| failed(error.to_string()))?;
+        let encrypted = cipher
+            .encrypt(&nonce.into(), payload)
+            .map_err(|error| failed(error.to_string()))?;
         let payload = [&nonce[..], &encrypted].concat();
         if payload.len() > MAX_ENCRYPTED_SIZE {
             return Err(TranscriptError::Limit);
         }
+
         Ok(Sealed {
             payload,
             key: BASE64_URL_SAFE_NO_PAD.encode(key),
@@ -637,13 +669,16 @@ fn attachment_id(url: &str) -> Option<&str> {
         "media.discordapp.com",
         "media.discordapp.net",
     ];
+
     let path = path.strip_prefix("ephemeral-").unwrap_or(path);
     let mut parts = path.strip_prefix("attachments/")?.split('/');
-    let (channel, id) = (parts.next()?, parts.next()?);
+    let channel = parts.next()?;
+    let id = parts.next()?;
     let is_id = |text: &str| {
         (17..=20).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_digit())
     };
     let has_name = parts.next().is_some();
+
     (hosts.contains(&host) && is_id(channel) && is_id(id) && has_name).then_some(id)
 }
 
@@ -666,6 +701,7 @@ impl App {
         let mut connection = self.database.get().await?;
         let existing = queries::existing_media(&mut connection, &ids).await?;
         drop(connection);
+
         let existing: HashSet<_> = existing.into_iter().collect();
         let used = self.read_usage(settings, StorageKind::Media).await?;
         let is_full = settings.is_storage_full(StorageKind::Media, used);
@@ -684,14 +720,18 @@ impl App {
                 } else if !plan.pending.iter().any(|known| known == attachment) {
                     plan.pending.push(attachment.to_owned());
                 }
+
                 Some(SavedMedia::Id(id))
             };
+
             let media: Vec<_> = snapshot.attachment_urls.iter().map(&mut decide).collect();
             snapshot.media = media.iter().any(Option::is_some).then_some(media);
         }
+
         if is_full && ids.iter().any(|id| !existing.contains(id)) {
             self.mark_full(settings.id, StorageKind::Media);
         }
+
         Ok(plan)
     }
 
@@ -705,19 +745,23 @@ impl App {
         let Some(r2) = &self.transcripts.r2 else {
             return Ok(());
         };
+
         let guild_id = settings.id;
         let deadline = Instant::now() + TIMEOUT;
-        let found = each(&attachments, deadline, async |id: String| {
+        let found: HashMap<_, _> = each(&attachments, deadline, async |id: String| {
             // Files that were too big or that nobody buffered aren't there.
             let file = r2.head(&buffer_key(guild_id, &id)).await.ok().flatten()?;
             Some((id, file))
-        });
-        let found: HashMap<_, _> = found.await.into_iter().collect();
+        })
+        .await
+        .into_iter()
+        .collect();
 
         // In the transcript's order, so its first files are the ones that fit.
         let mut connection = self.database.get().await?;
         let mut used = media::queries::usage(&mut connection, guild_id, UsageKind::Media).await?;
         drop(connection);
+
         let quota = settings.storage_quota(StorageKind::Media);
         let mut admitted = Vec::new();
         let mut is_full = false;
@@ -730,6 +774,7 @@ impl App {
                 admitted.push(id);
             }
         }
+
         if is_full {
             self.mark_full(guild_id, StorageKind::Media);
         }
@@ -740,7 +785,9 @@ impl App {
                 warning!("Couldn't save a transcript's attachment in server {guild_id}: {error}.");
                 return None;
             }
+
             let file: &StoredFile = found.get(&id)?;
+
             Some(NewMedia {
                 id: media_id(guild_id, &id),
                 guild_id: guild_id.to_string(),
@@ -752,12 +799,14 @@ impl App {
                 duration_seconds: file.duration_seconds,
             })
         });
+
         let copied = copied.await;
         if copied.is_empty() {
             return Ok(());
         }
 
         let ids: Vec<_> = copied.iter().map(|media| media.id.clone()).collect();
+
         let saved = async {
             let mut connection = self.database.get().await?;
             let saved = connection.transaction(async |connection| {
@@ -767,11 +816,14 @@ impl App {
                 media::queries::add_usage(connection, &server, kind, added).await?;
                 queries::refer(connection, transcript_id, &ids).await
             });
+
             saved
                 .await
                 .map_err(|error: diesel::result::Error| Failure::from(error))
         };
+
         let result: Result<(), Failure> = saved.await;
+
         if result.is_err() {
             // The transcript may be deleted by now. Copies that nothing knows of have to go.
             let mut connection = self.database.get().await?;
@@ -782,6 +834,7 @@ impl App {
                 warning!("Couldn't remove a transcript's unsaved attachments: {error}.");
             }
         }
+
         result
     }
 
@@ -831,13 +884,17 @@ fn counted(kind: StorageKind) -> UsageKind {
 pub async fn clean_up(app: &Arc<App>) -> Result<(), Failure> {
     let now = Timestamp::now();
     while app.delete_transcripts(Which::Expired(now), BATCH).await? == BATCH as usize {}
+
     loop {
         let mut connection = app.database.get().await?;
+
         // Newer ones may be about to be used.
         let unused = queries::unused_media(&mut connection, now - 1.hour(), BATCH).await?;
         drop(connection);
+
         let count = unused.len();
         app.delete_media(unused).await?;
+
         if count < BATCH as usize {
             break;
         }
@@ -847,13 +904,16 @@ pub async fn clean_up(app: &Arc<App>) -> Result<(), Failure> {
         // A rule starts at half full at the earliest, so less than that needs no look.
         let quotas = Tier::ALL.map(|tier| kind.quota().on(tier));
         let least = quotas.into_iter().min().unwrap_or_default() / 2;
+
         let mut connection = app.database.get().await?;
         let guilds = media::queries::guilds_above(&mut connection, counted(kind), least).await?;
         drop(connection);
+
         for guild_id in guilds.iter().filter_map(|id| id.parse().ok()) {
             if app.cache.guild(guild_id).is_none() {
                 continue;
             }
+
             if let Err(failure) = app.run_due_rule(guild_id, kind).await {
                 let place = Place {
                     guild_id: Some(guild_id),
@@ -866,8 +926,10 @@ pub async fn clean_up(app: &Arc<App>) -> Result<(), Failure> {
                 );
             }
         }
+
         app.forget_full(kind).await?;
     }
+
     Ok(())
 }
 
@@ -880,7 +942,8 @@ impl App {
     ) -> Result<i64, Failure> {
         let used = self.usage(settings.id, kind).await?;
         if let Some(plan) = self.start_cleanup(settings, kind, used) {
-            let (app, guild_id) = (Arc::clone(self), settings.id);
+            let app = Arc::clone(self);
+            let guild_id = settings.id;
             self.tasks.spawn(async move {
                 if let Err(failure) = app.run_rule(guild_id, kind, plan, used).await {
                     let place = Place {
@@ -891,6 +954,7 @@ impl App {
                 }
             });
         }
+
         Ok(used)
     }
 
@@ -936,13 +1000,14 @@ impl App {
             if plan.created_before.is_some() && plan.takes_newer {
                 cutoffs.push(None);
             }
+
             for cutoff in cutoffs {
                 while left > plan.target {
                     let count = if kind == StorageKind::Media {
                         let mut connection = self.database.get().await?;
                         let oldest =
-                            queries::oldest_media(&mut connection, guild_id, cutoff, RULE_BATCH);
-                        let oldest = oldest.await?;
+                            queries::oldest_media(&mut connection, guild_id, cutoff, RULE_BATCH)
+                                .await?;
                         drop(connection);
                         self.delete_media(oldest).await?
                     } else {
@@ -952,11 +1017,14 @@ impl App {
                     if count == 0 {
                         break;
                     }
+
                     left = self.usage(guild_id, kind).await?;
                 }
             }
+
             Ok(left)
         };
+
         let done: Result<i64, Failure> = done.await;
         let cleaning = self.transcripts.cleaning.lock();
         cleaning
@@ -964,6 +1032,7 @@ impl App {
             .remove(&(guild_id, kind));
         self.cleanup_rules
             .finish(guild_id, kind, done?, plan.target);
+
         Ok(())
     }
 
@@ -972,11 +1041,13 @@ impl App {
         let deleted = connection.transaction(async |connection| {
             let deleted = queries::delete(connection, which, limit).await?;
             for (guild_id, size) in &deleted {
-                let (kind, size) = (UsageKind::Transcripts, -i64::from(*size));
+                let kind = UsageKind::Transcripts;
+                let size = -i64::from(*size);
                 media::queries::add_usage(connection, guild_id, kind, size).await?;
             }
             Ok(deleted.len())
         });
+
         deleted
             .await
             .map_err(|error: diesel::result::Error| Failure::from(error))
@@ -987,10 +1058,12 @@ impl App {
         if media.is_empty() {
             return Ok(0);
         }
+
         let (ids, keys): (Vec<_>, Vec<_>) = media.into_iter().unzip();
         if let Some(r2) = &self.transcripts.r2 {
             r2.delete(&keys).await.map_err(Failure::Other)?;
         }
+
         let mut connection = self.database.get().await?;
         let deleted = connection.transaction(async |connection| {
             let deleted = queries::delete_media(connection, &ids).await?;
@@ -1000,6 +1073,7 @@ impl App {
             }
             Ok(deleted.len())
         });
+
         deleted
             .await
             .map_err(|error: diesel::result::Error| Failure::from(error))
@@ -1019,6 +1093,7 @@ impl App {
                 full().remove(&(guild_id, kind));
             }
         }
+
         Ok(())
     }
 }
@@ -1087,6 +1162,7 @@ mod queries {
         if media.is_empty() {
             return Ok(());
         }
+
         let rows: Vec<_> = media
             .iter()
             .map(|id| {
@@ -1096,6 +1172,7 @@ mod queries {
                 )
             })
             .collect();
+
         diesel::insert_into(transcript_media_reference::table)
             .values(rows)
             .on_conflict_do_nothing()
@@ -1162,6 +1239,7 @@ mod queries {
             }
         };
         let ids: Vec<String> = found.load(connection).await?;
+
         diesel::delete(transcript::table)
             .filter(transcript::id.eq_any(ids))
             .returning((transcript::guild_id, transcript::size))
@@ -1199,9 +1277,11 @@ mod queries {
             .order(transcript_media::created_at.asc())
             .limit(limit)
             .into_boxed();
+
         if let Some(cutoff) = created_before {
             oldest = oldest.filter(transcript_media::created_at.le(cutoff));
         }
+
         oldest.load(connection).await
     }
 
@@ -1259,6 +1339,7 @@ mod tests {
             mentions: BTreeMap::new(),
             messages: Vec::new(),
         };
+
         assert_eq!(document.id.len(), 32);
         let Ok(sealed) = document.seal() else {
             panic!("it wasn't encrypted");
@@ -1278,6 +1359,7 @@ mod tests {
             };
             Aes256Gcm::new(&key.into()).decrypt(&nonce.into(), payload)
         };
+
         assert!(open(b"another").is_err());
         let compressed = open(document.id.as_bytes()).unwrap();
         let mut text = String::new();

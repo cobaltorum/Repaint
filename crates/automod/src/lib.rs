@@ -211,6 +211,7 @@ impl AutomodEngine {
         let mut matches = Vec::new();
         let mut regex_budget = WorkBudget::new(MAXIMUM_INSPECTION_WORK);
         let mut word_budget = WorkBudget::new(MAXIMUM_INSPECTION_WORK);
+
         let mut reading_budgets = ReadingBudgets {
             made: WorkBudget::new(MAXIMUM_MESSAGE_READING_BYTES),
             words: WorkBudget::new(MAXIMUM_MESSAGE_READING_WORK),
@@ -277,6 +278,7 @@ impl AutomodEngine {
             if limited {
                 limited_rule_indexes.push(rule.original_index);
             }
+
             if trigger_indexes.is_empty() {
                 continue;
             }
@@ -301,6 +303,7 @@ impl AutomodEngine {
             rule.cooldowns
                 .set(&message.author_id, message.timestamp + rule.cooldown_ms);
         }
+
         AutomodInspection {
             matches,
             limited_rule_indexes,
@@ -326,6 +329,7 @@ impl AutomodEngine {
                     .to_owned(),
             );
         }
+
         let mut enabled_rules = rules
             .into_iter()
             .enumerate()
@@ -364,6 +368,7 @@ impl AutomodEngine {
         if regex_count > 40 {
             return Err("Automod permits at most 40 unique regex programs.".to_owned());
         }
+
         let mut regex_memory = 0usize;
         for group in &compiler.regex_group_builders {
             for pattern in &group.patterns {
@@ -376,9 +381,11 @@ impl AutomodEngine {
                     repaint_text::automod::validate_pattern(pattern, !group.key.case_sensitive)?;
             }
         }
+
         if regex_memory > 512 * 1024 {
             return Err("Automod regular expressions exceed the native memory budget.".to_owned());
         }
+
         let (regex_groups, word_groups) = compiler.finish()?;
         let memory_usage = regex_groups
             .iter()
@@ -419,6 +426,7 @@ impl TriggerCompiler {
                 disguises,
             } => {
                 let disguises = Disguises::from(disguises);
+
                 // Each word is matched as written, and as messages are read when that differs.
                 let forms = words
                     .into_iter()
@@ -457,6 +465,7 @@ impl TriggerCompiler {
                         insert_pattern(form, &mut builder.patterns, &mut builder.indexes)
                     })
                     .collect();
+
                 // A match is reported as the configured word.
                 let values = forms.into_iter().map(|(_, word)| word).collect();
 
@@ -699,6 +708,7 @@ fn inspect_trigger(data: TriggerInspection<'_, '_>) -> Result<Option<String>, Wo
                 },
                 &mut reading_budgets.made,
             );
+
             let matched = std::iter::once(content)
                 .chain(
                     readings
@@ -712,6 +722,7 @@ fn inspect_trigger(data: TriggerInspection<'_, '_>) -> Result<Option<String>, Wo
             if matched.is_none() {
                 readings?;
             }
+
             matched
         }
         CompiledTrigger::Words {
@@ -729,6 +740,7 @@ fn inspect_trigger(data: TriggerInspection<'_, '_>) -> Result<Option<String>, Wo
                 },
                 &mut reading_budgets.made,
             );
+
             let written = group.scan(content, generation, word_budget);
             let read = readings.and_then(|readings| {
                 if readings.is_empty() {
@@ -736,17 +748,20 @@ fn inspect_trigger(data: TriggerInspection<'_, '_>) -> Result<Option<String>, Wo
                 }
                 group.scan_readings(*disguises, readings, generation, &mut reading_budgets.words)
             });
+
             let outcome = written.and(read);
 
             let matched = pattern_indexes
                 .iter()
                 .position(|index| group.matched(*index, *disguises, generation))
                 .map(|index| values[index].clone());
+
             // A positive match remains conclusive even if another program exhausted the scan.
             // Only an unset bit depends on successful completion of the whole group.
             if matched.is_none() {
                 outcome?;
             }
+
             matched
         }
         CompiledTrigger::Regex {
@@ -756,6 +771,7 @@ fn inspect_trigger(data: TriggerInspection<'_, '_>) -> Result<Option<String>, Wo
             disguises,
         } => {
             let group = &mut regex_groups[*group_index];
+
             // The engine ignores case itself, so expressions read the content as it is cased.
             let (content, readings) = context.views(
                 ViewKey {
@@ -765,13 +781,16 @@ fn inspect_trigger(data: TriggerInspection<'_, '_>) -> Result<Option<String>, Wo
                 },
                 &mut reading_budgets.made,
             );
+
             let written = group.scan(content, generation, regex_budget);
+
             // The readings are scanned even when the written content wasn't finished: a match in
             // one of them still counts.
             let read = readings.and_then(|readings| {
                 if readings.is_empty() {
                     return Ok(());
                 }
+
                 group.scan_readings(
                     *disguises,
                     readings,
@@ -779,17 +798,20 @@ fn inspect_trigger(data: TriggerInspection<'_, '_>) -> Result<Option<String>, Wo
                     &mut reading_budgets.regexes,
                 )
             });
+
             let outcome = written.and(read);
 
             let matched = pattern_indexes
                 .iter()
                 .position(|index| group.matched(*index, *disguises, generation))
                 .map(|index| values[index].clone());
+
             // A positive match remains conclusive even if another program exhausted the scan.
             // Only an unset bit depends on successful completion of the whole group.
             if matched.is_none() {
                 outcome?;
             }
+
             matched
         }
         CompiledTrigger::Links {
@@ -843,6 +865,7 @@ fn inspect_trigger(data: TriggerInspection<'_, '_>) -> Result<Option<String>, Wo
 
             let key = format!("{author_id}\0{content}");
             let count = window.add(&key, context.message.timestamp);
+
             (count >= *amount).then(|| count.to_string())
         }
         CompiledTrigger::AttachmentSpam { amount, window } => {
@@ -907,6 +930,7 @@ fn get_regex_group(
         indexes: AHashMap::new(),
     });
     indexes.insert(key, index);
+
     index
 }
 
@@ -926,6 +950,7 @@ fn get_word_group(
         indexes: AHashMap::new(),
     });
     indexes.insert(key, index);
+
     index
 }
 
@@ -942,6 +967,7 @@ fn insert_pattern(
     let pattern = pattern.to_owned();
     patterns.push(pattern.clone());
     indexes.insert(pattern, index);
+
     index
 }
 
@@ -1105,6 +1131,7 @@ mod tests {
             ("leetspeak", "p4yp4l"),
             ("spaced_letters", "p a y p a l"),
         ];
+
         let list = r#"["paypal"]"#;
 
         for (name, content) in disguised {
@@ -1153,6 +1180,7 @@ mod tests {
             &mut expression("free\\\\s+nitro", &["leetspeak"]),
             "fr33 n1tr0"
         ));
+
         // What is written still matches with a disguise on.
         assert!(matches(
             &mut expression("[0-9]{3}", &["leetspeak"]),
@@ -1190,6 +1218,7 @@ mod tests {
             &mut engine,
             "<@123455678901234567> hello <#990455123>"
         ));
+
         // Without a letter, digits and symbols are numbers and prices.
         assert!(!matches(&mut engine, "that cost $455 today"));
         assert!(matches(&mut engine, "@ss"));
@@ -1230,6 +1259,7 @@ mod tests {
             rule(&word_trigger(r#"["needle"]"#, "Contains", disguises))
                 .replace(r#""stop_processing": true"#, r#""stop_processing": false"#)
         });
+
         let config = format!(r#"{{ "enabled": true, "rules": [{}] }}"#, rules.join(","));
         let inspect = |content: String| {
             AutomodEngine::new(config.clone())
@@ -1285,7 +1315,9 @@ mod tests {
                 units <= room
             })
             .collect();
+
         content.push_str(ending);
+
         content
     }
 
@@ -1388,12 +1420,14 @@ mod tests {
                 .map(|bit| EVERY_DISGUISE[bit])
                 .collect()
         };
+
         let cased = |trigger: String, case_sensitive: bool| {
             trigger.replace(
                 r#""case_sensitive": false"#,
                 &format!(r#""case_sensitive": {case_sensitive}"#),
             )
         };
+
         let expressions = (0..40).map(|index| {
             let trigger = format!(
                 r#"{{"type":"Regex","patterns":["\\bneedle{}\\b"],"case_sensitive": false,"normalize": {}{}}}"#,
@@ -1404,6 +1438,7 @@ mod tests {
 
             cased(trigger, index / 15 % 2 == 1)
         });
+
         let words = (0..60).map(|index| {
             let mode = if index / 15 % 2 == 0 {
                 "Contains"
@@ -1416,6 +1451,7 @@ mod tests {
                 index / 30 == 1,
             )
         });
+
         let triggers: Vec<String> = expressions.chain(words).collect();
         let rules: Vec<String> = triggers
             .chunks(10)
@@ -1451,6 +1487,7 @@ mod tests {
             let took = started.elapsed();
 
             assert!(inspection.matches.is_empty(), "{filler}");
+
             // Generous, for a slower machine. A debug build is far slower and isn't held to it.
             if !cfg!(debug_assertions) {
                 assert!(
@@ -1539,6 +1576,7 @@ mod tests {
                 }"#,
             )
         );
+
         let config = format!(r#"{{ "enabled": true, "rules": [{rules}] }}"#);
         let mut engine = AutomodEngine::new(config).unwrap();
 
@@ -1582,6 +1620,7 @@ mod tests {
                 ]
             }]
         }"#;
+
         let mut engine = AutomodEngine::new(config.to_owned()).unwrap();
         let mut input = message(
             "LOUD MESSAGE <@100000000000000004> <@100000000000000004>",
@@ -1614,6 +1653,7 @@ mod tests {
                 }"#,
             )
         );
+
         let config = format!(r#"{{ "enabled": true, "rules": [{rules}] }}"#);
         let mut engine = AutomodEngine::new(config).unwrap();
 
@@ -1651,6 +1691,7 @@ mod tests {
                 "triggers": [{ "type": "MessageLength", "maximum": 0 }]
             }]
         }"#;
+
         let mut engine = AutomodEngine::new(config.to_owned()).unwrap();
 
         assert_eq!(engine.inspect(message("x", 1.0)).matches.len(), 1);
@@ -1714,6 +1755,7 @@ mod tests {
                 "triggers": [{ "type": "MessageLength", "maximum": 0 }]
             }]
         }"#;
+
         let mut engine = AutomodEngine::new(config.to_owned()).unwrap();
 
         assert!(engine.inspect(message("x", 1.0)).matches.is_empty());

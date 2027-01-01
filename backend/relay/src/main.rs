@@ -52,6 +52,7 @@ async fn run() -> Result<(), String> {
         0,
         86_400,
     )?);
+
     let client = redis::Client::open(settings.redis_url.as_str())
         .map_err(|error| format!("GATEWAY_REDIS_URL can't be used: {error}."))?;
 
@@ -77,6 +78,7 @@ async fn run() -> Result<(), String> {
     let statuses = (settings.wants_statuses
         && gateway::allows_presences(&http, &settings.token).await)
         .then(|| Statuses::new(redis.clone(), settings.namespace.clone()));
+
     // The servers that read statuses are known before any of them loads.
     let refreshing = match &statuses {
         Some(statuses) => Some(statuses.start().await),
@@ -106,6 +108,7 @@ async fn run() -> Result<(), String> {
         statuses: statuses.clone(),
         url: None,
     };
+
     let mut shards = gateway.start(saves, &stopping);
     let stats = context.stats.clone();
     let answering = tokio::spawn(messages::answer(context));
@@ -124,6 +127,7 @@ async fn run() -> Result<(), String> {
             }
         })
     });
+
     let answering_stop = answering.abort_handle();
 
     let result = tokio::select! {
@@ -146,18 +150,22 @@ async fn run() -> Result<(), String> {
         while shards.join_next().await.is_some() {}
 
         answering_stop.abort();
+
         if let Some(refreshing) = refreshing {
             refreshing.abort();
         }
+
         if let Some(statuses) = statuses {
             statuses.stop().await;
         }
+
         // These end by themselves once the last events are saved.
         for shard in storing {
             let _ = shard.await;
         }
     })
     .await;
+
     if let Some(summarizing) = summarizing {
         summarizing.abort();
     }
@@ -167,6 +175,8 @@ async fn run() -> Result<(), String> {
             "Stopped before everything was saved. The rest is read from Redis on the next start."
         );
     }
+
     info!("The relay stopped.");
+
     result
 }

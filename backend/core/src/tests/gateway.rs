@@ -42,6 +42,7 @@ impl Setup {
     async fn new(namespace: &str) -> Self {
         let redis_url = format!("redis://{}", redis_server());
         let client = redis::Client::open(redis_url.as_str()).unwrap();
+
         // It may still be starting.
         let mut attempts = 0;
         let redis = loop {
@@ -78,6 +79,7 @@ impl Setup {
             "packet": { "op": 0, "t": kind, "s": self.sequence, "d": data }
         });
         let key = self.key("stream");
+
         self.redis
             .xadd(key, "*", &[("data", frame.to_string())])
             .await
@@ -96,6 +98,7 @@ impl Setup {
             "version": 1, "shardId": 0, "shardCount": 1, "epoch": epoch, "sequence": 1,
             "streamId": entry
         });
+
         let key = self.key("session");
         let () = self.redis.set(key, record.to_string()).await.unwrap();
         self.publish(
@@ -139,6 +142,7 @@ impl Core {
                 }
             }
         };
+
         let event = timeout(PATIENCE, next).await.expect("an event arrives");
         match event.change {
             Change::Channel(changed) => changed.after.unwrap().id,
@@ -167,7 +171,8 @@ async fn hears_how_long_discord_takes() {
     let pulse = Arc::new(Pulse::default());
     assert_eq!(pulse.latency(), 0.0);
     let watching = tokio::spawn({
-        let (pulse, client) = (Arc::clone(&pulse), setup.client.clone());
+        let pulse = Arc::clone(&pulse);
+        let client = setup.client.clone();
         async move { pulse.watch(&client, "pulse", 2).await }
     });
 
@@ -182,9 +187,11 @@ async fn hears_how_long_discord_takes() {
                 let sent = setup.redis.publish(channel, heartbeat.to_string()).await;
                 let () = sent.unwrap();
             }
+
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     };
+
     timeout(PATIENCE, hearing)
         .await
         .expect("heartbeats are heard");
@@ -205,6 +212,7 @@ async fn goes_on_after_a_restart_without_handling_what_it_missed() {
     core.stop().await;
 
     setup.channel(3).await;
+
     // Without the start of the session, only what was saved can still help.
     let key = setup.key("stream");
     let () = setup
@@ -239,6 +247,7 @@ async fn starts_over_with_a_new_session() {
     setup.channel(4).await;
     let mut subscription = setup.client.get_async_pubsub().await.unwrap();
     subscription.subscribe(setup.key("control")).await.unwrap();
+
     let request = timeout(PATIENCE, subscription.on_message().next())
         .await
         .expect("the core asks for a new session")
@@ -249,6 +258,7 @@ async fn starts_over_with_a_new_session() {
 
     setup.begin("third").await;
     core.wait_for_channels(0).await;
+
     // It's live once it read up to the newest event, which this may or may not be before.
     tokio::time::sleep(Duration::from_secs(2)).await;
     setup.channel(5).await;

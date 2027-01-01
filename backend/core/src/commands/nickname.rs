@@ -75,6 +75,7 @@ fn options() -> Value {
         "type": 6,
         "required": true,
     });
+
     json!([
         {
             "name": "set",
@@ -116,6 +117,7 @@ async fn change(
     let Some(target) = target else {
         return settings.reply("nickname.target_not_found", variables);
     };
+
     variables.extend(member_variables("target", &app.cache, guild_id, &target));
     let name = name.map(trim).unwrap_or_default();
     if action == Action::Set {
@@ -126,6 +128,7 @@ async fn change(
             return settings.reply("nickname.nickname_too_long", variables);
         }
     }
+
     let nickname = target.nick.as_deref().filter(|name| !name.is_empty());
     if action == Action::Clear && nickname.is_none() {
         return settings.reply("nickname.no_nickname", variables);
@@ -142,8 +145,10 @@ async fn change(
         Action::Censor => ("nickname.censored", Some(neutral_nickname()?)),
         Action::Clear => ("nickname.cleared", None),
     };
-    let (moderator, id) = (&executor.user.username, executor.id());
+    let moderator = &executor.user.username;
+    let id = executor.id();
     let reason = shorten(&format!("Nickname changed by @{moderator} ({id})"), 512);
+
     let changes = json!({ "nick": name });
     let discord = &app.discord;
     let changed = discord.edit_member(guild_id, target.id(), &changes, Some(&reason));
@@ -153,9 +158,12 @@ async fn change(
         app.report(&error.into(), operation, place);
         return settings.reply("nickname.failed", variables);
     }
+
     variables.extend(object!({ "previous_name": target.display_name() }));
+
     if let Some(name) = name {
         variables.extend(object!({ "nickname": name }));
     }
+
     settings.reply(key, variables)
 }

@@ -53,6 +53,7 @@ fn options() -> Value {
             false,
         ),
     ];
+
     add.extend(FILES.map(|name| {
         let mut option = file_option();
         option["name"] = name.into();
@@ -93,12 +94,14 @@ async fn on_interaction(
     if interaction.subcommands == ["delete"] {
         return delete(app, settings, words("ids"), executor).await;
     }
+
     let new = NewEvidence {
         id: interaction.record_id("infraction"),
         words: words("evidence"),
         files: EvidenceFiles::picked(FILES.map(|name| interaction.picked_file(name))),
         message: None,
     };
+
     add(app, settings, new, executor).await
 }
 
@@ -111,6 +114,7 @@ async fn on_message(
     let Some(executor) = &message.member else {
         return Ok(Reply::none());
     };
+
     let mode = arguments.parsed(|word| {
         let word = word.to_lowercase();
         matches!(&*word, "add" | "delete" | "remove").then_some(word)
@@ -119,6 +123,7 @@ async fn on_message(
     while let Some(word) = arguments.word() {
         words.push(word);
     }
+
     if mode.is_some_and(|mode| mode != "add") {
         return delete(app, settings, words, executor).await;
     }
@@ -129,12 +134,14 @@ async fn on_message(
     if id.is_some() {
         words.remove(0);
     }
+
     let new = NewEvidence {
         id,
         words,
         files: EvidenceFiles::typed(message, &arguments, true).deliberate(),
         message: None,
     };
+
     add(app, settings, new, executor).await
 }
 
@@ -165,6 +172,7 @@ pub async fn add(
     if given.items.is_empty() && given.media.is_none() && new.message.is_none() {
         return settings.reply("evidence.items_required", variables);
     }
+
     let infraction = app.infraction_or_latest(settings.id, new.id, executor.id());
     let Some(infraction) = infraction.await? else {
         let key = match new.id {
@@ -174,19 +182,23 @@ pub async fn add(
         return settings.reply(key, variables);
     };
 
-    let (mut files, mut failure) = (Vec::new(), None);
+    let mut files = Vec::new();
+    let mut failure = None;
     if let Some(media) = given.media {
         let upload = media.start(app, settings, executor);
         let saved = upload.finish(infraction.clone()).await;
         failure = saved.explain(settings, app, executor, infraction.id)?;
         files = saved.stored;
     }
+
     let mut items = given.items;
     if let Some(message) = new.message {
         items.push(message.save(app, settings).await);
     }
-    let added = app.add_evidence(settings, &infraction, executor, &items, files);
-    let added = added.await?;
+
+    let added = app
+        .add_evidence(settings, &infraction, executor, &items, files)
+        .await?;
     if added.is_empty()
         && let Some(failure) = failure
     {
@@ -201,12 +213,14 @@ pub async fn add(
     variables.extend(app.describe("target", settings.id, &target));
     variables.extend(infraction_variables(&infraction));
     variables.extend(evidence_variables("infraction_evidence", &evidence, 1));
+
     let first = evidence.len().saturating_sub(added.len()) + 1;
     variables.extend(evidence_variables("evidence_added", &added, first));
     let mut reply = settings.reply("evidence.added", variables)?;
     if let Some(failure) = failure {
         reply.follow_up = Some(Box::pin(std::future::ready(Ok(failure.message))));
     }
+
     Ok(reply)
 }
 
@@ -220,15 +234,19 @@ async fn delete(
     if !app.can_manage_evidence(settings, executor) {
         return settings.reply("evidence.delete_forbidden", variables);
     }
+
     let ids: Vec<_> = ids.iter().filter_map(|id| parse_record_id(id)).collect();
     if ids.is_empty() {
         return settings.reply("evidence.ids_required", variables);
     }
+
     let deleted = app.delete_evidence(settings, &ids, Some(executor)).await?;
     if deleted.is_empty() {
         return settings.reply("evidence.delete_not_found", variables);
     }
+
     variables.extend(object!({ "evidence_deleted_count": deleted.len() }));
+
     settings.reply("evidence.deleted", variables)
 }
 
@@ -242,6 +260,7 @@ pub const ADD_EVIDENCE: Command = Command {
             let Some(message) = interaction.target_message() else {
                 return Ok(Reply::none());
             };
+
             let new = NewEvidence {
                 files: EvidenceFiles::of_message(Some(message)),
                 message: Some(MessageEvidence {
@@ -252,6 +271,7 @@ pub const ADD_EVIDENCE: Command = Command {
                 }),
                 ..NewEvidence::default()
             };
+
             add(app, settings, new, &interaction.member).await
         })
     },

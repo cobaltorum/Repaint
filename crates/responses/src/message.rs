@@ -85,6 +85,7 @@ pub(crate) fn finish(body: &mut Object) -> Result<bool, Issue> {
     actions?;
     embeds?;
     check(body)?;
+
     Ok(true)
 }
 
@@ -95,12 +96,15 @@ pub(crate) fn shorten(body: &mut Object) -> bool {
     for embed in objects(body.get_mut("embeds")) {
         shortened |= fit(embed, "title", MAX_TITLE);
         shortened |= fit(embed, "description", MAX_DESCRIPTION);
+
         if let Some(Value::Object(author)) = embed.get_mut("author") {
             shortened |= fit(author, "name", MAX_NAME);
         }
+
         if let Some(Value::Object(footer)) = embed.get_mut("footer") {
             shortened |= fit(footer, "text", MAX_FOOTER);
         }
+
         for field in objects(embed.get_mut("fields")) {
             shortened |= fit(field, "name", MAX_NAME);
             shortened |= fit(field, "value", MAX_FIELD_VALUE);
@@ -110,6 +114,7 @@ pub(crate) fn shorten(body: &mut Object) -> bool {
     for component in objects(body.get_mut("components")) {
         shortened |= shorten_component(component);
     }
+
     shortened
 }
 
@@ -125,12 +130,15 @@ fn shorten_component(component: &mut Object) -> bool {
         shortened |= fit(option, "label", MAX_OPTION);
         shortened |= fit(option, "description", MAX_OPTION);
     }
+
     for child in objects(component.get_mut("components")) {
         shortened |= shorten_component(child);
     }
+
     if let Some(Value::Object(accessory)) = component.get_mut("accessory") {
         shortened |= shorten_component(accessory);
     }
+
     shortened
 }
 
@@ -199,6 +207,7 @@ impl Actions {
         if kind == Some(2.0) && component.contains_key("$action") {
             self.apply_to_button(component, path);
         }
+
         if kind == Some(3.0) {
             self.apply_to_select(component, path);
         }
@@ -241,6 +250,7 @@ impl Actions {
         if actions == 0 {
             return;
         }
+
         if actions != options.len() {
             self.report(
                 "response.mixed_action_options",
@@ -288,6 +298,7 @@ impl Actions {
                 ),
                 path,
             );
+
             return None;
         }
         if target.is_empty() && action.needs_target() {
@@ -298,6 +309,7 @@ impl Actions {
             );
             return None;
         }
+
         Some((action, target.to_owned()))
     }
 
@@ -310,6 +322,7 @@ impl Actions {
 /// Removes empty fields and embeds, then checks the embeds that are left.
 fn clean_up(body: &mut Object) -> Result<(), Issue> {
     remove_empty_text(body, "content");
+
     if body
         .get("components")
         .and_then(Value::as_array)
@@ -321,6 +334,7 @@ fn clean_up(body: &mut Object) -> Result<(), Issue> {
     let Some(Value::Array(embeds)) = body.get_mut("embeds") else {
         return Ok(());
     };
+
     embeds.retain_mut(|embed| embed.as_object_mut().is_some_and(clean_up_embed));
 
     if embeds.is_empty() {
@@ -339,6 +353,7 @@ fn clean_up(body: &mut Object) -> Result<(), Issue> {
     for (index, embed) in embeds.iter().filter_map(Value::as_object).enumerate() {
         characters += check_embed(embed, &at!([], "embeds", index))?;
     }
+
     if characters > 6_000 {
         return Err(Issue::new(
             "response.embeds_too_long",
@@ -346,6 +361,7 @@ fn clean_up(body: &mut Object) -> Result<(), Issue> {
             at!([], "embeds"),
         ));
     }
+
     Ok(())
 }
 
@@ -354,6 +370,7 @@ fn clean_up_embed(embed: &mut Object) -> bool {
     for key in ["title", "description", "url", "timestamp"] {
         remove_empty_text(embed, key);
     }
+
     for key in ["image", "thumbnail"] {
         if !embed
             .get(key)
@@ -362,6 +379,7 @@ fn clean_up_embed(embed: &mut Object) -> bool {
             embed.shift_remove(key);
         }
     }
+
     for (key, required) in [("author", "name"), ("footer", "text")] {
         if let Some(Value::Object(part)) = embed.get_mut(key) {
             if key == "author" {
@@ -373,6 +391,7 @@ fn clean_up_embed(embed: &mut Object) -> bool {
             }
         }
     }
+
     if let Some(Value::Array(fields)) = embed.get_mut("fields") {
         fields.retain(|field| has_text(field.get("name")) && has_text(field.get("value")));
         if fields.is_empty() {
@@ -412,6 +431,7 @@ fn check(body: &Object) -> Result<(), Issue> {
             ));
         }
     }
+
     if body.get("embeds").is_some_and(|embeds| !embeds.is_array()) {
         return Err(Issue::new(
             "response.invalid_embeds",
@@ -439,6 +459,7 @@ fn check(body: &Object) -> Result<(), Issue> {
             at!([], "flags"),
         ));
     }
+
     Ok(())
 }
 
@@ -461,10 +482,12 @@ fn check_embed(embed: &Object, path: &[PathPart]) -> Result<usize, Issue> {
             at!(path, key),
         )
     };
+
     for (key, limit) in [("title", MAX_TITLE), ("description", MAX_DESCRIPTION)] {
         let Some(value) = embed.get(key) else {
             continue;
         };
+
         let length = value.as_str().map(length).ok_or_else(|| not_text(key))?;
         if length > limit {
             return Err(Issue::new(
@@ -473,8 +496,10 @@ fn check_embed(embed: &Object, path: &[PathPart]) -> Result<usize, Issue> {
                 at!(path, key),
             ));
         }
+
         characters += length;
     }
+
     if let Some(key) = ["timestamp", "type", "url"]
         .into_iter()
         .find(|key| embed.get(*key).is_some_and(|value| !value.is_string()))
@@ -502,6 +527,7 @@ fn check_embed(embed: &Object, path: &[PathPart]) -> Result<usize, Issue> {
                 at!(path, "author"),
             ));
         };
+
         characters += limited(author.get("name"), MAX_NAME).ok_or_else(|| {
             Issue::new(
                 code,
@@ -509,6 +535,7 @@ fn check_embed(embed: &Object, path: &[PathPart]) -> Result<usize, Issue> {
                 at!(path, "author", "name"),
             )
         })?;
+
         if let Some(key) = ["icon_url", "url"]
             .into_iter()
             .find(|key| author.get(*key).is_some_and(|value| !value.is_string()))
@@ -530,6 +557,7 @@ fn check_embed(embed: &Object, path: &[PathPart]) -> Result<usize, Issue> {
                 at!(path, "footer"),
             ));
         };
+
         characters += limited(footer.get("text"), MAX_FOOTER).ok_or_else(|| {
             Issue::new(
                 code,
@@ -537,6 +565,7 @@ fn check_embed(embed: &Object, path: &[PathPart]) -> Result<usize, Issue> {
                 at!(path, "footer", "text"),
             )
         })?;
+
         if footer
             .get("icon_url")
             .is_some_and(|value| !value.is_string())
@@ -569,6 +598,7 @@ fn check_embed(embed: &Object, path: &[PathPart]) -> Result<usize, Issue> {
                 at!(path, "fields"),
             ));
         };
+
         for (index, field) in fields.iter().enumerate() {
             characters += check_field(field, &at!(path, "fields", index))?;
         }
@@ -579,6 +609,7 @@ fn check_embed(embed: &Object, path: &[PathPart]) -> Result<usize, Issue> {
 
 fn check_field(field: &Value, path: &[PathPart]) -> Result<usize, Issue> {
     let code = "response.invalid_embed_field";
+
     // Cleaning up already removed fields that aren't objects.
     let (Some(name), Some(value)) = (
         limited(field.get("name"), MAX_NAME),
@@ -600,6 +631,7 @@ fn check_field(field: &Value, path: &[PathPart]) -> Result<usize, Issue> {
             at!(path, "inline"),
         ));
     }
+
     Ok(name + value)
 }
 
@@ -693,6 +725,7 @@ pub(crate) fn check_components(body: &Object) -> Result<(), Issue> {
             root,
         );
     }
+
     let components = match body.get("components") {
         None => return Ok(()),
         Some(Value::Array(components)) => components,
@@ -707,6 +740,7 @@ pub(crate) fn check_components(body: &Object) -> Result<(), Issue> {
         let allowed = if is_v2 { IN_MESSAGE } else { &[ACTION_ROW] };
         checker.check(Some(component), &at!(root, index), allowed)?;
     }
+
     Ok(())
 }
 
@@ -806,6 +840,7 @@ impl<'a> Checker<'a> {
                 );
             }
         }
+
         for key in ["disabled", "spoiler", "divider"] {
             if !is_optional_boolean(component.get(key)) {
                 return fail(format!("{key} must be a boolean."), at!(path, key));
@@ -854,6 +889,7 @@ impl<'a> Checker<'a> {
                         at!(path, "file"),
                     );
                 }
+
                 Ok(())
             }
             SEPARATOR
@@ -911,6 +947,7 @@ impl<'a> Checker<'a> {
                 .collect();
             let has_buttons = kinds.iter().all(|kind| *kind == Some(BUTTON));
             let has_select = matches!(kinds[..], [Some(kind)] if SELECTS.contains(&kind));
+
             if !has_buttons && !has_select {
                 return fail(
                     "An action row holds up to five buttons or one select menu.",
@@ -922,6 +959,7 @@ impl<'a> Checker<'a> {
         for (index, child) in children.iter().enumerate() {
             self.check(Some(child), &at!(path_to_children, index), allowed)?;
         }
+
         if kind == SECTION {
             self.check(
                 component.get("accessory"),
@@ -929,6 +967,7 @@ impl<'a> Checker<'a> {
                 &[BUTTON, THUMBNAIL],
             )?;
         }
+
         Ok(())
     }
 }
@@ -937,6 +976,7 @@ fn check_button(button: &Value, path: &[PathPart]) -> Result<(), Issue> {
     let Some(style) = integer(button.get("style"), 1, 6) else {
         return fail("Choose a button style from 1 to 6.", at!(path, "style"));
     };
+
     let has = |key: &str| button.get(key).is_some();
 
     if style == PREMIUM_BUTTON {
@@ -948,6 +988,7 @@ fn check_button(button: &Value, path: &[PathPart]) -> Result<(), Issue> {
                 path.to_vec(),
             );
         }
+
         return Ok(());
     }
 
@@ -984,6 +1025,7 @@ fn check_button(button: &Value, path: &[PathPart]) -> Result<(), Issue> {
             path.to_vec(),
         );
     }
+
     Ok(())
 }
 
@@ -1003,6 +1045,7 @@ fn check_select(select: &Value, kind: i64, path: &[PathPart]) -> Result<(), Issu
             );
         }
     };
+
     if !is_optional_text(select.get("placeholder"), MAX_PLACEHOLDER) {
         return fail(
             "Select placeholders may contain up to 150 characters.",
@@ -1031,6 +1074,7 @@ fn check_select(select: &Value, kind: i64, path: &[PathPart]) -> Result<(), Issu
             );
         }
     }
+
     Ok(())
 }
 
@@ -1066,6 +1110,7 @@ fn check_options(select: &Value, maximum: usize, path: &[PathPart]) -> Result<()
             path.to_vec(),
         );
     }
+
     Ok(())
 }
 
@@ -1095,6 +1140,7 @@ fn check_default_values(
         MENTIONABLE_SELECT => &["user", "role"],
         _ => &["channel"],
     };
+
     let mut seen = HashSet::new();
     for (index, default) in defaults.iter().enumerate() {
         let target = default
@@ -1112,6 +1158,7 @@ fn check_default_values(
             );
         }
     }
+
     Ok(())
 }
 
@@ -1133,6 +1180,7 @@ fn check_gallery(gallery: &Value, path: &[PathPart]) -> Result<(), Issue> {
             );
         }
     }
+
     Ok(())
 }
 
@@ -1156,7 +1204,9 @@ pub fn with_control_rows(mut body: Object, rows: Vec<Value>) -> Object {
     {
         components.append(existing);
     }
+
     components.extend(rows);
     body.insert("components".to_owned(), Value::Array(components));
+
     body
 }
