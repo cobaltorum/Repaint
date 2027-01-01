@@ -186,8 +186,78 @@ export function recordDetection(config: any, random: () => number, pick: Pick, c
 		};
 	});
 
+	/** Cases of every shape, decided on by flows that pass. */
+	const NOW = 1_767_225_600_000;
+	const passing = cases.filter((found: any) => !found.issues).map((found: any) => found.flow);
+	const levelSteps = () => [
+		...(chance(0.15) ? [{ type: "If", condition: pick(["member.is_member", "signal.category_id == \"\"", "case.score > 150", "1 / 0"]), then: [{ type: pick(["Close", "Escalate", "Notify"]) }] }] : []),
+		...some(3, () => pick([{ type: "Infraction", action: "Ban" }, { type: "DeleteContent" }, { type: "Notify" }, { type: "AskJev", signal: pick(["x", "y"]) }, { type: "AskJev", signal: "x" }])),
+		...(chance(0.1) ? [{ type: pick(["Close", "Escalate"]) }] : []), ...(chance(0.1) ? [{ type: "Route", flow: "two" }] : [])
+	];
+	const evaluations = Array.from({ length: count * 3 }, () => {
+		const made: any = chance(0.3) ? pick(passing) : mend({
+			id: "one", name: "One", listens: { sources: ["Content"] }, strong_weight: pick([40, 60, 100]), min_kinds: pick([1, 2, 3]), band_width: pick([10, 50]),
+			on_signal: chance(0.3) ? [{ type: "If", condition: pick(["signal.confidence < 0.5", "member.joined_hours < 5", "signal.category_id == \"\""]), then: [pick([{ type: "Ignore" }, { type: "Route", flow: "two" }])] }] : [],
+			on_review: { confirmed: [{ type: "If", condition: "case.score > 100", then: [{ type: "Notify" }], else: [{ type: "Log" }] }], false_positive: [{ type: "Log" }] },
+			levels: [100, 150, 220].slice(0, pick([0, 1, 2, 3, 3])).map(min_score => ({ min_score, review: pick(["automatic", "automatic", "manual"]), steps: levelSteps() })),
+			safety: { min_action_confidence: pick([0, 0.5, 0.9]), act_on_fallback: chance(0.5) }, overflow: pick(["refuse", "expire_oldest", "close_automatically"])
+		});
+		const signal = () => ({
+			id: Math.floor(random() * 1_000), kind: pick(["a.b", "a.c", "a.d", "a.b", "a.c", chance(0.2) ? "repaint.report.moderator_flag" : "a.d"]), source: pick(["Content", "Risk", "Plugin"]),
+			confidence: pick([0, 0.3, 0.5, 0.95, 1]), fallback: chance(0.2), isAnswer: chance(0.2), weight: pick([0, 25, 40, 60, 100, 100]), expiresAt: NOW + pick([-5, 0, 1, 60_000, 90_000]),
+			context: chance(0.1) ? null : {
+				memberId: pick([null, "123456789012345678", "1381870000000000000", "12"]), channelId: pick([null, "5"]), observedAt: NOW - pick([0, 0, 1_000, 7_200_000]),
+				facts: pick([null, {}, { categoryId: null }, { categoryId: "9", member: { isMember: pick([true, null]), joinedAt: pick([null, NOW - 9_000_000, NOW + 5]), roleIds: pick([null, ["1"]]), activeInfractions: pick([null, 2]) } }])
+			}
+		});
+		const openCase = chance(0.5) ? null : {
+			peakScore: pick([0, 100, 400]), alertedBand: pick([0, 1, 2, 5]), levelScore: pick([0, 0, 100, 150]), heldLevel: pick([null, 100, 150]), waitsForReview: chance(0.15),
+			isEscalated: chance(0.3), asked: pick([[], ["x"]]), signals: some(3, signal)
+		};
+		const arrived = some(4, signal);
+		const queue = { openCount: pick([0, 5, 6]), limit: 5, hasOpenCaseOfFlow: chance(0.5) };
+		const flags = { mustWait: chance(0.1), mustOpen: chance(0.1) };
+		const dated = (found: any) => ({ ...found, expiresAt: new Date(found.expiresAt), context: found.context ? { ...found.context, observedAt: new Date(found.context.observedAt) } : undefined });
+		const parsed = config.DetectionFlowSchema.parse(made);
+		const now = new Date(NOW);
+		const signals = arrived.map(dated);
+		const sorted = outside(() => config.sortArrivals(parsed, signals));
+		const at = (found: any) => signals.indexOf(found);
+		const plan = ({ type, params, position, status, signalIds }: any) => ({ step: { type, ...params }, position, isProposed: status === "Proposed", signalIds });
+		const result = outside(() => config.evaluateSignals({ flow: parsed, openCase: openCase && { ...openCase, signals: openCase.signals.map(dated) }, candidates: signals, queue, now, ...flags }));
+		const { type, attach, status, decision, nextExpiryAt, ...rest } = result;
+		return {
+			flow: made, openCase, arrived, queue, ...flags,
+			sorted: { counted: sorted.counted.map(at), ignored: sorted.ignored.map(at), routed: sorted.routed.map(({ candidate, flow }: any) => [at(candidate), flow]), isUnread: sorted.isUnread },
+			result: type !== "change" ? { type, score: result.score } : {
+				...rest, nextExpiry: nextExpiryAt && nextExpiryAt.getTime(),
+				decision: decision && {
+					levelScore: decision.levelScore, mode: decision.mode, replacesProposals: decision.replacesProposals, approved: decision.approvesProposals ? decision.approvedSignalIds : null,
+					actions: decision.actions.map(plan), isUnread: decision.isUnread ?? false, isEscalating: decision.isEscalating ?? false, isClosing: decision.isClosing ?? false, route: decision.route ?? null
+				}
+			},
+			// Stored signals always have a context, which is what verdicts are about.
+			verdicts: ["confirmed", "false_positive"].map(verdict => outside(() => config.verdictActions({ flow: parsed, verdict, score: 120, signals: signals.filter((found: any) => found.context), now })).map(plan))
+		};
+	});
+
+	const builtIn = config.createSignalKindRegistry([...config.BUILT_IN_CONTENT_KINDS, ...config.BUILT_IN_REPORT_KINDS, ...config.BUILT_IN_RISK_KINDS]);
+	const known = [{}, detection, { ...detection, signals: { "repaint.risk.young_account": {}, "repaint.report.message": { enabled: false } }, risk_analysis: {} }].flatMap(settings => {
+		const parsed = config.DetectionConfigSchema.parse(settings);
+		const names = ["repaint.content.custom.drama", "repaint.content.custom.names", "repaint.content.custom.none", "guard.raid", "guard.spam", "own.app.raid", "none.such", ...[...config.BUILT_IN_CONTENT_KINDS, ...config.BUILT_IN_REPORT_KINDS, ...config.BUILT_IN_RISK_KINDS].map(({ kind }: any) => kind)];
+		return [0, 1].map(tier => ({
+			settings, tier,
+			kinds: names.map(name => {
+				const found = config.serverSignalKinds(builtIn, parsed, config.TIER_LIMITS.custom_signals.values[tier], config.TIER_LIMITS.plugin_apps.values[tier]).get(name);
+				if (!found) return [name, null];
+				const { kind, source, appId, label, subjects } = found;
+				return [name, { kind, source, appId: appId ?? null, label, subjects, ...config.resolveSignalKind(found, parsed.signals[name]) }];
+			})
+		}));
+	});
+
 	return {
-		cases, routed, switches,
+		cases, routed, switches, evaluations, known,
 		kinds: [...config.BUILT_IN_CONTENT_KINDS, ...config.BUILT_IN_REPORT_KINDS, ...config.BUILT_IN_RISK_KINDS].map(({ kind, source, label, subjects, weight, expiresAfterMs }: any) => ({ kind, source, label, subjects, weight, expiresAfterMs })),
 		variables: [config.SIGNAL_VARIABLE_DEFINITIONS, config.MEMBER_VARIABLE_DEFINITIONS, config.CASE_VARIABLE_DEFINITIONS, config.SCAN_VARIABLE_DEFINITIONS]
 	};

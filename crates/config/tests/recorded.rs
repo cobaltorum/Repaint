@@ -9,9 +9,10 @@ use repaint_config::{
         CustomCommand, DONE_TEMPLATE, MessageKind, Preset, TestInput, base_variables,
     },
     detection::{
-        CASE_VARIABLES, CONTENT_KINDS, Detection, Flow, MEMBER_VARIABLES, Place, PlannedStep,
-        REPORT_KINDS, RISK_KINDS, RiskCheck, SCAN_VARIABLES, SIGNAL_VARIABLES,
-        find_alt_pattern_problem, run_steps,
+        CASE_VARIABLES, CONTENT_KINDS, Detection, Evaluation, Flow, Input, MEMBER_VARIABLES,
+        OpenCase, Place, PlannedStep, Queue, REPORT_KINDS, RISK_KINDS, RiskCheck, SCAN_VARIABLES,
+        SIGNAL_VARIABLES, WeightedSignal, evaluate, find_alt_pattern_problem, plan_verdict,
+        run_steps, sort_arrivals,
     },
     dictionaries::Holds,
     expressions::{Expression, Outside, Type, function_names, is_truthy},
@@ -65,6 +66,8 @@ struct RecordedDetection {
     cases: Vec<FlowCase>,
     routed: Vec<RoutedCase>,
     switches: Vec<SwitchCase>,
+    evaluations: Vec<EvaluationCase>,
+    known: Vec<KnownCase>,
     kinds: Value,
     variables: Value,
 }
@@ -81,6 +84,28 @@ struct FlowCase {
 struct RoutedCase {
     flows: Value,
     issues: Value,
+}
+
+/// Signals that arrived at a flow, and what it decided.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EvaluationCase {
+    flow: Value,
+    open_case: Option<OpenCase>,
+    arrived: Vec<WeightedSignal>,
+    queue: Queue,
+    must_wait: bool,
+    must_open: bool,
+    sorted: Value,
+    result: Value,
+    verdicts: [Value; 2],
+}
+
+#[derive(Deserialize)]
+struct KnownCase {
+    settings: Value,
+    tier: i64,
+    kinds: Vec<(String, Value)>,
 }
 
 /// Settings that were saved, and what they're changed to.
@@ -405,6 +430,64 @@ fn runs_flows_like_the_typescript_version() {
         &SCAN_VARIABLES,
     ];
     assert_eq!(json!(variables.map(|group| &**group)), recorded.variables);
+}
+
+#[test]
+fn decides_on_cases_like_the_typescript_version() {
+    const NOW: i64 = 1_767_225_600_000;
+    let recorded = recorded().detection;
+    let mut wrong = 0;
+    for case in &recorded.evaluations {
+        let flow = Flow::read(case.flow.clone()).expect("the flow passes");
+        let analysis = flow.analyze();
+        let sorted =
+            with_outside(|outside| sort_arrivals(&analysis.arrival, &case.arrived, outside));
+        let input = Input {
+            flow: &flow,
+            analysis: &analysis,
+            open_case: case.open_case.as_ref(),
+            arrived: &case.arrived,
+            queue: case.queue.clone(),
+            now: NOW,
+            must_wait: case.must_wait,
+            must_open: case.must_open,
+        };
+        let result = match with_outside(|outside| evaluate(&input, outside)) {
+            Evaluation::Change(change) => json!(change),
+            Evaluation::None { score } => json!({ "type": "none", "score": score }),
+            Evaluation::Refused { score } => json!({ "type": "refused", "score": score }),
+        };
+        let about = case
+            .arrived
+            .iter()
+            .filter(|signal| signal.context.is_some());
+        let about: Vec<_> = about.cloned().collect();
+        let verdicts = [&analysis.confirmed, &analysis.false_positive].map(|steps| {
+            with_outside(|outside| json!(plan_verdict(&flow, steps, 120, &about, NOW, outside)))
+        });
+        for (is, not) in [
+            (&json!(sorted), &case.sorted),
+            (&result, &case.result),
+            (&json!(verdicts), &json!(case.verdicts)),
+        ] {
+            if !is_same(is, not) {
+                wrong += 1;
+                if wrong <= 10 {
+                    eprintln!("{}\n  is {is:.1200}\n  not {not:.1200}\n", case.flow);
+                }
+            }
+        }
+    }
+    assert_eq!(wrong, 0, "answers differ");
+
+    for case in &recorded.known {
+        let settings = Detection::read(case.settings.clone()).expect("the settings pass");
+        let limits = ServerLimits::new(Tier::from_id(case.tier).unwrap(), []);
+        for (kind, answer) in &case.kinds {
+            let known = json!(settings.known_kind(kind, &limits));
+            assert!(is_same(&known, answer), "{known} isn't {answer}");
+        }
+    }
 }
 
 fn answer_flow(case: &FlowCase) -> Value {

@@ -1,5 +1,6 @@
 //! AI Auto Moderation: what's checked, what counts, and what the server does about it.
 
+mod evaluate;
 mod plan;
 
 use std::collections::{HashMap, HashSet};
@@ -21,6 +22,11 @@ use crate::{
         record, settings, switch, text, variants,
     },
     tiers::Limit,
+};
+pub use evaluate::{
+    Arrivals, CaseChange, Closing, Decision, Evaluation, Input, KnownKind, MAX_ROUTE_HOPS,
+    MemberFacts, Mode, OpenCase, PlannedAction, Queue, Score, SignalContext, SignalFacts, Subject,
+    WeightedSignal, action_params, evaluate, member_values, plan_verdict, sort_arrivals,
 };
 pub use plan::{
     Analysis, CASE_VARIABLES, MEMBER_VARIABLES, Place, PlannedStep, Route, SCAN_VARIABLES,
