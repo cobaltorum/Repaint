@@ -2,7 +2,7 @@
 
 This branch ports Repaint's backend from TypeScript to Rust. **The TypeScript version on `main` decides what's correct**: read the code there before porting a feature, and match what it does, including its limits, permission checks, error handling and wording.
 
-See the [README](README.md) for where things are.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for where things are and how to run them, and [ARCHITECTURE.md](ARCHITECTURE.md) for how they fit together.
 
 ## Commands
 
@@ -11,6 +11,10 @@ cargo build
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt --check
+
+bun install
+bun run compile      # the frontends and their packages; typecheck, lint and test work the same way
+bun dev              # relay, media, core and dashboard
 ```
 
 The relay's, core's and database's tests need Docker running: they start their own Redis and PostgreSQL. The media service's tests need ffmpeg and Linux, so elsewhere run them in Docker:
@@ -58,6 +62,17 @@ Prisma owns the schema, in `packages/database`. The core applies missing migrati
 ```sh
 UPDATE_TABLES=1 cargo test -p repaint-database tables
 ```
+
+## Changing settings, commands or default messages
+
+The frontends and docs have lists made from the Rust code. Tests fail when they're out of date. Write them again:
+
+```sh
+UPDATE_RULES=1 cargo test -p repaint-rules
+UPDATE_REFERENCE=1 cargo test -p repaint-core reference
+```
+
+The dashboard's routes in `packages/dashboard-contracts/src/Routes.ts` are written by hand. Nothing checks them against the core, so change both together. TypeScript follows [CODE_STYLE.md](CODE_STYLE.md).
 
 ## Commits
 

@@ -22,7 +22,8 @@ Only the latest [release](https://github.com/cobaltorum/Repaint/releases) gets s
 
 If you self-host, the main things to get right:
 
-- **Keep Redis private.** Redis carries Discord data and the calls between services, and the bot trusts the calls it receives there to name the acting user. Give each service its own ACL user, and give the Plugin API one limited to the plugin channels. See [`repaint/api`](repaint/api/README.md).
+- **Keep Redis private.** Everything Discord sends passes through it. Give each service its own ACL user.
+- **Keep the core's port 3008 private.** Whoever has `DASHBOARD_API_TOKEN` can act as any user there. Only port 3004, the Plugin API, is made for the internet.
 - **Use a read-only database role for the transcript viewer**, limited to the transcript tables.
 - **Treat transcript links like passwords.** Anyone with the full link can read that transcript until it expires.
 - **Never commit filled-in `.env` files** or `repaint.config.yml`.
