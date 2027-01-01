@@ -50,7 +50,7 @@ pub use access::{ChannelRefusal, CommandAccess};
 pub use interactions::{
     Interaction, InteractionKind, delete_reply_later, hide, run_interaction, suggest,
 };
-pub use messages::{IncomingMessage, run_message};
+pub use messages::{Embed, IncomingMessage, run_message};
 pub use registration::{Registration, message_prefix, running_usage, usage};
 
 /// Runs a command from Discord's own command menu.

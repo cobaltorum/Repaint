@@ -441,6 +441,34 @@ impl Flow {
     }
 }
 
+impl Detection {
+    /// Gets the custom signals that the plan has room for and that are on.
+    fn enabled_signals(&self, limit: usize) -> impl Iterator<Item = &CustomSignal> {
+        let signals = self.content_analysis.custom_signals.iter().take(limit);
+        signals.filter(|signal| signal.enabled)
+    }
+
+    /// Gets the custom signals every message is checked for.
+    pub fn message_signals(&self, limit: usize) -> Vec<CustomSignal> {
+        let signals = self.enabled_signals(limit);
+        let signals = signals.filter(|it| !it.only_when_asked && it.reads != Reads::Accounts);
+        signals.cloned().collect()
+    }
+
+    /// Gets the custom signals profiles are checked for.
+    pub fn account_signals(&self, limit: usize) -> Vec<CustomSignal> {
+        let signals = self.enabled_signals(limit);
+        let signals = signals.filter(|it| !it.only_when_asked && it.reads != Reads::Messages);
+        signals.cloned().collect()
+    }
+
+    /// Gets the custom signal a flow asks about. Questions are about messages.
+    pub fn askable_signal(&self, id: &str, limit: usize) -> Option<&CustomSignal> {
+        self.enabled_signals(limit)
+            .find(|signal| signal.id == id && signal.reads != Reads::Accounts)
+    }
+}
+
 const IMAGE_KINDS: [&SignalKind; 2] = [&IMAGE_BACKUP, &IMAGE_UNCHECKED];
 
 impl Detection {

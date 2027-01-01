@@ -222,6 +222,24 @@ impl IncomingMessage {
         Cow::Owned(texts.join("\n"))
     }
 
+    /// Gets what scans read: its text and what it forwards, trimmed. None when it has none.
+    pub fn scan_text(&self) -> Option<String> {
+        let forwarded = self.forwarded.iter();
+        let forwarded = forwarded.map(|forwarded| &*forwarded.message.content);
+        let texts = iter::once(&*self.content).chain(forwarded).map(trim);
+        let texts: Vec<_> = texts.filter(|text| !text.is_empty()).collect();
+        (!texts.is_empty()).then(|| texts.join("\n"))
+    }
+
+    /// Gets who it mentions itself, apart from what it forwards.
+    pub fn own_mentions(&self) -> impl Iterator<Item = UserId> {
+        self.mentions.iter().map(|user| user.id)
+    }
+
+    pub fn own_mentioned_roles(&self) -> &[RoleId] {
+        &self.mentioned_roles
+    }
+
     /// Gets who it mentions, once each.
     pub fn mentions(&self) -> HashSet<UserId> {
         let forwarded = self.forwarded.iter();
@@ -286,6 +304,11 @@ impl IncomingMessage {
         }
         parts.retain(|part| !part.is_empty());
         parts.join("\n")
+    }
+
+    /// Gets the message it replies to or forwards.
+    pub fn reference_id(&self) -> Option<MessageId> {
+        self.reference?.message_id
     }
 
     /// Gets the message it replies to. A forward points at the one it copies instead.

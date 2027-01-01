@@ -13,12 +13,15 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     };
 
     let message = Arc::new(message);
+    // Taken before anything is waited for, since the update that adds an embed can come at once.
+    let turn = app.detecting.scans.arrive(message.id);
     let result = async {
         let settings = app.settings.guild(message.guild_id).await?;
         // Nothing waits for these. Bots usually send what alt patterns read.
         let scope = app.scope_of(&message);
         app.check_message_risk(&settings, &message, &scope);
         app.read_alt_patterns(&settings, &message, &scope);
+        app.observe_message(&settings, &message, &scope, turn);
         if message.author.bot {
             return Ok(());
         }

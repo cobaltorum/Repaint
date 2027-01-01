@@ -32,6 +32,8 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     let is_bulk = payload.id.is_none();
     let ids = payload.id.map_or(payload.ids, |id| vec![id]);
 
+    app.forget_scanned(channel_id, &ids);
+
     let own = Arc::clone(app);
     let deleted = ids.clone();
     app.tasks.spawn(async move {

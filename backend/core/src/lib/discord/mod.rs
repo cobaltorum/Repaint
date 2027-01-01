@@ -719,6 +719,35 @@ struct NewWebhook {
     token: Option<String>,
 }
 
+/// One of a server's own AutoMod rules.
+#[derive(Clone, Debug, Deserialize)]
+pub struct NativeRule {
+    pub enabled: bool,
+    /// 1 checks messages for keywords, and 6 members' profiles.
+    pub trigger_type: u8,
+    #[serde(default)]
+    pub trigger_metadata: NativeTerms,
+    #[serde(default)]
+    pub exempt_roles: Vec<RoleId>,
+    #[serde(default)]
+    pub exempt_channels: Vec<ChannelId>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct NativeTerms {
+    pub keyword_filter: Vec<String>,
+    pub regex_patterns: Vec<String>,
+    pub allow_list: Vec<String>,
+}
+
+impl Discord {
+    pub async fn automod_rules(&self, id: GuildId) -> Result<Vec<NativeRule>, DiscordError> {
+        let path = format!("guilds/{id}/auto-moderation/rules");
+        self.send(Request::new(Method::Get, path)).await
+    }
+}
+
 // Building a server from nothing.
 impl Discord {
     /// Asks who owns a server, whatever is remembered.

@@ -243,7 +243,7 @@ async fn run() -> Result<(), String> {
     let mut shards = gateway::start(&client, &settings, &cache, &events, &stopping);
     // Only the shards hold on to it from here, so handling ends once they do.
     drop(events);
-    let mut handling = tokio::spawn(events::handle_all(app, arriving));
+    let mut handling = tokio::spawn(events::handle_all(Arc::clone(&app), arriving));
 
     let result = tokio::select! {
         Some(ended) = shards.join_next() => Err(match ended {
@@ -261,6 +261,7 @@ async fn run() -> Result<(), String> {
     let stopped = timeout(SHUTDOWN_TIMEOUT, async {
         while shards.join_next().await.is_some() {}
         let _ = (&mut handling).await;
+        app.stop_scans();
         tasks.close();
         tasks.wait().await;
         audit.flush().await;

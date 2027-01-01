@@ -43,8 +43,11 @@ mod actions;
 mod alerts;
 mod cases;
 mod joins;
+mod queue;
 mod review;
 mod risk;
+mod sampling;
+mod scanner;
 mod scanning;
 mod skips;
 mod store;
@@ -87,11 +90,12 @@ use crate::{
 };
 
 pub use actions::Changes;
+pub use alerts::is_discord_media;
 pub use cases::{Actor, Case, CaseResult};
 pub use review::{CASE_PUNISH_FORM, CaseAction};
 pub use skips::SkippedMessage;
 pub use store::{
-    Confirmation, FlagResult, MoveResult, NewSignal, Observation, Producer, ReviewResult,
+    Confirmation, FlagResult, MoveResult, NewGap, NewSignal, Observation, Producer, ReviewResult,
     SignalResult, Submission,
 };
 
@@ -180,7 +184,7 @@ pub struct Detecting {
     lookups: Mutex<HashMap<GuildId, (Instant, u32)>>,
     watching: risk::Watching,
     joining: joins::Joining,
-    scans: scanning::Scans,
+    pub scans: scanning::Scans,
 }
 
 /// The most cases whose mentions are remembered.
@@ -195,6 +199,7 @@ const CONTENT_ROOM: f64 = 0.9;
 impl Detecting {
     pub fn new(instance: instance::Detection, plugins: PluginApi) -> Self {
         Self {
+            scans: scanning::Scans::new(&instance),
             plugins,
             instance,
             alerts: Lines::default(),
@@ -210,7 +215,6 @@ impl Detecting {
             lookups: Mutex::default(),
             watching: risk::Watching::default(),
             joining: joins::Joining::default(),
-            scans: scanning::Scans::default(),
         }
     }
 
@@ -659,6 +663,7 @@ impl App {
                 self.report(&failure, operation, Place::server(id));
             }
         }
+        self.sweep_scan_budgets().await?;
         *lock(&self.detecting.swept_day) = day;
         Ok(())
     }

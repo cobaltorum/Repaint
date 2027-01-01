@@ -12,7 +12,6 @@ use jiff::Timestamp;
 use repaint_config::moderation::MediaEvidence;
 use repaint_responses::{Object, Rendered};
 use repaint_service::warning;
-use reqwest::Url;
 use serde_json::{Value, json};
 use tokio::{
     sync::{Semaphore, oneshot},
@@ -32,6 +31,7 @@ use crate::{
     arguments::Arguments,
     lib::{
         cache::Member,
+        detection::is_discord_media,
         discord::{Attachment, DiscordError, File, ReceivedMessage, Webhook, WebhookMessage},
         error_log::Problem,
         handling::{Failure, Flag, IncomingMessage, Place, Reply},
@@ -945,24 +945,6 @@ async fn download(app: &App, file: &Attachment, limit: u64) -> Result<Vec<u8>, S
         .await
         .unwrap_or_else(|_| Err("it took too long".to_owned()))
 }
-
-/// Whether Discord itself hosts what's at an address.
-pub fn is_discord_media(url: &str) -> bool {
-    let Ok(url) = Url::parse(url) else {
-        return false;
-    };
-    let host = url.host_str().unwrap_or_default();
-    let is_plain = url.port().is_none() && url.username().is_empty() && url.password().is_none();
-    let is_proxy = host
-        .strip_prefix("images-ext-")
-        .and_then(|rest| rest.strip_suffix(".discordapp.net"))
-        .is_some_and(|number| {
-            !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
-        });
-    url.scheme() == "https" && is_plain && (MEDIA_HOSTS.contains(&host) || is_proxy)
-}
-
-const MEDIA_HOSTS: [&str; 2] = ["cdn.discordapp.com", "media.discordapp.net"];
 
 #[cfg(test)]
 mod tests {

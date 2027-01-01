@@ -482,7 +482,7 @@ impl App {
             }
             DetectionActionType::Notify => self.publish_alert(settings, case.id).await,
             DetectionActionType::Log => self.log_case(settings, &case).await,
-            DetectionActionType::AskJev => Ok(Outcome::Skipped("scanning_off")),
+            DetectionActionType::AskJev => self.ask_jev_about(settings, action, &case).await,
             // These only decide where a case goes, and are never stored to run.
             DetectionActionType::Escalate | DetectionActionType::Route => {
                 let kind = action.type_.name();

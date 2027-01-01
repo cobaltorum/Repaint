@@ -15,6 +15,19 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         return Ok(());
     };
     let incoming = IncomingMessage::read(data).map_err(|error| unreadable(&error))?;
+    let incoming = incoming.map(Arc::new);
+    if let Some(message) = &incoming {
+        let turn = app.detecting.scans.arrive(message.id);
+        let (own, message) = (Arc::clone(app), Arc::clone(message));
+        let operation = "Could not scan a changed message.";
+        app.in_background(guild_id, operation, async move {
+            let settings = own.settings.guild(guild_id).await?;
+            if message.edited_at.is_some() {
+                return own.observe_edit(&settings, &message).await;
+            }
+            own.observe_embeds(&settings, &message, turn).await
+        });
+    }
     if let Some(incoming) =
         incoming.filter(|message| message.edited_at.is_some() && !message.author.bot)
     {
