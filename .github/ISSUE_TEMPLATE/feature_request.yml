@@ -1,0 +1,21 @@
+name: Feature request
+description: An idea for something Repaint should do.
+labels: [enhancement]
+body:
+     - type: textarea
+       id: problem
+       attributes:
+            label: What's the problem?
+            description: What are you trying to do that Repaint makes hard right now?
+       validations:
+            required: true
+     - type: textarea
+       id: idea
+       attributes:
+            label: What would you like to happen?
+       validations:
+            required: true
+     - type: textarea
+       id: alternatives
+       attributes:
+            label: Anything you've tried or considered?

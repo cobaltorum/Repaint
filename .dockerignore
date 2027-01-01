@@ -13,3 +13,4 @@
 repaint.config.yml
 
 *.md
+packages/rules/wasm

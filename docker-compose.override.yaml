@@ -1,0 +1,38 @@
+# Local additions, loaded automatically by `docker compose up`. Dokploy runs
+# docker-compose.yaml on its own and never loads this file.
+#
+# PostgreSQL and Redis run outside Compose. To reach ones on this machine, use
+# host.docker.internal as their host in .env, e.g. redis://host.docker.internal:6379.
+
+services:
+     repaint-relay:
+          extra_hosts:
+               - host.docker.internal:host-gateway
+
+     repaint-core:
+          extra_hosts:
+               - host.docker.internal:host-gateway
+          ports:
+               - 127.0.0.1:${API_PORT:-3004}:3004
+
+     repaint-dashboard:
+          extra_hosts:
+               - host.docker.internal:host-gateway
+          ports:
+               - 127.0.0.1:${DASHBOARD_PORT:-3002}:3002
+
+     repaint-website:
+          extra_hosts:
+               - host.docker.internal:host-gateway
+          ports:
+               - 127.0.0.1:${WEBSITE_PORT:-3005}:3005
+
+     repaint-devpanel:
+          extra_hosts:
+               - host.docker.internal:host-gateway
+          ports:
+               - 127.0.0.1:${DEVPANEL_PORT:-3007}:3007
+
+     repaint-media:
+          extra_hosts:
+               - host.docker.internal:host-gateway
