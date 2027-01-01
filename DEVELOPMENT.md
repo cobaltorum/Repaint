@@ -92,7 +92,7 @@ All from the repository root:
 
 To narrow anything to one workspace, use Turbo's filter, e.g. `bun run compile --filter=@repaint/dashboard`.
 
-The relay's, core's and database's tests start PostgreSQL and Redis in Docker containers, which remove themselves. The media service's tests need ffmpeg and Linux, so elsewhere run them in Docker too:
+The relay's, core's and database's tests start PostgreSQL and Redis in two Docker containers, which each run replaces and which remove themselves after ten minutes. Run one `cargo test` at a time. The media service's tests need ffmpeg and Linux, so elsewhere run them in Docker too:
 
 ```sh
 cargo test --workspace --exclude repaint-media
