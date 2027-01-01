@@ -216,11 +216,27 @@ impl Rule {
     /// Runs a check on the finished value. It's skipped when a field is so wrong that the value
     /// can't be read, which is a problem of its own.
     pub(crate) fn check<T: DeserializeOwned + 'static>(self, check: fn(&T, &mut Issues)) -> Self {
+        self.check_with(check)
+    }
+
+    /// The same, with a check made for this one value.
+    pub(crate) fn check_with<T: DeserializeOwned + 'static>(
+        self,
+        check: impl Fn(&T, &mut Issues) + Send + Sync + 'static,
+    ) -> Self {
         self.with(Test::Custom(Box::new(move |value, issues| {
             if let Ok(value) = T::deserialize(value) {
                 check(&value, issues);
             }
         })))
+    }
+
+    /// Refuses fields an object doesn't have.
+    pub(crate) fn strict(mut self) -> Self {
+        if let Kind::Object { strict, .. } = &mut self.kind {
+            *strict = true;
+        }
+        self
     }
 
     pub(crate) fn optional(self) -> Self {
@@ -673,7 +689,7 @@ mod declare {
     /// Declares settings: each field's type, and after `=` the rule it follows.
     ///
     /// `..name: Type` takes in the fields of other settings. `check function` runs a check on the
-    /// whole of it.
+    /// whole of it, and `also strict` refuses any other fields.
     macro_rules! settings {
     ($(
         $(#[$meta:meta])*
@@ -681,8 +697,9 @@ mod declare {
             $($body:tt)*
         }
         $(check $check:path;)*
+        $(also $change:ident;)?
     )*) => {$(
-        settings!(@fields [$(#[$meta])* $name] [$($check)*] [] [] $($body)*);
+        settings!(@fields [$(#[$meta])* $name] [$($check)*; $($change)?] [] [] $($body)*);
     )*};
 
     (@fields $head:tt $checks:tt [$($out:tt)*] [$($rules:tt)*]
@@ -701,7 +718,7 @@ mod declare {
             [$($rules)* <$type as $crate::rules::Settings>::fields(),]
             $($rest)*);
     };
-    (@fields [$(#[$meta:meta])* $name:ident] [$($check:path)*] [$($out:tt)*] [$($rules:tt)*]) => {
+    (@fields [$(#[$meta:meta])* $name:ident] [$($check:path)*; $($change:ident)?] [$($out:tt)*] [$($rules:tt)*]) => {
         $(#[$meta])*
         #[derive(Clone, Debug, PartialEq, ::serde::Serialize, ::serde::Deserialize)]
         pub struct $name { $($out)* }
@@ -713,7 +730,7 @@ mod declare {
             }
 
             fn checks(rule: $crate::rules::Rule) -> $crate::rules::Rule {
-                rule $(.check::<$name>($check))*
+                rule$(.$change())?$(.check::<$name>($check))*
             }
 
             fn shared() -> &'static $crate::rules::Rule {

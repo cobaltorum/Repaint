@@ -23,6 +23,7 @@ use crate::{
         locks::Locks,
         media::{CleanupRules, Media},
         messages::Messages,
+        plugins::Plugins,
         purge::Purging,
         quick_actions::QuickActions,
         reports::Reports,
@@ -60,6 +61,7 @@ pub struct App {
     pub own: Weak<App>,
     /// Clears of everything that's open, waiting to be confirmed.
     pub open_clears: Prompts<reviews::PendingClear>,
+    pub plugins: Plugins,
     pub pulse: Pulse,
     pub purging: Purging,
     /// The Redis the relay uses, for what has to outlast a restart.

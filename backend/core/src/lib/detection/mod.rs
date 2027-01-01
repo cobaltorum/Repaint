@@ -98,7 +98,7 @@ pub use review::{CASE_PUNISH_FORM, CaseAction};
 pub use skips::SkippedMessage;
 pub use store::{
     Confirmation, FlagResult, MoveResult, NewGap, NewSignal, Observation, Producer, ReviewResult,
-    SignalResult, Submission,
+    SignalResult, Submission, plugin_status,
 };
 
 /// Tells the compiler how the steps of a change fail.

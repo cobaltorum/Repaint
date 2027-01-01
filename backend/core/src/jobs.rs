@@ -102,6 +102,14 @@ fn jobs(database: &Database) -> Vec<Job> {
                 Ok(())
             })
         }),
+        job("tell plugin apps about cases", 15_000.0, |app| {
+            Box::pin(async move { app.send_plugin_notices().await })
+        }),
+        job(
+            "delete what plugin apps no longer need",
+            3_600_000.0,
+            |app| Box::pin(async move { app.clean_up_plugins().await }),
+        ),
         job("delete evidence files", 600_000.0, |app| {
             Box::pin(async move { infractions::sweep_files(&app).await })
         }),

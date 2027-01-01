@@ -13,6 +13,7 @@ pub mod expressions;
 pub mod guild;
 pub mod instance;
 pub mod moderation;
+pub mod plugins;
 mod rules;
 pub mod tiers;
 

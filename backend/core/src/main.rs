@@ -21,6 +21,7 @@ use repaint_database::Database;
 use repaint_service::{environment, error, info, log, shutdown_signal, warning};
 use tokio::{
     sync::{mpsc, watch},
+    task::JoinSet,
     time::{self, timeout},
 };
 use tokio_util::task::TaskTracker;
@@ -42,6 +43,7 @@ use lib::{
     media::{CleanupRules, Media},
     messages::Messages,
     monitoring::Monitoring,
+    plugins::{self, Plugins},
     purge::Purging,
     quick_actions::QuickActions,
     reports::Reports,
@@ -185,6 +187,7 @@ async fn run() -> Result<(), String> {
     let audit = Arc::new(AuditLog::new(database.clone(), Arc::clone(&everyones)));
     let tasks = TaskTracker::new();
     let transcripts = Transcripts::from_environment()?;
+    let plugins = Plugins::from_environment()?;
     let downloads = discord::downloader()?;
     let automod = Automod::start()
         .map_err(|error| format!("The automod threads can't be started: {error}."))?;
@@ -209,6 +212,7 @@ async fn run() -> Result<(), String> {
         media: Media::new(),
         messages,
         open_clears: Prompts::default(),
+        plugins,
         pulse: Pulse::default(),
         purging: Purging::default(),
         redis,
@@ -240,6 +244,8 @@ async fn run() -> Result<(), String> {
     });
 
     let (stop, stopping) = watch::channel(false);
+    let mut apis = JoinSet::new();
+    apis.spawn(plugins::serve(Arc::clone(&app), stopping.clone()));
     let (events, arriving) = mpsc::channel(EVENT_CAPACITY);
     let mut shards = gateway::start(&client, &settings, &cache, &events, &stopping);
     // Only the shards hold on to it from here, so handling ends once they do.
@@ -251,6 +257,11 @@ async fn run() -> Result<(), String> {
             Ok(()) => "A shard stopped.".to_owned(),
             Err(error) => format!("A shard crashed: {error}."),
         }),
+        Some(ended) = apis.join_next() => Err(match ended {
+            Ok(Ok(())) => "An API stopped.".to_owned(),
+            Ok(Err(failure)) => failure,
+            Err(error) => format!("An API crashed: {error}."),
+        }),
         () = shutdown_signal() => {
             info!("Stopping: saving what's known about servers.");
             Ok(())
@@ -260,6 +271,7 @@ async fn run() -> Result<(), String> {
     jobs.abort();
     let _ = stop.send(true);
     let stopped = timeout(SHUTDOWN_TIMEOUT, async {
+        while apis.join_next().await.is_some() {}
         while shards.join_next().await.is_some() {}
         let _ = (&mut handling).await;
         app.stop_scans();

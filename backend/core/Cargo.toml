@@ -19,6 +19,9 @@ flate2 = "1.2.0"
 futures-util.workspace = true
 getrandom = "0.4.4"
 hmac = "0.13.0"
+http-body-util = "0.1.5"
+hyper = { version = "1.13.1", features = ["http1", "server"] }
+hyper-util = { version = "0.1.23", features = ["server-graceful", "service", "tokio"] }
 indexmap.workspace = true
 jiff.workspace = true
 redis.workspace = true

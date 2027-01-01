@@ -189,6 +189,12 @@ pub fn parse_number(text: &str) -> Option<f64> {
         .filter(|number: &f64| number.is_finite())
 }
 
+/// Cuts text that's longer than a limit, without a note.
+pub fn cut(text: &str, limit: usize) -> String {
+    let units: Vec<u16> = text.encode_utf16().take(limit).collect();
+    String::from_utf16_lossy(&units)
+}
+
 #[cfg(test)]
 mod tests {
     use super::parse_number;
