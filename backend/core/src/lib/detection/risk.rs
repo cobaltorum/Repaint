@@ -4,6 +4,7 @@
 use std::{
     collections::{HashMap, VecDeque},
     sync::{Arc, Mutex},
+    time::Duration,
 };
 
 use jiff::Timestamp;
@@ -16,7 +17,7 @@ use serde_json::{Value, json};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 use super::{
-    NewSignal, Observation, Producer,
+    NewSignal, Observation, Producer, SignalResult,
     alerts::{mentioning, mentions},
     scanning::{Scope, Verdict},
 };
@@ -397,6 +398,10 @@ impl App {
         found.retain(|signal| {
             let check = RiskCheck::from_kind(&signal.kind);
             check.is_some_and(|check| self.hears_risk(settings, check))
+                && !signal.idempotency_key.as_ref().is_some_and(|key| {
+                    let key = (settings.id, key.clone());
+                    self.detecting.sent_risks.has(&key)
+                })
         });
         if found.is_empty() {
             return Ok(());
@@ -406,8 +411,17 @@ impl App {
             ..Observation::default()
         };
         let producer = Producer::Own(Source::Risk);
-        self.submit_signals(settings, &producer, &observation)
+        let done = self
+            .submit_signals(settings, &producer, &observation)
             .await?;
+        let pause = settings.data.detection.risk_analysis.cooldown_minutes * MINUTE;
+        for (signal, result) in observation.signals.into_iter().zip(&done.signals) {
+            let is_known = result.is_stored() || matches!(result, SignalResult::Duplicate(_));
+            if let Some(key) = signal.idempotency_key.filter(|_| is_known) {
+                let pause = Duration::from_millis(pause.unsigned_abs());
+                self.detecting.sent_risks.claim((settings.id, key), pause);
+            }
+        }
         Ok(())
     }
 

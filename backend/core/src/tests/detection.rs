@@ -1,7 +1,7 @@
 //! AI Auto Moderation from signals to cases, what flows and moderators decide on them, what's done
 //! about it, and what a server's storage keeps.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use diesel::{
     QueryableByName, sql_query,
@@ -20,6 +20,7 @@ use repaint_database::tables::{
     DetectionUndoStatus as Undo, InfractionAction,
 };
 use serde_json::{Value, json};
+use tokio::time::timeout;
 
 use super::{CHANNEL, GUILD, HOOK, MODERATORS, Scene, TARGET, change_settings, scene};
 use crate::lib::{
@@ -1322,4 +1323,49 @@ async fn moderators_flag_and_move() {
     let closed = move_to(case_id, "main").await.unwrap();
     assert!(matches!(closed, MoveResult::AlreadyClosed));
     bench.finish().await;
+}
+
+#[tokio::test]
+async fn one_busy_server_leaves_connections_to_others() {
+    let mut bench = bench("detection_busy", json!([])).await;
+    let spikes = json!({ "risk_analysis": { "channel_spike": { "enabled": true } } });
+    bench.set(json!([reviewed()]), spikes).await;
+    let app = &bench.scene.app;
+    let mut holding = app.database.get().await.unwrap();
+    let key = format!("detection:{GUILD}");
+    holding
+        .batch_execute(&format!(
+            "BEGIN; SELECT pg_advisory_xact_lock(hashtextextended('{key}', 0))"
+        ))
+        .await
+        .unwrap();
+    let submitting = join_all((0..20).map(|_| bench.submit(vec![signal(WEAK)])));
+    let other = async {
+        // Long enough for all of them to wait.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let free = timeout(Duration::from_secs(2), app.database.get()).await;
+        holding.batch_execute("COMMIT").await.unwrap();
+        assert!(free.is_ok(), "every connection was taken");
+    };
+    let (done, ()) = tokio::join!(submitting, other);
+    assert!(done.iter().all(|done| done.signals[0].is_stored()));
+
+    // A check finds the same with each message, which is sent once.
+    bench.empty().await;
+    let spike = "repaint.risk.channel_spike";
+    let found = || {
+        let subject = Subject {
+            kind: SubjectKind::Channel,
+            ..about(CHANNEL)
+        };
+        vec![NewSignal {
+            idempotency_key: Some("risk:channel_spike".to_owned()),
+            ..NewSignal::new(spike, subject, 1.0)
+        }]
+    };
+    app.send_risks(&bench.settings, found()).await.unwrap();
+    assert_eq!(bench.count("DetectionSignal").await, 1);
+    bench.empty().await;
+    app.send_risks(&bench.settings, found()).await.unwrap();
+    assert_eq!(bench.count("DetectionSignal").await, 0);
 }

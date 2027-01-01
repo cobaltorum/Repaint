@@ -11,6 +11,9 @@ macro_rules! change_cases {
         use diesel_async::AsyncConnection as _;
 
         let (app, settings) = ($app, $settings);
+        // Waiting for the lock takes a connection, and a busy server would take them all.
+        let mut turn = app.detecting.changing.join(settings.id);
+        turn.come().await;
         let mut connection = app.database.get().await?;
         let changed = connection
             .transaction(async |connection| {
@@ -182,6 +185,10 @@ pub struct Detecting {
     /// Members who are being punished, so one cooldown counts for all.
     punishing: Lines<(GuildId, UserId)>,
     settlements: Lines<GuildId>,
+    /// Servers whose cases are being changed.
+    changing: Lines<GuildId>,
+    /// The keys of risk signals that are stored, since a check finds the same with each message.
+    sent_risks: Recent<(GuildId, String)>,
     settling: Mutex<HashMap<GuildId, actions::Queued>>,
     destinations: Mutex<alerts::Destinations>,
     /// Cases whose score mentioned moderators lately.
@@ -202,6 +209,9 @@ pub struct Detecting {
 
 /// The most cases whose mentions are remembered.
 const MAX_MENTIONED: usize = 10_000;
+
+/// The most risk signals that are remembered.
+const MAX_SENT_RISKS: usize = 50_000;
 
 /// How many members a server's plugins can have looked up in a minute.
 const LOOKUPS_PER_MINUTE: u32 = 60;
@@ -224,6 +234,8 @@ impl Detecting {
             alerts: Lines::default(),
             punishing: Lines::default(),
             settlements: Lines::default(),
+            changing: Lines::default(),
+            sent_risks: Recent::new(MAX_SENT_RISKS),
             settling: Mutex::default(),
             destinations: Mutex::default(),
             mentioned: Recent::new(MAX_MENTIONED),
