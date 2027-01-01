@@ -1094,7 +1094,7 @@ impl App {
     }
 
     /// Forgets a text that nobody may see, so it's never context for another message.
-    pub fn forget_withheld(&self, job: &Job) {
+    pub fn forget_withheld(self: &Arc<Self>, job: &Job) {
         let (Some(id), Some(channel_id)) = (job.message_id(), job.channel_id()) else {
             // A profile value withheld is kept as such, so it's never sent again.
             if job.withheld().is_some() {
@@ -1218,7 +1218,7 @@ impl App {
         self.submit_gaps(&settings, unchecked.gaps).await
     }
 
-    async fn submit_gaps(
+    pub(super) async fn submit_gaps(
         self: &Arc<Self>,
         settings: &Arc<GuildSettings>,
         gaps: Vec<NewGap>,
@@ -1390,7 +1390,7 @@ impl App {
 
 const RESCAN_LIMITS: &str = "Could not check the limits on scanning again.";
 
-fn redis_failed(error: redis::RedisError) -> Failure {
+pub(super) fn redis_failed(error: redis::RedisError) -> Failure {
     Failure::Other(format!("Redis failed: {error}"))
 }
 
@@ -2116,10 +2116,6 @@ impl App {
             role_ids,
         }
     }
-}
-
-impl App {
-    pub fn remember_withheld(&self, _job: &Job) {}
 }
 
 mod queries {

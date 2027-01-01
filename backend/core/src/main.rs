@@ -31,7 +31,7 @@ use lib::{
     automod::Automod,
     cache::Cache,
     deletions::Deletions,
-    detection::Detecting,
+    detection::{Accounts, Detecting},
     discord::{self, Discord},
     error_log::ErrorLog,
     gateway::{self, Pulse},
@@ -107,6 +107,7 @@ fn developers() -> Result<Vec<UserId>, String> {
 async fn run() -> Result<(), String> {
     let settings = gateway::Settings::read()?;
     let instance = settings::load()?;
+    let accounts = Accounts::from_environment()?;
     let database_url = environment::text("DATABASE_URL").ok_or("DATABASE_URL is missing.")?;
     let token = environment::text("BOT_TOKEN").ok_or("BOT_TOKEN is missing.")?;
     let developers = developers()?;
@@ -197,7 +198,7 @@ async fn run() -> Result<(), String> {
         clears: Prompts::default(),
         database,
         deletions: Deletions::default(),
-        detecting: Detecting::new(instance.detection, instance.plugins),
+        detecting: Detecting::new(instance.detection, instance.plugins, accounts),
         developers,
         discord,
         downloads,
@@ -262,6 +263,7 @@ async fn run() -> Result<(), String> {
         while shards.join_next().await.is_some() {}
         let _ = (&mut handling).await;
         app.stop_scans();
+        app.stop_statuses().await;
         tasks.close();
         tasks.wait().await;
         audit.flush().await;

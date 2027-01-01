@@ -36,6 +36,13 @@ pub async fn handle(
         return Ok(());
     };
     let Payload { guild_id, user } = read(data)?;
+    match &changed.after {
+        Some(member) => {
+            let is_join = matches!(event, MemberEvent::Join);
+            app.profile_seen(guild_id, changed.before.as_ref(), member, is_join);
+        }
+        None => app.profile_left(guild_id, user.id),
+    }
     // Whoever has to go goes at once, without waiting for the log.
     let (logged, checked) = tokio::join!(
         app.log_member(event, guild_id, user.id, changed),

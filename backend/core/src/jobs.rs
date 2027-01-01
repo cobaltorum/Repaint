@@ -90,6 +90,12 @@ fn jobs(database: &Database) -> Vec<Job> {
         job("go on with scans", 1_000.0, |app| {
             Box::pin(async move { app.tick_scans().await })
         }),
+        job("read members' profiles", 1_000.0, |app| {
+            Box::pin(async move { app.tick_accounts().await })
+        }),
+        job("read custom statuses", 1_000.0, |app| {
+            Box::pin(async move { app.tick_statuses().await })
+        }),
         job("post about peaks", 10_000.0, |app| {
             Box::pin(async move {
                 app.settle_peaks();

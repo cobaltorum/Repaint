@@ -48,7 +48,7 @@ const IN_OPEN_CASE: &str = r#"EXISTS (SELECT 1 FROM "DetectionCaseSignal" link
         AND opened.status = 'Open')"#;
 
 #[derive(QueryableByName)]
-struct Sized {
+pub(super) struct Sized {
     #[diesel(sql_type = Integer)]
     size: i32,
 }
@@ -61,7 +61,7 @@ struct Server {
 
 impl Work<'_> {
     /// Counts deleted rows out of the storage, and returns how many there were.
-    fn free(&mut self, rows: &[Sized]) -> usize {
+    pub(super) fn free(&mut self, rows: &[Sized]) -> usize {
         self.used_bytes -= rows.iter().map(|row| i64::from(row.size)).sum::<i64>();
         rows.len()
     }

@@ -637,6 +637,32 @@ impl Discord {
         Ok(found.map(|user| self.cache.remember_user(user)))
     }
 
+    /// Gets a user as they are now, with the banner that events leave out.
+    pub async fn fresh_user(&self, id: UserId) -> Result<Option<Arc<User>>, DiscordError> {
+        let found = self.find::<User>(format!("users/{id}")).await?;
+        Ok(found.map(|user| self.cache.remember_user(user)))
+    }
+
+    /// Gets a page of a server's members, by their IDs. They aren't remembered.
+    ///
+    /// # Arguments
+    ///
+    /// * `after` - The last member of the page before.
+    pub async fn members(
+        &self,
+        guild_id: GuildId,
+        after: &str,
+        limit: usize,
+    ) -> Result<Vec<Member>, DiscordError> {
+        let path = format!("guilds/{guild_id}/members?limit={limit}&after={after}");
+        let found: Vec<MemberPatch> = self.send(Request::new(Method::Get, path)).await?;
+        let found = found.into_iter().filter_map(|mut member| {
+            let user = Arc::new(member.user.take()?);
+            Some(member.apply(None, user))
+        });
+        Ok(found.collect())
+    }
+
     /// Gets a user's ban, or none when they aren't banned.
     pub async fn ban(&self, guild_id: GuildId, id: UserId) -> Result<Option<Ban>, DiscordError> {
         self.find(format!("guilds/{guild_id}/bans/{id}")).await

@@ -713,6 +713,16 @@ impl App {
         peaks
     }
 
+    /// Whether a server has a kind of peak.
+    pub fn has_peak(&self, guild_id: GuildId, kind: PeakKind) -> bool {
+        let now = Timestamp::now().as_millisecond();
+        let peaks = lock(&self.detecting.watching.peaks);
+        peaks.get(&guild_id).is_some_and(|peaks| {
+            let mut peaks = peaks.values();
+            peaks.any(|peak| peak.kind == kind && now - peak.seen_at < CALM)
+        })
+    }
+
     /// Whether a channel has a peak.
     pub fn is_peaking(&self, guild_id: GuildId, channel_id: ChannelId) -> bool {
         let now = Timestamp::now().as_millisecond();

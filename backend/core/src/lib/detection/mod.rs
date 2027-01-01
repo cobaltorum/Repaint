@@ -39,6 +39,7 @@ macro_rules! change_cases {
     }};
 }
 
+mod accounts;
 mod actions;
 mod alerts;
 mod cases;
@@ -89,6 +90,7 @@ use crate::{
     },
 };
 
+pub use accounts::{Accounts, Presence};
 pub use actions::Changes;
 pub use alerts::is_discord_media;
 pub use cases::{Actor, Case, CaseResult};
@@ -185,6 +187,7 @@ pub struct Detecting {
     watching: risk::Watching,
     joining: joins::Joining,
     pub scans: scanning::Scans,
+    accounts: Accounts,
 }
 
 /// The most cases whose mentions are remembered.
@@ -197,9 +200,10 @@ const LOOKUPS_PER_MINUTE: u32 = 60;
 const CONTENT_ROOM: f64 = 0.9;
 
 impl Detecting {
-    pub fn new(instance: instance::Detection, plugins: PluginApi) -> Self {
+    pub fn new(instance: instance::Detection, plugins: PluginApi, accounts: Accounts) -> Self {
         Self {
             scans: scanning::Scans::new(&instance),
+            accounts,
             plugins,
             instance,
             alerts: Lines::default(),

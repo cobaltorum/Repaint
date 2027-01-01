@@ -11,6 +11,7 @@ mod message_create;
 mod message_delete;
 mod message_reaction_add;
 mod message_update;
+mod presence_update;
 mod role;
 mod thread_create;
 
@@ -67,6 +68,7 @@ fn is_handled(kind: &str) -> bool {
             | "MESSAGE_DELETE_BULK"
             | "MESSAGE_REACTION_ADD"
             | "MESSAGE_UPDATE"
+            | "PRESENCE_UPDATE"
             | "THREAD_CREATE"
             | "THREAD_DELETE"
             | "THREAD_UPDATE"
@@ -110,6 +112,7 @@ async fn handle(app: Arc<App>, event: Event) {
         "MESSAGE_DELETE" | "MESSAGE_DELETE_BULK" => message_delete::handle(&app, data).await,
         "MESSAGE_REACTION_ADD" => message_reaction_add::handle(&app, data).await,
         "MESSAGE_UPDATE" => message_update::handle(&app, data).await,
+        "PRESENCE_UPDATE" => presence_update::handle(&app, data),
         "WEBHOOKS_UPDATE" => channel::webhooks_changed(&app, data).await,
         "THREAD_CREATE" => thread_create::handle(&app, data, change).await,
         _ => Ok(()),
