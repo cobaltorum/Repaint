@@ -1,0 +1,40 @@
+Message reports let members tell you about a message. Ban requests let moderators who can't ban ask for one. Both arrive in a channel with buttons, and this guide sets up both in about ten minutes.
+
+## 1. Make the channels
+
+Make `#reports` and `#ban-requests`, and let only staff see them. One channel for both also works in a small server.
+
+## 2. Choose your reviewers
+
+Decide which roles can answer. Only these roles can, and **administrators need one of them too**. If a button tells you, the owner, that you're not allowed, this is why.
+
+Answering a request with **Accept** bans the member, even if the reviewer doesn't have **Ban Members**. Choose people you'd trust with that.
+
+## 3. Turn on reports
+
+1. Open <Where path="Moderation › Message reports" /> and turn on **Let members report messages**.
+2. Choose `#reports` as the **Review channel**, and your **Reviewers**.
+3. Under **Pinged for new reports**, choose a role, if your staff want to be pinged.
+4. Under **Can't be reported**, add your staff roles, if you'd rather handle those in private.
+5. Save.
+
+Then tell your members: _Right-click a message, or hold it on your phone, and choose Apps › Report Message._
+
+## 4. Turn on ban requests
+
+1. Open <Where path="Moderation › Ban requests" /> and turn on **Let moderators request bans**.
+2. Choose `#ban-requests` as the **Review channel**, and your **Reviewers**.
+3. Turn on **Time out while waiting** if a member should be quiet until someone answers.
+4. Save.
+
+Moderators now use `/request ban`. By default they need **Timeout Members** for it.
+
+## 5. Get reminded
+
+Reports are only useful when someone reads them. In both pages, turn on **Remind reviewers**. Repaint then posts a reminder when something has waited for an hour.
+
+## 6. Try it
+
+Report a message from a second account, and press **Disregard**. Request a ban for the same account, and press **Deny**. Not **Accept**.
+
+If someone reports messages for fun, `/reports blacklist user:@toast duration:7d` gives them a week off. Every setting is explained in [Message reports](/docs/moderation/reports) and [Ban requests](/docs/moderation/ban-requests).

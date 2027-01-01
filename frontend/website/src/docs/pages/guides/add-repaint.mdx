@@ -1,0 +1,47 @@
+This takes about three minutes. You need **Manage Server** in the server you're adding Repaint to.
+
+## 1. Invite the bot
+
+Press **Invite** in the bar at the bottom of this page, choose your server, leave the permissions ticked, and press **Authorize**.
+
+## 2. Move Repaint's role up
+
+This is the step everyone skips, and then nothing works. Discord only lets a bot punish people whose highest role is **below** its own, and new roles start near the bottom.
+
+Open **Server Settings › Roles** and drag **Repaint** above every role your regular members can have:
+
+```
+Owner
+Admins
+Repaint
+Moderators
+Boosters, levels, colors
+@everyone
+```
+
+In this order, Repaint can punish moderators but not admins. To keep your moderators safe from it too, [protect their role](/docs/start/permissions#protect-members-from-punishment).
+
+## 3. Try a warning
+
+The moderation commands work right away. Try one on a friend or a second account, because you can't warn yourself:
+
+<Chat channel="mod-chat">
+	<Says who="mira">/warn target:@toast reason:Just testing</Says>
+	<Punished action="Warned" who="toast" id="1" reason="Just testing" />
+</Chat>
+
+That's infraction #1, and it's on toast's record. Delete it again with `/delete-infraction id:1`.
+
+Next, continue with the [recommended setup](/docs/guides/first-setup).
+
+## If it didn't work
+
+- **There are no commands.** Restart Discord with Ctrl R. It sometimes shows an old list.
+- **Repaint can't punish someone.** Their highest role is above Repaint's, or above yours. See step 2.
+- **Something else.** Look in [Troubleshooting](/docs/server/troubleshooting).
+
+## If you already use another moderation bot
+
+Repaint's commands start with `/`, and also with `!` unless you change it. If your other bot listens to `!ban` too, one message could ban someone twice.
+
+Change Repaint's prefix under <Where path="Commands" />, or turn off the commands you don't need under <Where path="Moderation › Punishments" />.

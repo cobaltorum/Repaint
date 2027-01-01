@@ -24,4 +24,4 @@ pub use actions::{
 };
 pub use dictionaries::{Contents, DictionaryUse, read_dictionaries};
 pub use guild::Guild;
-pub use rules::{Issue, PathPart, Rule, Settings, initial, json_number, revision};
+pub use rules::{Issue, PathPart, Rule, Settings, initial, json_number, outline, revision};

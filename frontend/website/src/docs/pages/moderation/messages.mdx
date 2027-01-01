@@ -1,0 +1,80 @@
+These commands work with a channel's messages: `/purge` deletes them, `/search-messages` finds them, and `/slowmode` limits how often members can write.
+
+## Delete messages
+
+`/purge` deletes a channel's newest messages, up to 1,000:
+
+```
+/purge count:50
+!purge 50 --user @sly.fox --channel #memes
+!purge 1000 --user @sly.fox
+```
+
+| You name             | What's deleted                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| Only a count         | The newest messages in this channel                                                  |
+| A channel            | The newest messages in that channel                                                  |
+| A user and a channel | That user's newest messages in the channel                                           |
+| Only a user          | That user's newest messages, up to 100 in each of the last 10 channels they wrote in |
+
+Above 100 messages, Repaint first shows how many it found and asks you to confirm. Only you can, within a minute.
+
+Everything that's deleted is saved as a [transcript](/docs/server/storage#transcripts), which the reply links to.
+
+By default, `/purge` needs **Manage Messages**. You and Repaint both need **View Channel**, **Read Message History**, and **Manage Messages** in the channel. When a purge covers several channels, it skips the ones where you or Repaint can't do it, and says how many.
+
+### From one message on
+
+Right-click the **oldest** message you want to delete, then choose **Apps**:
+
+- **Purge From Here** deletes that message and everything after it.
+- **Purge User From Here** deletes that message and everything its author sent after it.
+
+Both delete up to 100 messages, after you confirm. They're off by default, so [turn them on](/docs/commands/using-commands#right-click-menus) first.
+
+### Other ways to delete messages
+
+- Add `-m` to a [punishment](/docs/moderation/punishments#delete-their-messages-too).
+- React with a [quick purge](/docs/moderation/quick-actions).
+- Add the **Delete the message** action to an [Auto Moderation rule](/docs/automod/rules#actions).
+
+### Messages that aren't deleted
+
+- **Messages older than 14 days.** Discord doesn't let bots delete those in bulk.
+- **Messages Repaint hasn't saved.** Repaint looks in its [message cache](/docs/server/storage), so messages from before it joined, or sent while your storage was full, stay.
+
+## Find messages
+
+`/search-messages` makes a transcript of messages from one or more members, including edited and deleted ones:
+
+```
+/search-messages count:200 user:@toast user-2:@juno channel:#general
+!search-messages 100 @toast --after https://discord.com/channels/…
+```
+
+- `count` is how many messages to find, up to 500.
+- You can name up to 5 users and 5 channels. Without a channel, it searches every channel you can read.
+- `before` and `after` take a message link or ID, to search around a certain moment.
+
+The search goes back as far as your plan keeps messages. In busy servers it looks through the latest 5,000 saved messages. If a message is missing, name a channel or use `before`.
+
+<Limits only="message_age_days" />
+
+By default, `/search-messages` needs **Manage Messages**.
+
+## Change slowmode
+
+Slowmode is the time a member has to wait between messages.
+
+| Command                  | What it does                         |
+| ------------------------ | ------------------------------------ |
+| `!slowmode`              | Shows the channel's current slowmode |
+| `!slowmode 10s`          | Sets it to 10 seconds                |
+| `!slowmode +5s`          | Raises it by 5 seconds               |
+| `!slowmode -5s`          | Lowers it by 5 seconds               |
+| `!slowmode 0`            | Turns it off                         |
+| `!slowmode 10s #general` | Changes another channel              |
+
+The maximum is 6 hours. By default, `/slowmode` needs **Manage Messages**. You and Repaint also both need **Manage Channels** in the channel.
+
+To have slowmode change by itself, use [Adaptive slowmode](/docs/automod/adaptive-slowmode).

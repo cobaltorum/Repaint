@@ -1,0 +1,113 @@
+A flow decides what happens with signals: which ones count, at what score a case opens, and what Repaint does then.
+
+Flows are under <Where path="AI Auto Moderation › Flows" />. Repaint makes one for you when you turn on content scanning or risk analysis, and it waits for a moderator. Change it, or make your own, when you want something else. If you don't know signals and scores yet, read [About AI Auto Moderation](/docs/ai/overview) first.
+
+## An example
+
+This flow is about harassment:
+
+| Part             | Setting                                                                        |
+| ---------------- | ------------------------------------------------------------------------------ |
+| **Takes**        | Insults, Threats, and Member reports                                           |
+| **Opens at**     | 100                                                                            |
+| **Level at 100** | Waits for a moderator. Alerts your moderators.                                 |
+| **Level at 200** | Acts by itself. Deletes the messages, mutes for 1 hour, and alerts moderators. |
+| **Level at 300** | Waits for a moderator. Bans the member if a moderator confirms.                |
+
+If an insult is worth 100 points, the first one opens a case, the second one mutes the member, and the third one asks a moderator to confirm a ban.
+
+## Signals a flow takes
+
+<Options>
+	<Option name="Takes">
+		**Every signal from these sources** takes everything from content scanning, risk analysis,
+		member reports, or plugins. Under **Signals**, you can also choose them one by one.
+		Several flows can take the same signal, and each has its own score.
+	</Option>
+	<Option name="When a signal arrives" initial="Count it">
+		[Steps](/docs/ai/flow-steps#sort-signals-as-they-arrive) that run before a signal counts.
+		They can ignore it or move it to another flow.
+	</Option>
+	<Option name="One case per" initial="Member">
+		**Member** adds up all of a member's signals. **Message** gives each message its own case,
+		for example for images in an art channel.
+	</Option>
+</Options>
+
+## When a case opens
+
+<Options>
+	<Option name="Opens at a score of" initial="100">
+		From 1 to 10,000. With 100, a signal worth 100 opens a case by itself, and one worth 40
+		needs others.
+	</Option>
+	<Option name="Strong signal weight" initial="60">
+		A signal of at least this many points can open a case by itself, if the score is reached.
+	</Option>
+	<Option name="Kinds that open a case" initial="2">
+		Without a strong signal, a case needs this many different kinds of signals, from 1 to 10.
+	</Option>
+	<Option name="Alert again every" initial="50">
+		How many points the score has to rise before your moderators are alerted again.
+	</Option>
+</Options>
+
+## Levels
+
+A level is a score with a list of [steps](/docs/ai/flow-steps), and runs once for each case. A flow can have up to 10. Each level has a mode:
+
+- **Waits for a moderator** (the default): alerts and log entries happen right away. Everything that affects the member waits until someone confirms the case.
+- **Acts by itself:** all steps run right away. The case stays open, so a moderator can still check it.
+
+### Levels that act by themselves
+
+These limits keep mistakes small:
+
+<Options>
+	<Option name="Confidence needed to act" initial="50%">
+		The level doesn't act on signals below this.
+	</Option>
+	<Option name="Let fallback results act" initial="Off">
+		Whether a level can act on results from the [backup
+		model](/docs/ai/content-scanning#how-it-works).
+	</Option>
+	<Option name="Punishment cooldown" initial="1 minute">
+		After an automatic punishment, flows leave the member alone for this long, unless the next
+		punishment is more severe. It's under [Alerts and
+		review](/docs/ai/alerts-and-review#other-settings), and applies to every flow.
+	</Option>
+</Options>
+
+If Repaint can't check one of your conditions, the level waits for a moderator.
+
+**False positive** undoes warnings, mutes, and bans. Kicks and deleted messages can't be undone. Before you let a level act, read [when it's safe to do that](/docs/guides/set-up-ai#5-let-a-flow-act-by-itself).
+
+## After a review
+
+A flow can run steps **when a moderator confirms** a case, or **calls it a false positive**. These can only send alerts and write to the log.
+
+## Test a flow
+
+**Test flows** replays the signals your server already has. It shows which cases would have opened, what each level would have done, and which signals would have been ignored or moved. Nothing happens to your members. It also works with changes you haven't saved.
+
+## Too many open cases
+
+<Limits only="open_cases case_age_days detection_flows" />
+
+**When the queue is full** decides what a flow does at the limit of open cases:
+
+<Options>
+	<Option name="Don't open new cases">
+		No new cases until you close some. The default for flows you make.
+	</Option>
+	<Option name="Expire this flow's oldest case">
+		The oldest case closes to make room. The default for flows Repaint makes.
+	</Option>
+	<Option name="Act on new cases without review">
+		Every level acts by itself while the limit is reached.
+	</Option>
+</Options>
+
+A case that nobody answers closes as **expired** at your plan's age limit. Steps that were waiting don't run.
+
+When your plan allows fewer flows than you have, the ones at the bottom are **Paused**.

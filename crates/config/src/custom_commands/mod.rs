@@ -278,7 +278,7 @@ pub struct Step {
 impl Step {
     fn rule() -> Rule {
         static RULE: Kept = Kept::new(|| Action::rule_with(|| vec![("id", step_id().or_null())]));
-        Rule::shared(|| &RULE)
+        Rule::shared(concat!(module_path!(), "::Step"), || &RULE)
     }
 
     /// The lists of steps inside this one, and where in it each is.

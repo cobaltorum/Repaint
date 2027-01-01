@@ -1,0 +1,39 @@
+Discord has its own AutoMod, which can block a message before anyone sees it. Repaint can add its own actions to those rules, such as a warning, a mute, or a role.
+
+The rules themselves stay in Discord, under **Server Settings › AutoMod**. What Repaint adds is under <Where path="Auto Moderation › Discord Native Auto Moderation" />.
+
+## How it works
+
+Repaint lists the rules it finds in Discord: custom words, suspected spam, commonly flagged words, mention spam, and member profile words. It needs **Manage Server** to see them.
+
+Choose a rule and add [actions](/docs/automod/rules#actions). When Discord's rule catches something, Repaint runs them.
+
+<Options>
+	<Option name="On" initial="On">
+		Whether Repaint does anything for this rule. Discord's rule keeps working either way.
+	</Option>
+	<Option name="Actions">What Repaint does, up to 10 actions.</Option>
+	<Option name="Cooldown" initial="1 second">
+		How long Repaint waits before it acts on the same member again. With about a minute,
+		someone who tries a blocked word five times in a row gets one punishment.
+	</Option>
+</Options>
+
+If you've just made or changed a rule in Discord, press **Reload Discord's rules**. A rule you delete in Discord stays in the list until you remove it here.
+
+<Note>
+	A blocked message never reaches your channel. Repaint can't delete it, reply to it, or save it
+	in a transcript. An alert can still quote it with `${automod_matched_content}`.
+</Note>
+
+## Compared with Repaint's rules
+
+|                                              | Discord's AutoMod    | Repaint's message rules                          |
+| -------------------------------------------- | -------------------- | ------------------------------------------------ |
+| Blocks a message before anyone sees it       | Yes                  | No, deletes it right after                       |
+| Catches disguised words                      | Only a little        | [Yes](/docs/automod/rules#catch-disguised-words) |
+| Counts messages over time                    | Only its spam filter | Yes                                              |
+| Blocks or allows domains                     | By keyword           | Yes                                              |
+| Warns, kicks, bans, changes roles, sends DMs | No                   | Yes                                              |
+
+Discord's AutoMod works well for words nobody should ever see. For everything else, Repaint's rules can do more.

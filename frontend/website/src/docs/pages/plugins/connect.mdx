@@ -1,0 +1,77 @@
+A plugin lets another bot or service send signals to [AI Auto Moderation](/docs/ai/overview). For example, a game's anti-cheat could report a cheater, and the signal then adds to that member's score.
+
+A plugin can only send signals and see what happened to its own cases. It can't punish anyone, read messages, or see your settings.
+
+Plugins are under <Where path="Auto Moderation › Plugins" />.
+
+## Connect an app
+
+**Run AI Auto Moderation** has to be on. Repaint doesn't save signals while it's off.
+
+1. Press **Connect an app**.
+2. Choose your app from the list. If you're building your own, choose **Your own app** and enter an ID and a name. The ID has 2 to 32 lowercase letters, digits, or underscores, such as `game_guard`.
+3. Save your changes.
+4. Press **Make a key** and copy it. You only see it once.
+5. Enter the key in the app's settings.
+
+The app then tells Repaint which signals it has. Reload the page to see them.
+
+## Signals
+
+An app's signals are off until you turn them on. A [flow](/docs/ai/flows#signals-a-flow-takes) also has to take **Plugins**, or the single signals.
+
+<Options>
+	<Option name="Count this signal" initial="Off">
+		Whether the signal adds to a member's score.
+	</Option>
+	<Option name="Weight" initial="What the app suggests">
+		How many points it adds. Start with 30 or 40 until you know how reliable the app is.
+	</Option>
+	<Option name="Counts for" initial="What the app suggests">
+		How long it counts, from 1 minute to 90 days.
+	</Option>
+</Options>
+
+## Keys
+
+An app can have up to 5 keys. If you use the app in several places, give each one its own key, so you can revoke one without affecting the others. Making, replacing, and revoking a key happens right away, without saving.
+
+<Options>
+	<Option name="Name">For you, to tell keys apart.</Option>
+	<Option name="Only these signals" initial="All">
+		Which signals the key can send.
+	</Option>
+	<Option name="Own request limit" initial="Off">
+		Limits the key's **Requests a minute**, so it can't use up your server's limit.
+	</Option>
+	<Option name="Replace">
+		Makes a new key. The old one works for another 24 hours, so you have time to switch.
+	</Option>
+	<Option name="Revoke">Stops the key right away. You can't undo this.</Option>
+</Options>
+
+<Warning>
+	Anyone with a key can send signals about your members. If a key was shared by accident,
+	**revoke** it. Don't use **Replace**, because the old key keeps working for 24 hours.
+</Warning>
+
+## Webhook
+
+With a [webhook](/docs/plugins/webhooks), Repaint tells the app when one of its cases changes. You enter an `https` address and get a signing secret, which you only see once. The page shows whether the last delivery worked.
+
+## Check that the app works
+
+The app's page shows when Repaint last heard from it, and how many signals were accepted and refused today.
+
+<Options>
+	<Option name="Call an app quiet after" initial="15 minutes">
+		How long without contact until Repaint treats the app as offline, from 5 minutes to a day.
+		Cases that open during that time show that the app couldn't check the member.
+	</Option>
+</Options>
+
+Every change to apps, signals, keys, and webhooks is in the [audit log](/docs/moderation/records#audit-log).
+
+<Limits only="plugin_apps api_requests_per_minute" />
+
+To build an app of your own, follow [Send your first plugin signal](/docs/guides/first-signal).

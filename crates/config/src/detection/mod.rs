@@ -244,7 +244,7 @@ pub fn find_alt_pattern_problem(patterns: &[AltPattern]) -> Option<String> {
 pub const CONTENT_FLOW: &str = "content";
 
 /// The ID and name of the built-in check for blocked terms, which custom signals can't take.
-const RESERVED_NAME: (&str, &str) = ("filter_bypass", "filter bypass");
+pub const RESERVED_NAME: (&str, &str) = ("filter_bypass", "filter bypass");
 
 /// The highest score Jev gives. It starts at 0.
 const MAX_EVIDENCE: f64 = 4.0;

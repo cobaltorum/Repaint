@@ -1,0 +1,150 @@
+Steps are what a [flow](/docs/ai/flows) does. They run from top to bottom. Most flows need two or three, such as **Alert moderators** and **Punish the member**.
+
+## All steps
+
+### Act
+
+<Options>
+	<Option name="Alert moderators">
+		Posts the case in your alert channel, or updates its alert.
+	</Option>
+	<Option name="Delete the flagged messages">Deletes the messages in the case.</Option>
+	<Option name="Punish the member">
+		Warns, mutes, kicks, or bans, after the [usual
+		checks](/docs/moderation/punishments#when-a-punishment-is-refused). You choose how long it
+		lasts and the reason. Without a reason, it uses the case's own.
+	</Option>
+	<Option name="Log it">Writes an entry to the log channel for **Detection cases**.</Option>
+	<Option name="Ask Jev">Asks the AI [another question](#ask-jev).</Option>
+</Options>
+
+### Change the case
+
+<Options>
+	<Option name="Ignore the signal">
+		The signal doesn't count in this flow. Only for **When a signal arrives**.
+	</Option>
+	<Option name="Move to another flow">
+		Moves the signal, or the whole case. A moved case waits for a moderator.
+	</Option>
+	<Option name="Wait for a moderator">
+		Alerts your moderators again, and stops automatic actions for this case.
+	</Option>
+	<Option name="Close the case">Closes it without doing anything to the member.</Option>
+</Options>
+
+### Decide
+
+<Options>
+	<Option name="If">
+		Runs the steps under **Then** when a condition is true, and the ones under **Otherwise**
+		when it isn't.
+	</Option>
+	<Option name="Switch">
+		Compares one value with up to 25 cases. A case can have several values, separated by
+		commas.
+	</Option>
+	<Option name="Set a variable">Saves a value for later steps, as `vars.name`.</Option>
+	<Option name="Stop">Ends the steps here.</Option>
+</Options>
+
+## Where steps run
+
+| Place                     | When                                  | Steps you can use                      |
+| ------------------------- | ------------------------------------- | -------------------------------------- |
+| **When a signal arrives** | Before the signal counts              | Ignore the signal, move it, conditions |
+| **A level**               | Once, when the case reaches the score | All steps                              |
+| **After a review**        | When a moderator closes the case      | Alerts and log entries                 |
+
+A flow can have up to 100 steps, up to 8 levels inside each other.
+
+## Conditions
+
+Conditions are written as [expressions](/docs/messages/expressions):
+
+| Condition                                                    | When it's true                                                       |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| `case.score >= 200`                                          | The case has at least 200 points                                     |
+| `member.joined_hours < 24 && member.active_infractions == 0` | The member joined less than a day ago, and has no active infractions |
+| `contains(case.kinds, "repaint.risk.linked_banned")`         | One of the signals says the member is linked to a banned account     |
+| `contains(member.roles, "123456789012345678")`               | The member has this role                                             |
+
+A condition can't read what someone wrote. For that, make a [custom signal](/docs/ai/custom-signals), and check whether the case has it.
+
+If a value is missing, for example because the member just left, the level waits for a moderator.
+
+### Variables about the case
+
+For steps in a level:
+
+<Variables of="case" />
+
+### Variables about the member
+
+<Variables of="member" />
+
+### Variables about the signal
+
+For steps under **When a signal arrives**:
+
+<Variables of="signal" />
+
+## Ask Jev
+
+A normal scan is about one message. **Ask Jev** reads up to 20 recent messages from the case together, and answers a question about the conversation, such as whether several people are bullying one person.
+
+The question is a [custom signal](/docs/ai/custom-signals) with **Only when a flow asks** on. If the answer is yes, that signal joins the case with its own weight, which can bring the case to the next level:
+
+| Level | Mode                  | Steps                                                                |
+| ----- | --------------------- | -------------------------------------------------------------------- |
+| 60    | Acts by itself        | Ask Jev whether several people are attacking one person (100 points) |
+| 160   | Waits for a moderator | Alert moderators, mute for 1 hour                                    |
+
+**Messages read** is how many messages it reads, 10 by default. Each question is asked once per case, and uses one scan.
+
+## Examples
+
+### Only alert for regular members
+
+In a level that acts by itself, this only alerts your moderators when the member joined more than 30 days ago and has no active infractions. Everyone else is muted:
+
+```
+If  member.joined_hours > 720 && member.active_infractions == 0
+  Then
+    Alert moderators
+  Otherwise
+    Delete the flagged messages
+    Mute for 1 hour
+    Alert moderators
+```
+
+### Leave ban evasion to a moderator
+
+```
+If  contains(case.kinds, "repaint.risk.linked_banned")
+  Then
+    Wait for a moderator
+  Otherwise
+    Delete the flagged messages
+    Warn
+```
+
+### Sort signals as they arrive
+
+These go under **When a signal arrives**. The first one moves signals from one category to another flow, and ignores those from a second:
+
+```
+Switch  signal.category_id
+  123456789012345678    Move to another flow: Adults only
+  876543210987654321    Ignore the signal
+```
+
+This one ignores less certain signals about members with a trusted role:
+
+```
+If  contains(member.roles, "123456789012345678") && signal.confidence < 0.9
+  Then
+    Ignore the signal
+```
+
+A signal can be moved up to three times.

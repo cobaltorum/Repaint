@@ -1,0 +1,77 @@
+When a [flow](/docs/ai/flows) opens a case, Repaint posts an alert in Discord, and your reviewers decide whether it's right. These settings are under <Where path="AI Auto Moderation › Alerts and review" />.
+
+## Alerts
+
+Each case has one alert, which updates when something changes:
+
+<Chat channel="ai-alerts">
+	<CaseAlert
+		flow="Harassment"
+		who="sly.fox"
+		score="165"
+		signals="Insults, Member reports, Young account"
+		actions="Delete the flagged messages, Mute"
+	/>
+</Chat>
+
+Alerts can show sexual, violent, or offensive content, so the alert channel should be **age-restricted** and only visible to your reviewers. Without an alert channel, Repaint doesn't scan images or videos. Cases still open, and wait in the [queue](/docs/moderation/queue) on the moderation dashboard.
+
+The alert shows up to 10 of the flagged messages' images and videos above the card, blurred until you click them. They can still load after a message is deleted, but only until Discord removes the file, so review those cases soon. Nothing is shown for a message flagged as sexual content involving minors, or whose text couldn't be checked for it.
+
+<Options>
+	<Option name="Alert channel" initial="None">
+		Where alerts are posted.
+	</Option>
+	<Option name="Mention" initial="Nobody">
+		Who's pinged when a case opens.
+	</Option>
+	<Option name="Mention again" initial="Never">
+		Whether they're pinged again for the same case: **Never**, **When a flow escalates it**,
+		or **When it escalates or gets worse**, at most every 10 minutes.
+	</Option>
+</Options>
+
+## Reviewers
+
+Members with a role under **Reviewers** can answer cases. Administrators always can. This list is separate from the reviewers for [reports](/docs/moderation/reports) and [ban requests](/docs/moderation/ban-requests).
+
+## Answer a case
+
+You can answer from the alert, or on the [moderation dashboard](/docs/moderation/queue).
+
+| Button              | What it does                                                                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Confirm**         | The case is right. Steps that were waiting run, and the case closes.                                                                                                                          |
+| **False positive**  | The case is wrong. Waiting steps don't run, the signals stop counting, and warnings, mutes, and bans from the case are undone, including ones from [escalation](/docs/moderation/escalation). |
+| **Punish**          | You choose a punishment yourself. The case stays open until someone confirms it or marks it as a false positive.                                                                              |
+| **Delete messages** | Deletes the flagged messages. The case stays open.                                                                                                                                            |
+| **Move**            | Moves the case to another flow, where it waits for review.                                                                                                                                    |
+
+Mark wrong cases as a **False positive** instead of ignoring them. It clears the member's score, and [Statistics](/docs/moderation/live#statistics) then shows which signals are often wrong.
+
+## If there are too many cases
+
+- Raise the score that opens a case.
+- Lower the weight of the signal that's wrong most often.
+- Change the [description](/docs/ai/custom-signals#fix-false-alarms) of a custom signal.
+- Raise **Wait before repeating** under [Risk analysis](/docs/ai/risk-analysis#repeats).
+
+## Other settings
+
+<Options>
+	<Option name="Punishment cooldown" initial="1 minute">
+		After an automatic punishment, flows leave the member alone for this long, up to an hour,
+		unless the next punishment is more severe.
+	</Option>
+	<Option name="Count members' reports" initial="Off">
+		Each [message report](/docs/moderation/reports) also adds 40 points to its author's score.
+		A flow has to take **Member reports**.
+	</Option>
+	<Option name="Keep daily figures for" initial="365 days">
+		How long the numbers for [Statistics](/docs/moderation/live#statistics) are kept, up to
+		730 days. With 0, none are.
+	</Option>
+	<Option name="Live page" initial="2 signals in 5 minutes, or 5 in 15">
+		When the [Live page](/docs/moderation/live) marks a channel as hot.
+	</Option>
+</Options>

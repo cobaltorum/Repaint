@@ -1,0 +1,38 @@
+When Repaint can't do something, such as send a log or give a role, it writes that in the error log. You can see what it tried, what went wrong, and what to check.
+
+It's under <Where path="Error log" />.
+
+## Read an error
+
+The same error is only listed once, with how often it happened. Open it to see:
+
+- **What Repaint tried**, and why it didn't work
+- **What to check**, with a button to the setting that's involved
+- **The channels** where it happened
+- **When** it first and last happened
+- **The error code** from Discord, if there is one
+- **The reference**, which helps us find the error if you [report it](/docs/server/troubleshooting#still-stuck)
+
+The most common causes are a missing permission, a role that's below the member's highest role, and a deleted channel or webhook.
+
+## Find an error
+
+Search, or filter by channel or by kind:
+
+| Kind                    | What's in it                                              |
+| ----------------------- | --------------------------------------------------------- |
+| **Logs**                | [Log entries](/docs/server/logging) that couldn't be sent |
+| **Auto Moderation**     | Actions from rules, join protection, slowmode, and flows  |
+| **Reports and reviews** | Reports, ban requests, and AI cases                       |
+| **Responses**           | Messages that Discord didn't accept                       |
+| **Other**               | Everything else                                           |
+
+## Mark as fixed
+
+**Mark as fixed** removes an error from the list. If it happens again, it comes back. To mark several at once, select them. Hold **Shift** to select all the ones in between.
+
+Errors are deleted by themselves after a while:
+
+<Limits only="error_log_retention_days" />
+
+For problems that don't show up here, see [Troubleshooting](/docs/server/troubleshooting).

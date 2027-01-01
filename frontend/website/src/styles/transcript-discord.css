@@ -1,0 +1,126 @@
+:host {
+	font-family: var(--font-ui);
+	color: var(--text);
+}
+
+:host(discord-messages) {
+	background: transparent;
+	font-size: 16px;
+	line-height: 22px;
+	border: 0;
+}
+
+:host(discord-message) {
+	font-size: 16px;
+	line-height: 22px;
+	padding-inline: var(--message-padding-x);
+}
+
+:host(discord-message:hover) {
+	background: var(--message-hover);
+}
+
+:host(discord-message) .discord-message-inner-center {
+	align-items: flex-start;
+}
+
+:host(discord-message) .discord-message-content {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
+	padding-top: 0;
+	line-height: 22px;
+}
+
+:host(discord-message) .discord-message-body,
+:host(discord-message) .discord-message-markup {
+	font-size: 16px;
+	line-height: 22px;
+}
+
+:host(discord-message) .discord-author-avatar {
+	flex: 0 0 40px;
+	margin-top: 2px;
+}
+
+:host(discord-message) .discord-message-timestamp {
+	color: var(--quiet);
+	font-size: 12px;
+}
+
+:host(discord-message) .discord-message-timestamp-hover {
+	position: relative;
+	flex: 0 0 56px;
+	width: 56px;
+	min-width: 56px;
+	max-width: 56px;
+	height: 22px;
+	margin: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	font-size: 11px;
+	pointer-events: none;
+}
+
+:host(discord-message) .discord-message-timestamp-hover::before {
+	content: attr(datetime);
+	position: absolute;
+	inset: 0;
+	line-height: 22px;
+	opacity: 0;
+}
+
+:host(discord-message:hover) .discord-message-timestamp-hover::before {
+	opacity: 1;
+}
+
+:host(discord-reply) {
+	font-size: 14px;
+	color: var(--muted);
+}
+
+:host(discord-reply) .discord-replied-message-username {
+	color: var(--text);
+}
+
+:host(discord-reply) .discord-replied-message-content {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+:host(discord-embed) {
+	margin: 0;
+	font-size: 14px;
+}
+
+:host(discord-embed) .discord-embed-wrapper {
+	background: var(--surface);
+	border-color: var(--line-soft);
+	border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+:host(discord-embed) .discord-embed-grid {
+	padding: 8px 12px 12px;
+}
+
+:host(discord-embed) .discord-embed-title,
+:host(discord-embed) .discord-embed-author,
+:host(discord-embed-field) .discord-field-title {
+	color: var(--text);
+}
+
+:host(discord-embed-footer) {
+	color: var(--muted);
+}
+
+:host(discord-mention) {
+	color: var(--accent);
+	background: var(--selected);
+}
+
+:host(discord-mention:hover) {
+	color: var(--text);
+	background: var(--hover);
+}

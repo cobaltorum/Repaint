@@ -1,0 +1,66 @@
+With highlights, members follow a word and get a DM when someone says it. An artist could follow "commissions", or a moderator their own name.
+
+They're off by default. Turn on **Let members use highlights** under <Where path="Highlights" />. By default, `/highlights` needs **Manage Messages**. To let everyone use it, change its access in Discord under **Server Settings › Integrations › Repaint**.
+
+## Follow a word
+
+```
+/highlights pattern add pattern:commissions
+/highlights pattern remove pattern:commissions
+/highlights list
+```
+
+When someone says the word, you get a DM with the message and a link to it:
+
+<Chat>
+	<Repaint color="blue" title="Message from @juno">
+		Sent by @juno on December 16, 2026 4:12 PM
+		<br />
+		<i>are your commissions open again?</i>
+		<br />
+		<br />
+		<b>Pattern matched in #art:</b> commissions
+	</Repaint>
+</Chat>
+
+You only get DMs about channels you can see. Your server's staff can't see your list. Your DMs have to be open.
+
+### Whole words only
+
+A word also matches inside longer ones, so `art` matches _party_. Put `\b` on both sides to match only the whole word:
+
+```
+/highlights pattern add pattern:\bart\b
+```
+
+Other [patterns](/docs/automod/dictionaries#patterns) work too. `colou?r` matches _color_ and _colour_. Capital letters don't matter.
+
+## Get fewer DMs
+
+| Command                                              | What it does                                   |
+| ---------------------------------------------------- | ---------------------------------------------- |
+| `/highlights channel add channel:#art type:Include`  | Only looks in this channel                     |
+| `/highlights channel add channel:#bots type:Exclude` | Doesn't look in this channel                   |
+| `/highlights channel remove`                         | Removes a channel from your list               |
+| `/highlights user add user:@toast`                   | Ignores messages from this person              |
+| `/highlights user remove`                            | Stops ignoring them                            |
+| `/highlights clear`                                  | Removes all of your words, channels, and users |
+
+`pattern clear`, `channel clear`, and `user clear` remove only one of those. A category covers its channels.
+
+## Settings
+
+<Options>
+	<Option name="Let members use highlights" initial="Off">
+		Turns highlights and `/highlights` on.
+	</Option>
+	<Option name="Words per member" initial="15">
+		How many words each member can follow, up to your plan's limit.
+	</Option>
+	<Option name="Cooldown" initial="15 seconds">
+		After a message sends a member a DM, how long until the same author's messages can send
+		them another.
+	</Option>
+</Options>
+
+<Limits only="highlight_patterns" />

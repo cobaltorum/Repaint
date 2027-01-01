@@ -1,0 +1,127 @@
+Evidence is saved with an infraction, so anyone who looks at it later can see why it was given. It can be a link, some text, a transcript of messages, or a file.
+
+## Add evidence
+
+With a punishment, use `-e` in a message command, or the `evidence` option in a slash command:
+
+```
+!ban @sly.fox Scam links -e https://discord.com/channels/…
+/ban target:@sly.fox reason:Scam links evidence:https://discord.com/channels/…
+```
+
+Afterwards, use the evidence command. Without an infraction ID, it goes on the latest infraction you gave:
+
+```
+!evidence 128 Admitted it in ticket 41
+/evidence add id:128 evidence:Admitted it in ticket 41
+```
+
+Everyone who can punish members can add evidence. By default, `/evidence` needs **Timeout Members**.
+
+### From a message
+
+A link to a message stops working when the message is deleted. To keep a copy, right-click the message and choose **Apps › Add as Evidence**. It goes on the latest infraction you gave in the server.
+
+Repaint saves a [transcript](/docs/server/storage#transcripts) of the author's last 5 messages in that channel, up to the one you chose, including deleted ones. **Apps › Punish Author** does the same for the new infraction.
+
+Purging messages with a punishment also adds a transcript of them.
+
+<Note>
+	Transcripts are deleted after [the time you choose](/docs/server/storage#transcript-settings),
+	even when they're evidence. If transcripts are off or their storage is full, Repaint saves a
+	link to the message instead.
+</Note>
+
+## Where evidence is shown
+
+- `/inspect-infraction` lists it, with an ID for each item.
+- The infraction's log entry is updated to show it.
+- The [moderation dashboard](/docs/moderation/records#evidence) has an **Evidence** page with all the evidence in your server.
+
+## Files
+
+Links to images and files on Discord stop working after a while. With **Save files as evidence** on, Repaint copies the files to a channel in your server, and the infraction links to that message.
+
+Once it's on, attach a file to a punishment or an evidence command. You can also reply to a message that has files:
+
+<Chat channel="general">
+	<Says who="sly.fox">free nitro, scan this qr code [image]</Says>
+	<Says who="mira">!ban Scam QR code -m 20</Says>
+	<Punished
+		action="Banned"
+		who="sly.fox"
+		id="133"
+		reason="Scam QR code"
+		evidence="Transcript, qr.png"
+	/>
+</Chat>
+
+This bans the author, saves the image, deletes their last 20 messages in the channel, and keeps those as a transcript.
+
+For one command, `--files` saves the files from the message you replied to, and `--no-files` doesn't save any.
+
+If a file can't be saved, the punishment still happens, and Repaint says which file it was and why.
+
+To turn it on, you need a channel that only staff can see. Repaint needs **View Channel**, **Manage Webhooks**, and **Manage Messages** there. You also have to accept a warning that your server is responsible for the files it stores, and Repaint records who accepted it. The steps are in [Require reasons and save proof](/docs/guides/reasons-and-proof#3-save-files).
+
+<Warning>
+	**Never save sexual content involving minors**, even as evidence. Having a copy is a crime in
+	most countries. Report the message to Discord, then ban the account and delete the message.
+</Warning>
+
+## Delete evidence
+
+```
+/evidence delete ids:301 302
+```
+
+The IDs are shown by `/inspect-infraction`. You can also delete evidence on the moderation dashboard.
+
+You need a role under **Can delete evidence**, **Manage Server**, or **Administrator**. Deleting an infraction deletes its evidence too.
+
+## Limits
+
+| What                           | Limit                                                                                  |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| Items added at once            | 25. Each link is its own item, and the text between links is saved as text.            |
+| Text                           | 1,000 characters                                                                       |
+| Link                           | 2,048 characters                                                                       |
+| File                           | 20 MB, or 50 MB in servers with boost level 2                                          |
+| Files in one command, together | 100 MB                                                                                 |
+| Files attached to a command    | 10 to a message command, 5 to `/evidence add`, and 1 to a slash command such as `/ban` |
+
+## Settings
+
+These are under <Where path="Moderation › Punishments" />, in the **Evidence** section.
+
+<Options>
+	<Option name="Can delete evidence" initial="Nobody extra">
+		Roles whose members can delete evidence, in Discord or on the moderation dashboard.
+		**Manage Server** and **Administrator** always can.
+	</Option>
+	<Option name="Messages in an evidence transcript" initial="5">
+		How many of the author's messages **Punish Author** and **Add as Evidence** save, counting
+		the one you chose. From 1 to 25.
+	</Option>
+	<Option name="Save files as evidence" initial="Off">
+		Copies files to your evidence channel.
+	</Option>
+	<Option name="Evidence channel">
+		Where the files are posted. Pick an age-restricted channel that only staff can see. If you
+		change it later, files that were already posted stay in the old channel.
+	</Option>
+	<Option name="Save files from replied messages" initial="On">
+		Also saves the files from a message you reply to. When it's off, only files you attach
+		yourself are saved.
+	</Option>
+	<Option name="Delete files with their evidence" initial="On">
+		Deletes the files from the channel when their evidence or infraction is deleted.
+	</Option>
+	<Option name="Delete evidence with its message" initial="Off">
+		Deletes the evidence when someone deletes its message in the evidence channel. Everyone
+		who can delete messages there can then delete evidence.
+	</Option>
+	<Option name="Post files as spoilers" initial="On">
+		Hides each file until someone clicks it.
+	</Option>
+</Options>

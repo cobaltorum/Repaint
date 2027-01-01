@@ -1,0 +1,199 @@
+Repaint has four punishments. You can give them with a command, from a right-click menu, or by [reacting to a message](/docs/moderation/quick-actions).
+
+|          | What happens to the member                                                    | How long it lasts    |
+| -------- | ----------------------------------------------------------------------------- | -------------------- |
+| **Warn** | They get a DM. They can still use the server normally.                        | Permanent by default |
+| **Mute** | They can read, but can't write, react, or speak. This uses Discord's timeout. | 1 minute to 28 days  |
+| **Kick** | They're removed from the server, and can rejoin with an invite.               |                      |
+| **Ban**  | They're removed from the server, and can't rejoin.                            | Permanent by default |
+
+Every punishment creates an [infraction](/docs/moderation/infractions): a numbered record of who was punished, by whom, why, and until when.
+
+## Punish a member
+
+These two commands do the same thing. In a message command, the length goes before the reason:
+
+```
+/mute target:@toast expiration:1h reason:Spamming emotes
+!mute @toast 1h Spamming emotes
+```
+
+<Chat channel="mod-chat">
+	<Says who="mira">!mute @toast 1h Spamming emotes</Says>
+	<Punished
+		action="Muted"
+		who="toast"
+		id="2"
+		reason="Spamming emotes"
+		ends="Today at 5:12 PM (in an hour)"
+	/>
+</Chat>
+
+A length is a number and a unit, such as `30m`, `12h`, or `7d`, or the word `permanent`. See [Durations](/docs/commands/using-commands#durations).
+
+| Command                                                            | Default permission  |
+| ------------------------------------------------------------------ | ------------------- |
+| [`/warn`](/docs/commands/warn)                                     | **Timeout Members** |
+| [`/mute`](/docs/commands/mute), [`/unmute`](/docs/commands/unmute) | **Timeout Members** |
+| [`/kick`](/docs/commands/kick)                                     | **Kick Members**    |
+| [`/ban`](/docs/commands/ban), [`/unban`](/docs/commands/unban)     | **Ban Members**     |
+
+### From a message
+
+Reply to a member's message with a message command and leave out their name. Repaint punishes the author:
+
+```
+!ban Scam links
+```
+
+You can also right-click the message and choose **Apps › Punish Author**, or right-click a member and choose **Apps › Punish**. Both open a form where you choose the punishment, the length, and the reason. **Punish Author** also saves the message and the ones before it as [evidence](/docs/moderation/evidence#from-a-message).
+
+### Someone who isn't in the server
+
+You can ban anyone by their user ID, so they can't join:
+
+```
+/ban target:123456789012345678 reason:Raid
+```
+
+## Lift a punishment
+
+`/unmute` ends a mute, including a timeout given in Discord. `/unban` lifts a ban. The infraction stays on the member's record, and the unmute or unban gets an infraction of its own.
+
+When a mute or temporary ban runs out, Repaint lifts it by itself.
+
+To remove the record as well, [delete the infraction](/docs/moderation/infractions#delete-infractions).
+
+## Delete their messages too
+
+Add `-m` and a number to delete the member's latest messages in the channel, up to 100. In a slash command, use the `purge` option.
+
+```
+!ban @sly.fox Scam links -m 50
+```
+
+You and Repaint both need **View Channel**, **Read Message History**, and **Manage Messages** in the channel. The deleted messages are saved as a transcript on the infraction, unless you turn off **Add purged messages as evidence**.
+
+In the right-click form, enter a number under **Purge their last messages**. If you opened the form from a message, that message counts as the first.
+
+## Add evidence
+
+Add `-e` after the reason, followed by links or text. In a slash command, use the `evidence` or `file` option. See [Evidence](/docs/moderation/evidence).
+
+```
+!warn @toast Insulting people -e https://discord.com/channels/…
+```
+
+## Punish several people at once
+
+`!masswarn`, `!massmute`, `!masskick`, and `!massban` take up to 10 people. Write one line for each reason:
+
+```
+!masswarn @toast Spamming emotes
+@sly.fox @mira 7d Advertising
+123456789012345678 Slurs in general
+```
+
+Each line starts with one or more people, then a length, then the reason. The length is optional for warnings and bans, and for mutes if your server has a default. Kicks don't have one. `!massunmute` and `!massunban` work the same way, without a length.
+
+The slash versions, such as `/masswarn`, open a form for the same list, with user IDs.
+
+- Everyone gets their own infraction, DM, and log entry, and each infraction counts toward [escalation](/docs/moderation/escalation).
+- If someone can't be punished, the others still are. The reply says who was left out, and why.
+- If a line doesn't start with a person, or there are more than 10 people, nobody is punished.
+- You also need access to the command for one person. Only people who can use `/ban` can use `/massban`.
+- You can't add evidence or files, or delete messages. You can [add evidence](/docs/moderation/evidence) afterwards.
+
+## When a punishment is refused
+
+Nothing happens to the member, and Repaint tells you why, when:
+
+- You're trying to punish yourself, Repaint, or the server owner.
+- Their highest role isn't below yours, or isn't below Repaint's.
+- They have a [protected role](/docs/start/permissions#protect-members-from-punishment).
+- Repaint is missing a permission.
+- You're muting an administrator. Discord doesn't allow it.
+- The reason is missing, or longer than 512 characters.
+
+## What the member sees
+
+By default, the member gets a DM with the punishment, the reason, and when it ends. For kicks and bans it's sent first, because Repaint can't message people who have left. If their DMs are closed, they don't get it, but the punishment still happens.
+
+You can [change the text](/docs/messages/responses) of each DM, or turn it off below.
+
+## Settings
+
+These are under <Where path="Moderation › Punishments" />.
+
+### Punishment commands
+
+One switch turns all of these commands on or off, and you can also choose them one by one. Commands that are off don't show up in Discord. Automatic punishments, and the punish buttons on reports and cases, work either way.
+
+<Note>
+	These commands are on for new servers. If Repaint joined your server before 2027, they may
+	still be off, because we didn't change existing servers.
+</Note>
+
+### Records
+
+<Options>
+	<Option name="Record punishments done in Discord" initial="On">
+		Creates an infraction when someone times out, kicks, or bans a member in Discord itself.
+	</Option>
+	<Option name="Add purged messages as evidence" initial="On">
+		Adds a transcript of the messages you delete with a punishment to its infraction.
+	</Option>
+	<Option name="Infractions per page" initial="5">
+		How many infractions `/list-infractions` shows at once, from 1 to 10.
+	</Option>
+</Options>
+
+### How long punishments last
+
+<Options>
+	<Option name="Warnings expire after" initial="Never expire">
+		How long a warning stays active when the moderator doesn't say. Expired warnings stay on
+		the record, and can still count toward
+		[escalation](/docs/moderation/escalation#what-counts).
+	</Option>
+	<Option name="Mutes last" initial="Ask every time">
+		How long a mute lasts when the moderator doesn't say. Without a default, they have to give
+		a length.
+	</Option>
+	<Option name="Bans last" initial="Permanent">
+		How long a ban lasts when the moderator doesn't say.
+	</Option>
+</Options>
+
+### Immune roles
+
+<Options>
+	<Option name="Can't be punished" initial="Nobody">
+		Members with these roles can't be warned, muted, kicked, or banned. Up to 25 roles.
+	</Option>
+	<Option name="Immune to one kind" initial="Nobody">
+		Four lists: can't be warned, can't be muted, can't be kicked, and can't be banned. Up to
+		25 roles each.
+	</Option>
+</Options>
+
+### Reasons and DMs
+
+<Options>
+	<Option name="Needs a reason" initial="On for every action">
+		Whether moderators must give a reason. Set separately for warnings, mutes, kicks, bans,
+		unmutes, and unbans.
+	</Option>
+	<Option name="DMs the member" initial="On for every action">
+		Whether the member gets a DM. Set separately for the same six actions.
+	</Option>
+	<Option name="DM the member when an infraction changes" initial="On for all three">
+		Whether the member gets a DM when an infraction's reason changes, when its expiry changes,
+		or when it's deleted.
+	</Option>
+</Options>
+
+### Other sections on this page
+
+- **Evidence:** see [Evidence](/docs/moderation/evidence#settings).
+- **Escalation** and **Extra steps:** see [Escalation and extra steps](/docs/moderation/escalation).

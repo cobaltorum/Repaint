@@ -1,0 +1,52 @@
+Some people collect warnings. With escalation, Repaint gives a stronger punishment by itself when a member has enough of them.
+
+## 1. Build a ladder
+
+Open <Where path="Moderation › Punishments" />, find **Escalation**, and add these three rules:
+
+| When a member collects     | Counted over | Repaint will    |
+| -------------------------- | ------------ | --------------- |
+| 3 warnings from moderators | 30 days      | Mute for 1 day  |
+| 5 warnings from moderators | 30 days      | Mute for 7 days |
+| 7 warnings from moderators | 60 days      | Ban             |
+
+Then save. This is what the third warning looks like in your log:
+
+<Chat channel="mod-logs">
+	<Repaint color="mute" title="Mute - ID #131">
+		<b>Target:</b> <Person who="toast" />
+		<br />
+		<b>Reason:</b> Reaching or exceeding 3 manual warnings within 30 days.
+	</Repaint>
+</Chat>
+
+<Tip>Leave out the ban for the first month. If the mutes look fair, add it.</Tip>
+
+## 2. Add rules for Repaint's own warnings
+
+A rule counts warnings from **moderators** or from **Repaint**, never both. A filter makes more mistakes than a person, so allow more warnings:
+
+| When a member collects   | Counted over | Repaint will    |
+| ------------------------ | ------------ | --------------- |
+| 5 warnings from Repaint  | 1 day        | Mute for 1 hour |
+| 10 warnings from Repaint | 7 days       | Mute for 1 day  |
+
+For this to work, your [Auto Moderation rules](/docs/automod/rules#actions) have to warn. Give each one the action **Punish them** with a warning.
+
+## 3. Tell your members
+
+Put the ladder in your rules channel. It's fairer, and some people do stop at two.
+
+## What to expect
+
+- **When a member reaches two rules at once,** only the one with the higher count runs.
+- **After the third warning, the fourth does nothing new.** A rule runs once, and only again after older warnings stop counting. Turn on **Run again for each one after** to run it for every further warning. That suits the last rule of the ladder.
+- **Warnings stop counting** after the time under **Counted over**. They stay on the member's record.
+
+<Warning>
+	Expired warnings still count. A warning that expires after 7 days counts for the full 30 days
+	if the rule says 30. To take one out, [delete
+	it](/docs/moderation/infractions#delete-one-infraction).
+</Warning>
+
+[Escalation and extra steps](/docs/moderation/escalation) has all the details.

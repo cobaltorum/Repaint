@@ -1,0 +1,154 @@
+Most commands work in two ways:
+
+- **Slash commands** start with `/`. Discord shows you each option as you type.
+- **Message commands** start with a prefix, which is `!` by default.
+
+```
+/warn target:@toast reason:Spoilers in general
+!warn @toast Spoilers in general
+```
+
+Both do the same thing and need the same access. `/help` lists every command you can use in your server, and `/help command:ban` explains one. For all of them, see [All commands](/docs/commands).
+
+## Name a member
+
+Use a mention or a user ID. To copy an ID, turn on **Developer Mode** in Discord's advanced settings, right-click the person, and choose **Copy User ID**.
+
+In a message command, you can also reply to someone's message and leave out their name. This warns the author of the message you replied to:
+
+```
+!warn Spoilers in general
+```
+
+## Durations
+
+Write a number and a unit: `30s`, `10m`, `2h`, `7d`, `2w`, or `1y`.
+
+- Use one unit at a time. For an hour and a half, write `90m`.
+- A number without a unit is in seconds.
+- For no end, write `permanent`, `perm`, `p`, `forever`, `never`, `infinity`, or `inf`.
+
+## Flags
+
+Flags are extra options in a message command. They start with one or two dashes:
+
+```
+!ban @sly.fox Scam links -m 20
+```
+
+| Flag         | Short | What it does                                                                                                          |
+| ------------ | ----- | --------------------------------------------------------------------------------------------------------------------- |
+| `--messages` | `-m`  | With a punishment, deletes this many of the member's latest messages in the channel, up to 100. `--purge` also works. |
+| `--evidence` | `-e`  | Adds evidence. Everything after it, up to the next flag, is evidence.                                                 |
+| `--files`    | `-f`  | Saves the files from the message you replied to as evidence.                                                          |
+| `--no-files` | `-nf` | Doesn't save any files for this command.                                                                              |
+| `--user`     | `-u`  | Whose messages, in `!purge` and `!search-messages`.                                                                   |
+| `--channel`  | `-c`  | Which channel, in `!purge` and `!search-messages`.                                                                    |
+
+Each command's own page lists the flags it takes.
+
+## Missing arguments
+
+If you leave something out, Repaint shows how the command is used. `<this>` is required, and `[this]` is optional:
+
+<Chat channel="mod-chat">
+	<Says who="toast">!ban @sly.fox</Says>
+	<MissingArgument usage="!ban <target> [expiration] <reason>" help="!help ban">
+		You must provide a reason for the ban.
+	</MissingArgument>
+</Chat>
+
+What's required depends on your settings. If your server doesn't ask for reasons, the reason is optional.
+
+## Right-click menus
+
+Right-click a message or a member, or hold them on a phone, then choose **Apps**. Only you see the reply.
+
+| On a message             | What it does                                                                                            | At first                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Punish Author**        | Opens a form to punish the author. Adds a transcript as evidence, and can delete their latest messages. | On                                                  |
+| **Add as Evidence**      | Adds a transcript of the message to your latest infraction.                                             | On                                                  |
+| **Purge From Here**      | Deletes the message and everything after it, up to 100 messages, after you confirm.                     | Off                                                 |
+| **Purge User From Here** | The same, but only for messages from the same author.                                                   | Off                                                 |
+| **Report Message**       | Reports the message to your reviewers.                                                                  | On with [message reports](/docs/moderation/reports) |
+
+| On a member          | What it does                                          | At first |
+| -------------------- | ----------------------------------------------------- | -------- |
+| **Punish**           | Opens a form to warn, mute, kick, or ban the member.  | On       |
+| **View Infractions** | Lists the member's infractions.                       | On       |
+| **User Info**        | Shows the same as `/userinfo`.                        | Off      |
+| **Add Note**         | Opens a form for a private note.                      | Off      |
+| **Request Ban**      | Sends a [ban request](/docs/moderation/ban-requests). | Off      |
+
+Turn each one on or off under <Where path="Commands › Built-in" />. Their access is separate from the slash commands'. **Punish** and **Punish Author** can give any of the four punishments, so by default they need **Timeout Members**, **Kick Members**, and **Ban Members** together.
+
+## Member commands
+
+| Command            | What it does                                                                                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/userinfo`        | Shows when someone made their account and joined, their roles, and whether they're muted or banned. Works for people outside your server. Without a user, it shows you. |
+| `/avatar`          | Shows someone's profile picture, and their picture in this server if they have one.                                                                                     |
+| `/nickname set`    | Changes a member's nickname.                                                                                                                                            |
+| `/nickname censor` | Replaces a member's nickname with a neutral one, such as _User A1B2C3D4_.                                                                                               |
+| `/nickname clear`  | Removes a member's nickname.                                                                                                                                            |
+
+For the nickname commands, you and Repaint both have to be above the member in the role list.
+
+`/ping` shows how quickly Repaint and Discord answer each other.
+
+## Commands that are off by default
+
+| Commands                                                                                    | Turn on under                                 |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `/request`, `/clear-ban-requests`                                                           | <Where path="Moderation › Ban requests" />    |
+| `/reports`, `/clear-reports`, **Report Message**                                            | <Where path="Moderation › Message reports" /> |
+| `/quick`                                                                                    | <Where path="Moderation › Quick actions" />   |
+| `/highlights`                                                                               | <Where path="Highlights" />                   |
+| **Purge From Here**, **Purge User From Here**, **User Info**, **Add Note**, **Request Ban** | <Where path="Commands › Built-in" />          |
+
+The [punishment commands](/docs/moderation/punishments#punishment-commands) are on for new servers. In servers that added Repaint before 2027, they may still be off.
+
+## Settings for every command
+
+These are under <Where path="Commands" />.
+
+<Options>
+	<Option name="Prefixes" initial="!">
+		What a message command starts with. You can have several. Without any, only mentioning
+		Repaint starts a message command.
+	</Option>
+	<Option name="Mentioning Repaint runs commands" initial="On">
+		Members can write `@Repaint warn @toast Spoilers` instead of using a prefix.
+	</Option>
+	<Option name="Reply ephemerally" initial="Off">
+		Only the person who ran a slash command sees the reply. Replies to message commands are
+		always public.
+	</Option>
+</Options>
+
+## Settings for one command
+
+Open <Where path="Commands › Built-in" /> and choose a command. **Restore defaults** undoes your changes to it.
+
+<Options>
+	<Option name="Enabled" initial="Depends on the command">
+		A command that's off doesn't show up in Discord or in `/help`.
+	</Option>
+	<Option name="Aliases" initial="Depends on the command">
+		Other names for the message command, up to 25. With the alias `b`, `!b` does the same as
+		`!ban`. An alias can have lowercase letters, numbers, and dashes, and can't belong to
+		another command.
+	</Option>
+	<Option name="Reply ephemerally" initial="The setting for every command">
+		Overrides the setting above for this command.
+	</Option>
+	<Option name="Delete input message" initial="Don't delete">
+		Deletes the moderator's message, such as `!ban …`, after the time you choose.
+	</Option>
+	<Option name="Delete output message" initial="Don't delete">
+		Deletes Repaint's reply after the time you choose. Errors have [their own
+		setting](/docs/messages/responses#error-messages).
+	</Option>
+</Options>
+
+To change **who** can use a command, see [Permissions](/docs/start/permissions#who-can-use-a-command). To change what it **says**, see [Responses](/docs/messages/responses).

@@ -1,0 +1,40 @@
+A dictionary is a list of words, patterns, or domains that your [rules](/docs/automod/rules) look for. Several rules can use the same dictionary, so you only have to change it in one place.
+
+Dictionaries are under <Where path="Auto Moderation › Dictionaries" />. A dictionary doesn't do anything until a rule uses it.
+
+## Types
+
+| Type         | What goes on each line                                                  | Used by                                                                               |
+| ------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Words**    | A word or phrase                                                        | Word triggers, and [filter bypass](/docs/ai/content-scanning#filter-bypass)           |
+| **Patterns** | A [regular expression](#patterns)                                       | Pattern triggers, [join protection](/docs/automod/join-protection), and filter bypass |
+| **Domains**  | A domain such as `example.com`, without `https://` or anything after it | Link triggers                                                                         |
+
+Capital letters don't matter, unless the rule has **Letter case matters** on.
+
+It helps to make one dictionary for each topic, such as `slurs` and `scam-phrases`, so that each can have its own punishment. A dictionary can have up to 5,000 entries, and a trigger can use up to 25 dictionaries. You can't delete a dictionary while something uses it.
+
+## Allow only certain links
+
+Put the domains you allow in a **Domains** dictionary. In a rule with a **Links** trigger, choose **The only ones allowed**. Every link to another site then matches.
+
+## Patterns
+
+A pattern, also called a regular expression, describes what text looks like. Some you can use:
+
+| To match                        | Pattern                                   |
+| ------------------------------- | ----------------------------------------- |
+| Discord invites                 | `discord(?:app)?\.(?:com/invite\|gg)/\w+` |
+| Names such as raid-1 or raid-27 | `^raid-\d+$`                              |
+| The letter a, ten or more times | `a{10,}`                                  |
+| Phone numbers                   | `\b\d{3}[-. ]\d{3}[-. ]\d{4}\b`           |
+| Many stacked marks on a letter  | `\p{M}{4,}`                               |
+
+A pattern matches anywhere in the text. `^` means the start, `$` means the end, and `\b` on both sides of a word matches only the whole word.
+
+<Tip>
+	Patterns can match things you didn't expect. Try a new one in a rule that only alerts your
+	moderators first.
+</Tip>
+
+Lookarounds, such as `(?=…)` and `(?!…)`, and backreferences, such as `\1`, don't work. The editor tells you if you use one. For an exception, add a rule above the first one: give it a pattern for the exception and a harmless action, such as an alert, and leave **Stop here** on.

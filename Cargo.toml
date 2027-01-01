@@ -49,3 +49,8 @@ unwrap_used = "warn"
 codegen-units = 1
 lto = true
 strip = "symbols"
+
+# For crates/rules-wasm, which browsers download.
+[profile.wasm]
+inherits = "release"
+opt-level = "s"

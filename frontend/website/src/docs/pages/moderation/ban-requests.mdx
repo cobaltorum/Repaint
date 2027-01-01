@@ -1,0 +1,115 @@
+With ban requests, a moderator who can't ban asks for a ban, and a reviewer decides. If the reviewer accepts, Repaint bans the member.
+
+They're off by default. Turn them on under <Where path="Moderation › Ban requests" />. They need a review channel and at least one reviewer role. The guide [Set up reports and ban requests](/docs/guides/reports-and-requests) has the steps.
+
+## Request a ban
+
+```
+/request ban target:@sly.fox reason:Third account posting the same scam
+!request ban @sly.fox 30d Third account posting the same scam
+```
+
+Without a duration, the request is for a permanent ban. By default, `/request` needs **Timeout Members**. You can also right-click a member and choose **Apps › Request Ban**, once you [turn it on](/docs/commands/using-commands#right-click-menus).
+
+The request appears in your review channel:
+
+<Chat channel="ban-requests">
+	<BanRequest
+		who="sly.fox"
+		by="toast"
+		duration="Permanent"
+		reason="Third account posting the same scam"
+	/>
+</Chat>
+
+## Answer a request
+
+- **Accept** bans the member with the reason and length from the request. The infraction names the reviewer as the moderator.
+- **Deny** closes the request with a reason.
+- **Disregard** closes it without an answer.
+
+Denying or disregarding a request also lifts the timeout Repaint gave while it was waiting. If the member is banned in another way, the request closes by itself.
+
+You can answer in the review channel, or in the queue on the [moderation dashboard](/docs/moderation/queue). [`/clear-ban-requests`](/docs/commands/clear-ban-requests) closes every open request after you confirm, and needs **Manage Server** by default.
+
+<Warning>
+	Only members with a role under **Reviewers** can answer requests. Administrators can't, unless
+	they have one of those roles.
+</Warning>
+
+<Limits only="pending_ban_requests" />
+
+At the limit, new requests are refused until you answer some.
+
+## Settings
+
+### Results
+
+<Options>
+	<Option name="Review channel">
+		Where new requests are posted. Without one, nobody can request a ban.
+	</Option>
+	<Option name="Tell the requester" initial="On">
+		Pings the person who asked, to say whether the request was accepted or denied.
+	</Option>
+	<Option name="Where it's posted" initial="The review channel">
+		Up to 5 channels for that message.
+	</Option>
+</Options>
+
+### Who's involved
+
+<Options>
+	<Option name="Reviewers" initial="Nobody">
+		Roles whose members can answer requests.
+	</Option>
+	<Option name="Pinged for new requests" initial="Nobody">
+		Roles that are mentioned for each new request. **Also ping @here** and **Also ping
+		@everyone** add those.
+	</Option>
+	<Option name="Can't be requested" initial="Nobody">
+		Roles whose members can't have a ban requested for them.
+	</Option>
+	<Option name="Reviewers also need Discord permissions" initial="Off">
+		Accepting a request also needs **Ban Members** and access to `/ban`.
+	</Option>
+</Options>
+
+### Requests
+
+<Options>
+	<Option name="Requests need a reason" initial="On">
+		Moderators must give a reason when they ask.
+	</Option>
+	<Option name="Denials need a reason" initial="On">
+		Reviewers must give a reason when they deny a request.
+	</Option>
+	<Option name="Time out while waiting" initial="Off">
+		Times the member out until the request is answered, if they're still in the server.
+		Everyone who can request a ban can then also time out members this way.
+	</Option>
+</Options>
+
+### When accepted
+
+<Options>
+	<Option name="DM the member" initial="On">
+		Tells the member about the ban before it happens.
+	</Option>
+	<Option name="Delete their recent messages" initial="Don't delete">
+		How far back the ban deletes their messages in all channels, up to 7 days.
+	</Option>
+</Options>
+
+### After review
+
+<Options>
+	<Option name="Delete reviewed requests" initial="Off">
+		Deletes a request from the review channel once it's answered, instead of marking it.
+	</Option>
+	<Option name="Remind reviewers" initial="Off">
+		Posts a reminder in the review channel while requests are waiting. The first comes after 1
+		hour, and then one every 6 hours, unless you change **First reminder after** and **Then
+		every**. **Ping these roles** says who it mentions.
+	</Option>
+</Options>

@@ -20,3 +20,4 @@ repaint.config.yml
 
 # Stored messages, which the relay keeps here when it runs outside a container.
 /backend/relay/data/
+packages/rules/wasm

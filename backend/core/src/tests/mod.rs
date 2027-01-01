@@ -12,6 +12,7 @@ mod handling;
 mod infractions;
 mod locks;
 mod logging;
+mod reference;
 mod settings;
 mod upkeep;
 

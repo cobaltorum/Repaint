@@ -1,0 +1,47 @@
+Some of Repaint's features read your members' messages, and you choose which ones are on. This page explains where the data goes, what to tell your members, and how to share less. It isn't legal advice. The full details are in the [privacy policy](/privacy).
+
+## Tell your members
+
+You can put a text like this in your rules. Leave out the parts that don't apply:
+
+> We use **Repaint** to moderate this server. It keeps recent messages for a short time, so moderators can look into problems, and it keeps a record of warnings and punishments.
+>
+> Some messages, images, and profiles are checked automatically by AI services (TypeSafe and OpenAI) to find content that breaks our rules. Moderators make the final decision.
+>
+> To learn more, or to have your data deleted, see https://paint.blue/privacy
+
+If you let AI Auto Moderation [act automatically](/docs/ai/flows#levels-that-act-by-themselves), take out the sentence about moderators making the final decision.
+
+## Where data goes
+
+| Feature                                                          | Who gets the data                                                                                     |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| All features                                                     | Repaint's servers in the United States store recent messages and moderation records.                  |
+| [Content scanning](/docs/ai/content-scanning)                    | TypeSafe and OpenAI get the scanned messages, and some earlier messages as context.                   |
+| [Member profiles](/docs/ai/member-profiles)                      | TypeSafe and OpenAI get the names, pictures, and statuses you choose to check.                        |
+| The risk check [Channel turning hostile](/docs/ai/risk-analysis) | OpenAI gets a sample of a channel's messages.                                                         |
+| [Plugins](/docs/plugins/connect)                                 | The app's developer sees the result of cases that contain the app's signals. They can't see messages. |
+
+All AI features are off by default. Your server's data isn't sold or used to train AI.
+
+## Share less
+
+- **Skip private channels**, such as vent channels, tickets, and staff chats, with **Never in**.
+- **Let members opt out.** Make a role for it and add it under **Never members with**. Their messages aren't scanned, or sent as context.
+- **Send less context.** Lower **Earlier messages in the channel**.
+- **Keep name history for less time**, or turn it off.
+- **Turn off checks you don't use.**
+
+[Transcript](/docs/server/storage#transcripts) links work for anyone who has them, so only share them with staff. [Saved evidence files](/docs/moderation/evidence#files) live in your own server, where you decide who can see them and when they're deleted.
+
+## When a member asks
+
+**"Delete my data."** Send them to the [erasure form](/privacy#rights). They sign in with Discord, so we know it's them. Repaint can keep moderation records if a server has a good reason for them, such as keeping out someone who was banned.
+
+**"Why was I banned?"** Your server made that decision, so you have to answer this one. See [Handle an appeal](/docs/guides/appeals).
+
+**"What do you have about me?"** They can email privacy@paint.blue. Members who can use `/list-infractions` can also see their own infractions.
+
+## Age restrictions
+
+Discord requires members to be at least 13, and older in some countries. Mark channels with adult content as **age-restricted**, including your AI alert channel and your evidence channel.

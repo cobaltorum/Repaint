@@ -1,0 +1,46 @@
+New moderators can warn and mute, but shouldn't ban the wrong person in their first week. With this setup, they ask for a ban, and someone with more experience decides.
+
+## 1. Make a role
+
+Create a role such as Trial Moderator below your Moderator role, **without** any moderation permissions.
+
+<Warning>
+	Don't give the role **Timeout Members**. With it, they can mute from Discord's own menu, where
+	Repaint can't ask for a reason.
+</Warning>
+
+## 2. Give it commands
+
+In Discord, open **Server Settings › Integrations › Repaint**, and allow the role to use these commands:
+
+- `/warn`, `/mute`, and `/unmute`
+- `/list-infractions` and `/inspect-infraction`
+- `/evidence` and `/note`
+- `/request`
+
+## 3. Turn on ban requests
+
+Open <Where path="Moderation › Ban requests" />, turn them on, choose a review channel, and make your experienced moderators the **Reviewers**. [Set up reports and ban requests](/docs/guides/reports-and-requests) has more details.
+
+Trial moderators then run `/request ban` with a member and a reason:
+
+<Chat channel="ban-requests">
+	<BanRequest
+		who="sly.fox"
+		by="toast"
+		duration="Permanent"
+		reason="Third account posting the same scam"
+	/>
+</Chat>
+
+To keep the member quiet while they wait, turn on **Time out while waiting**.
+
+## 4. Let them look people up
+
+Under <Where path="General settings" />, add the role to **Moderation dashboard access**. They can then read a member's history, but not change your settings.
+
+## 5. Check their work
+
+- On the moderation dashboard, filter the [Audit log](/docs/moderation/records#audit-log) by moderator to see everything they've done.
+- Ask them to add [evidence](/docs/moderation/evidence) to every mute.
+- Wait with [quick actions](/docs/moderation/quick-actions). Muting people by reacting is fast, and so are accidents.

@@ -1,0 +1,13 @@
+{
+	"extends": "../../tsconfig.json",
+	"include": ["src/**/*"],
+	"compilerOptions": {
+		/** WebAssembly and fetch, which browsers and Node.js both have. */
+		"lib": ["ES2025", "DOM"],
+
+		/** Source and declaration output directories. */
+		"rootDir": "./src",
+		"outDir": "./dist",
+		"emitDecoratorMetadata": false
+	}
+}

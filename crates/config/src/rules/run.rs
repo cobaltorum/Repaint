@@ -191,7 +191,7 @@ impl Kind {
                         }));
                 }
             }
-            Self::Shared(rule) => rule().run(payload),
+            Self::Shared(_, rule) => rule().run(payload),
             Self::Test(test, message) => {
                 if !test(payload.value.as_ref()) {
                     payload.add(*message, Stops::EveryCheck);

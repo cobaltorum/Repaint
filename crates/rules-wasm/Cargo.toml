@@ -1,0 +1,28 @@
+[package]
+name = "repaint-rules"
+description = "The settings' rules and the message templates, for the frontends to run as WebAssembly."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Everything the dashboard's and dev panel's servers need. Without it, there's only what browsers
+# check while someone edits AI Auto Moderation or a custom command.
+server = []
+
+[dependencies]
+repaint-config.workspace = true
+repaint-responses.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+repaint-rules = { path = ".", features = ["server"] }
+
+[lints]
+workspace = true

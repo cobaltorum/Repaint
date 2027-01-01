@@ -1,0 +1,60 @@
+This guide starts with checks that don't use AI, and adds message scanning afterwards. The first part takes about ten minutes. Then give it a week before you do the rest.
+
+By default, nothing here punishes anyone. A moderator looks at each case. If you'd like to know how it works first, read [About AI Auto Moderation](/docs/ai/overview).
+
+## 1. Choose who gets the alerts
+
+1. In Discord, make a channel such as `#ai-alerts`. Mark it as **age-restricted**, and make it visible only to staff.
+2. Open <Where path="Auto Moderation › AI Auto Moderation" /> and turn on **Run AI Auto Moderation**.
+3. Under **Alerts and review**, choose the channel and your **Reviewers**.
+
+## 2. Turn on risk analysis
+
+1. Open **Risk analysis**.
+2. Turn on **Young account**, **Name like a banned member**, and **Back soon after a kick or ban**. None of these send data to an AI service.
+3. Save. Repaint makes a **Risk Analysis** flow for you.
+
+A new account alone doesn't open a case. A new account with a banned member's name does.
+
+## 3. Answer the first cases
+
+When an alert comes in, press **Confirm** if it's right, or **False positive** if it's wrong. Always do one of the two, because your answers are how you find out which checks work.
+
+After a week, look at **Statistics** on the [moderation dashboard](/docs/moderation/live#statistics). If one check is often wrong, change its numbers. If your server attracts people who are new to Discord, set **Young account** to 2 days.
+
+## 4. Scan messages
+
+This part sends messages to AI services, so [tell your members](/docs/server/privacy#tell-your-members) first.
+
+1. Open **Content scanning** and turn on **Scan content**.
+2. Under **Never in**, add staff channels, tickets, and channels where strong language is fine.
+3. Open **Custom signals** and add one for the problem you have most. For example:
+     - **Name:** Insults
+     - **Look for:** _Insults or put-downs aimed at another member. Not jokes between friends, and not complaints about a game or a company._
+4. Leave the other settings as they are, and save.
+
+Start with one signal. Add the next when the first one is mostly right. [Custom signals](/docs/ai/custom-signals#write-a-description) explains how to write a good description.
+
+## 5. Let a flow act by itself
+
+The AI is sometimes wrong, and it's never embarrassed about it. Let it act by itself only when:
+
+1. **You've answered about 30 cases** from the flow, and fewer than 1 in 20 were false positives.
+2. **The action can be undone.** Choose a mute, not a kick or a ban. **False positive** lifts it again.
+3. **The score is high**, such as 200, so one wrong signal isn't enough.
+
+Then:
+
+1. Open **Flows** and choose the flow.
+2. Add a level at 200 that **acts by itself**.
+3. Add the steps **Delete the flagged messages**, **Punish the member** with a 1 hour mute, and **Alert moderators**.
+4. Press **Test flows** to see what the level would have done with the signals you already have.
+5. Save.
+
+If you do this, also change the text for your members, because moderators no longer make every decision.
+
+## If you get too many alerts
+
+- Raise **Signal at** on the custom signal to 2.5 or 3.
+- Add what it gets wrong to the "not" part of its description.
+- Raise the score that opens a case.

@@ -1,0 +1,72 @@
+AI Auto Moderation finds things a word list can't: insults without swear words, new kinds of scams, and banned members who come back. It collects hints about a member, adds them up, and tells your moderators when there are enough.
+
+It doesn't punish anyone by default. A moderator looks at each case first. It's off until you turn on **Run AI Auto Moderation** under <Where path="Auto Moderation › AI Auto Moderation" />. For the steps, follow [Set up AI Auto Moderation](/docs/guides/set-up-ai).
+
+## How it works
+
+1. A **signal** is one hint, such as "this account is two days old". Each signal is worth a number of points, its **weight**.
+2. The **score** is the sum of a member's recent signals.
+3. A **flow** says which signals count, and what happens at which score.
+4. When a member reaches a flow's score, a **case** opens, and your moderators get an alert.
+
+For example, a new account joins. That's 25 points, and nothing happens. Its name is also a lot like that of someone you banned last week, which is another 40. The score is now 65, and a flow that opens at 60 points opens a case:
+
+<Chat channel="ai-alerts">
+	<CaseAlert
+		flow="Risk Analysis"
+		who="sly.fox"
+		score="65"
+		signals="Name like a banned member, Young account"
+		actions="Alert moderators"
+	/>
+</Chat>
+
+### Try it
+
+Turn signals on and off to see when a case opens. This flow opens at 100 points, which is the default for flows you make. The Risk Analysis flow that Repaint makes opens at 60.
+
+<ScoreDemo />
+
+A score alone isn't always enough. A case also needs one **strong signal** of 60 points or more, or signals of **two different kinds**. That way, one weak signal can't open a case by repeating.
+
+## Where signals come from
+
+| Source                                                           | What it looks at                         |
+| ---------------------------------------------------------------- | ---------------------------------------- |
+| [Content scanning](/docs/ai/content-scanning)                    | Messages, images, and videos             |
+| [Member profiles](/docs/ai/member-profiles)                      | Names, pictures, and statuses            |
+| [Risk analysis](/docs/ai/risk-analysis)                          | How accounts and channels behave         |
+| [Member reports](/docs/moderation/reports#reports-as-ai-signals) | Messages your members report             |
+| [A moderator's flag](/docs/moderation/queue#flag-a-member)       | Members your moderators flag by hand     |
+| [Plugins](/docs/plugins/connect)                                 | Whatever your own bot or service reports |
+
+## How long signals count
+
+Each kind of signal counts for a certain time, from an hour for a join wave to a week for a link to a banned account. After that, it no longer adds to the score. Cases that are already open still show it.
+
+## Confidence
+
+Confidence, from 0 to 100 percent, is how sure a check was. It doesn't change the points: a signal with a weight of 40 always adds 40. Some settings, such as **Lowest confidence** and **Confidence needed to act**, ignore results below a minimum.
+
+## Which parts use AI
+
+| Part                                                                      | Sends data to             |
+| ------------------------------------------------------------------------- | ------------------------- |
+| Content scanning                                                          | TypeSafe (Jev) and OpenAI |
+| Member profiles                                                           | TypeSafe (Jev) and OpenAI |
+| The risk check [Channel turning hostile](/docs/ai/risk-analysis#channels) | OpenAI                    |
+| All other risk checks, reports, plugins, flows, and scores                | Nobody                    |
+
+All of them are off by default. Tell your members before you turn on a part that sends data. [Privacy for server owners](/docs/server/privacy#tell-your-members) has a text you can use.
+
+## Pages in the dashboard
+
+| Page                                            | What you set there                                             |
+| ----------------------------------------------- | -------------------------------------------------------------- |
+| **Overview**                                    | Turns AI Auto Moderation on, and shows which parts are running |
+| [Content scanning](/docs/ai/content-scanning)   | What's scanned, and how                                        |
+| [Custom signals](/docs/ai/custom-signals)       | What the AI looks for                                          |
+| [Member profiles](/docs/ai/member-profiles)     | Which parts of a profile are checked                           |
+| [Risk analysis](/docs/ai/risk-analysis)         | Checks on accounts and channels                                |
+| [Flows](/docs/ai/flows)                         | When a case opens, and what happens then                       |
+| [Alerts and review](/docs/ai/alerts-and-review) | Where alerts go, and who can answer                            |

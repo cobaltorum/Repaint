@@ -1,0 +1,160 @@
+A rule looks for something with its **triggers**, then does something about it with its **actions**. **Message rules** check every new and edited message. **Name rules** check members' names.
+
+Both are under <Where path="Auto Moderation › Advanced Auto Moderation" />. For four rules to copy, see [Block scams and spam](/docs/guides/block-scams-and-spam).
+
+An example: look for words from your `slurs` dictionary, delete the message, and mute the author for a day.
+
+**Run rules** at the top of the page turns all of your rules on or off at once.
+
+## Triggers
+
+A rule can have up to 10 triggers. Under **Looks for**, choose whether **any** one of them is enough, or **all** of them have to match.
+
+### What a message says
+
+<Options>
+	<Option name="Words">
+		Words from your [dictionaries](/docs/automod/dictionaries). They match anywhere in the
+		text, as whole words only, or when they're the whole text. "Anywhere in the text" finds
+		`ass` in `class`, and "whole words only" doesn't. **Letter case matters** is off by
+		default.
+	</Option>
+	<Option name="Patterns">
+		[Patterns](/docs/automod/dictionaries#patterns) from your dictionaries, for things with a
+		fixed shape, such as invites or phone numbers.
+	</Option>
+	<Option name="Links">
+		Links to the domains in your dictionaries. The domains are either blocked, or the only
+		ones allowed. **Include subdomains** also covers `shop.example.com` when the list has
+		`example.com`, and is on by default.
+	</Option>
+	<Option name="Too many capitals">
+		More than a percentage of capital letters. **Shortest message checked** is 10 characters
+		by default, so short messages such as "OK" don't match.
+	</Option>
+	<Option name="Long messages">Messages with more characters than you choose.</Option>
+	<Option name="Channel content">
+		Messages without the content you allow in the channel: text, links, attachments, or
+		embeds. For example, text without a picture in a channel for pictures.
+	</Option>
+</Options>
+
+### How much someone sends
+
+These can count over up to an hour.
+
+<Options>
+	<Option name="Too many mentions">
+		More mentions in one message than you allow. You choose whether role mentions and
+		@everyone and @here count (both do by default), and whether mentioning the same person
+		twice counts twice (it doesn't by default).
+	</Option>
+	<Option name="Message spam">Many messages in a short time.</Option>
+	<Option name="Repeated messages">The same message several times.</Option>
+	<Option name="Attachment spam">Many files in a short time.</Option>
+</Options>
+
+## Catch disguised words
+
+Word and pattern triggers can also find words that someone wrote differently to get past the filter. `scam` in your dictionary then matches all of these. Each switch is off by default:
+
+| Switch                 | What it catches                                                    | Example                               |
+| ---------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| **Look-alike letters** | Letters from other alphabets that look the same                    | `ѕсаm` (Cyrillic letters), `ｓｃａｍ` |
+| **Hidden characters**  | Invisible characters between letters, and stacked marks on letters | `s​c​a​m`                             |
+| **Leetspeak**          | Numbers and symbols used as letters                                | `sc4m`, `$cam`                        |
+| **Spaced-out letters** | Spaces or dots between letters                                     | `s c a m`, `s.c.a.m`                  |
+
+The first two rarely make mistakes. **Leetspeak** and **Spaced-out letters** match normal text more often, so try them with only an alert first.
+
+**Read styled text as plain** is on by default, and reads fancy letters such as 𝓼𝓬𝓪𝓶 as normal ones.
+
+## Actions
+
+A rule can have up to 10 actions, which run from top to bottom.
+
+<Options>
+	<Option name="Delete the message">Deletes the message that matched.</Option>
+	<Option name="Punish them">
+		Warns, mutes, kicks, or bans the member. You choose the reason, how long it lasts, and
+		whether the member gets a DM: as usual, always, or never. A ban can delete their messages
+		from up to the last 7 days. Role order and protected roles still apply, and the punishment
+		counts toward [escalation](/docs/moderation/escalation).
+	</Option>
+	<Option name="Alert moderators">
+		Posts an alert in the log channel for **Auto Moderation alerts**.
+	</Option>
+	<Option name="Create a message">
+		Posts one of your messages in the same channel or another one. It can reply to the message
+		that matched, and be deleted after up to a minute.
+	</Option>
+	<Option name="DM the member">Sends one of your messages to the member.</Option>
+	<Option name="Give, take, or replace roles">Changes the member's roles, up to 25.</Option>
+	<Option name="Give them a neutral name">
+		Changes the member's nickname to one such as *User A1B2C3D4*. Only in name rules.
+	</Option>
+</Options>
+
+### Your messages
+
+Write the messages for **Create a message** and **DM the member** once, under **Your messages**, and use them in several rules. They can have [variables](/docs/messages/variables#auto-moderation) such as `${automod_rule_name}`.
+
+<Warning>
+	Don't show the matched word in a public message. Members could set off the rule on purpose to
+	make Repaint post it.
+</Warning>
+
+## Who and where a rule applies
+
+<Options>
+	<Option name="Only in" initial="Everywhere">
+		The only channels the rule checks. A category covers its channels, and a channel covers
+		its threads.
+	</Option>
+	<Option name="Never in" initial="Nowhere">
+		Channels the rule doesn't check.
+	</Option>
+	<Option name="Only members with" initial="Everyone">
+		The only roles whose members are checked.
+	</Option>
+	<Option name="Never members with" initial="Nobody">
+		Roles whose members aren't checked.
+	</Option>
+	<Option name="Only these members, Never these members">The same, for single members.</Option>
+	<Option name="Check administrators" initial="Off">
+		Also checks members with **Administrator**.
+	</Option>
+	<Option name="Check webhooks" initial="Off">
+		Also checks messages from webhooks. Webhooks can't be punished.
+	</Option>
+</Options>
+
+## Order and cooldown
+
+Rules are checked from top to bottom.
+
+<Options>
+	<Option name="Stop here" initial="On">
+		When this rule matches, the rules below it aren't checked. Put your most serious rules at
+		the top. If a rule about capitals is above one about slurs, a slur in capitals only sets
+		off the first.
+	</Option>
+	<Option name="Cooldown" initial="None">
+		How long the rule waits before it acts on the same member again. Set one for rules that
+		count messages, or one flood of messages can be punished several times.
+	</Option>
+</Options>
+
+## Name rules
+
+Name rules check usernames, display names, and nicknames when someone joins or changes their name. They have **Words** and **Patterns** triggers, the same switches for disguised words, and the same actions about the member.
+
+### Name cleanup
+
+**Remove leading symbols** is a separate switch, off by default. It removes symbols at the start of a name, which some members use to be at the top of the member list. Members with a role under **Members who keep them** aren't changed.
+
+## Limits
+
+<Limits only="automod_rules automod_name_rules automod_messages" />
+
+All of your rules together can have up to 100 triggers, including 8 that count over time.

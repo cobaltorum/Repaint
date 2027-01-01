@@ -22,7 +22,9 @@ use super::{
 use crate::{
     actions::{at, or_empty, text_list_variable, variable},
     expressions::{Base, Expression, Outside, Type, is_truthy, to_text},
-    rules::{Issue, Issues, PathPart, join, json_number, json_text},
+    rules::{
+        Issue, Issues, PathPart, Settings, from_checked, join, json_number, json_text, object,
+    },
 };
 
 /// A step that's ready to run.
@@ -42,6 +44,11 @@ pub struct Plan {
 pub type Scopes = IndexMap<String, Arc<VariableGroup>>;
 
 impl CustomCommand {
+    /// Reads a command whose steps may still have problems, such as one that's being written.
+    pub fn read_draft(value: Value) -> Result<Self, Vec<Issue>> {
+        from_checked(object(Self::fields()).apply(value)?)
+    }
+
     /// Gets the steps ready to run, or says what's wrong with them.
     pub fn plan(&self) -> Result<Vec<Plan>, Vec<Issue>> {
         let mut issues = Issues::default();

@@ -1,0 +1,72 @@
+The **Queue** on the [moderation dashboard](/docs/moderation/dashboard) lists everything that's waiting for a moderator: AI cases, message reports, and ban requests. Cases with the highest score come first.
+
+Everything here also has a message in Discord, in your alert or review channel. You can answer it in either place, and the other one updates.
+
+## Filter the queue
+
+| Filter     | Options                                                                             |
+| ---------- | ----------------------------------------------------------------------------------- |
+| **Show**   | Everything, cases, member reports, or ban requests                                  |
+| **Flow**   | Cases from one [flow](/docs/ai/flows)                                               |
+| **Source** | Cases with signals from content scanning, risk analysis, member reports, or plugins |
+| **Order**  | Highest score, oldest first, or newest first                                        |
+
+## Read a case
+
+A case is about one member, message, or channel that reached a flow's score. It shows:
+
+- **The status and score,** which flow opened it, and when.
+- **Signals:** what was found, how many points each one added, and how confident the check was. **Jump to message** opens the message in Discord.
+- **Flagged text,** after you press **Show flagged text**.
+- **Flow actions:** what the flow has done, and what's waiting for a moderator.
+- **Couldn't be checked:** messages or images that weren't scanned, and why.
+- **Linked accounts:** accounts that may belong to the same person, and why. **Remove link** removes a wrong one.
+- **History:** everything that has happened to the case.
+
+## Answer a case
+
+| Button              | What it does                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Confirm**         | The case is right. Steps that were waiting run, and the case closes. You first see which steps will run and which won't.                      |
+| **False positive**  | The case is wrong. Warnings, mutes, and bans from it are undone, its signals stop counting, and it closes. You first see what will be undone. |
+| **Delete messages** | Deletes the flagged messages. The case stays open.                                                                                            |
+| **Punish**          | Punishes the member with your own choice of punishment, length, and reason. The case stays open, and Repaint offers to confirm it as well.    |
+| **Move**            | Moves the case to another flow, where it waits for review.                                                                                    |
+
+Press **C** to open **Confirm**, or **D** to open **False positive**. Nothing happens until you agree in the window that opens.
+
+Cases that nobody answers close as **expired** after your plan's limit, and steps that were waiting don't run.
+
+<Limits only="open_cases case_age_days" />
+
+## Answer a report
+
+- **Resolve** closes the report as justified.
+- **Disregard** closes it without action.
+- **Delete message** deletes the reported message. If it was a reply, **Delete replied message** deletes the message it replied to.
+- **Punish** punishes the author.
+
+A report shows who reported the message, their reasons, and the latest edit. See [Message reports](/docs/moderation/reports).
+
+## Answer a ban request
+
+- **Accept** bans the member.
+- **Deny** closes the request with a reason.
+- **Disregard** closes it without an answer.
+
+Denying and disregarding lift the timeout Repaint gave while the request was waiting. See [Ban requests](/docs/moderation/ban-requests).
+
+## Flag a member
+
+**Flag a member** opens a case by hand, so another moderator can look at someone. Enter a member ID, a mention, or a message link, then choose a flow and write a reason.
+
+A flag is worth 100 points and counts for 7 days. Nothing happens to the member until a moderator confirms the case.
+
+## Find a case
+
+The **Cases** page lists every case your server still keeps, open or closed, newest first. You can filter it by:
+
+- **Outcome:** waiting for review, confirmed, false positive, handled automatically, or expired
+- **Member ID**
+- **Flow** and **Source**
+- **Opened from** and **to**

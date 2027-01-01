@@ -2279,6 +2279,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "repaint-rules"
+version = "0.1.0"
+dependencies = [
+ "repaint-config",
+ "repaint-responses",
+ "repaint-rules",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "repaint-service"
 version = "0.1.0"
 dependencies = [

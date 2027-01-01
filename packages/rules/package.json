@@ -1,0 +1,39 @@
+{
+	"name": "@repaint/rules",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"description": "Repaint's settings rules and message templates, which run as WebAssembly made from the Rust crates.",
+	"homepage": "https://github.com/cobaltorum/Repaint/tree/main/packages/rules#readme",
+	"bugs": {
+		"url": "https://github.com/cobaltorum/Repaint/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/cobaltorum/Repaint.git",
+		"directory": "packages/rules"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./browser": {
+			"types": "./dist/browser.d.ts",
+			"default": "./dist/browser.js"
+		},
+		"./server": {
+			"types": "./dist/server.d.ts",
+			"default": "./dist/server.js"
+		}
+	},
+	"scripts": {
+		"lint": "oxlint src scripts tests -c ../../.oxlintrc.json",
+		"format": "prettier --write src scripts tests \"!src/Generated.ts\"",
+		"wasm": "bun scripts/Build.ts",
+		"bundle": "tsc --noEmit && tsup",
+		"compile": "bun run wasm && bun run bundle",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
+	}
+}

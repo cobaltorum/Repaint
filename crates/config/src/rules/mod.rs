@@ -3,6 +3,7 @@
 //! The dashboard has always shown the wording and order of problems that Zod gives, and saved
 //! settings rely on how it fills in defaults, so [`Rule`] does both the way Zod does.
 
+pub mod outline;
 mod run;
 
 use std::{fmt::Write, sync::LazyLock};
@@ -98,8 +99,8 @@ enum Kind {
     Before(Box<Rule>, fn(Value) -> Value),
     /// Changes a value that passed.
     Then(Box<Rule>, fn(Value, &mut Issues) -> Option<Value>),
-    /// A declared type's rule, built once.
-    Shared(fn() -> &'static Rule),
+    /// A declared type's name and rule, built once.
+    Shared(&'static str, fn() -> &'static Rule),
     /// Anything that passes a test.
     Anything,
     Test(fn(Option<&Value>) -> bool, &'static str),
@@ -136,8 +137,8 @@ impl Rule {
         }
     }
 
-    pub(crate) fn shared(rule: fn() -> &'static Rule) -> Self {
-        Self::of(Kind::Shared(rule))
+    pub(crate) fn shared(name: &'static str, rule: fn() -> &'static Rule) -> Self {
+        Self::of(Kind::Shared(name, rule))
     }
 
     fn with(mut self, test: Test) -> Self {
@@ -393,6 +394,10 @@ pub(crate) fn ids() -> Rule {
 
 /// Settings of one kind, with the rule they follow.
 pub trait Settings: Serialize + DeserializeOwned + 'static {
+    /// Its whole Rust path.
+    #[doc(hidden)]
+    const NAME: &'static str;
+
     /// The fields' rules, in the order the dashboard lists them.
     #[doc(hidden)]
     fn fields() -> Vec<(&'static str, Rule)>;
@@ -407,7 +412,7 @@ pub trait Settings: Serialize + DeserializeOwned + 'static {
     fn shared() -> &'static Rule;
 
     fn rule() -> Rule {
-        Rule::shared(Self::shared)
+        Rule::shared(Self::NAME, Self::shared)
     }
 
     /// Checks settings from outside and fills in what's missing.
@@ -424,7 +429,7 @@ pub fn initial<T: Settings>() -> T {
     }
 }
 
-fn from_checked<T: DeserializeOwned>(value: Value) -> Result<T, Vec<Issue>> {
+pub(crate) fn from_checked<T: DeserializeOwned>(value: Value) -> Result<T, Vec<Issue>> {
     serde_json::from_value(value).map_err(|error| {
         vec![Issue {
             path: Vec::new(),
@@ -724,6 +729,8 @@ mod declare {
         pub struct $name { $($out)* }
 
         impl $crate::rules::Settings for $name {
+            const NAME: &'static str = concat!(module_path!(), "::", stringify!($name));
+
             fn fields() -> Vec<(&'static str, $crate::rules::Rule)> {
                 let groups: Vec<Vec<(&'static str, $crate::rules::Rule)>> = vec![$($rules)*];
                 groups.into_iter().flatten().collect()
@@ -769,7 +776,10 @@ mod declare {
             pub(crate) fn rule() -> $crate::rules::Rule {
                 static RULE: $crate::rules::Kept =
                     $crate::rules::Kept::new(|| $name::rule_with(Vec::new));
-                $crate::rules::Rule::shared(|| &RULE)
+                $crate::rules::Rule::shared(
+                    concat!(module_path!(), "::", stringify!($name)),
+                    || &RULE,
+                )
             }
 
             /// The rule for something that has these settings and `shared` ones.
