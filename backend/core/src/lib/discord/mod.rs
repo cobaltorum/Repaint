@@ -748,15 +748,28 @@ struct NewWebhook {
 /// One of a server's own AutoMod rules.
 #[derive(Clone, Debug, Deserialize)]
 pub struct NativeRule {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
     pub enabled: bool,
     /// 1 checks messages for keywords, and 6 members' profiles.
     pub trigger_type: u8,
     #[serde(default)]
     pub trigger_metadata: NativeTerms,
     #[serde(default)]
+    pub actions: Vec<NativeAction>,
+    #[serde(default)]
     pub exempt_roles: Vec<RoleId>,
     #[serde(default)]
     pub exempt_channels: Vec<ChannelId>,
+}
+
+/// What a server's own rule does.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct NativeAction {
+    #[serde(rename = "type")]
+    pub kind: u8,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]

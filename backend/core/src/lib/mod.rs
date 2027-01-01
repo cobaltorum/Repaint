@@ -4,6 +4,7 @@ pub mod automod;
 pub mod ban_requests;
 pub mod cache;
 pub mod custom_commands;
+pub mod dashboard;
 pub mod deletions;
 pub mod detection;
 pub mod discord;

@@ -34,6 +34,7 @@ use crate::{
         audit_log::AuditLog,
         automod::Automod,
         cache::Cache,
+        dashboard,
         deletions::Deletions,
         detection::{Accounts, Detecting},
         error_log::ErrorLog,
@@ -180,6 +181,7 @@ pub async fn app_with_messages(name: &str) -> (Arc<App>, FakeDiscord, FakeRelay)
         cache,
         cleanup_rules: CleanupRules::default(),
         clears: Prompts::default(),
+        dashboard: dashboard::Api::from_environment().unwrap(),
         database,
         deletions: Deletions::default(),
         detecting: Detecting::new(

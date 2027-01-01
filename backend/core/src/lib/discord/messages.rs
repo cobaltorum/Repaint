@@ -13,7 +13,7 @@ use twilight_model::id::{
 
 use super::{Discord, DiscordError, File, Request};
 use crate::lib::{
-    cache::{User, or_default},
+    cache::{Me, User, or_default},
     handling::Interaction,
     messages::Message,
     utils::{ChannelId, GuildId, MessageId, UserId, created_at},
@@ -291,6 +291,64 @@ pub struct WebhookPlace {
     pub guild_id: Option<GuildId>,
     pub channel_id: Option<ChannelId>,
     pub application_id: Option<Id<ApplicationMarker>>,
+}
+
+/// A webhook as a server's settings list it.
+#[derive(Deserialize)]
+pub struct ChannelWebhook {
+    id: Id<WebhookMarker>,
+    pub guild_id: Option<GuildId>,
+    pub channel_id: Option<ChannelId>,
+    pub application_id: Option<Id<ApplicationMarker>>,
+    user: Option<WebhookMaker>,
+    /// Only there when Repaint can post through it.
+    token: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct WebhookMaker {
+    id: UserId,
+}
+
+impl ChannelWebhook {
+    /// Whether Repaint made it.
+    pub fn is_by(&self, me: &Me) -> bool {
+        self.application_id == Some(me.application_id)
+            || self.user.as_ref().is_some_and(|user| user.id == me.user.id)
+    }
+
+    /// Gets its URL. Anyone who has it can post, so it's never logged.
+    pub fn url(&self) -> Option<String> {
+        let token = self.token.as_deref().filter(|token| !token.is_empty())?;
+        let id = self.id;
+        Some(format!("https://discord.com/api/webhooks/{id}/{token}"))
+    }
+}
+
+impl Discord {
+    pub async fn channel_webhooks(
+        &self,
+        channel_id: ChannelId,
+    ) -> Result<Vec<ChannelWebhook>, DiscordError> {
+        let path = format!("channels/{channel_id}/webhooks");
+        self.send(Request::new(Method::Get, path)).await
+    }
+
+    /// Gets a webhook, or none when it's gone.
+    pub async fn channel_webhook(
+        &self,
+        id: Id<WebhookMarker>,
+    ) -> Result<Option<ChannelWebhook>, DiscordError> {
+        self.find(format!("webhooks/{id}")).await
+    }
+
+    pub async fn delete_webhook(&self, id: Id<WebhookMarker>) -> Result<(), DiscordError> {
+        let request = Request::new(Method::Delete, format!("webhooks/{id}"));
+        match self.send::<IgnoredAny>(request).await {
+            Err(error) if !error.is_not_found() => Err(error),
+            _ => Ok(()),
+        }
+    }
 }
 
 /// A file on a message.

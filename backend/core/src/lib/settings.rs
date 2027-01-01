@@ -138,6 +138,16 @@ impl Settings {
         self.guilds.get(id, is_current, load, when_kept).await
     }
 
+    /// Gets what a server has saved now, in case a change wasn't heard of yet.
+    pub async fn latest_guild(&self, id: GuildId) -> Result<Arc<GuildSettings>, LoadError> {
+        self.forget_guild(id);
+        self.guild(id).await
+    }
+
+    pub fn forget_guild(&self, id: GuildId) {
+        self.guilds.forget(id);
+    }
+
     /// Gets a user's settings.
     ///
     /// # Errors

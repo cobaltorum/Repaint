@@ -31,6 +31,7 @@ use lib::{
     audit_log::AuditLog,
     automod::Automod,
     cache::Cache,
+    dashboard,
     deletions::Deletions,
     detection::{Accounts, Detecting},
     discord::{self, Discord},
@@ -188,6 +189,7 @@ async fn run() -> Result<(), String> {
     let tasks = TaskTracker::new();
     let transcripts = Transcripts::from_environment()?;
     let plugins = Plugins::from_environment()?;
+    let dashboard = dashboard::Api::from_environment()?;
     let downloads = discord::downloader()?;
     let automod = Automod::start()
         .map_err(|error| format!("The automod threads can't be started: {error}."))?;
@@ -199,6 +201,7 @@ async fn run() -> Result<(), String> {
         cache: Arc::clone(&cache),
         cleanup_rules: CleanupRules::default(),
         clears: Prompts::default(),
+        dashboard,
         database,
         deletions: Deletions::default(),
         detecting: Detecting::new(instance.detection, instance.plugins, accounts),
@@ -246,6 +249,7 @@ async fn run() -> Result<(), String> {
     let (stop, stopping) = watch::channel(false);
     let mut apis = JoinSet::new();
     apis.spawn(plugins::serve(Arc::clone(&app), stopping.clone()));
+    apis.spawn(dashboard::serve(Arc::clone(&app), stopping.clone()));
     let (events, arriving) = mpsc::channel(EVENT_CAPACITY);
     let mut shards = gateway::start(&client, &settings, &cache, &events, &stopping);
     // Only the shards hold on to it from here, so handling ends once they do.

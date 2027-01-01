@@ -85,6 +85,12 @@ impl Messages {
     /// # Errors
     ///
     /// Returns an error when it can't be reached or has another version.
+    pub async fn usage(&self, guild_id: GuildId) -> Result<Usage, Failure> {
+        let found = self.client.usage(&[guild_id]).await?;
+        let found = found.into_values().next();
+        found.ok_or_else(|| Failure::Other("the relay left the server out".to_owned()))
+    }
+
     pub async fn connect(&self) -> Result<(), RequestError> {
         self.client.connect().await
     }

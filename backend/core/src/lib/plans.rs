@@ -47,7 +47,7 @@ impl Plan {
 }
 
 /// Reads a stored plan. One this version doesn't know counts as the highest it does.
-fn known_tier(id: i32) -> Tier {
+pub fn known_tier(id: i32) -> Tier {
     if id < 0 {
         return Tier::default();
     }

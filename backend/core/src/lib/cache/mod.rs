@@ -761,6 +761,24 @@ impl Cache {
     }
 }
 
+impl Cache {
+    /// Whether everyone can see a channel that isn't a thread.
+    pub fn is_public(&self, guild_id: GuildId, channel: &Channel) -> bool {
+        let Some(everyone) = self.role(guild_id, guild_id.cast()) else {
+            return false;
+        };
+        let mut permissions = everyone.permissions;
+        if permissions.contains(Permissions::ADMINISTRATOR) {
+            return true;
+        }
+        let mut overwrites = channel.permission_overwrites.iter();
+        if let Some(own) = overwrites.find(|overwrite| overwrite.id == guild_id.cast()) {
+            permissions = (permissions - own.deny) | own.allow;
+        }
+        permissions.contains(Permissions::VIEW_CHANNEL)
+    }
+}
+
 impl GuildState {
     fn permissions(&self, member: &Member) -> Permissions {
         let permissions = self.role_permissions(member);

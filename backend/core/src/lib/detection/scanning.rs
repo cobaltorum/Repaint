@@ -191,6 +191,10 @@ struct Mood {
 }
 
 impl Scans {
+    pub fn has_openai(&self) -> bool {
+        self.judges.openai.is_some()
+    }
+
     pub fn new(instance: &instance::Detection) -> Self {
         let queue = QueueSettings {
             max_wait: instance.queue.max_wait as i64,
@@ -1390,7 +1394,7 @@ impl App {
 
 const RESCAN_LIMITS: &str = "Could not check the limits on scanning again.";
 
-pub(super) fn redis_failed(error: redis::RedisError) -> Failure {
+pub fn redis_failed(error: redis::RedisError) -> Failure {
     Failure::Other(format!("Redis failed: {error}"))
 }
 

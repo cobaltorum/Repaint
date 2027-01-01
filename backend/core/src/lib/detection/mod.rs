@@ -92,9 +92,10 @@ use crate::{
 
 pub use accounts::{Accounts, Presence};
 pub use actions::Changes;
-pub use alerts::is_discord_media;
+pub use alerts::{ChannelProblem, is_discord_media};
 pub use cases::{Actor, Case, CaseResult};
 pub use review::{CASE_PUNISH_FORM, CaseAction};
+pub use scanning::redis_failed;
 pub use skips::SkippedMessage;
 pub use store::{
     Confirmation, FlagResult, MoveResult, NewGap, NewSignal, Observation, Producer, ReviewResult,
@@ -200,6 +201,11 @@ const LOOKUPS_PER_MINUTE: u32 = 60;
 const CONTENT_ROOM: f64 = 0.9;
 
 impl Detecting {
+    /// Whether there's a key for comparing members' profiles.
+    pub fn has_account_key(&self) -> bool {
+        self.accounts.has_key()
+    }
+
     pub fn new(instance: instance::Detection, plugins: PluginApi, accounts: Accounts) -> Self {
         Self {
             scans: scanning::Scans::new(&instance),
