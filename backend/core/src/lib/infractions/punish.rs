@@ -148,6 +148,28 @@ impl App {
         Ok(outcome)
     }
 
+    /// Reports a punishment that couldn't be applied, and removes what was stored for it.
+    async fn withdraw_punishment(
+        &self,
+        infraction: &Infraction,
+        failure: &Failure,
+    ) -> Result<(), Failure> {
+        let guild_id = infraction.guild_id;
+        let target_id = infraction.target_id;
+        let action = infraction.action;
+
+        let operation = format!("Could not {} the target.", key(action));
+        self.report(failure, &operation, Place::member(guild_id, target_id));
+        self.delete_infractions(guild_id, &[infraction.id]).await?;
+
+        if action == InfractionAction::Ban {
+            let mut connection = self.database.get().await?;
+            queries::delete_removals(&mut connection, guild_id, target_id, action).await?;
+        }
+
+        Ok(())
+    }
+
     async fn punish_without_files(
         self: &Arc<Self>,
         settings: &Arc<GuildSettings>,
@@ -221,13 +243,7 @@ impl App {
         };
 
         if let Err(failure) = applied.await {
-            let operation = format!("Could not {} the target.", key(action));
-            self.report(&failure, &operation, Place::member(guild_id, target_id));
-            self.delete_infractions(guild_id, &[infraction.id]).await?;
-            if action == InfractionAction::Ban {
-                let mut connection = self.database.get().await?;
-                queries::delete_removals(&mut connection, guild_id, target_id, action).await?;
-            }
+            self.withdraw_punishment(&infraction, &failure).await?;
             return refuse("failed", variables);
         }
 
@@ -284,13 +300,11 @@ impl App {
                 None => Vec::new(),
             };
             if !purged.is_empty() {
-                match app.store_evidence(&punished, executor_id, &purged).await {
-                    Ok(added) => evidence.extend(added),
-                    Err(failure) => {
-                        let place = Place::member(own.id, punished.target_id);
-                        app.report(&failure, "Add a punishment's purge to its evidence.", place);
-                    }
-                }
+                let operation = "Add a punishment's purge to its evidence.";
+                let added = app
+                    .try_store_evidence(&punished, executor_id, &purged, operation)
+                    .await;
+                evidence.extend(added);
                 variables.extend(evidence_variables("infraction_evidence", &evidence, 1));
             }
 

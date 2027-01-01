@@ -255,6 +255,24 @@ impl App {
         Ok(queries::store(&mut connection, guild_id, id, author_id, items).await?)
     }
 
+    /// Adds evidence to an infraction that stands without it, so a failure is only reported.
+    pub async fn try_store_evidence(
+        &self,
+        infraction: &Infraction,
+        author_id: UserId,
+        items: &[NewEvidence],
+        operation: &str,
+    ) -> Vec<Evidence> {
+        match self.store_evidence(infraction, author_id, items).await {
+            Ok(stored) => stored,
+            Err(failure) => {
+                let place = Place::member(infraction.guild_id, infraction.target_id);
+                self.report(&failure, operation, place);
+                Vec::new()
+            }
+        }
+    }
+
     /// Adds evidence to an infraction, and shows it in the server's logs.
     ///
     /// # Arguments

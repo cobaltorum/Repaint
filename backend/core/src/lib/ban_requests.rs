@@ -655,18 +655,9 @@ impl App {
                 return refuse("accept_failed", variables, request.variables(None));
             };
 
-            let mut connection = self.database.get().await?;
-            closed = queries::set_infraction(&mut connection, &closed, ban.id).await?;
-            drop(connection);
-
-            if let Some(at) = ban.expires_at {
-                self.schedule_end(&ban, at).await?;
-            }
-
-            let executor = Person::Member(Arc::clone(reviewer));
-            self.run_actions(settings, &ban, &person, &executor);
-            let thresholds = self.run_thresholds(Arc::clone(settings), person, ban.clone(), false);
-            self.tasks.spawn(thresholds);
+            closed = self
+                .finish_ban(settings, &closed, &ban, person, reviewer)
+                .await?;
             infraction = Some(ban);
         } else if closed.target_timed_out {
             // They may have left, or a moderator lifted it already.
@@ -713,6 +704,31 @@ impl App {
         }
 
         settings.reply(&format!("ban_request.{}", review.key()), variables)
+    }
+
+    /// Links a ban to the request that asked for it, and does what follows any ban.
+    async fn finish_ban(
+        self: &Arc<Self>,
+        settings: &Arc<GuildSettings>,
+        closed: &BanRequest,
+        ban: &Infraction,
+        person: Person,
+        reviewer: &Arc<Member>,
+    ) -> Result<BanRequest, Failure> {
+        let mut connection = self.database.get().await?;
+        let closed = queries::set_infraction(&mut connection, closed, ban.id).await?;
+        drop(connection);
+
+        if let Some(at) = ban.expires_at {
+            self.schedule_end(ban, at).await?;
+        }
+
+        let executor = Person::Member(Arc::clone(reviewer));
+        self.run_actions(settings, ban, &person, &executor);
+        let thresholds = self.run_thresholds(Arc::clone(settings), person, ban.clone(), false);
+        self.tasks.spawn(thresholds);
+
+        Ok(closed)
     }
 
     async fn ban_request(&self, guild_id: GuildId, id: i32) -> Result<Option<BanRequest>, Failure> {

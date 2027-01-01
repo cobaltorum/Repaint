@@ -30,8 +30,8 @@ use crate::{
         error_log::{Problem, Report},
         handling::{Failure, Place, Reply},
         infractions::{
-            MAX_REASON_LENGTH, NewEvidence, NewInfraction, Person, evidence_variables,
-            infraction_variables, until,
+            Evidence, Infraction, MAX_REASON_LENGTH, NewEvidence, NewInfraction, Person,
+            evidence_variables, infraction_variables, until,
         },
         logging::{Category, names},
         permissions::Delegated,
@@ -400,56 +400,10 @@ impl App {
                 .await;
             Ok(())
         };
-        if !may_use(&self.cache, guild_id, executor, &own.access) {
-            return refuse("permission", Object::new()).await;
-        }
-        let Some(target) = context.target.member() else {
-            return refuse("target_left", Object::new()).await;
+        let target = match self.check_quick_mute(context).await? {
+            Ok(target) => target,
+            Err((key, more)) => return refuse(key, more).await,
         };
-        if target.is_timed_out() {
-            return refuse("already_muted", Object::new()).await;
-        }
-
-        let permissions = self.cache.permissions(guild_id, target);
-        if permissions.contains(Permissions::ADMINISTRATOR) {
-            return refuse("invalid_target", Object::new()).await;
-        }
-        if settings.is_immune(target, InfractionAction::Mute) {
-            return refuse("immune", Object::new()).await;
-        }
-        if !self.cache.outranks(guild_id, executor, target) {
-            return refuse("hierarchy", Object::new()).await;
-        }
-
-        if own.access.require_discord_permissions {
-            let action = Delegated::Mute;
-            let missing = self.missing_permission(settings, executor, action, None, false);
-            if let Some(reason) = missing.await? {
-                let more = object!({ "permission_reason": reason });
-                return refuse("missing_discord_permission", more).await;
-            }
-        }
-
-        let Ok(myself) = self.myself(guild_id).await else {
-            return refuse("bot_permission", Object::new()).await;
-        };
-
-        let record = |operation: &str| {
-            self.errors.record(Report {
-                target_id: Some(target.id().cast()),
-                ..Report::new(guild_id, Problem::MissingPermissions, operation)
-            });
-        };
-        if !self.cache.outranks(guild_id, &myself, target) {
-            record("Apply a quick mute: role hierarchy.");
-            return refuse("bot_hierarchy", Object::new()).await;
-        }
-
-        let permissions = self.cache.permissions(guild_id, &myself);
-        if !permissions.intersects(Permissions::MODERATE_MEMBERS | Permissions::ADMINISTRATOR) {
-            record("Apply a quick mute: missing permissions.");
-            return refuse("bot_permission", Object::new()).await;
-        }
 
         let infraction = self
             .store_infraction(NewInfraction {
@@ -482,23 +436,7 @@ impl App {
         let actor = Actor::moderator(executor.id());
         self.audit.record(Event::punished(&infraction, actor));
 
-        // The mute stands without its purge for someone who couldn't delete these messages.
-        let mut requested = usize::try_from(mute.purge_amount).unwrap_or_default();
-        if requested > 0 && own.access.require_discord_permissions {
-            let action = Delegated::Delete;
-            let channel_id = Some(context.channel.id);
-            let missing = self.missing_permission(settings, executor, action, channel_id, false);
-
-            if let Some(reason) = missing.await? {
-                let variables = context.with(object!({ "permission_reason": reason }));
-                let category = Category::QuickMuteResults;
-                let key = "quick_purge.missing_discord_permission";
-                self.send_log(settings, category, key, variables, &[]).await;
-                requested = 0;
-            }
-        }
-
-        requested = requested.min(usize::try_from(own.purge_limit).unwrap_or_default());
+        let requested = self.allowed_purge(context, mute).await?;
         let (purged, url) = self
             .purge_author(context, requested, PurgeCause::QuickMute)
             .await?;
@@ -509,15 +447,10 @@ impl App {
                 kind: EvidenceKind::Link,
                 content: url,
             }];
-            let stored = self.store_evidence(&infraction, executor.id(), &link);
-            match stored.await {
-                Ok(stored) => evidence = stored,
-                Err(failure) => {
-                    let place = Place::member(guild_id, target.id());
-                    let operation = "Add a quick mute's purge to its evidence.";
-                    self.report(&failure, operation, place);
-                }
-            }
+            let operation = "Add a quick mute's purge to its evidence.";
+            evidence = self
+                .try_store_evidence(&infraction, executor.id(), &link, operation)
+                .await;
         }
 
         let mut done = counts(&purged, requested);
@@ -526,11 +459,118 @@ impl App {
         done.extend(object!({ "duration": format_duration(mute.duration_ms as f64) }));
         self.log_quick_action(context, purged, "quick_mute.done", done);
 
-        // Logged like any other mute, so it shows with the server's infractions.
+        self.follow_up_quick_mute(context, &infraction, evidence);
+
+        let by = Person::Member(Arc::clone(executor));
+        self.run_actions(settings, &infraction, &context.target, &by);
+        let own = Arc::clone(settings);
+        let target = context.target.clone();
+        let thresholds = self.run_thresholds(own, target, infraction, false);
+        self.tasks.spawn(thresholds);
+
+        Ok(())
+    }
+
+    /// Finds who a quick mute is for, or the message and variables that say why it's refused.
+    async fn check_quick_mute<'a>(
+        &self,
+        context: &'a Context,
+    ) -> Result<Result<&'a Arc<Member>, (&'static str, Object)>, Failure> {
+        let settings = &context.settings;
+        let executor = &context.executor;
+        let guild_id = settings.id;
+        let own = &settings.data.quick_actions.mutes;
+
+        if !may_use(&self.cache, guild_id, executor, &own.access) {
+            return Ok(Err(("permission", Object::new())));
+        }
+        let Some(target) = context.target.member() else {
+            return Ok(Err(("target_left", Object::new())));
+        };
+        if target.is_timed_out() {
+            return Ok(Err(("already_muted", Object::new())));
+        }
+
+        let permissions = self.cache.permissions(guild_id, target);
+        if permissions.contains(Permissions::ADMINISTRATOR) {
+            return Ok(Err(("invalid_target", Object::new())));
+        }
+        if settings.is_immune(target, InfractionAction::Mute) {
+            return Ok(Err(("immune", Object::new())));
+        }
+        if !self.cache.outranks(guild_id, executor, target) {
+            return Ok(Err(("hierarchy", Object::new())));
+        }
+
+        if own.access.require_discord_permissions {
+            let action = Delegated::Mute;
+            let missing = self.missing_permission(settings, executor, action, None, false);
+            if let Some(reason) = missing.await? {
+                let more = object!({ "permission_reason": reason });
+                return Ok(Err(("missing_discord_permission", more)));
+            }
+        }
+
+        let Ok(myself) = self.myself(guild_id).await else {
+            return Ok(Err(("bot_permission", Object::new())));
+        };
+
+        let record = |operation: &str| {
+            self.errors.record(Report {
+                target_id: Some(target.id().cast()),
+                ..Report::new(guild_id, Problem::MissingPermissions, operation)
+            });
+        };
+        if !self.cache.outranks(guild_id, &myself, target) {
+            record("Apply a quick mute: role hierarchy.");
+            return Ok(Err(("bot_hierarchy", Object::new())));
+        }
+
+        let permissions = self.cache.permissions(guild_id, &myself);
+        if !permissions.intersects(Permissions::MODERATE_MEMBERS | Permissions::ADMINISTRATOR) {
+            record("Apply a quick mute: missing permissions.");
+            return Ok(Err(("bot_permission", Object::new())));
+        }
+
+        Ok(Ok(target))
+    }
+
+    /// Counts the messages a quick mute may delete. It stands without its purge for someone who
+    /// couldn't delete them.
+    async fn allowed_purge(&self, context: &Context, mute: &QuickMute) -> Result<usize, Failure> {
+        let settings = &context.settings;
+        let limits = &settings.data.quick_actions.mutes;
+        let executor = &context.executor;
+
+        let requested = usize::try_from(mute.purge_amount).unwrap_or_default();
+        if requested > 0 && limits.access.require_discord_permissions {
+            let action = Delegated::Delete;
+            let channel_id = Some(context.channel.id);
+            let missing = self.missing_permission(settings, executor, action, channel_id, false);
+
+            if let Some(reason) = missing.await? {
+                let variables = context.with(object!({ "permission_reason": reason }));
+                let category = Category::QuickMuteResults;
+                let key = "quick_purge.missing_discord_permission";
+                self.send_log(settings, category, key, variables, &[]).await;
+                return Ok(0);
+            }
+        }
+
+        Ok(requested.min(usize::try_from(limits.purge_limit).unwrap_or_default()))
+    }
+
+    /// Logs a quick mute like any other, so it shows with the server's infractions.
+    fn follow_up_quick_mute(
+        self: &Arc<Self>,
+        context: &Arc<Context>,
+        infraction: &Infraction,
+        evidence: Vec<Evidence>,
+    ) {
         let app = Arc::clone(self);
         let own = Arc::clone(context);
         let punished = infraction.clone();
-        self.follow_up(guild_id, target.id(), async move {
+        self.follow_up(infraction.guild_id, infraction.target_id, async move {
             let executor = Person::Member(Arc::clone(&own.executor));
             let mut variables = app.describe("executor", own.settings.id, &executor);
             variables.extend(app.describe("target", own.settings.id, &own.target));
@@ -543,15 +583,6 @@ impl App {
             app.log_punishment(&own.settings, &punished, variables)
                 .await;
         });
-
-        let by = Person::Member(Arc::clone(executor));
-        self.run_actions(settings, &infraction, &context.target, &by);
-        let own = Arc::clone(settings);
-        let target = context.target.clone();
-        let thresholds = self.run_thresholds(own, target, infraction, false);
-        self.tasks.spawn(thresholds);
-
-        Ok(())
     }
 
     async fn quick_purge(

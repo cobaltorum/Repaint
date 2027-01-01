@@ -23,7 +23,7 @@ use crate::{
     arguments::Arguments,
     commands,
     lib::{
-        cache::{Member, MemberPatch, User, or_default},
+        cache::{Channel, Member, MemberPatch, User, or_default},
         discord::{Attachment, ReceivedMessage},
         logging::message_url,
         settings::GuildSettings,
@@ -383,29 +383,11 @@ pub async fn run_message(
         return Ok(());
     }
 
-    let myself = app.discord.member(message.guild_id, me.user.id).await;
-    let may_answer = myself.ok().flatten().is_some_and(|myself| {
-        let permissions = app
-            .cache
-            .channel_permissions(message.guild_id, channel.id, &myself);
-        permissions.is_some_and(|permissions| permissions.contains(NEEDED))
-    });
-    if !may_answer {
+    if !can_answer(app, message.guild_id, channel.id, me.user.id).await {
         return Ok(());
     }
 
-    let refusal = if !app.may_use(settings, member, &command).await? {
-        Some("command.permission_denied")
-    } else {
-        let refusal = app.refusal_in(settings, member, &channel, &command).await?;
-        refusal.map(|refusal| match refusal {
-            ChannelRefusal::Server => "command.server_permission_denied",
-            ChannelRefusal::Channel => "command.channel_permission_denied",
-            ChannelRefusal::OneCommand => "command.disabled_in_channel",
-            ChannelRefusal::AllCommands => "command.all_disabled_in_channel",
-        })
-    };
-
+    let refusal = find_refusal(app, settings, member, &channel, &command).await?;
     let mut is_input_deleted = false;
     let reply = if let Some(key) = refusal {
         let mut variables = member_variables("executor", &app.cache, settings.id, member);
@@ -434,27 +416,7 @@ pub async fn run_message(
             }
         }
 
-        let parameters = trim(parameters);
-        let run = async {
-            match &command {
-                AnyCommand::BuiltIn(command) => {
-                    let Some(run) = command.on_message else {
-                        return Ok(Reply::none());
-                    };
-                    let arguments = Arguments::new(settings.id, parameters, command.flags);
-                    run(app, message, arguments, settings).await
-                }
-                AnyCommand::Custom(command) => {
-                    let done = command.run_typed(app, message, parameters, settings);
-                    done.await.map(|()| Reply::none())
-                }
-            }
-        };
-
-        RUNNING
-            .scope((command.clone(), true), run)
-            .await
-            .unwrap_or_else(|failure| explain(app, message, name, &failure))
+        run_command(app, message, &command, trim(parameters), settings).await
     };
 
     // A reply to a message that's about to go would show that the original was deleted.
@@ -498,6 +460,67 @@ pub async fn run_message(
     }
 
     Ok(())
+}
+
+/// Whether Repaint can see a channel and write in it.
+async fn can_answer(app: &App, guild_id: GuildId, channel_id: ChannelId, own_id: UserId) -> bool {
+    let myself = app.discord.member(guild_id, own_id).await;
+    myself.ok().flatten().is_some_and(|myself| {
+        let permissions = app.cache.channel_permissions(guild_id, channel_id, &myself);
+        permissions.is_some_and(|permissions| permissions.contains(NEEDED))
+    })
+}
+
+/// Finds the message that says why someone can't use a command in a channel, if they can't.
+async fn find_refusal(
+    app: &App,
+    settings: &GuildSettings,
+    member: &Member,
+    channel: &Channel,
+    command: &AnyCommand,
+) -> Result<Option<&'static str>, Failure> {
+    if !app.may_use(settings, member, command).await? {
+        return Ok(Some("command.permission_denied"));
+    }
+
+    let refusal = app.refusal_in(settings, member, channel, command).await?;
+
+    Ok(refusal.map(|refusal| match refusal {
+        ChannelRefusal::Server => "command.server_permission_denied",
+        ChannelRefusal::Channel => "command.channel_permission_denied",
+        ChannelRefusal::OneCommand => "command.disabled_in_channel",
+        ChannelRefusal::AllCommands => "command.all_disabled_in_channel",
+    }))
+}
+
+/// Runs a typed command, and explains it when that fails.
+async fn run_command(
+    app: &Arc<App>,
+    message: &IncomingMessage,
+    command: &AnyCommand,
+    parameters: &str,
+    settings: &Arc<GuildSettings>,
+) -> Reply {
+    let run = async {
+        match command {
+            AnyCommand::BuiltIn(command) => {
+                let Some(run) = command.on_message else {
+                    return Ok(Reply::none());
+                };
+                let arguments = Arguments::new(settings.id, parameters, command.flags);
+                run(app, message, arguments, settings).await
+            }
+            AnyCommand::Custom(command) => {
+                let done = command.run_typed(app, message, parameters, settings);
+                done.await.map(|()| Reply::none())
+            }
+        }
+    };
+
+    RUNNING
+        .scope((command.clone(), true), run)
+        .await
+        .unwrap_or_else(|failure| explain(app, message, command.name(), &failure))
 }
 
 fn in_reply(message: &IncomingMessage, mut body: Object) -> Object {

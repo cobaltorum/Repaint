@@ -5,6 +5,7 @@ use std::{
     sync::{Arc, Mutex, PoisonError},
 };
 
+use diesel_async::AsyncPgConnection;
 use jiff::{Timestamp, ToSpan};
 use repaint_config::moderation::LockPermission;
 use repaint_responses::{Object, Rendered};
@@ -564,6 +565,21 @@ pub struct Lockdown {
     pub has_announcement: bool,
 }
 
+impl Lockdown {
+    /// Picks a message for starting or ending.
+    fn pick(&self, start: &'static str, end: &'static str) -> &'static str {
+        if self.is_start { start } else { end }
+    }
+}
+
+/// How changing a lockdown's channels went.
+#[derive(Default)]
+struct LockdownChanges {
+    changed: i32,
+    skipped: Vec<ChannelId>,
+    failed: Vec<(ChannelId, Problem)>,
+}
+
 fn list(channels: &[ChannelId]) -> Option<String> {
     let listed: Vec<_> = channels
         .iter()
@@ -599,7 +615,6 @@ impl App {
             channel_id: starting_id,
             ..
         } = lockdown;
-        let pick = |start: &'static str, end: &'static str| if is_start { start } else { end };
         let starting = self
             .discord
             .channel(guild_id, starting_id)
@@ -633,66 +648,22 @@ impl App {
         };
 
         if let Some(replier) = &replier {
-            let key = pick("lockdown.starting", "lockdown.ending");
+            let key = lockdown.pick("lockdown.starting", "lockdown.ending");
             let message = settings.render(key, variables.clone())?;
             replier.send(message).await?;
         }
 
-        let mut changed = 0;
-        let mut skipped = Vec::new();
-        let mut failed = Vec::new();
-        let ids = channels
-            .iter()
-            .filter_map(|id| id.parse::<ChannelId>().ok());
-        for id in ids {
-            let Some(channel) = self.lockable_channel(guild_id, id).await else {
-                failed.push((id, Problem::MissingAccess));
-                continue;
-            };
-
-            let outcome = if is_start {
-                self.lock_channel(settings, &channel, &request).await?
-            } else {
-                self.unlock_channel(settings, &channel, &request).await?
-            };
-            match outcome {
-                Outcome::Changed => {
-                    changed += 1;
-                    if lockdown.is_silent || id == starting_id {
-                        continue;
-                    }
-
-                    let key = pick("lockdown.start_notification", "lockdown.end_notification");
-                    let mut variables = self.lock_variables(settings, id, &request);
-                    variables.extend(place.clone());
-                    let message = settings.render(key, variables)?;
-                    self.notify_locked(guild_id, &channel, message).await;
-                }
-                Outcome::Unchanged => skipped.push(id),
-                Outcome::MissingPermission("View Channel") => {
-                    failed.push((id, Problem::MissingAccess));
-                }
-                _ => failed.push((id, Problem::MissingPermissions)),
-            }
-        }
+        let changes = self
+            .change_lockdown_channels(settings, lockdown, &request, &place)
+            .await?;
 
         let mut connection = self.database.get().await?;
 
         // Nobody sees how it went when it ends on its own, so the error log says which channels
         // are still locked. Trying again could unlock one during a later lockdown.
         if !is_start && replier.is_none() {
-            for (id, problem) in &failed {
-                if queries::stored(&mut connection, *id).await?.is_empty() {
-                    continue;
-                }
-
-                let operation = "Unlock a channel when a timed lockdown ended. Check Repaint's \
-                                 access and permissions there, then unlock it.";
-                self.errors.record(Report {
-                    channel_id: Some(*id),
-                    ..Report::new(guild_id, *problem, operation)
-                });
-            }
+            self.report_still_locked(&mut connection, guild_id, &changes.failed)
+                .await?;
         }
 
         let expires_at = request.expires_at.filter(|_| is_start);
@@ -704,7 +675,7 @@ impl App {
         }
         drop((connection, working));
 
-        if changed > 0 {
+        if changes.changed > 0 {
             let action = if is_start {
                 Action::LockdownStarted
             } else {
@@ -713,42 +684,138 @@ impl App {
             self.audit.record(Event {
                 channel_id: Some(starting_id),
                 reason: request.reason.clone(),
-                count: Some(changed),
+                count: Some(changes.changed),
                 until: expires_at,
                 ..Event::new(guild_id, action, self.actor(executor.id()))
             });
         }
 
-        let failed: Vec<_> = failed.into_iter().map(|(id, _)| id).collect();
+        let failed: Vec<_> = changes.failed.into_iter().map(|(id, _)| id).collect();
         variables.extend(object!({
             "lockdown_total": channels.len(),
-            "lockdown_changed": changed,
-            "lockdown_skipped": list(&skipped),
+            "lockdown_changed": changes.changed,
+            "lockdown_skipped": list(&changes.skipped),
             "lockdown_failed": list(&failed),
         }));
         let has_messages = starting.is_some_and(|channel| channel.has_messages());
-        if changed > 0 && lockdown.has_announcement && has_messages {
-            let key = pick("lockdown.start_announcement", "lockdown.end_announcement");
-            if let Rendered::Ready { body, .. } = settings.render(key, variables.clone())? {
-                let sent = self.discord.create_message(starting_id, &body, &[]);
-                if let Err(error) = sent.await {
-                    let place = Place {
-                        channel_id: Some(starting_id),
-                        ..Place::server(guild_id)
-                    };
-                    let operation = "Could not send the lockdown announcement.";
-                    self.report(&error.into(), operation, place);
-                }
-            }
+        if changes.changed > 0 && lockdown.has_announcement && has_messages {
+            self.announce_lockdown(settings, lockdown, variables.clone())
+                .await?;
         }
 
         if let Some(replier) = replier {
-            let key = pick("lockdown.started", "lockdown.ended");
+            let key = lockdown.pick("lockdown.started", "lockdown.ended");
             replier.send(settings.render(key, variables)?).await?;
             replier.finish(|| None).await;
         }
 
         Ok(Reply::none())
+    }
+
+    /// Locks or unlocks each channel of a lockdown, and tells those that changed.
+    ///
+    /// # Arguments
+    ///
+    /// * `place` - Variables for where it was asked for.
+    async fn change_lockdown_channels(
+        &self,
+        settings: &GuildSettings,
+        lockdown: Lockdown,
+        request: &LockRequest,
+        place: &Object,
+    ) -> Result<LockdownChanges, Failure> {
+        let guild_id = settings.id;
+        let channels = &settings.data.lockdown.lockdown_channels;
+        let mut changes = LockdownChanges::default();
+
+        let ids = channels
+            .iter()
+            .filter_map(|id| id.parse::<ChannelId>().ok());
+        for id in ids {
+            let Some(channel) = self.lockable_channel(guild_id, id).await else {
+                changes.failed.push((id, Problem::MissingAccess));
+                continue;
+            };
+
+            let outcome = if lockdown.is_start {
+                self.lock_channel(settings, &channel, request).await?
+            } else {
+                self.unlock_channel(settings, &channel, request).await?
+            };
+            match outcome {
+                Outcome::Changed => {
+                    changes.changed += 1;
+                    if lockdown.is_silent || id == lockdown.channel_id {
+                        continue;
+                    }
+
+                    let key =
+                        lockdown.pick("lockdown.start_notification", "lockdown.end_notification");
+                    let mut variables = self.lock_variables(settings, id, request);
+                    variables.extend(place.clone());
+                    let message = settings.render(key, variables)?;
+                    self.notify_locked(guild_id, &channel, message).await;
+                }
+                Outcome::Unchanged => changes.skipped.push(id),
+                Outcome::MissingPermission("View Channel") => {
+                    changes.failed.push((id, Problem::MissingAccess));
+                }
+                _ => changes.failed.push((id, Problem::MissingPermissions)),
+            }
+        }
+
+        Ok(changes)
+    }
+
+    /// Adds the channels that a lockdown's end left locked to the error log.
+    async fn report_still_locked(
+        &self,
+        connection: &mut AsyncPgConnection,
+        guild_id: GuildId,
+        failed: &[(ChannelId, Problem)],
+    ) -> Result<(), Failure> {
+        for (id, problem) in failed {
+            if queries::stored(connection, *id).await?.is_empty() {
+                continue;
+            }
+
+            let operation = "Unlock a channel when a timed lockdown ended. Check Repaint's \
+                             access and permissions there, then unlock it.";
+            self.errors.record(Report {
+                channel_id: Some(*id),
+                ..Report::new(guild_id, *problem, operation)
+            });
+        }
+
+        Ok(())
+    }
+
+    /// Announces a lockdown where it was asked for.
+    async fn announce_lockdown(
+        &self,
+        settings: &GuildSettings,
+        lockdown: Lockdown,
+        variables: Object,
+    ) -> Result<(), Failure> {
+        let key = lockdown.pick("lockdown.start_announcement", "lockdown.end_announcement");
+        let Rendered::Ready { body, .. } = settings.render(key, variables)? else {
+            return Ok(());
+        };
+
+        let sent = self.discord.create_message(lockdown.channel_id, &body, &[]);
+        if let Err(error) = sent.await {
+            let place = Place {
+                channel_id: Some(lockdown.channel_id),
+                ..Place::server(settings.id)
+            };
+            self.report(
+                &error.into(),
+                "Could not send the lockdown announcement.",
+                place,
+            );
+        }
+
+        Ok(())
     }
 }
 
