@@ -282,6 +282,7 @@ async fn run() -> Result<(), String> {
         app.stop_statuses().await;
         tasks.close();
         tasks.wait().await;
+        app.write_live_numbers(true).await;
         audit.flush().await;
         errors.flush().await;
     })

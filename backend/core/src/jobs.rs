@@ -96,6 +96,12 @@ fn jobs(database: &Database) -> Vec<Job> {
         job("read custom statuses", 1_000.0, |app| {
             Box::pin(async move { app.tick_statuses().await })
         }),
+        job("write the Live page's numbers", 1_000.0, |app| {
+            Box::pin(async move {
+                app.write_live_numbers(false).await;
+                Ok(())
+            })
+        }),
         job("post about peaks", 10_000.0, |app| {
             Box::pin(async move {
                 app.settle_peaks();

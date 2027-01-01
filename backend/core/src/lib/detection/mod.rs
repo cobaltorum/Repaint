@@ -43,6 +43,7 @@ mod accounts;
 mod actions;
 mod alerts;
 mod cases;
+mod flow_test;
 mod joins;
 mod queue;
 mod review;
@@ -82,6 +83,7 @@ use twilight_model::channel::ChannelType;
 use crate::{
     app::App,
     lib::{
+        dashboard::Counts,
         error_log::{Problem, Report},
         handling::{Failure, Place},
         settings::GuildSettings,
@@ -98,6 +100,7 @@ pub use alerts::{
     describe_state, is_discord_media, is_shown, status_text,
 };
 pub use cases::{Actor, Case, CaseResult, MoveRefusal};
+pub use flow_test::test_flows;
 pub use joins::{AccountLink, RemovedLinks, test_alt_pattern};
 pub use review::{CASE_PUNISH_FORM, CaseAction, CaseReply, Surface};
 pub use scanning::{content_since, redis_failed};
@@ -292,6 +295,13 @@ impl App {
         observation: &Observation,
         done: &Submission,
     ) {
+        let stored = done.signals.iter().filter(|result| result.is_stored());
+        let counts = Counts {
+            signals: stored.count() as i64,
+            not_checked: observation.gaps.len() as i64 - done.rejected_gaps as i64,
+            ..Counts::default()
+        };
+        self.dashboard.live.count(settings.id, counts, None);
         let record = |problem, operation: &str| {
             self.errors
                 .record(Report::new(settings.id, problem, operation));

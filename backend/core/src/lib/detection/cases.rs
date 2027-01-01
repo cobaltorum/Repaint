@@ -41,11 +41,12 @@ use super::{
 use crate::lib::{
     custom_commands::random,
     media::queries::{add_usage, usage},
+    utils::GuildId,
     variables::iso,
 };
 
 /// The most unused signals one evaluation reads, newest first.
-const MAX_CANDIDATES: i64 = 200;
+pub const MAX_CANDIDATES: i64 = 200;
 
 /// The most earlier gaps that a new case notes.
 const MAX_OPENING_GAPS: i64 = 50;
@@ -106,7 +107,7 @@ fn source(source: SignalSource) -> Source {
 }
 
 /// Runs something that may use the time or chance, as expressions can.
-fn with_outside<T>(now: Timestamp, run: impl FnOnce(&mut Outside<'_>) -> T) -> T {
+pub fn with_outside<T>(now: Timestamp, run: impl FnOnce(&mut Outside<'_>) -> T) -> T {
     run(&mut Outside {
         now: now.as_second(),
         random: &mut random,
@@ -305,6 +306,30 @@ impl Candidate {
         let used = self.used_by_flows.as_ref();
         used.is_some_and(|flows| flows.contains(&flow.id))
     }
+}
+
+/// Gets a server's newest signals, without weights, and what each is about.
+pub async fn newest_signals(
+    connection: &mut AsyncPgConnection,
+    guild_id: GuildId,
+    since: Timestamp,
+    limit: i64,
+) -> QueryResult<Vec<(WeightedSignal, Subject)>> {
+    let found: Vec<Candidate> = detection_signal::table
+        .filter(detection_signal::guild_id.eq(guild_id.to_string()))
+        .filter(detection_signal::observed_at.ge(since))
+        .order((
+            detection_signal::observed_at.desc(),
+            detection_signal::id.desc(),
+        ))
+        .limit(limit)
+        .select(Candidate::as_select())
+        .load(connection)
+        .await?;
+    let found = found.iter();
+    Ok(found
+        .map(|signal| (signal.weighted(0), signal.subject()))
+        .collect())
 }
 
 /// What a flow would do with the signals about something.

@@ -26,7 +26,7 @@ use repaint_config::{
 };
 use repaint_database::tables::DetectionGapReason;
 use repaint_responses::{Object, Rendered};
-use serde_json::json;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::time::Instant;
 
@@ -35,7 +35,7 @@ use super::{
     actions::{Outcome, is_forbidden},
     cases::utc_day,
     queue::{
-        FoundMedia, ImageBreaker, Job, MediaItem, Profile, Progress, QueueSettings, QueueStatus,
+        FoundMedia, GateReason, ImageBreaker, Job, MediaItem, Profile, Progress, QueueSettings,
         ScanQueue, Scanned, Started, Target, Unchecked,
     },
     risk::PeakKind,
@@ -48,12 +48,14 @@ use super::{
         Asks, Bypass, FailureKind, Judges, KeptAnswer, MediaPolicy, Moderation, Screen,
         Surroundings, Terms, Withheld, embed_media, rule_terms, screen_text,
     },
+    skips,
     store::Action,
 };
 use crate::{
     app::App,
     lib::{
         custom_commands::random,
+        dashboard::Counts,
         discord::{NativeRule, Webhook},
         error_log::{Problem, Report},
         handling::{Failure, IncomingMessage, Place},
@@ -717,6 +719,16 @@ impl App {
         scope: &Scope,
         turn: Turn<MessageId>,
     ) {
+        // Nothing is counted for a server with AI Auto Moderation off.
+        let is_from_bot = message.author.bot || message.webhook_id.is_some();
+        if settings.data.detection.enabled && !is_from_bot {
+            let counts = Counts {
+                messages: 1,
+                ..Counts::default()
+            };
+            let live = &self.dashboard.live;
+            live.count(settings.id, counts, Some(message.channel_id));
+        }
         if !is_scanning(settings) {
             return;
         }
@@ -741,7 +753,7 @@ impl App {
                 now(),
             );
         }
-        if !scans.is_running() || message.author.bot || message.webhook_id.is_some() {
+        if !scans.is_running() || is_from_bot {
             return;
         }
         let (app, settings) = (Arc::clone(self), Arc::clone(settings));
@@ -1167,6 +1179,7 @@ impl App {
     }
 
     async fn run_scan(self: Arc<Self>, Started { job, is_gated }: Started) {
+        let started_at = Instant::now();
         // A task of its own, so a crash doesn't take up room for good.
         let scan = tokio::spawn({
             let (app, job) = (Arc::clone(&self), Arc::clone(&job));
@@ -1184,6 +1197,13 @@ impl App {
             Scanned::Skipped(DetectionGapReason::Failed)
         });
         if matches!(scanned, Scanned::Done(_)) {
+            let counts = Counts {
+                scanned: 1,
+                ..Counts::default()
+            };
+            let live = &self.dashboard.live;
+            live.count(job.guild_id, counts, job.channel_id());
+            live.scan_took(job.guild_id, started_at.elapsed());
             self.sample_mood_soon(&job);
         }
         lock(&self.detecting.scans.queue).finish(job, scanned, now());
@@ -1217,6 +1237,11 @@ impl App {
             self.sight_peak(settings.id, PeakKind::Degraded, None, missed as i64);
         }
         if !skips.is_empty() {
+            let counts = Counts {
+                not_checked: skips.len() as i64,
+                ..Counts::default()
+            };
+            self.dashboard.live.count(settings.id, counts, None);
             self.skip_messages(&settings, &skips).await?;
         }
         self.submit_gaps(&settings, unchecked.gaps).await
@@ -1295,9 +1320,60 @@ impl App {
         *count <= UNCHECKED_PER_HOUR
     }
 
-    /// Gets how a server's queue is doing.
-    pub fn scan_queue_status(&self, guild_id: GuildId) -> QueueStatus {
-        lock(&self.detecting.scans.queue).status(guild_id, now())
+    /// Describes how a server's scanning is doing, for the dashboard.
+    pub async fn describe_scanning(&self, settings: &GuildSettings) -> Result<Value, Failure> {
+        let detection = &settings.data.detection;
+        let scans = &self.detecting.scans;
+        if !detection.enabled || !detection.content_analysis.enabled {
+            return Ok(json!({ "state": "off" }));
+        }
+        if scans.judges.jev.is_none() {
+            return Ok(json!({ "state": "unconfigured" }));
+        }
+        let asks = !detection.message_signals(signal_limit(settings)).is_empty()
+            || detection.content_analysis.filter_bypass.enabled;
+        if !is_scanning(settings) || !asks {
+            return Ok(json!({ "state": "no_flow" }));
+        }
+        let today = Timestamp::now();
+        let mut connection = self.database.get().await?;
+        let scanned = queries::day(&mut connection, settings.id, &utc_day(today)).await?;
+        let (tokens, month) =
+            queries::month(&mut connection, settings.id, &utc_month(today)).await?;
+        let unlisted = skips::unlisted(&mut connection, settings.id).await?;
+        drop(connection);
+        let images = match &detection.alerts.webhook {
+            _ if !self.detecting.instance.jev.images => "never",
+            None => "no_alert_channel",
+            Some(webhook) => {
+                let place = self.check_alert_channel(settings.id, webhook, false).await;
+                match place {
+                    Err(_) => "alert_channel_paused",
+                    Ok(_) if lock(&scans.image_breaker).allows_images(now()) => "checked",
+                    Ok(_) => "paused",
+                }
+            }
+        };
+        let queue = lock(&scans.queue).status(settings.id, now());
+        let (p50, p95) = self.dashboard.live.scan_times(settings.id);
+        Ok(json!({
+            "state": "on",
+            "waiting": queue.waiting,
+            "oldestWaitMs": queue.oldest_wait,
+            "gate": queue.gate.map(GateReason::name),
+            "isPaused": queue.is_paused,
+            "scansToday": scanned,
+            "unlisted": unlisted,
+            "scansPerDay": settings.limit(Limit::JevScansPerDay),
+            "scansPerMinute": per_minute(settings),
+            "tokensThisMonth": tokens,
+            "scansThisMonth": month,
+            "tokensPerMonth": settings.limit(Limit::JevTokensPerMonth),
+            "budgetResetsAt": budget_resets_at(today),
+            "isScreening": scans.has_openai(),
+            "images": images,
+            "scanMs": { "p50": p50, "p95": p95 },
+        }))
     }
 
     /// Gets how a server's scans are shared among its channels, if they're sampled.

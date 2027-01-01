@@ -2,8 +2,11 @@
 //! user it's for. What that user may do is checked here.
 
 mod cases;
+mod live;
 mod settings;
 mod views;
+
+pub use live::Counts;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -76,6 +79,8 @@ pub struct Api {
     webhooks: settings::Webhooks,
     native_rules: settings::NativeRules,
     people: People,
+    /// What the Live page shows.
+    pub live: live::Live,
 }
 
 impl Api {
@@ -95,6 +100,7 @@ impl Api {
             webhooks: settings::Webhooks::default(),
             native_rules: settings::native_rules(),
             people: People::default(),
+            live: live::Live::new(),
         })
     }
 }
@@ -710,6 +716,9 @@ impl App {
                 let context = enter(MODERATION.fresh()).await?;
                 context.review_ban_request(id, input).await
             }
+            ("GET", ["live"]) => enter(MODERATION).await?.live(input).await,
+            ("GET", ["overview"]) => enter(MODERATION).await?.overview().await,
+            ("POST", ["flows", "test"]) => enter(SETTINGS).await?.test_flows(input).await,
             ("GET", ["members"]) => enter(MODERATION).await?.search_members(input).await,
             ("GET", ["members", id]) => enter(MODERATION).await?.member(id, input).await,
             ("GET", ["audit-log"]) => enter(MODERATION).await?.audit_log(input).await,
