@@ -6,19 +6,19 @@ use redis::aio::ConnectionManager;
 use repaint_database::Database;
 use tokio_util::task::TaskTracker;
 
-use crate::{
+use crate::lib::{
     audit_log::AuditLog,
     automod::Automod,
     cache::Cache,
     deletions::Deletions,
     discord::Discord,
     error_log::ErrorLog,
-    gateway::pulse::Pulse,
+    gateway::Pulse,
     handling::{CommandAccess, Prompts, Registration},
     highlights::Highlights,
     infractions::{Following, PendingClear},
     locks::Locks,
-    media::Media,
+    media::{CleanupRules, Media},
     messages::Messages,
     purge::Purging,
     quick_actions::QuickActions,
@@ -26,7 +26,6 @@ use crate::{
     reviews,
     settings::Settings,
     slowmode::Slowmodes,
-    storage::CleanupRules,
     transcripts::Transcripts,
 };
 

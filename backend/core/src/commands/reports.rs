@@ -1,14 +1,18 @@
-use serde_json::{Value, json};
 use std::sync::Arc;
+
+use serde_json::{Value, json};
 use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    cache::member::{Member, User},
-    handling::{Arguments, Command, Failure, IncomingMessage, Interaction, Reply},
-    reports::{Leaderboard, refuse_when_off},
-    settings::GuildSettings,
-    variables::member_variables,
+    arguments::Arguments,
+    lib::{
+        cache::{Member, User},
+        handling::{Command, Failure, IncomingMessage, Interaction, Reply},
+        reports::{Leaderboard, refuse_when_off},
+        settings::GuildSettings,
+        variables::member_variables,
+    },
 };
 
 pub const REPORTS: Command = Command {
@@ -176,3 +180,12 @@ async fn run(
         _ => Err(Failure::Other("the options can't be read".to_owned())),
     }
 }
+
+pub const REPORT_MESSAGE: Command = Command {
+    name: "Report Message",
+    description: "Report a message to the server moderators.",
+    category: "Moderation",
+    answers_itself: true,
+    on_interaction: |app, interaction, settings| Box::pin(app.start_report(interaction, settings)),
+    ..Command::BASE
+};

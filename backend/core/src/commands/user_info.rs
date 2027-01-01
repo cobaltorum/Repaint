@@ -3,11 +3,13 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    cache::member::Member,
-    handling::{Command, Failure, Reply},
-    ids::UserId,
-    settings::GuildSettings,
-    variables::{member_variables, object, user_info_variables, user_variables},
+    lib::{
+        cache::Member,
+        handling::{Command, Failure, Reply},
+        settings::GuildSettings,
+        utils::UserId,
+        variables::{member_variables, object, user_info_variables, user_variables},
+    },
 };
 
 pub const USER_INFO: Command = Command {
@@ -86,3 +88,19 @@ pub async fn show_user_info(
     variables.extend(user_info_variables(&app.cache, settings.id, member, ban));
     settings.reply("user_info.details", variables)
 }
+
+pub const USER_INFO_MENU: Command = Command {
+    name: "User Info",
+    description: "Show information about a user.",
+    category: "Moderation",
+    permissions: Some(Permissions::MODERATE_MEMBERS),
+    on_interaction: |app, interaction, settings| {
+        Box::pin(async move {
+            match interaction.target_id {
+                Some(target) => show_user_info(app, settings, target.cast(), None).await,
+                None => Ok(Reply::none()),
+            }
+        })
+    },
+    ..Command::BASE
+};

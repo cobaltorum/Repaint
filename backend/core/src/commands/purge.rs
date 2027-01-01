@@ -4,10 +4,13 @@ use serde_json::{Value, json};
 use twilight_model::guild::Permissions;
 
 use crate::{
-    handling::{Asker, Command, Failure, Flag, Reply, parse_channel_id, parse_user_id},
-    purge::{MAX_PURGE_COUNT, PurgeOrder},
-    settings::GuildSettings,
-    variables::object,
+    arguments::{parse_channel_id, parse_user_id},
+    lib::{
+        handling::{Asker, Command, Failure, Flag, Reply},
+        purge::{MAX_PURGE_COUNT, PurgeOrder},
+        settings::GuildSettings,
+        variables::object,
+    },
 };
 
 const USER: Flag = Flag::value(&["user", "u"]);
@@ -126,3 +129,55 @@ fn check_count(count: i64) -> Option<usize> {
 fn refuse(settings: &GuildSettings, why: &str) -> Result<Reply, Failure> {
     settings.reply(&format!("purge.{why}"), object!({}))
 }
+
+pub const PURGE_FROM_HERE: Command = Command {
+    name: "Purge From Here",
+    description: "Delete a message and everything after it, up to 100 messages.",
+    category: "Moderation",
+    permissions: Some(Permissions::MANAGE_MESSAGES),
+    on_interaction: |app, interaction, settings| {
+        Box::pin(async move {
+            let (Some(message), Some(channel_id)) =
+                (interaction.target_message(), interaction.channel_id)
+            else {
+                return Ok(Reply::none());
+            };
+            let order = PurgeOrder::from_message(
+                settings,
+                &interaction.member,
+                channel_id,
+                message.id,
+                interaction.id.cast(),
+                None,
+            );
+            app.ask_to_purge_from(&order).await
+        })
+    },
+    ..Command::BASE
+};
+
+pub const PURGE_USER_FROM_HERE: Command = Command {
+    name: "Purge User From Here",
+    description: "Delete a message and everything its author sent after it, up to 100 messages.",
+    category: "Moderation",
+    permissions: Some(Permissions::MANAGE_MESSAGES),
+    on_interaction: |app, interaction, settings| {
+        Box::pin(async move {
+            let (Some(message), Some(channel_id)) =
+                (interaction.target_message(), interaction.channel_id)
+            else {
+                return Ok(Reply::none());
+            };
+            let order = PurgeOrder::from_message(
+                settings,
+                &interaction.member,
+                channel_id,
+                message.id,
+                interaction.id.cast(),
+                Some(message.author.id),
+            );
+            app.ask_to_purge_from(&order).await
+        })
+    },
+    ..Command::BASE
+};

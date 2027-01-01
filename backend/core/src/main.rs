@@ -3,53 +3,17 @@
 // The features that use the rest of the cache are still being ported.
 #![allow(dead_code)]
 
-mod actions;
 mod app;
-mod audit_log;
-mod automod;
-mod ban_requests;
-mod busy;
-mod cache;
+mod arguments;
 mod commands;
 mod components;
-mod custom_commands;
-mod deletions;
-mod discord;
-mod error_log;
 mod events;
-mod gateway;
-mod handling;
-mod highlights;
-mod ids;
-mod images;
-mod infractions;
 mod jobs;
-mod join_protection;
-mod locks;
-mod logging;
-mod media;
-mod messages;
-mod nicknames;
-mod notes;
-mod order;
-mod permissions;
-mod plans;
-mod purge;
-mod quick_actions;
-mod recent;
-mod reports;
-mod reviews;
-mod search;
-mod settings;
-mod slowmode;
-mod socket;
-mod sql;
-mod storage;
+// The path keeps rustc from warning that this looks like the lib.rs of a library.
+#[path = "lib/mod.rs"]
+mod lib;
 #[cfg(test)]
-mod testing;
-mod text;
-mod transcripts;
-mod variables;
+mod tests;
 
 use std::{io, process::ExitCode, sync::Arc, time::Duration};
 
@@ -62,27 +26,28 @@ use tokio::{
 use tokio_util::task::TaskTracker;
 
 use app::App;
-use audit_log::AuditLog;
-use automod::Automod;
-use cache::Cache;
-use deletions::Deletions;
-use discord::Discord;
-use error_log::ErrorLog;
-use gateway::pulse::Pulse;
-use handling::{CommandAccess, Prompts, Registration};
-use highlights::Highlights;
-use infractions::Following;
-use locks::Locks;
-use media::Media;
-use messages::Messages;
-use purge::Purging;
-use quick_actions::QuickActions;
-use reports::Reports;
-use settings::Settings;
-use slowmode::Slowmodes;
-use socket::RequestError;
-use storage::CleanupRules;
-use transcripts::Transcripts;
+use lib::{
+    audit_log::AuditLog,
+    automod::Automod,
+    cache::Cache,
+    deletions::Deletions,
+    discord::{self, Discord},
+    error_log::ErrorLog,
+    gateway::{self, Pulse},
+    handling::{CommandAccess, Prompts, Registration},
+    highlights::Highlights,
+    infractions::Following,
+    locks::Locks,
+    media::{CleanupRules, Media},
+    messages::Messages,
+    purge::Purging,
+    quick_actions::QuickActions,
+    reports::Reports,
+    settings::{self, Settings},
+    slowmode::Slowmodes,
+    socket::RequestError,
+    transcripts::Transcripts,
+};
 
 /// How many events may wait to be handled. The rest wait in Redis.
 const EVENT_CAPACITY: usize = 1_000;
@@ -117,7 +82,7 @@ fn main() -> ExitCode {
 
 async fn run() -> Result<(), String> {
     let settings = gateway::Settings::read()?;
-    let instance = settings::instance::load()?;
+    let instance = settings::load()?;
     let database_url = environment::text("DATABASE_URL").ok_or("DATABASE_URL is missing.")?;
     let token = environment::text("BOT_TOKEN").ok_or("BOT_TOKEN is missing.")?;
     let logs_problems = environment::text("BOT_ERRORS_LOG_TO_CONSOLE").as_deref() == Some("true");

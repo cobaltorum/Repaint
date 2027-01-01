@@ -10,10 +10,12 @@ use twilight_model::id::{Id, marker::AuditLogEntryMarker};
 use super::read;
 use crate::{
     app::App,
-    discord::{MESSAGE_DELETE, RawDeletionEntry},
-    handling::Failure,
-    ids::{GuildId, UserId},
-    infractions::Native,
+    lib::{
+        discord::{MESSAGE_DELETE, RawDeletionEntry},
+        handling::Failure,
+        infractions::Native,
+        utils::{GuildId, UserId},
+    },
 };
 
 const KICK: u16 = 20;

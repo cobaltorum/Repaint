@@ -2,7 +2,10 @@ use repaint_config::logging::ServerEvent;
 use serde::Deserialize;
 
 use super::{channel, read};
-use crate::{app::App, cache::Change, handling::Failure};
+use crate::{
+    app::App,
+    lib::{cache::Change, handling::Failure},
+};
 
 #[derive(Deserialize)]
 struct Payload {

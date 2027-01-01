@@ -22,8 +22,13 @@ docker build -f backend/media/Dockerfile --target test .
 
 ## Where code goes
 
-- One folder per feature, holding its logic and its own `queries.rs`. No layer folders and no catch-all `types.rs`.
-- One file per command, component, event and route.
+Keep it compact: fewer, fuller files.
+
+- `backend/core/src` has `commands`, `components`, `events` and `arguments.rs`. Everything else the core does is in `src/lib`, and its tests are in `src/tests`.
+- **One file per feature** in `src/lib`, with its types, logic, jobs and Discord messages. Its queries are a `mod queries` at the end of the same file.
+- A feature becomes a folder only when one file would pass about 1,200 lines, and then it gets a few big files, not many small ones.
+- One file per command. Menu commands and close relatives share one, such as `/note` and the menu that adds a note. Components share one per feature.
+- No file for a single helper: it goes in the feature that uses it, or in `utils.rs` when several do.
 - A crate only when more than one program uses the code, or for generated code that would slow down every build, such as the database's tables.
 
 ## Rules

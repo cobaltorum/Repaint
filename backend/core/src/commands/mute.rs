@@ -1,9 +1,9 @@
 use repaint_database::tables::InfractionAction;
 use twilight_model::guild::Permissions;
 
-use crate::{
+use crate::lib::{
     handling::Command,
-    infractions::asked::{PUNISHMENT_FLAGS, options, punish_picked, punish_typed},
+    infractions::forms::{PUNISHMENT_FLAGS, options, punish_picked, punish_typed},
 };
 
 pub const MUTE: Command = Command {

@@ -1,4 +1,4 @@
-use crate::{
+use crate::lib::{
     custom_commands,
     handling::{Component, CustomId},
 };

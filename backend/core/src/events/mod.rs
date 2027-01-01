@@ -2,9 +2,7 @@
 
 mod audit_log_entry_create;
 mod auto_moderation_execution;
-mod caught_up;
 mod channel;
-mod command_permissions_update;
 mod guild_ban_add;
 mod guild_create;
 mod interaction_create;
@@ -14,8 +12,6 @@ mod message_delete;
 mod message_reaction_add;
 mod message_update;
 mod role;
-#[cfg(test)]
-mod tests;
 mod thread_create;
 
 use std::sync::Arc;
@@ -26,9 +22,11 @@ use tokio::{sync::mpsc, task::JoinSet};
 
 use crate::{
     app::App,
-    gateway::{CAUGHT_UP, Event},
-    handling::{Failure, Place},
-    ids::GuildId,
+    lib::{
+        gateway::{CAUGHT_UP, Event},
+        handling::{Failure, Place},
+        utils::GuildId,
+    },
 };
 
 /// Handles events as they arrive, until no more do. Each has a task of its own, so a slow one
@@ -79,10 +77,14 @@ async fn handle(app: Arc<App>, event: Event) {
     let (data, change) = (event.data.get(), &event.change);
     let result = match &*event.kind {
         CAUGHT_UP => {
-            caught_up::handle(&app).await;
+            // Settings may have changed while Repaint was off.
+            app.registration.check_all().await;
             Ok(())
         }
-        "APPLICATION_COMMAND_PERMISSIONS_UPDATE" => command_permissions_update::handle(&app, data),
+        "APPLICATION_COMMAND_PERMISSIONS_UPDATE" => {
+            let changed = app.access.change(data);
+            changed.map_err(|error| unreadable(&error))
+        }
         "AUTO_MODERATION_ACTION_EXECUTION" => auto_moderation_execution::handle(&app, data).await,
         "CHANNEL_CREATE" => channel::handle(&app, Server::Create, data, change).await,
         "CHANNEL_UPDATE" | "THREAD_UPDATE" => {

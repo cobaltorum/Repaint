@@ -4,11 +4,14 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    cache::member::Member,
-    handling::{Arguments, Command, Failure, IncomingMessage, Reply},
-    ids::ChannelId,
-    settings::GuildSettings,
-    variables::object,
+    arguments::Arguments,
+    lib::{
+        cache::Member,
+        handling::{Command, Failure, IncomingMessage, Reply},
+        settings::GuildSettings,
+        utils::ChannelId,
+        variables::object,
+    },
 };
 
 /// The longest slowmode Discord has, in seconds.

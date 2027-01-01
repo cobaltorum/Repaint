@@ -7,8 +7,10 @@ use serde::Deserialize;
 use super::read;
 use crate::{
     app::App,
-    handling::{Failure, Place},
-    ids::{ChannelId, GuildId, MessageId},
+    lib::{
+        handling::{Failure, Place},
+        utils::{ChannelId, GuildId, MessageId},
+    },
 };
 
 #[derive(Deserialize)]

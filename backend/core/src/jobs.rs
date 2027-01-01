@@ -8,9 +8,11 @@ use tokio::{task::JoinSet, time};
 
 use crate::{
     app::App,
-    custom_commands,
-    handling::{Failure, Place},
-    infractions, locks, reports, reviews, slowmode, transcripts,
+    lib::{
+        custom_commands,
+        handling::{Failure, Place},
+        infractions, locks, reports, reviews, slowmode, transcripts,
+    },
 };
 
 type Run = fn(Arc<App>) -> BoxFuture<'static, Result<(), Failure>>;

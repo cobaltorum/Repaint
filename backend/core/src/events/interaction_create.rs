@@ -3,7 +3,7 @@ use std::sync::Arc;
 use super::unreadable;
 use crate::{
     app::App,
-    handling::{
+    lib::handling::{
         Failure, Interaction, InteractionKind, Place, run_component, run_interaction, suggest,
     },
 };

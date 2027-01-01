@@ -2,13 +2,17 @@ use std::sync::Arc;
 
 use repaint_database::tables::InfractionAction;
 use serde_json::{Value, json};
+use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    handling::{Arguments, Command, Failure, Flag, IncomingMessage, Reply, parse_user_id},
-    infractions::{Filters, Source, parse_action},
-    settings::GuildSettings,
-    variables::member_variables,
+    arguments::{Arguments, parse_user_id},
+    lib::{
+        handling::{Command, Failure, Flag, IncomingMessage, Reply},
+        infractions::{Filters, Source, parse_action},
+        settings::GuildSettings,
+        variables::member_variables,
+    },
 };
 
 const ACTION: Flag = Flag::value(&["action", "a"]);
@@ -124,3 +128,21 @@ async fn on_message(
     app.list_infractions(settings, target, viewer, filters, 1)
         .await
 }
+
+pub const VIEW_INFRACTIONS: Command = Command {
+    name: "View Infractions",
+    description: "View a user's infractions.",
+    category: "Moderation",
+    permissions: Some(Permissions::MODERATE_MEMBERS),
+    on_interaction: |app, interaction, settings| {
+        Box::pin(async move {
+            let Some(target) = interaction.target_user() else {
+                return Ok(Reply::none());
+            };
+            let (target, viewer) = (Arc::clone(target), &interaction.member);
+            app.list_infractions(settings, target, viewer, Filters::default(), 1)
+                .await
+        })
+    },
+    ..Command::BASE
+};

@@ -4,11 +4,13 @@ use serde_json::json;
 
 use crate::{
     app::App,
-    cache::{channel::Channel, member::Member},
-    handling::{AnyCommand, Command, Failure, Reply, message_prefix, usage},
-    ids::ChannelId,
-    settings::GuildSettings,
-    variables::object,
+    lib::{
+        cache::{Channel, Member},
+        handling::{AnyCommand, Command, Failure, Reply, message_prefix, usage},
+        settings::GuildSettings,
+        utils::ChannelId,
+        variables::object,
+    },
 };
 
 /// The most one embed field holds.

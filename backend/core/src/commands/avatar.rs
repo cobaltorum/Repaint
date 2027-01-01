@@ -4,11 +4,14 @@ use serde_json::json;
 
 use crate::{
     app::App,
-    cache::member::{Member, User},
-    handling::{Arguments, Command, Failure, IncomingMessage, Interaction, Reply},
-    images,
-    settings::GuildSettings,
-    variables::{object, user_variables},
+    arguments::Arguments,
+    lib::{
+        cache::{Member, User},
+        handling::{Command, Failure, IncomingMessage, Interaction, Reply},
+        media,
+        settings::GuildSettings,
+        variables::{object, user_variables},
+    },
 };
 
 pub const AVATAR: Command = Command {
@@ -86,9 +89,9 @@ async fn show(
 
     let mut variables = user_variables("target", target);
     variables.extend(object!({
-        "target_global_avatar_url": large(images::avatar(target)),
+        "target_global_avatar_url": large(media::avatar(target)),
         "target_member_avatar_url": member
-            .map(|member| large(images::member_avatar(settings.id, &member))),
+            .map(|member| large(media::member_avatar(settings.id, &member))),
     }));
     settings.reply("avatar.done", variables)
 }

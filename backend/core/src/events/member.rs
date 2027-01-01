@@ -8,9 +8,11 @@ use serde::Deserialize;
 use super::read;
 use crate::{
     app::App,
-    cache::{Change, Changed, member::Member},
-    handling::{Failure, Place},
-    ids::{GuildId, UserId},
+    lib::{
+        cache::{Change, Changed, Member},
+        handling::{Failure, Place},
+        utils::{GuildId, UserId},
+    },
 };
 
 #[derive(Deserialize)]

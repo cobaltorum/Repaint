@@ -3,7 +3,7 @@ use std::sync::Arc;
 use super::unreadable;
 use crate::{
     app::App,
-    handling::{Failure, IncomingMessage, Place, run_message},
+    lib::handling::{Failure, IncomingMessage, Place, run_message},
 };
 
 pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {

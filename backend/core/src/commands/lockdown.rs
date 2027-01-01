@@ -5,11 +5,13 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    cache::member::Member,
-    handling::{Command, Failure, Flag, Replier, Reply},
-    locks::{LockRequest, Lockdown, MAX_REASON_LENGTH, read_end},
-    settings::GuildSettings,
-    variables::member_variables,
+    lib::{
+        cache::Member,
+        handling::{Command, Failure, Flag, Replier, Reply},
+        locks::{LockRequest, Lockdown, MAX_REASON_LENGTH, read_end},
+        settings::GuildSettings,
+        variables::member_variables,
+    },
 };
 
 const SILENT: Flag = Flag::switch(&["silent", "s"]);

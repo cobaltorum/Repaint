@@ -6,14 +6,17 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    cache::member::Member,
-    handling::{Arguments, Command, Failure, IncomingMessage, Interaction, Reply},
-    infractions::{
-        EvidenceFiles, FILES_FLAG, MessageEvidence, NO_FILES_FLAG, evidence_option,
-        evidence_variables, file_option, infraction_variables, record_id_option,
+    arguments::Arguments,
+    lib::{
+        cache::Member,
+        handling::{Command, Failure, IncomingMessage, Interaction, Reply},
+        infractions::{
+            EvidenceFiles, FILES_FLAG, MessageEvidence, NO_FILES_FLAG, evidence_option,
+            evidence_variables, file_option, infraction_variables, record_id_option,
+        },
+        settings::GuildSettings,
+        variables::{member_variables, object},
     },
-    settings::GuildSettings,
-    variables::{member_variables, object},
 };
 
 const FILES: [&str; 5] = ["file", "file2", "file3", "file4", "file5"];
@@ -228,3 +231,29 @@ async fn delete(
     variables.extend(object!({ "evidence_deleted_count": deleted.len() }));
     settings.reply("evidence.deleted", variables)
 }
+
+pub const ADD_EVIDENCE: Command = Command {
+    name: "Add as Evidence",
+    description: "Add a transcript of a message to your latest infraction as evidence.",
+    category: "Moderation",
+    permissions: Some(Permissions::MODERATE_MEMBERS),
+    on_interaction: |app, interaction, settings| {
+        Box::pin(async move {
+            let Some(message) = interaction.target_message() else {
+                return Ok(Reply::none());
+            };
+            let new = NewEvidence {
+                files: EvidenceFiles::of_message(Some(message)),
+                message: Some(MessageEvidence {
+                    message: Some(message.clone()),
+                    id: message.id,
+                    author_id: message.author.id,
+                    channel_id: message.channel_id,
+                }),
+                ..NewEvidence::default()
+            };
+            add(app, settings, new, &interaction.member).await
+        })
+    },
+    ..Command::BASE
+};

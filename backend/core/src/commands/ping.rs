@@ -2,9 +2,11 @@ use jiff::Timestamp;
 
 use crate::{
     app::App,
-    handling::{Command, Failure, Reply},
-    settings::GuildSettings,
-    variables::object,
+    lib::{
+        handling::{Command, Failure, Reply},
+        settings::GuildSettings,
+        variables::object,
+    },
 };
 
 pub const PING: Command = Command {

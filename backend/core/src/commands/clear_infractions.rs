@@ -6,10 +6,13 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    handling::{Arguments, Asker, Command, Failure, Flag, IncomingMessage, Interaction, Reply},
-    infractions::{ClearRequest, MAX_AUDIT_REASON_LENGTH, MAX_CLEAR_COUNT, Order, Person},
-    settings::GuildSettings,
-    variables::member_variables,
+    arguments::Arguments,
+    lib::{
+        handling::{Asker, Command, Failure, Flag, IncomingMessage, Interaction, Reply},
+        infractions::{ClearRequest, MAX_AUDIT_REASON_LENGTH, MAX_CLEAR_COUNT, Order, Person},
+        settings::GuildSettings,
+        variables::member_variables,
+    },
 };
 
 const COUNT: Flag = Flag::value(&["count", "c"]);

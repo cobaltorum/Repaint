@@ -1,4 +1,7 @@
-use crate::{app::App, cache::Change, handling::Failure};
+use crate::{
+    app::App,
+    lib::{cache::Change, handling::Failure},
+};
 
 /// Registers a server's commands when Repaint joins it, or came back after an outage.
 pub async fn handle(app: &App, change: &Change) -> Result<(), Failure> {

@@ -3,11 +3,13 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    cache::member::Member,
-    handling::{Command, Failure, Reply},
-    infractions::{evidence_variables, infraction_variables, record_id_option},
-    settings::GuildSettings,
-    variables::{member_variables, object},
+    lib::{
+        cache::Member,
+        handling::{Command, Failure, Reply},
+        infractions::{evidence_variables, infraction_variables, record_id_option},
+        settings::GuildSettings,
+        variables::{member_variables, object},
+    },
 };
 
 pub const INSPECT_INFRACTION: Command = Command {

@@ -5,8 +5,10 @@ use repaint_config::logging::ServerEvent;
 use super::{InServer, read};
 use crate::{
     app::App,
-    cache::Change,
-    handling::{Failure, Place},
+    lib::{
+        cache::Change,
+        handling::{Failure, Place},
+    },
 };
 
 pub async fn handle(

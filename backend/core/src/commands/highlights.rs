@@ -3,9 +3,12 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    handling::{Arguments, Command, Failure, IncomingMessage, Interaction, Reply},
-    highlights::{Change, MAX_PATTERN_LENGTH, Scope},
-    settings::GuildSettings,
+    arguments::Arguments,
+    lib::{
+        handling::{Command, Failure, IncomingMessage, Interaction, Reply},
+        highlights::{Change, MAX_PATTERN_LENGTH, Scope},
+        settings::GuildSettings,
+    },
 };
 
 pub const HIGHLIGHTS: Command = Command {

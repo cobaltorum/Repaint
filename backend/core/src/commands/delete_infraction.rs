@@ -7,12 +7,14 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    audit_log::{Actor, Event},
-    cache::member::Member,
-    handling::{Command, Failure, Flag, Reply},
-    infractions::{MAX_AUDIT_REASON_LENGTH, Undone, infraction_variables, record_id_option},
-    settings::GuildSettings,
-    variables::{member_variables, object},
+    lib::{
+        audit_log::{Actor, Event},
+        cache::Member,
+        handling::{Command, Failure, Flag, Reply},
+        infractions::{MAX_AUDIT_REASON_LENGTH, Undone, infraction_variables, record_id_option},
+        settings::GuildSettings,
+        variables::{member_variables, object},
+    },
 };
 
 const UNDO: Flag = Flag::switch(&["undo-punishment", "undo", "u"]);

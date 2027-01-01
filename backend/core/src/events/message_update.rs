@@ -3,8 +3,10 @@ use std::sync::Arc;
 use super::{MaybeInServer, read, unreadable};
 use crate::{
     app::App,
-    discord::ReceivedMessage,
-    handling::{Failure, IncomingMessage, Place},
+    lib::{
+        discord::ReceivedMessage,
+        handling::{Failure, IncomingMessage, Place},
+    },
 };
 
 pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {

@@ -5,11 +5,13 @@ use repaint_responses::{ACTION_BUTTON_PREFIX, ACTION_SELECT_PREFIX, decode_actio
 
 use crate::{
     app::App,
-    ban_requests,
     commands::show_user_info,
-    handling::{Component, CustomId, Failure, Interaction, Reply},
-    reports::{Part, Review, ReviewerAction},
-    settings::GuildSettings,
+    lib::{
+        ban_requests,
+        handling::{Component, CustomId, Failure, Interaction, Reply},
+        reports::{Part, Review, ReviewerAction},
+        settings::GuildSettings,
+    },
 };
 
 /// Buttons that servers put on their messages, for what Repaint does by itself.

@@ -3,8 +3,10 @@ use std::sync::Arc;
 use super::read;
 use crate::{
     app::App,
-    automod::Execution,
-    handling::{Failure, Place},
+    lib::{
+        automod::Execution,
+        handling::{Failure, Place},
+    },
 };
 
 pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {

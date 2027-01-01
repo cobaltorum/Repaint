@@ -6,9 +6,11 @@ use serde::Deserialize;
 use super::read;
 use crate::{
     app::App,
-    cache::Change,
-    handling::{Failure, Place},
-    ids::{GuildId, RoleId},
+    lib::{
+        cache::Change,
+        handling::{Failure, Place},
+        utils::{GuildId, RoleId},
+    },
 };
 
 #[derive(Deserialize)]

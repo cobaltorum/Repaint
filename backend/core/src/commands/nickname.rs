@@ -6,12 +6,14 @@ use twilight_model::guild::Permissions;
 
 use crate::{
     app::App,
-    cache::member::Member,
-    handling::{Command, Failure, Place, Reply},
-    nicknames::neutral_nickname,
-    settings::GuildSettings,
-    text::shorten,
-    variables::{member_variables, object},
+    lib::{
+        cache::Member,
+        handling::{Command, Failure, Place, Reply},
+        names::neutral_nickname,
+        settings::GuildSettings,
+        utils::shorten,
+        variables::{member_variables, object},
+    },
 };
 
 const MAX_LENGTH: usize = 32;
