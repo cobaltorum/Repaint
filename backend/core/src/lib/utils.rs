@@ -19,7 +19,10 @@ use diesel::{
 };
 use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use repaint_text::length;
-use tokio::{sync::watch, time::Instant};
+use tokio::{
+    sync::{OnceCell, watch},
+    time::Instant,
+};
 use twilight_model::id::{Id, marker};
 
 /// Takes a lock. Nothing panics halfway through a change, so what a poisoned one holds is still
@@ -181,6 +184,126 @@ impl<Key: Eq + Hash> Recent<Key> {
     }
 }
 
+// Keeps state about many things without ever taking more than so much memory.
+
+/// A map that forgets what was used longest ago once it's full.
+pub struct Bounded<Key, Value> {
+    known: HashMap<Key, (u64, Value)>,
+    /// How often anything was used, which orders what's known.
+    uses: u64,
+    capacity: usize,
+}
+
+impl<Key: Clone + Eq + Hash, Value> Bounded<Key, Value> {
+    pub fn new(capacity: usize) -> Self {
+        Self {
+            known: HashMap::new(),
+            uses: 0,
+            capacity,
+        }
+    }
+
+    pub fn get<Query>(&mut self, key: &Query) -> Option<&mut Value>
+    where
+        Key: std::borrow::Borrow<Query>,
+        Query: Eq + Hash + ?Sized,
+    {
+        self.uses += 1;
+        let (used, value) = self.known.get_mut(key)?;
+        *used = self.uses;
+        Some(value)
+    }
+
+    /// Gets a value, creating it when it isn't known.
+    pub fn entry(&mut self, key: Key, create: impl FnOnce() -> Value) -> &mut Value {
+        if !self.known.contains_key(&key) {
+            self.make_room();
+        }
+        self.uses += 1;
+        let entry = self.known.entry(key).or_insert_with(|| (0, create()));
+        entry.0 = self.uses;
+        &mut entry.1
+    }
+
+    pub fn insert(&mut self, key: Key, value: Value) {
+        self.known.remove(&key);
+        self.entry(key, || value);
+    }
+
+    pub fn remove<Query>(&mut self, key: &Query) -> Option<Value>
+    where
+        Key: std::borrow::Borrow<Query>,
+        Query: Eq + Hash + ?Sized,
+    {
+        self.known.remove(key).map(|(_, value)| value)
+    }
+
+    pub fn retain(&mut self, mut keeps: impl FnMut(&Key, &mut Value) -> bool) {
+        self.known.retain(|key, (_, value)| keeps(key, value));
+    }
+
+    pub fn len(&self) -> usize {
+        self.known.len()
+    }
+
+    /// Forgets an eighth when full, so that isn't done again for every new one.
+    fn make_room(&mut self) {
+        if self.known.len() < self.capacity {
+            return;
+        }
+        let mut used: Vec<u64> = self.known.values().map(|(used, _)| *used).collect();
+        let oldest = (self.capacity / 8).min(used.len() - 1);
+        let last = *used.select_nth_unstable(oldest).1;
+        self.known.retain(|_, (used, _)| *used > last);
+    }
+}
+
+type Looked<Value> = Arc<OnceCell<Value>>;
+
+/// Answers that are looked up once and remembered for a while. Everyone who asks meanwhile waits
+/// for the same lookup, and one that fails isn't remembered.
+pub struct Remembered<Key, Value> {
+    known: Mutex<Bounded<Key, (Instant, Looked<Value>)>>,
+    lifetime: Duration,
+}
+
+impl<Key: Clone + Eq + Hash, Value: Clone> Remembered<Key, Value> {
+    pub fn new(capacity: usize, lifetime: Duration) -> Self {
+        Self {
+            known: Mutex::new(Bounded::new(capacity)),
+            lifetime,
+        }
+    }
+
+    pub async fn get<Error>(
+        &self,
+        key: Key,
+        look_up: impl Future<Output = Result<Value, Error>>,
+    ) -> Result<Value, Error> {
+        let looked = {
+            let mut known = lock(&self.known);
+            let now = Instant::now();
+            let create = || (now + self.lifetime, Arc::default());
+            let entry = known.entry(key, create);
+            if entry.0 <= now {
+                *entry = create();
+            }
+            Arc::clone(&entry.1)
+        };
+        looked.get_or_try_init(|| look_up).await.cloned()
+    }
+
+    pub fn set(&self, key: Key, value: Value) {
+        let looked = Arc::new(OnceCell::new_with(Some(value)));
+        let forgotten_at = Instant::now() + self.lifetime;
+        lock(&self.known).insert(key, (forgotten_at, looked));
+    }
+
+    pub fn forget(&self, key: &Key) {
+        lock(&self.known).remove(key);
+    }
+}
+
 // Discord's IDs, named by what they belong to so one can't be passed for another.
 
 pub type ChannelId = Id<marker::ChannelMarker>;
@@ -326,6 +449,18 @@ mod tests {
         assert!(!recent.claim(1, long));
         assert!(recent.claim(4, long));
         assert!(recent.claim(1, long));
+    }
+
+    #[test]
+    fn forgets_what_was_used_longest_ago() {
+        let mut bounded = Bounded::new(3);
+        for key in 0..3 {
+            bounded.insert(key, key);
+        }
+        assert!(bounded.get(&0).is_some());
+        bounded.insert(3, 3);
+        assert!(bounded.get(&1).is_none());
+        assert!(bounded.get(&0).is_some() && bounded.len() == 3);
     }
 
     #[test]

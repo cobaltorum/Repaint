@@ -8,13 +8,20 @@ use crate::{
 
 pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
     let message = IncomingMessage::read(data).map_err(|error| unreadable(&error))?;
-    let Some(message) = message.filter(|message| !message.author.bot) else {
+    let Some(message) = message else {
         return Ok(());
     };
 
     let message = Arc::new(message);
     let result = async {
         let settings = app.settings.guild(message.guild_id).await?;
+        // Nothing waits for these. Bots usually send what alt patterns read.
+        let scope = app.scope_of(&message);
+        app.check_message_risk(&settings, &message, &scope);
+        app.read_alt_patterns(&settings, &message, &scope);
+        if message.author.bot {
+            return Ok(());
+        }
         app.count_message(&settings, &message);
         app.tasks.spawn({
             let (app, settings) = (Arc::clone(app), Arc::clone(&settings));

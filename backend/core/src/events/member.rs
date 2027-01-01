@@ -59,10 +59,14 @@ async fn check(
     let Some(member) = &changed.after else {
         return Ok(());
     };
-    let is_renamed = || {
-        let before = changed.before.as_ref();
-        before.is_none_or(|before| before.display_name() != member.display_name())
-    };
+    let before = changed.before.as_ref();
+    let is_renamed = || before.is_none_or(|before| before.display_name() != member.display_name());
+    // Before join protection, which may remove them. It doesn't wait for this.
+    match event {
+        MemberEvent::Join => app.member_joined(guild_id, member),
+        MemberEvent::Update => app.member_updated(guild_id, before, member),
+        _ => {}
+    }
     match event {
         MemberEvent::Join => {}
         MemberEvent::Update if is_renamed() => {}

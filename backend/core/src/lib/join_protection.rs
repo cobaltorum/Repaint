@@ -3,10 +3,13 @@
 use std::sync::Arc;
 
 use jiff::Timestamp;
-use repaint_config::{dictionaries::Holds, moderation::ScreeningAction, read_dictionaries};
+use repaint_config::{
+    detection::RiskCheck, dictionaries::Holds, moderation::ScreeningAction, read_dictionaries,
+};
 use repaint_database::tables::{AuditActorType, InfractionAction};
 use repaint_service::error;
 use repaint_text::{MatchOptions, PatternSet, format_duration};
+use serde_json::json;
 
 use crate::{
     app::App,
@@ -41,6 +44,9 @@ impl App {
         let Some(reason) = failed_check(settings, member) else {
             return false;
         };
+        // A risk signal too, where the server wants one. Nothing waits for it.
+        let evidence = json!({ "why": "screening" });
+        self.member_caught(settings, RiskCheck::JoinScreen, member.id(), evidence);
         let action = own.screening_action;
         let label = match action {
             ScreeningAction::None => "None",

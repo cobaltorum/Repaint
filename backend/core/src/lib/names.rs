@@ -9,12 +9,14 @@ use std::{
 use regex_automata::meta::Regex;
 use repaint_config::{
     automod::{MemberScope, NameTrigger, TriggerMatch, WordMatch},
+    detection::RiskCheck,
     dictionaries::Disguises,
 };
 use repaint_text::{
     MatchOptions, PatternError, PatternSet, WordMatcher,
     disguises::{Disguises as Read, read_entry, readings},
 };
+use serde_json::json;
 use twilight_model::guild::Permissions;
 use unicode_normalization::UnicodeNormalization;
 
@@ -242,6 +244,9 @@ impl App {
             if !self.automod.handled_names.claim(key, HANDLED) {
                 continue;
             }
+            // A risk signal too, where the server wants one. The rule doesn't wait for it.
+            let evidence = json!({ "rule": cut(&rule.name, 100) });
+            self.member_caught(settings, RiskCheck::NameRule, member.id(), evidence);
             let mut variables = object!({
                 "automod_rule_id": rule.id,
                 "automod_rule_name": rule.name,

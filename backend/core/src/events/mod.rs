@@ -53,6 +53,7 @@ fn is_handled(kind: &str) -> bool {
             | "CHANNEL_UPDATE"
             | "GUILD_AUDIT_LOG_ENTRY_CREATE"
             | "GUILD_BAN_ADD"
+            | "GUILD_BAN_REMOVE"
             | "GUILD_CREATE"
             | "GUILD_MEMBER_ADD"
             | "GUILD_MEMBER_REMOVE"
@@ -96,6 +97,7 @@ async fn handle(app: Arc<App>, event: Event) {
         }
         "GUILD_AUDIT_LOG_ENTRY_CREATE" => audit_log_entry_create::handle(&app, data).await,
         "GUILD_BAN_ADD" => guild_ban_add::handle(&app, data).await,
+        "GUILD_BAN_REMOVE" => guild_ban_add::lifted(&app, data).await,
         "GUILD_CREATE" => guild_create::handle(&app, change).await,
         "GUILD_MEMBER_ADD" => member::handle(&app, Join, data, change).await,
         "GUILD_MEMBER_UPDATE" => member::handle(&app, Update, data, change).await,

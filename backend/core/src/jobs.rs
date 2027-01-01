@@ -87,6 +87,12 @@ fn jobs(database: &Database) -> Vec<Job> {
         job("maintain AI Auto Moderation", 60_000.0, |app| {
             Box::pin(async move { app.maintain_detection().await })
         }),
+        job("post about peaks", 10_000.0, |app| {
+            Box::pin(async move {
+                app.settle_peaks();
+                Ok(())
+            })
+        }),
         job("delete evidence files", 600_000.0, |app| {
             Box::pin(async move { infractions::sweep_files(&app).await })
         }),

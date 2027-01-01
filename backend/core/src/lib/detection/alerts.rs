@@ -894,13 +894,13 @@ fn alert_key(status: DetectionCaseStatus) -> &'static str {
     }
 }
 
-fn mentions(roles: &[String]) -> Option<String> {
+pub fn mentions(roles: &[String]) -> Option<String> {
     let mentions: Vec<_> = roles.iter().map(|id| format!("<@&{id}>")).collect();
     (!mentions.is_empty()).then(|| mentions.join(" "))
 }
 
 /// Lets a message mention some roles and nobody else, whatever its template says.
-fn mentioning(mut body: Object, roles: &[String]) -> Object {
+pub fn mentioning(mut body: Object, roles: &[String]) -> Object {
     let mut allowed = json!({ "parse": [] });
     if !roles.is_empty() {
         allowed["roles"] = json!(roles);

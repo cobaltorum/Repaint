@@ -3,11 +3,15 @@ use std::{borrow::Cow, collections::HashSet, iter, sync::Arc, time::Duration};
 use repaint_responses::{Object, Rendered};
 use repaint_service::protocol::messages::message_text;
 use repaint_text::{is_whitespace, trim};
-use serde::{Deserialize, de::IgnoredAny};
+use serde::Deserialize;
 use serde_json::json;
 use twilight_model::{
     guild::Permissions,
-    id::{Id, marker::WebhookMarker},
+    id::{
+        Id,
+        marker::{StickerMarker, WebhookMarker},
+    },
+    util::Timestamp,
 };
 
 use super::{
@@ -24,7 +28,7 @@ use crate::{
         logging::message_url,
         settings::GuildSettings,
         utils::{ChannelId, GuildId, MessageId, RoleId, UserId, created_at},
-        variables::member_variables,
+        variables::{member_variables, time},
     },
 };
 
@@ -44,15 +48,64 @@ pub struct IncomingMessage {
     /// Set when a webhook sent it.
     pub webhook_id: Option<Id<WebhookMarker>>,
     pub mention_everyone: bool,
-    /// Whether its author edited it. Discord also changes messages by itself, such as to add an
-    /// embed.
-    pub is_edited: bool,
+    /// When its author last edited it, in milliseconds since 1970. Discord also changes messages
+    /// by itself, such as to add an embed.
+    pub edited_at: Option<i64>,
+    pub embeds: Vec<Embed>,
+    stickers: Vec<Sticker>,
+    reference: Option<Reference>,
     kind: u8,
-    embed_count: usize,
     mentions: Vec<Mentioned>,
     mentioned_roles: Vec<RoleId>,
     /// What it forwards, which shows like its own content.
     forwarded: Vec<Forwarded>,
+}
+
+/// What's read of an embed.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct Embed {
+    title: Option<Box<str>>,
+    description: Option<Box<str>>,
+    #[serde(default, deserialize_with = "or_default")]
+    fields: Vec<EmbedField>,
+    footer: Option<EmbedFooter>,
+    pub image: Option<EmbedMedia>,
+    pub thumbnail: Option<EmbedMedia>,
+    pub video: Option<EmbedMedia>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct EmbedField {
+    #[serde(default)]
+    name: Box<str>,
+    #[serde(default)]
+    value: Box<str>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct EmbedFooter {
+    #[serde(default)]
+    text: Box<str>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct EmbedMedia {
+    pub url: Option<Box<str>>,
+    /// Discord's own copy.
+    pub proxy_url: Option<Box<str>>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct Sticker {
+    pub id: Id<StickerMarker>,
+    pub format_type: u8,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+struct Reference {
+    #[serde(rename = "type", default)]
+    kind: u8,
+    message_id: Option<MessageId>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -72,7 +125,9 @@ struct ForwardedMessage {
     #[serde(default, deserialize_with = "or_default")]
     attachments: Vec<Attachment>,
     #[serde(default, deserialize_with = "or_default")]
-    embeds: Vec<IgnoredAny>,
+    embeds: Vec<Embed>,
+    #[serde(default, deserialize_with = "or_default")]
+    sticker_items: Vec<Sticker>,
     #[serde(default, deserialize_with = "or_default")]
     mentions: Vec<Mentioned>,
     #[serde(default, deserialize_with = "or_default")]
@@ -95,11 +150,14 @@ struct Payload {
     #[serde(rename = "type", default)]
     kind: u8,
     webhook_id: Option<Id<WebhookMarker>>,
-    edited_timestamp: Option<IgnoredAny>,
+    edited_timestamp: Option<Timestamp>,
+    message_reference: Option<Reference>,
     #[serde(default)]
     mention_everyone: bool,
     #[serde(default, deserialize_with = "or_default")]
-    embeds: Vec<IgnoredAny>,
+    embeds: Vec<Embed>,
+    #[serde(default, deserialize_with = "or_default")]
+    sticker_items: Vec<Sticker>,
     #[serde(default, deserialize_with = "or_default")]
     mentions: Vec<Mentioned>,
     #[serde(default, deserialize_with = "or_default")]
@@ -129,9 +187,11 @@ impl IncomingMessage {
             attachments: payload.attachments,
             webhook_id: payload.webhook_id,
             mention_everyone: payload.mention_everyone,
-            is_edited: payload.edited_timestamp.is_some(),
+            edited_at: payload.edited_timestamp.map(|at| time(at).as_millisecond()),
+            embeds: payload.embeds,
+            stickers: payload.sticker_items,
+            reference: payload.message_reference,
             kind: payload.kind,
-            embed_count: payload.embeds.len(),
             mentions: payload.mentions,
             mentioned_roles: payload.mention_roles,
             forwarded: payload.message_snapshots,
@@ -198,7 +258,47 @@ impl IncomingMessage {
     pub fn embed_count(&self) -> usize {
         let forwarded = self.forwarded.iter();
         let forwarded = forwarded.map(|forwarded| forwarded.message.embeds.len());
-        self.embed_count + forwarded.sum::<usize>()
+        self.embeds.len() + forwarded.sum::<usize>()
+    }
+
+    /// Gets its embeds, then those of what it forwards.
+    pub fn all_embeds(&self) -> impl Iterator<Item = &Embed> {
+        let forwarded = self.forwarded.iter();
+        let forwarded = forwarded.flat_map(|forwarded| &forwarded.message.embeds);
+        self.embeds.iter().chain(forwarded)
+    }
+
+    pub fn all_stickers(&self) -> impl Iterator<Item = Sticker> {
+        let forwarded = self.forwarded.iter();
+        let forwarded = forwarded.flat_map(|forwarded| &forwarded.message.sticker_items);
+        self.stickers.iter().chain(forwarded).copied()
+    }
+
+    /// Gets its text with what its embeds say, each part on a line of its own.
+    pub fn text_with_embeds(&self) -> String {
+        let mut parts = vec![self.content.to_string()];
+        for embed in &self.embeds {
+            let texts = [&embed.title, &embed.description].into_iter().flatten();
+            parts.extend(texts.map(ToString::to_string));
+            let fields = embed.fields.iter();
+            parts.extend(fields.map(|field| format!("{}: {}", field.name, field.value)));
+            parts.extend(embed.footer.iter().map(|footer| footer.text.to_string()));
+        }
+        parts.retain(|part| !part.is_empty());
+        parts.join("\n")
+    }
+
+    /// Gets the message it replies to. A forward points at the one it copies instead.
+    pub fn reply_to(&self) -> Option<MessageId> {
+        let reference = self.reference.filter(|reference| reference.kind == 0)?;
+        reference.message_id
+    }
+
+    /// Counts who it mentions itself, apart from what it forwards: members and roles, once each.
+    pub fn own_mention_count(&self) -> usize {
+        let users: HashSet<_> = self.mentions.iter().map(|user| user.id).collect();
+        let roles: HashSet<_> = self.mentioned_roles.iter().collect();
+        users.len() + roles.len()
     }
 
     /// Gets when it was sent, in milliseconds since 1970.

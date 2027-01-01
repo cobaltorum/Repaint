@@ -42,7 +42,10 @@ macro_rules! change_cases {
 mod actions;
 mod alerts;
 mod cases;
+mod joins;
 mod review;
+mod risk;
+mod scanning;
 mod skips;
 mod store;
 mod upkeep;
@@ -175,6 +178,9 @@ pub struct Detecting {
     swept_day: Mutex<String>,
     /// How many members plugins had looked up in each server, and since when.
     lookups: Mutex<HashMap<GuildId, (Instant, u32)>>,
+    watching: risk::Watching,
+    joining: joins::Joining,
+    scans: scanning::Scans,
 }
 
 /// The most cases whose mentions are remembered.
@@ -202,6 +208,9 @@ impl Detecting {
             full: Mutex::default(),
             swept_day: Mutex::default(),
             lookups: Mutex::default(),
+            watching: risk::Watching::default(),
+            joining: joins::Joining::default(),
+            scans: scanning::Scans::default(),
         }
     }
 
@@ -592,10 +601,12 @@ impl App {
             .iter()
             .map(GuildId::to_string)
             .collect();
-        for id in self.servers_here([due, large, full]) {
+        let left = self.servers_with_departures().await?;
+        for id in self.servers_here([due, large, full, left]) {
             let maintained = async {
                 let settings = self.settings.guild(id).await?;
                 self.expire_detection(&settings).await?;
+                self.expire_departures(&settings).await?;
                 self.fail_interrupted_actions(&settings, interrupted)
                     .await?;
                 self.check_detection_storage(&settings).await

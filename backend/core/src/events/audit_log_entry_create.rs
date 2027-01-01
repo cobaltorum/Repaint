@@ -61,6 +61,13 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         app.deletions
             .observe_ban(entry.guild_id, target_id, Some(executor_id));
     }
+    if entry.action_type == KICK {
+        let (own, guild_id) = (Arc::clone(app), entry.guild_id);
+        app.in_background(guild_id, "Note a kick.", async move {
+            let settings = own.settings.guild(guild_id).await?;
+            own.note_kick(&settings, target_id).await
+        });
+    }
     if app.cache.me().is_some_and(|me| me.user.id == executor_id) {
         return Ok(());
     }

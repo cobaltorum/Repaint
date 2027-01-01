@@ -15,7 +15,9 @@ pub async fn handle(app: &Arc<App>, data: &str) -> Result<(), Failure> {
         return Ok(());
     };
     let incoming = IncomingMessage::read(data).map_err(|error| unreadable(&error))?;
-    if let Some(incoming) = incoming.filter(|message| message.is_edited && !message.author.bot) {
+    if let Some(incoming) =
+        incoming.filter(|message| message.edited_at.is_some() && !message.author.bot)
+    {
         match app.settings.guild(guild_id).await {
             Ok(settings) => {
                 app.check_message(&settings, &incoming, true).await;
