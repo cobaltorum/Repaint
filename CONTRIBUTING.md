@@ -12,7 +12,7 @@ Thanks for wanting to help out! This page covers how the repo is laid out, the s
 
 ## Style
 
-`cargo fmt`, Clippy, Prettier and oxlint handle most of this. [CODE_STYLE.md](CODE_STYLE.md) is the guide for the TypeScript, and [AGENTS.md](AGENTS.md) covers working with an AI agent. In both languages:
+`cargo fmt`, Clippy, Prettier and oxlint handle most of this. [RUST_STYLE.md](RUST_STYLE.md) is the guide for the Rust, [CODE_STYLE.md](CODE_STYLE.md) is the one for the TypeScript, and [AGENTS.md](AGENTS.md) covers working with an AI agent. In both languages:
 
 - Write code in reading order: gather inputs, check requirements, do the thing, return. Prefer early returns over nesting.
 - Use plain names that say what something is.

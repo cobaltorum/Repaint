@@ -72,7 +72,7 @@ UPDATE_RULES=1 cargo test -p repaint-rules
 UPDATE_REFERENCE=1 cargo test -p repaint-core reference
 ```
 
-The dashboard's routes in `packages/dashboard-contracts/src/Routes.ts` are written by hand. Nothing checks them against the core, so change both together. TypeScript follows [CODE_STYLE.md](CODE_STYLE.md).
+The dashboard's routes in `packages/dashboard-contracts/src/Routes.ts` are written by hand. Nothing checks them against the core, so change both together. TypeScript follows [CODE_STYLE.md](CODE_STYLE.md), and Rust follows [RUST_STYLE.md](RUST_STYLE.md).
 
 ## Commits
 
